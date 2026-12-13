@@ -34,9 +34,11 @@
 
 #define RE_FILE_LINE \
 	"((?:\\/)?(?:" PATH_ELEM "\\/)*" PATH_ELEM "):([0-9]+)(:[0-9]+)?: (.*)"
+// make < 4.0 quotes the directory as `dir', make >= 4.0 as 'dir': accept both
+// (1.6.2 only accepted the backtick).
 #define RE_ENTER_DIR \
 	"Entering directory " \
-	"\\`((\\/)?(" PATH_ELEM "\\/)*" PATH_ELEM ")"
+	"[`']((\\/)?(" PATH_ELEM "\\/)*" PATH_ELEM ")"
 #define RE_EXIT_DIR "Leaving directory"
 
 /**
@@ -105,13 +107,21 @@ Frontend::ParseResult MakeFrontend::parseStdout(QString& sToken, ParserDelim)
 		if (sToken.at(nPos) == '/') {
 			sFile = match.captured(1);
 		}
-		else {
+		else if (!m_slPathStack.isEmpty()) {
 			sFile = m_slPathStack.last() + "/" +
 				match.captured(1);
+		}
+		else {
+			// Unbalanced "Leaving directory" lines emptied the stack: keep the
+			// name relative rather than calling last() on an empty list
+			qCWarning(lcFrontend) << "make: no current directory for"
+				<< match.captured(1);
+			sFile = match.captured(1);
 		}
 		
 		sLine = match.captured(2);
 		sText = match.captured(4);
+		qCDebug(lcFrontend) << "make: error/warning link" << sFile << sLine;
 		emit error(sFile, sLine, sText);
 		
 		sRep = QString("<a href=\"") + sFile + "&\\2\">\\1:\\2</a>\\3: \\4";
@@ -120,11 +130,14 @@ Frontend::ParseResult MakeFrontend::parseStdout(QString& sToken, ParserDelim)
 	else if ((match = reEntDir.match(sToken)).hasMatch()) {
 		// Recursing into a directory
 		m_slPathStack.push_back(match.captured(1));
+		qCDebug(lcFrontend) << "make: entering" << m_slPathStack.last();
 		sToken = QString("<b>Entering directory</b> ") +
 			m_slPathStack.last();
 	}
-	else if (reExtDir.match(sToken).hasMatch()) {
-		// Leaving a directory
+	else if (reExtDir.match(sToken).hasMatch() && !m_slPathStack.isEmpty()) {
+		// Leaving a directory (the stack check guards against unbalanced
+		// output; Qt 6 asserts on last()/pop_back() of an empty list)
+		qCDebug(lcFrontend) << "make: leaving" << m_slPathStack.last();
 		sToken = QString("<b>Leaving directory</b> ") +
 			m_slPathStack.last();
 		m_slPathStack.pop_back();
@@ -133,4 +146,3 @@ Frontend::ParseResult MakeFrontend::parseStdout(QString& sToken, ParserDelim)
 	return RecordReady;
 }
 
-#include "makefrontend.moc"

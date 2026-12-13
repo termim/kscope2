@@ -37,6 +37,8 @@
 #include <kurldrag.h>
 #include <kkeydialog.h>
 #include "kscope.h"
+#include "ctagsfrontend.h"
+#include "dotfrontend.h"
 #include "kscopeconfig.h"
 #include "projectmanager.h"
 #include "editortabs.h"
@@ -86,6 +88,9 @@ KScope::KScope(QWidget* pParent, const char* szName) :
 
 	// Load configuration
 	Config().load();
+	
+	// The tool back-ends no longer read the configuration themselves
+	applyToolPaths();
 	
 	// Create the main child widgets
 	m_pEditTabs = new EditorTabs(this, NULL);
@@ -940,7 +945,7 @@ void KScope::verifyCscope()
 	connect(pVer, SIGNAL(done(bool, uint)), this,
 		SLOT(slotCscopeVerified(bool, uint)));
 	
-	pVer->verify();
+	pVer->verify(Config().getCscopePath());
 }
 
 /**
@@ -1623,8 +1628,22 @@ void KScope::slotBuildAborted()
  * Applies the selected user preferences once the "Apply" or "OK" buttons in
  * the preferences dialog is clicked.
  */
+/**
+ * Passes the configured program paths to the tool back-ends (Qt 6 port: the
+ * back-ends are independent of the configuration module).
+ */
+void KScope::applyToolPaths()
+{
+	CscopeFrontend::setProgramPath(Config().getCscopePath());
+	CtagsFrontend::setProgramPath(Config().getCtagsPath());
+	DotFrontend::setProgramPath(Config().getDotPath());
+}
+
 void KScope::slotApplyPref()
 {
+	// Program paths may have changed
+	applyToolPaths();
+	
 	m_pQueryWidget->applyPrefs();
 	m_pFileList->applyPrefs();
 	m_pEditTabs->applyPrefs();

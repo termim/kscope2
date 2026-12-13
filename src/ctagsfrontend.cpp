@@ -25,14 +25,12 @@
  *
  ***************************************************************************/
 
-#include <qfileinfo.h>
-#include <kmessagebox.h>
-#include <klocale.h>
-#include <kshell.h>
+#include <QFileInfo>
+#include <KLocalizedString>
 #include "ctagsfrontend.h"
-#include "kscopeconfig.h"
 
 QStringList CtagsFrontend::s_slExtraArgs;
+QString CtagsFrontend::s_sProgramPath = QStringLiteral("ctags");
 
 /**
  * Class constructor.
@@ -58,8 +56,8 @@ bool CtagsFrontend::run(const QString& sFileName)
 	QString sPath;
 	QStringList slArgs;
 
-	// Make sure the executable exists
-	sPath = Config().getCtagsPath();
+	// The executable, as configured by the application
+	sPath = s_sProgramPath;
 
 	// Set the command line arguments
 	slArgs.append(sPath);
@@ -74,8 +72,11 @@ bool CtagsFrontend::run(const QString& sFileName)
 	slArgs.append(sFileName);
 
 	// Run a new process
-	if (!Frontend::run("ctags", slArgs))
+	qCDebug(lcFrontend) << "ctags:" << sFileName << "extra args" << s_slExtraArgs;
+	if (!Frontend::run("ctags", slArgs)) {
+		emit error(getRunError());
 		return false;
+	}
 
 	// Initialize stdout parsing
 	m_state = Name;
@@ -90,18 +91,93 @@ bool CtagsFrontend::run(const QString& sFileName)
  * @return	true if the file in the given path exists and has executable
  *			permissions, false otherwise
  */
-bool CtagsFrontend::verify(const QString& sPath)
+bool CtagsFrontend::verify(const QString& sPath, QString* pError)
 {
 	QFileInfo fi(sPath);
 
+	// Backends show no dialogues: the caller presents the message (1.6.2
+	// displayed a KMessageBox here)
 	if (!fi.exists() || !fi.isFile() || !fi.isExecutable() ||
 		fi.fileName().indexOf("ctags", 0, Qt::CaseInsensitive) == -1) {
-		KMessageBox::error(0, i18n("Ctags cannot be found in the given "
-			"path"));
+		if (pError)
+			*pError = i18n("Ctags cannot be found in the given path");
+		qCDebug(lcFrontend) << "ctags verification failed for" << sPath;
 		return false;
 	}
 
 	return true;
+}
+
+/**
+ * Sets the ctags executable used by all CtagsFrontend objects.
+ * @param	sPath	The path (or name) of the ctags executable
+ */
+void CtagsFrontend::setProgramPath(const QString& sPath)
+{
+	s_sProgramPath = sPath;
+	qCDebug(lcFrontend) << "ctags program:" << sPath;
+}
+
+/**
+ * Splits a command line into arguments using POSIX shell quoting rules, as KDE 3
+ * KShell::splitArgs() did for the per-project Ctags command:
+ * - unquoted whitespace separates arguments;
+ * - '...' is literal;
+ * - inside "...", a backslash escapes only ", \, $ and `; it is kept otherwise
+ *   (so "[ \t]" stays [ \t]);
+ * - outside quotes, a backslash escapes the next character.
+ * QProcess::splitCommand() does not treat backslashes as escapes and splits
+ * DEF_CTAGS_COMMAND differently, so it cannot be used here.
+ * @param	sArgs	The command line
+ * @return	The list of arguments
+ */
+QStringList CtagsFrontend::splitShellArgs(const QString& sArgs)
+{
+	QStringList slResult;
+	QString sCur;
+	bool bInArg = false;
+	const int nLen = sArgs.length();
+	
+	for (int i = 0; i < nLen; i++) {
+		const QChar c = sArgs.at(i);
+		
+		if (c == QLatin1Char('\'')) {
+			bInArg = true;
+			for (i++; i < nLen && sArgs.at(i) != QLatin1Char('\''); i++)
+				sCur += sArgs.at(i);
+		}
+		else if (c == QLatin1Char('"')) {
+			bInArg = true;
+			for (i++; i < nLen && sArgs.at(i) != QLatin1Char('"'); i++) {
+				if (sArgs.at(i) == QLatin1Char('\\') && i + 1 < nLen &&
+					QStringLiteral("\"\\$`").contains(sArgs.at(i + 1))) {
+					i++;
+				}
+				sCur += sArgs.at(i);
+			}
+		}
+		else if (c == QLatin1Char('\\')) {
+			bInArg = true;
+			if (i + 1 < nLen)
+				sCur += sArgs.at(++i);
+		}
+		else if (c.isSpace()) {
+			if (bInArg) {
+				slResult += sCur;
+				sCur.clear();
+				bInArg = false;
+			}
+		}
+		else {
+			bInArg = true;
+			sCur += c;
+		}
+	}
+	
+	if (bInArg)
+		slResult += sCur;
+	
+	return slResult;
 }
 
 /**
@@ -111,7 +187,8 @@ bool CtagsFrontend::verify(const QString& sPath)
  */
 void CtagsFrontend::setExtraArgs(const QString& sArgs)
 {
-	s_slExtraArgs = KShell::splitArgs(sArgs);
+	s_slExtraArgs = splitShellArgs(sArgs);
+	qCDebug(lcFrontend) << "ctags extra args:" << s_slExtraArgs;
 }
 
 /**
@@ -176,4 +253,3 @@ Frontend::ParseResult CtagsFrontend::parseStdout(QString& sToken,
 	return result;
 }
 
-#include "ctagsfrontend.moc"

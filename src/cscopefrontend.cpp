@@ -25,14 +25,9 @@
  *
  ***************************************************************************/
 
-#include <qfileinfo.h>
-#include <qtimer.h>
-#include <kconfig.h>
-#include <kmessagebox.h>
-#include <klocale.h>
-#include <kglobalsettings.h>
+#include <QFileInfo>
+#include <KLocalizedString>
 #include "cscopefrontend.h"
-#include "kscopeconfig.h"
 #include "configfrontend.h"
 
 #define BUILD_STR		"Building symbol database %d of %d"
@@ -44,6 +39,7 @@
 QString CscopeFrontend::s_sProjPath;
 uint CscopeFrontend::s_nProjArgs;
 uint CscopeFrontend::s_nSupArgs;
+QString CscopeFrontend::s_sProgramPath = QStringLiteral("cscope");
 
 /**
  * Class constructor.
@@ -77,7 +73,7 @@ bool CscopeFrontend::run(const QStringList& slArgs)
 	QStringList slCmdLine;
 
 	// Set the command line arguments
-	slCmdLine.append(Config().getCscopePath());
+	slCmdLine.append(s_sProgramPath);
 	slCmdLine += slArgs;
 	
 	// Use verbose mode, if supported
@@ -377,124 +373,21 @@ void CscopeFrontend::finalize()
 }
 
 /**
- * Class constructor.
- * @param	pMainWidget	The parent widget to use for the progress bar and
- * 						label
+ * Checks the given cscope executable with the kscope_config script and reports
+ * the supported options through done().
+ * @param	sCscopePath	The cscope executable to verify
  */
-CscopeProgress::CscopeProgress(QWidget* pMainWidget) : QObject(),
-	m_pMainWidget(pMainWidget),
-	m_pProgressBar(NULL),
-	m_pLabel(NULL)
-{
-}
-
-/**
- * Class destructor.
- */
-CscopeProgress::~CscopeProgress()
-{
-}
-
-/**
- * Displays query progress information.
- * If the progress value is below the expected final value, a progress bar is
- * used to show the advance of the query process. Otherwise, a label is
- * displayed asking the user to wait ahile the query output is processed.
- * @param	nProgress	The current progress value
- * @param	nTotal		The expected final value
- */
-void CscopeProgress::setProgress(int nProgress, int nTotal)
-{
-	// Was the final value is reached?
-	if (nProgress == nTotal) {
-		// Destroy the progress bar
-		if (m_pProgressBar != NULL) {
-			delete m_pProgressBar;
-			m_pProgressBar = NULL;
-		}
-		
-		// Show the "Please wait..." label
-		if (m_pLabel == NULL) {
-			m_pLabel = new QLabel(i18n("Processing query results, "
-				"please wait..."), m_pMainWidget);
-			m_pLabel->setFrameStyle(QFrame::Box | QFrame::Plain);
-			m_pLabel->setLineWidth(1);
-			m_pLabel->adjustSize();
-			
-			m_pLabel->setPaletteBackgroundColor(
-				KGlobalSettings::highlightColor());
-			m_pLabel->setPaletteForegroundColor(
-				KGlobalSettings::highlightedTextColor());
-				
-			QTimer::singleShot(1000, this, SLOT(slotShowLabel()));
-		}
-		
-		return;
-	}
-
-	// Create the progress bar, if it does not exist.
-	// Note that the progress bar will only be displayed one second after the
-	// first progress signal is received. Thus the bar will not be displayed
-	// on very short queries.
-	if (m_pProgressBar == NULL) {
-		m_pProgressBar = new QProgressBar(m_pMainWidget);
-		QTimer::singleShot(1000, this, SLOT(slotShowProgressBar()));
-	}
-	
-	// Set the current progress value
-	m_pProgressBar->setProgress(nProgress, nTotal);
-}
-
-/**
- * detsroys any progress widgets when the process is terminated.
- */
-void CscopeProgress::finished()
-{
-	// Destroy the progress bar
-	if (m_pProgressBar != NULL) {
-		delete m_pProgressBar;
-		m_pProgressBar = NULL;
-	}
-	
-	// Destroy the label
-	if (m_pLabel != NULL) {
-		delete m_pLabel;
-		m_pLabel = NULL;
-	}
-}
-
-/**
- * Shows the progress bar.
- * This slot is connected to a timer activated when the first progress signal
- * is received.
- */
-void CscopeProgress::slotShowProgressBar()
-{
-	if (m_pProgressBar != NULL)
-		m_pProgressBar->show();
-}
-
-/**
- * Shows the "Please wait...".
- * This slot is connected to a timer activated when the progress bar
- * reaches its final value.
- */
-void CscopeProgress::slotShowLabel()
-{
-	if (m_pLabel != NULL)
-		m_pLabel->show();
-}
-
-void CscopeVerifier::verify()
+void CscopeVerifier::verify(const QString& sCscopePath)
 {
 	ConfigFrontend* pConf;
 	 
+	qCDebug(lcFrontend) << "verifying cscope:" << sCscopePath;
 	pConf = new ConfigFrontend(true);
 	connect(pConf, SIGNAL(result(uint, const QString&)), this,
 		SLOT(slotConfigResult(uint, const QString&)));
 	connect(pConf, SIGNAL(finished(uint)), this, SLOT(slotFinished()));
 	
-	pConf->run(Config().getCscopePath(), "", "", true);
+	pConf->run(sCscopePath, "", "", true);
 }
 
 void CscopeVerifier::slotConfigResult(uint nType, const QString& sResult)
@@ -517,8 +410,19 @@ void CscopeVerifier::slotConfigResult(uint nType, const QString& sResult)
 
 void CscopeVerifier::slotFinished()
 {
+	qCDebug(lcFrontend) << "cscope verification"
+		<< (m_bResult ? "passed" : "failed") << "args" << m_nArgs;
 	emit done(m_bResult, m_nArgs);
-	delete this;
+	deleteLater();
 }
 
-#include "cscopefrontend.moc"
+/**
+ * Sets the cscope executable used by all CscopeFrontend objects.
+ * @param	sPath	The path (or name) of the cscope executable
+ */
+void CscopeFrontend::setProgramPath(const QString& sPath)
+{
+	s_sProgramPath = sPath;
+	qCDebug(lcFrontend) << "cscope program:" << sPath;
+}
+

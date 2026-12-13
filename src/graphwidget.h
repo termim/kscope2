@@ -32,6 +32,7 @@
 #include <qpopupmenu.h>
 #include <QHash>
 #include "cscopefrontend.h"
+#include "cscopeprogress.h"
 #include "graphnode.h"
 #include "dotfrontend.h"
 

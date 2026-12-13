@@ -28,7 +28,7 @@
 #ifndef CTAGSFRONTEND_H
 #define CTAGSFRONTEND_H
 
-#include <frontend.h>
+#include "frontend.h"
 
 #define CTAGS_RECORD_SIZE 3
 
@@ -57,8 +57,10 @@ public:
 
 	bool run(const QString&);
 	
-	static bool verify(const QString&);
+	static bool verify(const QString&, QString* pError = nullptr);
 	static void setExtraArgs(const QString&);
+	static void setProgramPath(const QString&);
+	static QStringList splitShellArgs(const QString&);
 	
 protected:
 	virtual ParseResult parseStdout(QString&, ParserDelim);
@@ -72,6 +74,9 @@ private:
 	
 	/** Additional ommand-line arguments (per-project). */
 	static QStringList s_slExtraArgs;
+
+	/** The ctags executable (set by the application from its configuration). */
+	static QString s_sProgramPath;
 };
 
 #endif

@@ -31,6 +31,7 @@
 #include <qobject.h>
 #include <qlistview.h>
 #include "cscopefrontend.h"
+#include "cscopeprogress.h"
 
 class QueryView;
 

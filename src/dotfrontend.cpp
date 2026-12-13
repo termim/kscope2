@@ -25,20 +25,20 @@
  *
  ***************************************************************************/
 
-#include <qfileinfo.h>
-#include <qpaintdevicemetrics.h>
-#include <kmessagebox.h>
-#include <klocale.h>
+#include <QFileInfo>
+#include <KLocalizedString>
 #include "dotfrontend.h"
-#include "graphwidget.h"
-#include "kscopeconfig.h"
+
+QString DotFrontend::s_sProgramPath = QStringLiteral("dot");
 
 /**
  * Class constructor.
  * @param	pGraph	The graph widget on which to draw the output
  */
-DotFrontend::DotFrontend(GraphWidget* pGraph) : Frontend(1),
-	m_pGraph(pGraph)
+DotFrontend::DotFrontend() : Frontend(1),
+	m_state(Graph),
+	m_dDpiX(96.0),
+	m_dDpiY(96.0)
 {
 }
 
@@ -55,18 +55,18 @@ DotFrontend::~DotFrontend()
  *					description
  * @return	true if successful, false otherwise
  */
-bool DotFrontend::run(const QString& sFile)
+bool DotFrontend::run(const QString& sFile, double dDpiX, double dDpiY)
 {
 	QString sPath;
 	QStringList slArgs;
-	QPaintDeviceMetrics pdm(m_pGraph);
 	
-	// Set the horizontal and vertical DPI values
-	m_dDpiX = (double)pdm.logicalDpiX();
-	m_dDpiY = (double)pdm.logicalDpiY();
+	// Set the horizontal and vertical DPI values (1.6.2 read them from the
+	// graph widget; the caller now passes its widget's logical DPI)
+	m_dDpiX = dDpiX;
+	m_dDpiY = dDpiY;
 
-	// Make sure the executable exists
-	sPath = Config().getDotPath();
+	// The executable, as configured by the application
+	sPath = s_sProgramPath;
 	
 	// Set the command line arguments
 	slArgs.append(sPath);
@@ -74,8 +74,11 @@ bool DotFrontend::run(const QString& sFile)
 	slArgs.append(sFile);
 	
 	// Run a new process
-	if (!Frontend::run("dot", slArgs))
+	qCDebug(lcFrontend) << "dot:" << sFile << "dpi" << m_dDpiX << m_dDpiY;
+	if (!Frontend::run("dot", slArgs)) {
+		emit error(getRunError());
 		return false;
+	}
 
 	// Initialize stdout parsing
 	m_state = Graph;
@@ -90,18 +93,31 @@ bool DotFrontend::run(const QString& sFile)
  * @return	true if the file in the given path exists and has executable
  *			permissions, false otherwise
  */
-bool DotFrontend::verify(const QString& sPath)
+bool DotFrontend::verify(const QString& sPath, QString* pError)
 {
 	QFileInfo fi(sPath);
 
+	// Backends show no dialogues: the caller presents the message (1.6.2
+	// displayed a KMessageBox here)
 	if (!fi.exists() || !fi.isFile() || !fi.isExecutable() ||
 		fi.fileName() != "dot") {
-		KMessageBox::error(0, i18n("Dot cannot be found in the given "
-			"path"));
+		if (pError)
+			*pError = i18n("Dot cannot be found in the given path");
+		qCDebug(lcFrontend) << "dot verification failed for" << sPath;
 		return false;
 	}
 
 	return true;
+}
+
+/**
+ * Sets the dot executable used by all DotFrontend objects.
+ * @param	sPath	The path (or name) of the dot executable
+ */
+void DotFrontend::setProgramPath(const QString& sPath)
+{
+	s_sProgramPath = sPath;
+	qCDebug(lcFrontend) << "dot program:" << sPath;
 }
 
 #define PAD	5
@@ -117,9 +133,6 @@ bool DotFrontend::verify(const QString& sPath)
 Frontend::ParseResult DotFrontend::parseStdout(QString& sToken,
 	ParserDelim delim)
 {
-	static int nWidth, nHeight, nXpos, nYpos, nCurveSize, nCurveCount;
-	static QPointArray arrCurve;
-	static QString sNode, sEdgeHead, sEdgeTail;
 	ParseResult result = DiscardToken;
 	double dVal;
 	bool bOK;
@@ -141,7 +154,7 @@ Frontend::ParseResult DotFrontend::parseStdout(QString& sToken,
 		// Read and transform the graph's width
 		dVal = sToken.toDouble(&bOK);
 		if (bOK) {
-			nWidth = (int)(dVal * m_dDpiX) + (PAD * 2);
+			m_nWidth = (int)(dVal * m_dDpiX) + (PAD * 2);
 			m_state = GraphHeight;
 		}
 		break;
@@ -150,10 +163,11 @@ Frontend::ParseResult DotFrontend::parseStdout(QString& sToken,
 		// Read and transform the graph's height
 		dVal = sToken.toDouble(&bOK);
 		if (bOK) {
-			nHeight = (int)(dVal * m_dDpiY) + (PAD * 2);
+			m_nHeight = (int)(dVal * m_dDpiY) + (PAD * 2);
 			
-			// Set the graph's size
-			m_pGraph->resize(nWidth, nHeight);
+			// Report the graph's size
+			qCDebug(lcFrontend) << "dot: graph size" << m_nWidth << m_nHeight;
+			emit graphSize(m_nWidth, m_nHeight);
 			
 			m_state = NodeEdgeStop;
 		}
@@ -176,7 +190,7 @@ Frontend::ParseResult DotFrontend::parseStdout(QString& sToken,
 
 	case NodeName:
 		// Get a node's name
-		sNode = sToken;
+		m_sNode = sToken;
 		m_state = NodeCentreX;
 		break;
 
@@ -184,7 +198,7 @@ Frontend::ParseResult DotFrontend::parseStdout(QString& sToken,
 		// Read and transform the node's centre location (X coordinate)
 		dVal = sToken.toDouble(&bOK);
 		if (bOK) {
-			nXpos = (int)(dVal * m_dDpiX) + PAD;
+			m_nXpos = (int)(dVal * m_dDpiX) + PAD;
 			m_state = NodeCentreY;
 		}
 		break;
@@ -193,7 +207,7 @@ Frontend::ParseResult DotFrontend::parseStdout(QString& sToken,
 		// Read and transform the node's centre location (Y coordinate)
 		dVal = sToken.toDouble(&bOK);
 		if (bOK) {
-			nYpos = (int)(dVal * m_dDpiY) + PAD;
+			m_nYpos = (int)(dVal * m_dDpiY) + PAD;
 			m_state = NodeWidth;
 		}
 		break;
@@ -202,7 +216,7 @@ Frontend::ParseResult DotFrontend::parseStdout(QString& sToken,
 		// Read and transform the node's width
 		dVal = sToken.toDouble(&bOK);
 		if (bOK) {
-			nWidth = (int)(dVal * m_dDpiX);
+			m_nWidth = (int)(dVal * m_dDpiX);
 			m_state = NodeHeight;
 		}
 		break;
@@ -211,17 +225,17 @@ Frontend::ParseResult DotFrontend::parseStdout(QString& sToken,
 		// Read and transform the node's height
 		dVal = sToken.toDouble(&bOK);
 		if (bOK) {
-			nHeight = (int)(dVal * m_dDpiY);
+			m_nHeight = (int)(dVal * m_dDpiY);
 			
 			// Create the bounding rectangle of the node
 			QRect rect;
-			rect.setX(nXpos - (nWidth / 2));
-			rect.setY(nYpos - (nHeight / 2));
-			rect.setWidth(nWidth);
-			rect.setHeight(nHeight);
+			rect.setX(m_nXpos - (m_nWidth / 2));
+			rect.setY(m_nYpos - (m_nHeight / 2));
+			rect.setWidth(m_nWidth);
+			rect.setHeight(m_nHeight);
 			
-			// Draw the node
-			m_pGraph->drawNode(sNode, rect);
+			// Report the node
+			emit nodeReady(m_sNode, rect);
 			
 			m_state = EndNodeEdge;
 		}
@@ -229,22 +243,22 @@ Frontend::ParseResult DotFrontend::parseStdout(QString& sToken,
 
 	case EdgeHead:
 		// Get the edge's head node
-		sEdgeHead = sToken;
+		m_sEdgeHead = sToken;
 		m_state = EdgeTail;
 		break;
 
 	case EdgeTail:
 		// Get the edge's tail node
-		sEdgeTail = sToken;
+		m_sEdgeTail = sToken;
 		m_state = EdgeCurveSize;
 		break;
 
 	case EdgeCurveSize:
 		// Get the number of control points in the edge's spline
-		nCurveSize = sToken.toInt(&bOK);
+		m_nCurveSize = sToken.toInt(&bOK);
 		if (bOK) {
-			arrCurve.resize(nCurveSize);
-			nCurveCount = 0;
+			m_arrCurve.resize(m_nCurveSize);
+			m_nCurveCount = 0;
 			m_state = EdgeCurveX;
 		}
 		break;
@@ -253,7 +267,7 @@ Frontend::ParseResult DotFrontend::parseStdout(QString& sToken,
 		// Read and a control point (X coordinate)
 		dVal = sToken.toDouble(&bOK);
 		if (bOK) {
-			nXpos = (int)(dVal * m_dDpiX) + PAD;
+			m_nXpos = (int)(dVal * m_dDpiX) + PAD;
 			m_state = EdgeCurveY;
 		}
 		break;
@@ -262,18 +276,16 @@ Frontend::ParseResult DotFrontend::parseStdout(QString& sToken,
 		// Read and a control point (Y coordinate)
 		dVal = sToken.toDouble(&bOK);
 		if (bOK) {
-			nYpos = (int)(dVal * m_dDpiY) + PAD;
+			m_nYpos = (int)(dVal * m_dDpiY) + PAD;
 			
 			// Add the control point to the spline array
-			arrCurve.setPoint(nCurveCount++, nXpos, nYpos);
+			m_arrCurve.setPoint(m_nCurveCount++, m_nXpos, m_nYpos);
 			
 			// Check if this is the last control point
-			if (nCurveCount == nCurveSize) {
-				// Draw the edge
-				m_pGraph->drawEdge(sEdgeHead, sEdgeTail, arrCurve);
-				
-				// Must detach from contents since a QPointArray shares data
-				arrCurve.detach();
+			if (m_nCurveCount == m_nCurveSize) {
+				// Report the edge (QPolygon is implicitly shared; the next
+				// resize() detaches, as 1.6.2's explicit detach() did)
+				emit edgeReady(m_sEdgeHead, m_sEdgeTail, m_arrCurve);
 				
 				m_state = EndNodeEdge;
 			}
@@ -294,4 +306,3 @@ Frontend::ParseResult DotFrontend::parseStdout(QString& sToken,
 	return result;
 }
 
-#include "dotfrontend.moc"

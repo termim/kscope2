@@ -27,10 +27,9 @@
 #ifndef DOTFRONTEND_H
 #define DOTFRONTEND_H
 
-#include <frontend.h>
-#include <qpointarray.h>
-
-class GraphWidget;
+#include <QPolygon>
+#include <QRect>
+#include "frontend.h"
 
 /**
  * Front-end for executing graphviz's command-line tool.
@@ -43,19 +42,50 @@ class DotFrontend : public Frontend
 	Q_OBJECT
 
 public:
-	DotFrontend(GraphWidget*);
+	DotFrontend();
 	~DotFrontend();
 
-	bool run(const QString&);
+	bool run(const QString&, double dDpiX, double dDpiY);
 	
-	static bool verify(const QString&);
+	static bool verify(const QString&, QString* pError = nullptr);
+	static void setProgramPath(const QString&);
+	
+signals:
+	/**
+	 * Emitted when the size of the laid-out graph is known.
+	 * @param	nWidth	The width, in pixels (including padding)
+	 * @param	nHeight	The height, in pixels (including padding)
+	 */
+	void graphSize(int nWidth, int nHeight);
+	
+	/**
+	 * Emitted for every node of the laid-out graph.
+	 * @param	sNode	The node's (function's) name
+	 * @param	rect	The node's bounding rectangle, in pixels
+	 */
+	void nodeReady(const QString& sNode, const QRect& rect);
+	
+	/**
+	 * Emitted for every edge of the laid-out graph.
+	 * @param	sHead	The calling function
+	 * @param	sTail	The called function
+	 * @param	curve	The spline control points, in pixels
+	 */
+	void edgeReady(const QString& sHead, const QString& sTail,
+		const QPolygon& curve);
 	
 protected:
 	virtual ParseResult parseStdout(QString&, ParserDelim);
 
 private:
-	/** The owner graph widget on which to draw. */
-	GraphWidget* m_pGraph;
+	/** The dot executable (set by the application from its configuration). */
+	static QString s_sProgramPath;
+	
+	/** Parser values carried between tokens (static locals in 1.6.2). */
+	int m_nWidth = 0, m_nHeight = 0, m_nXpos = 0, m_nYpos = 0;
+	int m_nCurveSize = 0, m_nCurveCount = 0;
+	QPolygon m_arrCurve;
+	QString m_sNode, m_sEdgeHead, m_sEdgeTail;
 	
 	/** State values for the parser state machine. */
 	enum ParserState { Graph, GraphScale, GraphWidth, GraphHeight,

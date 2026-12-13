@@ -25,7 +25,8 @@
  *
  ***************************************************************************/
 
-#include <kstandarddirs.h>
+#include <QProcessEnvironment>
+#include <QStandardPaths>
 #include "configfrontend.h"
 
 /**
@@ -61,16 +62,22 @@ bool ConfigFrontend::run(const QString& sCscopePath,
 	bool bCscopeOptsOnly)
 {
 	QStringList slArgs;
-	KStandardDirs sd;
 	QString sScript;
 	
-	// Execute using the user's shell
+	// Execute through a shell (/bin/sh -c, see Frontend::setUseShell())
 	setUseShell(true);
 	
-	// Find the configuration script
-	sScript = sd.findResource("data", "kscope/kscope_config");
-	if (sScript.isEmpty())
+	// Find the configuration script (installed as share/kscope/kscope_config)
+	sScript = QStandardPaths::locate(QStandardPaths::GenericDataLocation,
+		QStringLiteral("kscope/kscope_config"));
+	if (sScript.isEmpty()) {
+		qCWarning(lcFrontend) << "kscope_config not found in"
+			<< QStandardPaths::standardLocations(
+				QStandardPaths::GenericDataLocation);
 		return false;
+	}
+	qCDebug(lcFrontend) << "kscope_config:" << sScript
+		<< (bCscopeOptsOnly ? "(cscope options only)" : "");
 		
 	// Set command line arguments
 	slArgs.append("sh");
@@ -80,9 +87,11 @@ bool ConfigFrontend::run(const QString& sCscopePath,
 		slArgs.append("-co");
 		
 	// Initialise environment
-	setEnvironment("CSCOPE_PATH", sCscopePath);
-	setEnvironment("CTAGS_PATH", sCtagsPath);
-	setEnvironment("DOT_PATH", sDotPath);
+	QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+	env.insert(QStringLiteral("CSCOPE_PATH"), sCscopePath);
+	env.insert(QStringLiteral("CTAGS_PATH"), sCtagsPath);
+	env.insert(QStringLiteral("DOT_PATH"), sDotPath);
+	setProcessEnvironment(env);
 	
 	// Parser initialisation
 	m_delim = Newline;
@@ -163,10 +172,10 @@ Frontend::ParseResult ConfigFrontend::parseStdout(QString& sToken,
 	}
 	
 	// Publish the result and the type of the next test
+	qCDebug(lcFrontend) << "kscope_config result" << nResult << sToken;
 	emit result(nResult, sToken);
 	emit test(m_nNextResult);
 	
 	return DiscardToken;
 }
 
-#include "configfrontend.moc"

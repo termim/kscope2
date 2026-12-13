@@ -26,7 +26,7 @@ set(kscope_project_SRCS
 set(kscope_query_SRCS
     queryviewdriver.cpp queryview.cpp querypagebase.cpp querypage.cpp historypage.cpp
     historyview.cpp querywidget.cpp queryresultsmenu.cpp queryviewdlg.cpp
-    searchresultsdlg.cpp symboldlg.cpp cscopemsgdlg.cpp)
+    searchresultsdlg.cpp symboldlg.cpp cscopemsgdlg.cpp cscopeprogress.cpp)
 set(kscope_calltree_SRCS
     calltreemanager.cpp calltreedlg.cpp treewidget.cpp graphwidget.cpp graphnode.cpp
     graphedge.cpp graphprefdlg.cpp)

@@ -31,6 +31,7 @@
 #include <QRegularExpression>
 #include "symbollayout.h"
 #include "cscopefrontend.h"
+#include "cscopeprogress.h"
 
 /**
  * A dialogue that prompts the user for the text of a query.

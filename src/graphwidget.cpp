@@ -120,7 +120,7 @@ ArrowInfo GraphWidget::s_ai;
 GraphWidget::GraphWidget(QWidget* pParent, const char* szName) :
 	QCanvasView(pParent, szName),
 	m_progress(this),
-	m_dot(this),
+	m_dot(),
 	m_dZoom(1.0),
 	m_nMaxNodeDegree(10), // will be overriden by CallTreeDlg
 	m_nMultiCallNum(0),
@@ -153,6 +153,21 @@ GraphWidget::GraphWidget(QWidget* pParent, const char* szName) :
 	
 	// Redraw the graph when Dot exits
 	connect(&m_dot, SIGNAL(finished(uint)), this, SLOT(slotDotFinished()));	
+	
+	// Dot reports the laid-out graph through signals (1.6.2: DotFrontend
+	// called these methods directly). drawEdge() still takes a Qt 3
+	// QPointArray; the Call graph port changes it to QPolygon.
+	connect(&m_dot, &DotFrontend::graphSize, this,
+		[this](int nWidth, int nHeight) { resize(nWidth, nHeight); });
+	connect(&m_dot, &DotFrontend::nodeReady, this,
+		[this](const QString& sNode, const QRect& rect) {
+			drawNode(sNode, rect);
+		});
+	connect(&m_dot, &DotFrontend::edgeReady, this,
+		[this](const QString& sHead, const QString& sTail,
+			const QPolygon& curve) {
+			drawEdge(sHead, sTail, curve);
+		});
 	
 	// Create the node popup menu
 	m_pNodePopup = new QPopupMenu(this);
@@ -338,7 +353,7 @@ void GraphWidget::draw()
 	fclose(pFile);
 	
 	// Draw the graph
-	if (m_dot.run(szTempFile)) {
+	if (m_dot.run(szTempFile, logicalDpiX(), logicalDpiY())) {
 		// Create the progress dialogue
 		m_pProgressDlg = new ProgressDlg(i18n("KScope"), 
 			i18n("Generating graph, please wait"), this);

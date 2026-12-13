@@ -150,8 +150,17 @@ bool PreferencesDlg::updateConfig()
  */
 bool PreferencesDlg::verifyPaths()
 {
-	return (CtagsFrontend::verify(m_pPrefFrontend->m_pCtagsURL->url()) &&
-		DotFrontend::verify(m_pPrefFrontend->m_pDotURL->url()));
+	QString sError;
+
+	// The back-ends report the problem; the dialogue shows it (1.6.2: the
+	// back-ends displayed the message box themselves)
+	if (!CtagsFrontend::verify(m_pPrefFrontend->m_pCtagsURL->url(), &sError) ||
+		!DotFrontend::verify(m_pPrefFrontend->m_pDotURL->url(), &sError)) {
+		KMessageBox::error(0, sError);
+		return false;
+	}
+
+	return true;
 }
 
 /**

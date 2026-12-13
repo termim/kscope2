@@ -28,7 +28,7 @@
 #ifndef CONFIGFRONTEND_H
 #define CONFIGFRONTEND_H
 
-#include <frontend.h>
+#include "frontend.h"
 
 /**
  * Frontend to the kscope_config shell script.

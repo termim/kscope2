@@ -28,9 +28,7 @@
 #ifndef CSCOPEFRONTEND_H
 #define CSCOPEFRONTEND_H
 
-#include <qstringlist.h>
-#include <qprogressbar.h>
-#include <qlabel.h>
+#include <QStringList>
 #include "frontend.h"
 
 #define CSCOPE_RECORD_SIZE 4
@@ -81,6 +79,7 @@ public:
 	 *					Cscope currently in use
 	 */
 	static void setSupArgs(uint nArgs) { s_nSupArgs = nArgs; }
+	static void setProgramPath(const QString&);
 	
 public slots:
 	void slotCancel();
@@ -126,40 +125,10 @@ private:
 	/** The command line arguments supported by this version of Cscope. */
 	static uint s_nSupArgs;
 	
+	/** The cscope executable (set by the application from its configuration). */
+	static QString s_sProgramPath;
+	
 	bool run(const QStringList&);
-};
-
-/**
- * Provides progress information on a Cscope query.
- * Classes used to display query results can use this class to show a
- * progress bar while a query is running, and a "Please Wait..." label while
- * output is being processed.
- * @author Elad Lahav
- */
-class CscopeProgress : public QObject
-{
-	Q_OBJECT
-
-public:
-	CscopeProgress(QWidget*);
-	~CscopeProgress();
-	
-	void setProgress(int, int);
-	void finished();
-	
-private:
-	/** The parent widget for the progress bar and label. */
-	QWidget* m_pMainWidget;
-	
-	/** A bar used to display query progress information. */
-	QProgressBar* m_pProgressBar;
-	
-	/** A label used to display a "Please wait..." message. */
-	QLabel* m_pLabel;
-	
-private slots:
-	void slotShowProgressBar();
-	void slotShowLabel();
 };
 
 class CscopeVerifier : public QObject
@@ -169,7 +138,7 @@ class CscopeVerifier : public QObject
 public:
 	CscopeVerifier() : m_bResult(false), m_nArgs(0) {}
 	
-	void verify();
+	void verify(const QString& sCscopePath);
 	
 signals:
 	void done(bool, uint);

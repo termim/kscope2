@@ -28,7 +28,7 @@
 #ifndef MAKEFRONTEND_H
 #define MAKEFRONTEND_H
 
-#include <frontend.h>
+#include "frontend.h"
 
 /**
  * A shell-process front-end intended for running make-like tasks.
