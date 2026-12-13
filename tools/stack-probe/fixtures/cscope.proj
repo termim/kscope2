@@ -1,0 +1,28 @@
+Version=2
+
+[AutoCompletion]
+Delay=500
+Enabled=true
+MaxEntries=100
+MinChars=3
+
+[Project]
+AutoRebuildTime=10
+CtagsCommand=
+FileTypes=*.c *.h
+InvIndex=true
+Kernel=false
+Name=baseline
+NoCompress=false
+RootPath=/home/user/src/my project
+SlowPathDef=false
+TabWidth=0
+
+[Session]
+Bookmarks=/home/user/src/my project/src/main.c:10:0
+CallTreeFiles=run_app1
+LastOpenFile=/home/user/src/my project/src/main.c
+MakeCommand=make broken
+MakeRoot=/home/user/src/my project
+OpenFiles=/home/user/src/my project/src/main.c:11:0,/home/user/src/a\,b.c:5:2
+QueryFiles=References_to_log_msg1,History_1
