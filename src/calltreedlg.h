@@ -28,11 +28,47 @@
 #ifndef CALLTREEDLG_H
 #define CALLTREEDLG_H
 
-#include <qwidget.h>
-#include <qlistview.h>
+#include <QIcon>
+#include <QLoggingCategory>
+#include <QWidget>
+#include "graphprefdlg.h"
 #include "ui_calltreelayout.h"
 
 class QButtonGroup;
+
+Q_DECLARE_LOGGING_CATEGORY(lcCallTree)
+
+/**
+ * Icons for the buttons of call tree dialogues.
+ * The application passes them to CallTreeDlg::setIcons(). A null icon leaves
+ * the button's text visible.
+ */
+struct CallTreeIcons
+{
+	/** The "Call Graph" view button. */
+	QIcon graph;
+
+	/** The "Called Functions Tree" view button. */
+	QIcon called;
+
+	/** The "Calling Functions Tree" view button. */
+	QIcon calling;
+
+	/** The "Save As..." button. */
+	QIcon saveAs;
+
+	/** The "Zoom In" button. */
+	QIcon zoomIn;
+
+	/** The "Zoom Out" button. */
+	QIcon zoomOut;
+
+	/** The "Rotate" button. */
+	QIcon rotate;
+
+	/** The "Preferences" button. */
+	QIcon pref;
+};
 
 /**
  * A multiple-view window showing function call information.
@@ -43,25 +79,30 @@ class QButtonGroup;
  * NOTE: This is class is now derived from QWidget instead of QDialog. This 
  * means that call-trees are independent windows, which can be maximised or
  * minimised.
+ * The default view and the button icons are shared by all dialogues; the
+ * application sets them through the static setters, and stores settings
+ * changes reported by the signals.
  * @author Elad Lahav
  */
 class CallTreeDlg : public QWidget, public Ui::CallTreeLayout
 {
-   Q_OBJECT
-   
+	Q_OBJECT
+	
 public: 
 	explicit CallTreeDlg(QWidget* pParent = nullptr);
-	~CallTreeDlg();
+	~CallTreeDlg() override;
 	
 	void setRoot(const QString&);
 	bool load(const QString&, const QString&);
 	void store(const QString&);
 	
 	/** Returns Call Tree filename */
-	QString getFileName() { return m_sFileName; }
+	QString getFileName() const { return m_sFileName; }
 
-public slots:
-	virtual void show();
+	static void setDefaultView(int);
+	static int defaultView();
+	static void setIcons(const CallTreeIcons&);
+	static const CallTreeIcons& icons();
 
 signals:
 	/**
@@ -76,11 +117,39 @@ signals:
 	
 	/**
 	 * Emitted when the user closes the tree view.
+	 * The receiver may delete the dialogue, but only after control returns
+	 * to the event loop (deleteLater()).
+	 * @param	pDlg	This dialogue
 	 */
-	void closed(const CallTreeDlg*);
+	void closed(CallTreeDlg* pDlg);
+	
+	/**
+	 * Emitted when the user selects a view, which becomes the default view.
+	 * @param	nView	The new default view (0 graph, 1 called, 2 calling)
+	 */
+	void defaultViewChanged(int nView);
+	
+	/**
+	 * Emitted when the user changes the maximal node degree.
+	 * @param	nDegree	The new value
+	 */
+	void maxNodeDegreeChanged(int nDegree);
+	
+	/**
+	 * Emitted when the user rotates the graph.
+	 * @param	sOrient	The new orientation
+	 */
+	void orientationChanged(const QString& sOrient);
+	
+	/**
+	 * Emitted when the user asks to edit the graph colours or fonts.
+	 * @param	nPage	The requested preferences page
+	 */
+	void preferencesRequested(GraphPrefDlg::Page nPage);
 
 protected:
-	virtual void closeEvent(QCloseEvent*);
+	void showEvent(QShowEvent*) override;
+	void closeEvent(QCloseEvent*) override;
 
 protected slots:
 	void slotSaveClicked();
@@ -109,6 +178,9 @@ private:
 		
 	/** The view to show when the dialogue is first displayed. */
 	int m_nDefView;
+	
+	/** true once the view has been applied, on the first show. */
+	bool m_bViewApplied = false;
 		
 	/** An index for the generating unique file names. */
 	static int s_nFileNameIndex;

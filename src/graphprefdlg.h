@@ -34,6 +34,9 @@
 /**
  * A dialogue that allows the user to configure the appearance and behaviour
  * of the call graph.
+ * The Colours and Fonts buttons do not open the general preferences
+ * themselves: they emit preferencesRequested(), and the application shows the
+ * matching page.
  * @author Elad Lahav
  */
 class GraphPrefDlg : public QDialog, public Ui::GraphPrefLayout
@@ -41,10 +44,22 @@ class GraphPrefDlg : public QDialog, public Ui::GraphPrefLayout
 	Q_OBJECT
 
 public:
-	explicit GraphPrefDlg(QWidget* pParent = nullptr);
-	~GraphPrefDlg();
+	/** Pages of the general preferences dialogue that can be requested. */
+	enum Page { Colors, Fonts };
+	Q_ENUM(Page)
 
-	int getMaxNodeDegree();
+	explicit GraphPrefDlg(int nMaxNodeDegree, QWidget* pParent = nullptr);
+	~GraphPrefDlg() override;
+
+	int getMaxNodeDegree() const;
+
+signals:
+	/**
+	 * Emitted when the user asks to edit the graph colours or fonts.
+	 * The application shows the general preferences dialogue on that page.
+	 * @param	nPage	The requested page
+	 */
+	void preferencesRequested(GraphPrefDlg::Page nPage);
 
 protected slots:
 	void slotFontClicked();
@@ -52,4 +67,3 @@ protected slots:
 };
 
 #endif
-

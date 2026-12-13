@@ -1,6 +1,7 @@
 /* dot.y */
 
 %{
+#include <QLoggingCategory>
 #include <QStack>
 #include <QTreeWidgetItem>
 #include "calltreedlg.h"
@@ -9,6 +10,7 @@
 #include "encoder.h"
 
 extern FILE* yyin;
+void yyrestart(FILE*);
 int yylex();
 void yyinit(CallTreeDlg*, FILE*, Encoder*);
 void yyerror(const char*);
@@ -233,7 +235,12 @@ tree_attributes
 
 void yyinit(CallTreeDlg* pDlg, FILE* pFile, Encoder* pEnc)
 {
-	yyin = pFile;
+	// Reset the state left by an earlier (possibly failed) parse, and restart
+	// the scanner on the new file (this also drops any buffered input)
+	s_pMapAttr.clear();
+	s_pParentStack.clear();
+	s_pTree = nullptr;
+	yyrestart(pFile);
 	s_pCallTree = pDlg->m_pCalledWidget;
 	s_pCallingTree = pDlg->m_pCallingWidget;
 	s_pGraph = pDlg->m_pGraphWidget;
@@ -242,5 +249,5 @@ void yyinit(CallTreeDlg* pDlg, FILE* pFile, Encoder* pEnc)
 
 void yyerror(const char* szError)
 {
-	fprintf(stderr, "%s\n", szError);
+	qCWarning(lcCallTree) << "saved call tree:" << szError;
 }

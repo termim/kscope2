@@ -25,16 +25,16 @@
  *
  ***************************************************************************/
 
-#include <qspinbox.h>
+#include <QSpinBox>
 #include "graphprefdlg.h"
-#include "preferencesdlg.h"
-#include "kscopeconfig.h"
 
 /**
  * Class constructor.
- * @param	pParent	The parent widget
+ * @param	nMaxNodeDegree	The current maximal node degree
+ * @param	pParent			The parent widget
  */
-GraphPrefDlg::GraphPrefDlg(QWidget* pParent) : QDialog(pParent)
+GraphPrefDlg::GraphPrefDlg(int nMaxNodeDegree, QWidget* pParent) :
+	QDialog(pParent)
 {
 	setupUi(this);
 	setModal(true);
@@ -44,7 +44,7 @@ GraphPrefDlg::GraphPrefDlg(QWidget* pParent) : QDialog(pParent)
 	connect(m_pFontButton, &QPushButton::clicked, this,
 		&GraphPrefDlg::slotFontClicked);
 
-	m_pMaxDegSpin->setValue(Config().getGraphMaxNodeDegree());
+	m_pMaxDegSpin->setValue(nMaxNodeDegree);
 }
 
 /**
@@ -57,32 +57,25 @@ GraphPrefDlg::~GraphPrefDlg()
 /**
  * @return	The maximal degree value set in the spin box
  */
-int GraphPrefDlg::getMaxNodeDegree()
+int GraphPrefDlg::getMaxNodeDegree() const
 {
 	return m_pMaxDegSpin->value();
 }
 
 /**
- * Displays the general preferences dialogue, showing the "Colours" page.
- * This slot is connected to the clicked() signal of the colours button.
+ * Requests the general preferences dialogue, showing the "Fonts" page.
+ * This slot is connected to the clicked() signal of the fonts button.
  */
 void GraphPrefDlg::slotFontClicked()
 {
-	PreferencesDlg dlg(PreferencesDlg::Fonts);
-	
-	dlg.exec();
+	emit preferencesRequested(Fonts);
 }
 
 /**
- * Displays the general preferences dialogue, showing the "Fonts" page.
- * This slot is connected to the clicked() signal of the fonts button.
+ * Requests the general preferences dialogue, showing the "Colours" page.
+ * This slot is connected to the clicked() signal of the colours button.
  */
 void GraphPrefDlg::slotColorClicked()
 {
-	PreferencesDlg dlg(PreferencesDlg::Colors);
-	
-	dlg.exec();
+	emit preferencesRequested(Colors);
 }
-
-#include "graphprefdlg.moc"
-

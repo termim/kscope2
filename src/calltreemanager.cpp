@@ -25,14 +25,16 @@
  *
  ***************************************************************************/
 
+#include <QLoggingCategory>
 #include "calltreemanager.h"
 #include "calltreedlg.h"
-#include "projectmanager.h"
+
+Q_LOGGING_CATEGORY(lcCallTreeMgr, "kscope.calltree.manager", QtInfoMsg)
 
 /**
  * Class constructor.
  * @param	pParent	The widget to use as the parent of all Call Tree 
-  *					dialogues
+ *					dialogues
  */
 CallTreeManager::CallTreeManager(QWidget* pParent) : QObject(pParent)
 {
@@ -45,7 +47,7 @@ CallTreeManager::CallTreeManager(QWidget* pParent) : QObject(pParent)
  */
 CallTreeManager::~CallTreeManager()
 {
-	qDeleteAll(m_lstDialogs);
+	closeAll();
 }
 
 /** 
@@ -61,6 +63,8 @@ void CallTreeManager::saveOpenDialogs(const QString& sProjPath,
 		pDlg->store(sProjPath);
 		slFiles += pDlg->getFileName();
 	}
+	
+	qCDebug(lcCallTreeMgr) << "saved" << m_lstDialogs.size() << "call trees";
 }
 
 /** 
@@ -78,8 +82,10 @@ void CallTreeManager::loadOpenDialogs(const QString& sProjPath,
 		// Create a new dialogue for this file
 		pDlg = addDialog();
 		
-		// Try to load the graph from the file
+		// Try to load the graph from the file (the dialogue was never shown,
+		// so it can be deleted directly)
 		if (!pDlg->load(sProjPath, *itr)) {
+			qCWarning(lcCallTreeMgr) << "dropped call tree" << *itr;
 			if (m_lstDialogs.removeOne(pDlg))
 				delete pDlg;
 			continue;
@@ -103,36 +109,52 @@ CallTreeDlg* CallTreeManager::addDialog()
 	m_lstDialogs.append(pDlg); 
 	
 	// Open an editor whenever a function name is double-clicked
-	connect(pDlg, SIGNAL(lineRequested(const QString&, uint)),
-		this, SIGNAL(lineRequested(const QString&, uint)));
+	connect(pDlg, &CallTreeDlg::lineRequested, this,
+		&CallTreeManager::lineRequested);
+	
+	// Forward settings changes and requests
+	connect(pDlg, &CallTreeDlg::defaultViewChanged, this,
+		&CallTreeManager::defaultViewChanged);
+	connect(pDlg, &CallTreeDlg::maxNodeDegreeChanged, this,
+		&CallTreeManager::maxNodeDegreeChanged);
+	connect(pDlg, &CallTreeDlg::orientationChanged, this,
+		&CallTreeManager::orientationChanged);
+	connect(pDlg, &CallTreeDlg::preferencesRequested, this,
+		&CallTreeManager::preferencesRequested);
 
 	// Track the closing of the call tree dialog
-	connect(pDlg, SIGNAL(closed(const CallTreeDlg*)), this,
-		SLOT(slotRemoveDialog(const CallTreeDlg*)));
+	connect(pDlg, &CallTreeDlg::closed, this,
+		&CallTreeManager::slotRemoveDialog);
 	
+	qCDebug(lcCallTreeMgr) << "dialogs:" << m_lstDialogs.size();
 	return pDlg;
 }
 
 /** 
  * Closes all Call Tree dialogues.
+ * The dialogues are deleted directly, without a close event.
  */
 void CallTreeManager::closeAll()
 {
+	for (CallTreeDlg* pDlg : std::as_const(m_lstDialogs))
+		pDlg->disconnect(this);
+	
 	qDeleteAll(m_lstDialogs);
 	m_lstDialogs.clear();
 }
 
 /** 
  * Removes a Call Tree dialogue from the list of open Call Trees.
- * This slot is connected to the closed() signal emitted by the dialogue.
+ * This slot is connected to the closed() signal emitted by the dialogue. The
+ * dialogue is deleted once control returns to the event loop, since the
+ * signal is emitted from its close event.
  * @param	pDlg	The dialogue to remove from the list
  */
-void CallTreeManager::slotRemoveDialog(const CallTreeDlg* pDlg) 
+void CallTreeManager::slotRemoveDialog(CallTreeDlg* pDlg) 
 {
 	// The list owns its items: delete the dialogue once removed
 	if (m_lstDialogs.removeOne(pDlg))
-		delete pDlg;
+		pDlg->deleteLater();
+		
+	qCDebug(lcCallTreeMgr) << "dialog closed, dialogs:" << m_lstDialogs.size();
 }
-
-#include "calltreemanager.moc"
-

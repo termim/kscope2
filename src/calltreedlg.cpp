@@ -25,18 +25,21 @@
  *
  ***************************************************************************/
 
-#include <qfile.h>
-#include <qtoolbutton.h>
 #include <QButtonGroup>
+#include <QCloseEvent>
+#include <QFile>
+#include <QFileDialog>
+#include <QShowEvent>
 #include <QStackedWidget>
-#include <klocale.h>
-#include <kfiledialog.h>
+#include <QToolButton>
+#include <KLocalizedString>
 #include "calltreedlg.h"
 #include "graphwidget.h"
 #include "treewidget.h"
-#include "kscopepixmaps.h"
-#include "kscopeconfig.h"
+#include "encoder.h"
 #include "graphprefdlg.h"
+
+Q_LOGGING_CATEGORY(lcCallTree, "kscope.calltree.dlg", QtInfoMsg)
 
 /** The currently supported version of saved call-tree files. */
 #define FILE_VERSION		5
@@ -45,16 +48,34 @@
 int CallTreeDlg::s_nFileNameIndex = 0;
 
 /**
+ * @return	The default view shared by all dialogues (writable)
+ */
+static int& sharedDefaultView()
+{
+	static int nView = 0;
+	return nView;
+}
+
+/**
+ * @return	The button icons shared by all dialogues (writable)
+ */
+static CallTreeIcons& sharedIcons()
+{
+	static CallTreeIcons icons;
+	return icons;
+}
+
+/**
  * Class constructor.
- * The window has a title bar but no minimise, maximise and close buttons, and
- * is deleted when closed, as in 1.6.2.
+ * The window has a title bar but no minimise, maximise and close buttons, as
+ * in 1.6.2. It is not deleted when closed: the owner deletes it after the
+ * closed() signal.
  * @param	pParent	The parent widget
  */
 CallTreeDlg::CallTreeDlg(QWidget* pParent) :
 	QWidget(pParent, Qt::Window | Qt::CustomizeWindowHint | Qt::WindowTitleHint)
 {
 	setupUi(this);
-	setAttribute(Qt::WA_DeleteOnClose);
 
 	// The view buttons select one of the pages of the stack (the Qt 3 form
 	// used a button group with ids 0, 1, 2)
@@ -80,28 +101,33 @@ CallTreeDlg::CallTreeDlg(QWidget* pParent) :
 	connect(m_pPrefButton, &QToolButton::clicked, this,
 		&CallTreeDlg::slotPrefClicked);
 
-	// Set button pixmaps
-	m_pCalledButton->setPixmap(GET_PIXMAP(CalledTree));
-	m_pCallingButton->setPixmap(GET_PIXMAP(CallingTree));
-	m_pGraphButton->setPixmap(GET_PIXMAP(CallGraph));
-	m_pSaveButton->setPixmap(GET_PIXMAP(ButtonSaveAs));
-	m_pZoomInButton->setPixmap(GET_PIXMAP(ButtonZoomIn));
-	m_pZoomOutButton->setPixmap(GET_PIXMAP(ButtonZoomOut));
-	m_pRotateButton->setPixmap(GET_PIXMAP(ButtonRotate));
-	m_pPrefButton->setPixmap(GET_PIXMAP(ButtonPref));
+	// Set button icons
+	const CallTreeIcons& ic = icons();
+	m_pCalledButton->setIcon(ic.called);
+	m_pCallingButton->setIcon(ic.calling);
+	m_pGraphButton->setIcon(ic.graph);
+	m_pSaveButton->setIcon(ic.saveAs);
+	m_pZoomInButton->setIcon(ic.zoomIn);
+	m_pZoomOutButton->setIcon(ic.zoomOut);
+	m_pRotateButton->setIcon(ic.rotate);
+	m_pPrefButton->setIcon(ic.pref);
 	
 	// Open the location of a call
-	connect(m_pGraphWidget, SIGNAL(lineRequested(const QString&, uint)),
-		this, SIGNAL(lineRequested(const QString&, uint)));
-	connect(m_pCalledWidget, SIGNAL(lineRequested(const QString&, uint)),
-		this, SIGNAL(lineRequested(const QString&, uint)));
-	connect(m_pCallingWidget, SIGNAL(lineRequested(const QString&, uint)),
-		this, SIGNAL(lineRequested(const QString&, uint)));
+	connect(m_pGraphWidget, &GraphWidget::lineRequested, this,
+		&CallTreeDlg::lineRequested);
+	connect(m_pCalledWidget, &TreeWidget::lineRequested, this,
+		&CallTreeDlg::lineRequested);
+	connect(m_pCallingWidget, &TreeWidget::lineRequested, this,
+		&CallTreeDlg::lineRequested);
+	
+	// Report rotations, so the orientation can be stored
+	connect(m_pGraphWidget, &GraphWidget::orientationChanged, this,
+		&CallTreeDlg::orientationChanged);
 	
 	m_pCallingWidget->setMode(TreeWidget::Calling);
 	
-	// Get the default view from KScope's configuration
-	m_nDefView = Config().getDefGraphView();
+	// Get the default view (load() may override it)
+	m_nDefView = defaultView();
 }
 
 /**
@@ -130,16 +156,59 @@ void CallTreeDlg::setRoot(const QString& sFunc)
 }
 
 /**
- * Displays the dialogue.
+ * Sets the view shown by new dialogues.
+ * @param	nView	The view (0 graph, 1 called tree, 2 calling tree); other
+ *					values are ignored
  */
-void CallTreeDlg::show()
+void CallTreeDlg::setDefaultView(int nView)
 {
-	// Set the default view.
-	m_pViewButtons->button(m_nDefView)->setChecked(true);
-	m_pStack->setCurrentIndex(m_nDefView);
-	slotViewChanged(m_nDefView);
+	if (nView < 0 || nView > 2) {
+		qCWarning(lcCallTree) << "invalid default view" << nView;
+		return;
+	}
 	
-	QWidget::show();
+	sharedDefaultView() = nView;
+}
+
+/**
+ * @return	The view shown by new dialogues
+ */
+int CallTreeDlg::defaultView()
+{
+	return sharedDefaultView();
+}
+
+/**
+ * Sets the button icons of new dialogues.
+ * @param	icons	The icons to use
+ */
+void CallTreeDlg::setIcons(const CallTreeIcons& icons)
+{
+	sharedIcons() = icons;
+}
+
+/**
+ * @return	The button icons of new dialogues
+ */
+const CallTreeIcons& CallTreeDlg::icons()
+{
+	return sharedIcons();
+}
+
+/**
+ * Selects the default view when the dialogue is first displayed.
+ * @param	pEvent	Information on the show event
+ */
+void CallTreeDlg::showEvent(QShowEvent* pEvent)
+{
+	if (!pEvent->spontaneous() && !m_bViewApplied) {
+		m_pViewButtons->button(m_nDefView)->setChecked(true);
+		m_pStack->setCurrentIndex(m_nDefView);
+		slotViewChanged(m_nDefView);
+		m_bViewApplied = true;
+	}
+	
+	QWidget::showEvent(pEvent);
 }
 
 /**
@@ -152,8 +221,10 @@ void CallTreeDlg::show()
  */
 void CallTreeDlg::closeEvent(QCloseEvent* pEvent)
 {
-	if (!m_sFilePath.isEmpty())
+	if (!m_sFilePath.isEmpty()) {
+		qCDebug(lcCallTree) << "removing" << m_sFilePath;
 		QFile::remove(m_sFilePath);
+	}
 		
 	emit closed(this);
 	QWidget::closeEvent(pEvent);
@@ -180,13 +251,16 @@ bool CallTreeDlg::load(const QString& sProjPath, const QString& sFileName)
 	sPath = sProjPath + "/" + sFileName;
 	
 	// Open the file for reading
-	pFile = fopen(sPath.toLatin1().constData(), "r");
-	if (pFile == NULL)
+	pFile = fopen(QFile::encodeName(sPath).constData(), "r");
+	if (pFile == nullptr) {
+		qCWarning(lcCallTree) << "cannot open" << sPath;
 		return false;
+	}
 		
 	// Check file version
 	if ((fscanf(pFile, "VERSION=%d\n", &nVersion) != 1) || 
 		(nVersion != FILE_VERSION)) {
+		qCWarning(lcCallTree) << "unsupported version in" << sPath;
 		fclose(pFile);
 		return false;
 	}
@@ -206,12 +280,16 @@ bool CallTreeDlg::load(const QString& sProjPath, const QString& sFileName)
 	fclose(pFile);
 	
 	// Check the result returned by the parser
-	if (nResult != 0)
+	if (nResult != 0) {
+		qCWarning(lcCallTree) << "cannot parse" << sPath;
 		return false;
+	}
 	
 	// Store the file name
 	m_sFileName = sFileName;
 	m_sFilePath = sPath;
+	
+	qCDebug(lcCallTree) << "loaded" << sPath << "view" << m_nDefView;
 	
 	// Draw the graph
 	m_pGraphWidget->draw();
@@ -234,13 +312,19 @@ void CallTreeDlg::store(const QString& sProjPath)
 	m_sFilePath = sPath;
 	
 	// Open a file for writing (create if necessary)
-	pFile = fopen(sPath.toLatin1().constData(), "w+");
-	if (pFile == NULL)
+	pFile = fopen(QFile::encodeName(sPath).constData(), "w+");
+	if (pFile == nullptr) {
+		qCWarning(lcCallTree) << "cannot write" << sPath;
 		return;
+	}
 		
-	// Write header
+	// Write header (a dialogue that was never shown has no checked view
+	// button: store the view it would show)
+	int nView = m_pViewButtons->checkedId();
+	if (nView < 0)
+		nView = m_nDefView;
 	fprintf(pFile, "VERSION=%d\n", FILE_VERSION);
-	fprintf(pFile, "View=%d\n", m_pViewButtons->checkedId());
+	fprintf(pFile, "View=%d\n", nView);
 	
 	// Save the contents of all widgets
 	m_pCalledWidget->save(pFile);
@@ -249,6 +333,7 @@ void CallTreeDlg::store(const QString& sProjPath)
 	
 	// Close the file
 	fclose(pFile);
+	qCDebug(lcCallTree) << "stored" << sPath;
 }
 
 /**
@@ -262,11 +347,13 @@ void CallTreeDlg::slotSaveClicked()
 	QString sFile;
 	
 	// Prompt the user for a file name
-	sFile = KFileDialog::getSaveFileName(":kscope");
+	sFile = QFileDialog::getSaveFileName(this);
 	
 	// Save the graph to a file (unless the user did not give a file name)
-	if (!sFile.isEmpty())
+	if (!sFile.isEmpty()) {
+		qCDebug(lcCallTree) << "export to" << sFile;
 		m_pGraphWidget->save(sFile);
+	}
 }
 
 /**
@@ -301,18 +388,26 @@ void CallTreeDlg::slotRotateClicked()
 
 /**
  * Opens the call graph preferences dialogue.
+ * Requests for the colours and fonts pages are forwarded through
+ * preferencesRequested(); a new maximal node degree is reported through
+ * maxNodeDegreeChanged().
  * This slot is connected to the clicked() signal of the "Preferences" button.
  */
 void CallTreeDlg::slotPrefClicked()
 {
-	GraphPrefDlg dlg(this);
+	GraphPrefDlg dlg(GraphWidget::maxNodeDegree(), this);
 	int nMaxNodeDegree;
 	
-	if (dlg.exec() == QDialog::Accepted) {
-		nMaxNodeDegree = dlg.getMaxNodeDegree();
-		Config().setGraphMaxNodeDegree(nMaxNodeDegree);
-		m_pGraphWidget->setMaxNodeDegree(nMaxNodeDegree);
-	}
+	connect(&dlg, &GraphPrefDlg::preferencesRequested, this,
+		&CallTreeDlg::preferencesRequested);
+	
+	if (dlg.exec() != QDialog::Accepted)
+		return;
+		
+	nMaxNodeDegree = dlg.getMaxNodeDegree();
+	GraphWidget::setMaxNodeDegree(nMaxNodeDegree);
+	qCDebug(lcCallTree) << "max node degree" << nMaxNodeDegree;
+	emit maxNodeDegreeChanged(nMaxNodeDegree);
 }
 
 /**
@@ -351,7 +446,7 @@ void CallTreeDlg::slotViewChanged(int nView)
 		break;
 	}
 	
-	Config().setDefGraphView(nView);
+	qCDebug(lcCallTree) << "view" << nView;
+	setDefaultView(nView);
+	emit defaultViewChanged(nView);
 }
-
-#include "calltreedlg.moc"

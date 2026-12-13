@@ -28,23 +28,28 @@
 #ifndef CALLTREEMANAGER_H
 #define CALLTREEMANAGER_H
 
-#include <qwidget.h>
 #include <QList>
+#include <QObject>
+#include <QStringList>
+#include <QWidget>
+#include "graphprefdlg.h"
 
 class CallTreeDlg;
 
 /**
  * Manages all call tree dialogs within the project.
- * Responsible for saving/loading of the call tree dialogs.
+ * Responsible for saving/loading of the call tree dialogs. Requests and
+ * settings changes from any dialogue are forwarded through the manager's
+ * signals.
  * @author Albert Yosher
  */
 class CallTreeManager : public QObject
 {
-   Q_OBJECT
-   
+	Q_OBJECT
+	
 public: 
 	CallTreeManager(QWidget*);
-	~CallTreeManager();
+	~CallTreeManager() override;
 	
 	void saveOpenDialogs(const QString&, QStringList&);
 	void loadOpenDialogs(const QString&, const QStringList&);
@@ -59,6 +64,31 @@ signals:
 	 * @param	nLine	The line number in this file
 	 */
 	void lineRequested(const QString& sPath, uint nLine);
+	
+	/**
+	 * Emitted when the user switches the view of a dialogue, which becomes
+	 * the default view of new dialogues.
+	 * @param	nView	The new default view
+	 */
+	void defaultViewChanged(int nView);
+	
+	/**
+	 * Emitted when the user changes the maximal node degree.
+	 * @param	nDegree	The new value
+	 */
+	void maxNodeDegreeChanged(int nDegree);
+	
+	/**
+	 * Emitted when the user rotates a graph.
+	 * @param	sOrient	The new orientation
+	 */
+	void orientationChanged(const QString& sOrient);
+	
+	/**
+	 * Emitted when the user asks to edit the graph colours or fonts.
+	 * @param	nPage	The requested preferences page
+	 */
+	void preferencesRequested(GraphPrefDlg::Page nPage);
 	 
 private:
 	/** The list of open call tree dialogues. */
@@ -66,7 +96,7 @@ private:
 	QList<CallTreeDlg*> m_lstDialogs;
 	
 private slots:
-	void slotRemoveDialog(const CallTreeDlg*);
+	void slotRemoveDialog(CallTreeDlg*);
 };
 
 #endif
