@@ -1,0 +1,89 @@
+# AGENTS.md
+
+> Structural map of the project for AI agents and new developers. Keep it factual and
+> update it when the project layout changes significantly (for example, after the
+> Qt 5/6 port replaces the autotools build).
+
+## Project Overview
+
+KScope 1.6.2 is a KDE source-browsing and editing environment built on Cscope, Ctags and
+Graphviz. The current goal is to port it from Qt 3 / KDE 3 / autotools to Qt 5/6 (and
+possibly KDE Frameworks). See `.ai-factory/DESCRIPTION.md` for details.
+
+## Tech Stack
+
+- **Programming language:** C++ (C++98 style)
+- **Framework:** Qt 3.3 + KDE 3 kdelibs (KParts, KTextEditor/Kate), migrating to Qt 5/6
+- **Build system:** GNU autotools with KDE 3 `admin/` scripts; flex/bison; moc/uic
+- **Database:** none
+- **External tools at runtime:** cscope, ctags, dot (Graphviz), make
+
+## Project Structure
+
+```
+kscope-1.6.2/
+├── src/                 # All application sources (flat): *.cpp/*.h, Designer *.ui,
+│                        #   flex/bison parser for saved call-tree files (dotscan.lpp,
+│                        #   dotparse.ypp), icons,
+│                        #   kscopeui.rc (XMLGUI), kscope.desktop, kscope_config
+├── doc/en/              # DocBook user handbook with screenshots
+├── docs/baseline/       # 1.6.2 behavior baseline: checklist, formats, reference build
+├── tests/baseline/      # Sample C project, tool-output fixtures (current + 2008 tools),
+│                        #   capture-fixtures.sh / check-fixtures.sh
+├── tools/reference/     # Debian lenny container that builds and runs original 1.6.2
+├── po/                  # gettext translations (kscope.pot, zh_CN.po)
+├── templates/           # File header templates (cpp, h) for new sources
+├── admin/               # KDE 3 build infrastructure (acinclude.m4.in, am_edit, libtool)
+├── libgraph/            # Empty placeholder directory
+├── configure.in(.in)    # autoconf input (Qt 3.3 / KDE checks, flex/bison checks)
+├── Makefile.am          # Top-level automake file
+├── Doxyfile             # Doxygen configuration
+├── ChangeLog, TODO      # Release history and open feature ideas
+└── .ai-factory/         # AI Factory context (config, description, rules, architecture)
+```
+
+## Key Entry Points
+
+| File                      | Purpose                                                        |
+|---------------------------|----------------------------------------------------------------|
+| src/main.cpp              | Application entry: KAboutData, command-line options, KScope    |
+| src/kscope.h/.cpp         | Main window (`KParts::DockMainWindow`), wires managers/widgets |
+| src/frontend.h/.cpp       | `KProcess`-based base class for external-tool front-ends       |
+| src/cscopefrontend.h/.cpp | Cscope process control, queries and output parsing             |
+| src/projectmanager.h/.cpp | Project create/open/close                                      |
+| src/kscopeconfig.h/.cpp   | Global configuration (`Config()` accessor)                     |
+| src/graphwidget.h/.cpp    | Call-graph view on `QCanvas` (major porting hotspot)           |
+| src/Makefile.am           | Source list and link flags for the `kscope` binary             |
+| configure.in              | autoconf configuration                                         |
+
+## Documentation
+
+| Document           | Path                             | Description                                 |
+|--------------------|----------------------------------|---------------------------------------------|
+| README             | README                           | Empty placeholder                           |
+| Baseline index     | docs/baseline/README.md          | Index of the 1.6.2 behavior baseline        |
+| Behavior checklist | docs/baseline/checklist.md       | 134 BL-NNN behavior checks for parity       |
+| Formats            | docs/baseline/formats.md         | File formats and external-tool contracts    |
+| Reference build    | docs/baseline/reference-build.md | Running original 1.6.2 in a container       |
+| INSTALL            | INSTALL                          | Generic autotools installation instructions |
+| ChangeLog          | ChangeLog                        | Release notes up to 1.6.2                   |
+| TODO               | TODO                             | Planned features list                       |
+| Handbook           | doc/en/index.docbook             | DocBook user manual                         |
+
+## AI Context Files
+
+| File                        | Purpose                                             |
+|-----------------------------|-----------------------------------------------------|
+| AGENTS.md                   | This file: project structure map                    |
+| .ai-factory/DESCRIPTION.md  | Project specification, stack and porting hotspots   |
+| .ai-factory/ARCHITECTURE.md | Logical modules, dependency rules, porting guidance |
+| .ai-factory/rules/base.md   | Detected coding conventions                         |
+| .ai-factory/config.yaml     | AI Factory settings (language, paths, git)          |
+
+## Agent Rules
+
+- Never combine shell commands with `&&`, `||`, or `;`; run each command separately.
+  - Wrong: `git checkout master && git pull`
+  - Right: first `git checkout master`, then `git pull origin master`
+- The installed `qt-cpp-review` skill targets Qt 6 idioms: apply it to ported code, and
+  treat its findings on unported Qt 3 code as porting guidance, not as bugs.
