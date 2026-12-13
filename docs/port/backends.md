@@ -53,7 +53,7 @@ one has a static setter; the program name is the default until it is called:
 | `CtagsFrontend`  | `CtagsFrontend::setProgramPath(path)`  | `ctags`  |
 | `DotFrontend`    | `DotFrontend::setProgramPath(path)`    | `dot`    |
 
-`KScope::applyToolPaths()` (`src/kscope.cpp`) calls the three setters from `Config()`
+`KScope::applyBackendSettings()` (`src/kscope.cpp`) calls the three setters from `Config()`
 when the main window is created and again in `slotApplyPref()` after the preferences
 change. `CscopeVerifier::verify(path)` takes the cscope path as an argument, and
 `ConfigFrontend::run()` already received all three paths.

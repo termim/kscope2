@@ -5,9 +5,10 @@ KScope builds with CMake and KDE's Extra CMake Modules (ECM). The autotools buil
 container uses (`tools/reference/`).
 
 **Current state:** the build system is complete, but the application does not compile
-yet. The Qt 3 core types ([details](qt3-core-types.md)) and the external-tool back-ends
-([details](backends.md)) are ported; the other sources still use
-KDE 3 APIs, Qt 3 widgets and Qt 3 Designer forms, which the remaining milestones in
+yet. The Qt 3 core types ([details](qt3-core-types.md)), the external-tool back-ends
+([details](backends.md)) and the project module with the source scanner
+([details](project-scanning.md)) are ported; the other sources still use KDE 3 APIs,
+Qt 3 widgets and Qt 3 Designer forms, which the remaining milestones in
 `.ai-factory/ROADMAP.md` port. The default build runs the code generators and compiles
 the already ported files (`kscope_ported`).
 
@@ -39,10 +40,11 @@ What the default build does:
 - runs **bison** on `src/dotparse.ypp` (`dotparse.cpp`, `dotparse.h`) and **flex** on
   `src/dotscan.lpp` (`dotscan.cpp`)
 - runs **moc** over all sources (target `kscope_autogen`)
-- compiles the **ported sources** as the OBJECT library `kscope_ported` (currently 8
-  files: `encoder.cpp`, the six `*frontend.cpp` back-ends and `cscopeprogress.cpp`;
-  each milestone adds files to `KSCOPE_PORTED_SRCS` in `src/CMakeLists.txt`) and the
-  Qt Test executables
+- compiles the **ported sources** as the OBJECT library `kscope_ported` (currently 12
+  files: `encoder.cpp`, the six `*frontend.cpp` back-ends, `cscopeprogress.cpp`,
+  `projectbase.cpp`, `project.cpp`, `projectmanager.cpp` and `dirscanner.cpp`; each
+  milestone adds files to `KSCOPE_PORTED_SRCS` in `src/CMakeLists.txt`), the Qt Test
+  executables and the `projtool` test helper
 - does **not** compile the `kscope` executable
 
 AutoMoc prints an `AutoMoc warning` ("includes the moc file `<name>.moc`, but does not
@@ -52,24 +54,27 @@ contain a Q_OBJECT ... macro") for the 1.6.2 sources that end with `#include
 
 ## Options
 
-| Option / variable     | Default   | Meaning                                                                                           |
-|-----------------------|-----------|---------------------------------------------------------------------------------------------------|
-| `KSCOPE_BUILD_APP`    | `OFF`     | Build the `kscope` executable as part of the default target and install it                        |
-| `BUILD_TESTING`       | `ON`      | Register the CTest tests (standard CTest option)                                                  |
-| `KSCOPE_PORTED_FORMS` | empty     | In `src/CMakeLists.txt`: Designer forms already converted to Qt 6; only these are passed to `uic` |
-| `KSCOPE_PORTED_SRCS`  | 8 sources | In `src/CMakeLists.txt`: sources compiled in the default build as `kscope_ported`                 |
+| Option / variable     | Default    | Meaning                                                                                           |
+|-----------------------|------------|---------------------------------------------------------------------------------------------------|
+| `KSCOPE_BUILD_APP`    | `OFF`      | Build the `kscope` executable as part of the default target and install it                        |
+| `BUILD_TESTING`       | `ON`       | Register the CTest tests (standard CTest option)                                                  |
+| `KSCOPE_PORTED_FORMS` | empty      | In `src/CMakeLists.txt`: Designer forms already converted to Qt 6; only these are passed to `uic` |
+| `KSCOPE_PORTED_SRCS`  | 12 sources | In `src/CMakeLists.txt`: sources compiled in the default build as `kscope_ported`                 |
 
 The `kscope` target can also be built explicitly: `cmake --build build --target kscope`.
 
 ## Tests
 
-| Test                | Label      | What it does                                                                                              |
-|---------------------|------------|-----------------------------------------------------------------------------------------------------------|
-| `baseline-fixtures` | `baseline` | Runs `tests/baseline/check-fixtures.sh`; **skipped** if cscope, ctags, dot, make or cc is missing         |
-| `stack-probe`       | `probe`    | Runs `tools/stack-probe/run-probe.sh` (separate CMake build + self-test)                                  |
-| `encoder`           | `port`     | Qt Test for `src/encoder.cpp` (`tests/port/tst_encoder.cpp`)                                              |
-| `frontends`         | `port`     | Qt Test for the back-ends over both fixture sets (`tests/port/tst_frontends.cpp`, [details](backends.md)) |
-| `qt3-core-apis`     | `port`     | `tests/port/check-qt3-core.sh`: fails if any Qt 3 core API is left in `src/`                              |
+| Test                | Label       | What it does                                                                                                                                                     |
+|---------------------|-------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `baseline-fixtures` | `baseline`  | Runs `tests/baseline/check-fixtures.sh`; **skipped** if cscope, ctags, dot, make or cc is missing                                                                |
+| `stack-probe`       | `probe`     | Runs `tools/stack-probe/run-probe.sh` (separate CMake build + self-test)                                                                                         |
+| `encoder`           | `port`      | Qt Test for `src/encoder.cpp` (`tests/port/tst_encoder.cpp`)                                                                                                     |
+| `frontends`         | `port`      | Qt Test for the back-ends over both fixture sets (`tests/port/tst_frontends.cpp`, [details](backends.md))                                                        |
+| `project`           | `port`      | Qt Test for the project module against the KDE 3 fixtures (`tests/port/tst_project.cpp`, [details](project-scanning.md))                                         |
+| `dirscanner`        | `port`      | Qt Test for `DirScanner` (`tests/port/tst_dirscanner.cpp`)                                                                                                       |
+| `project-kde3`      | `reference` | KDE 3 `KConfig` reads files written by the port (`tests/port/kde3/check-project-roundtrip.sh`); **skipped** without Docker or the `kscope-reference:1.6.2` image |
+| `qt3-core-apis`     | `port`      | `tests/port/check-qt3-core.sh`: fails if any Qt 3 core API is left in `src/`                                                                                     |
 
 To check the skip path, point a tool at a missing program:
 
@@ -100,22 +105,23 @@ list or in more than one.
 
 ## Why the `kscope` target fails today
 
-Recorded 2026-12-12 with `cmake --build build --target kscope -- -k`, after the Tool
-backends port: 51 of 60 compile units fail (57 of 58 after the Qt core types port; the
-count of units grew with the generated parser sources). 48 stop at their first missing
-header:
+Recorded 2026-12-12 with `cmake --build build --target kscope -- -k`, after the Project
+& scanning port: 47 of 60 compile units fail (51 after the Tool backends port, 57 of 58
+after the Qt core types port; the count of units grew with the generated parser
+sources). The 13 units that compile are the 12 ported sources and the generated
+`dotscan.cpp`. 45 failing units stop at their first missing header:
 
 | First missing header per file                                                                  | Files | Fixed by milestone                                      |
 |------------------------------------------------------------------------------------------------|-------|---------------------------------------------------------|
-| KDE 3 header (`klocale.h`, `kfiledialog.h`, ...)                                               | 32    | Several (see `docs/port/kde-api-inventory.md`)          |
+| KDE 3 header (`klocale.h` ×16, `kfiledialog.h`, ...)                                           | 29    | Several (see `docs/port/kde-api-inventory.md`)          |
 | Qt 3 widget header (`qcanvas.h` ×2, `qheader.h` ×2, `qhbox.h`, `qlistbox.h`, `qwidgetstack.h`) | 7     | Item views port, Call graph port, Main window & actions |
 | Qt 3 Designer form header (`*layout.h`)                                                        | 9     | Designer forms port                                     |
 
 No file stops at a removed Qt 3 **core** header any more (before the port: 19 files did,
-for example on `qregexp.h` and `qdict.h`). The other 3 failing units (`dotparse.cpp`,
-`historyview.cpp`, `treewidget.cpp`) get past their includes and fail on Qt 3 widget
-classes, mostly `QListView`/`QListViewItem` (Item views port). Only the first missing
-header per file is reported, so these counts are a lower bound.
+for example on `qregexp.h` and `qdict.h`). The other 2 failing units (`historyview.cpp`,
+`treewidget.cpp`) get past their includes and fail on Qt 3 widget classes, mostly
+`QListView`/`QListViewItem` (Item views port). Only the first missing header per file is
+reported, so these counts are a lower bound.
 
 ## Deliberate choices
 
@@ -140,5 +146,6 @@ See `docs/baseline/reference-build.md`.
 - [ADR-0001: Target stack](adr-0001-target-stack.md): why ECM, which KF6 frameworks
 - [Qt 3 core types → Qt 6](qt3-core-types.md): the core-type mapping and its rules
 - [Tool backends → Qt 6](backends.md): the QProcess front-ends and their tests
+- [Project & scanning → Qt 6](project-scanning.md): project files, KDE 3 checks, scanner
 - [KDE 3 API inventory](kde-api-inventory.md): what has to be ported per API
 - [Behavior baseline](../baseline/README.md): the checks and fixtures the tests use

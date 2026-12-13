@@ -1035,6 +1035,9 @@ the shipped script with `sh` on the build host.
    the `$`-expansion and `[$e]` markers, and how backslashes in `CtagsCommand` are
    escaped. A compatibility test needs real `cscope.proj` and `kscoperc` files produced
    by KDE 3.
+   **Answered for `cscope.proj`** by KDE 3 fixtures and value rules
+   ([project-scanning.md](../port/project-scanning.md#the-cscopeproj-contract));
+   `kscoperc` is still open.
 2. The global config file name `kscoperc` and its directory are KDE conventions
    (`kapp->config()`); they are not named in the source. The groups written by
    `setAutoSaveSettings()` and `writeDockConfig(..., "Workspace")` are KDE-defined, and
@@ -1043,10 +1046,15 @@ the shipped script with `sh` on the build host.
    `initOptions()` (`src/projectbase.cpp:40-60`), and the constructor does not
    initialise `m_nArgs` (`src/projectbase.cpp:32-34`). `getArgs()` therefore returns an
    uninitialised value, so the cscope flags used for such projects are undefined.
+   **Answered:** the port sets `m_nArgs = 0`
+   ([project-scanning.md](../port/project-scanning.md#behaviour-changes)).
 4. New projects store an empty `CtagsCommand=` (section 1). Whether KDE 3
    `readEntry("CtagsCommand", DEF_CTAGS_COMMAND)` returns the default or `""` for a key
    that is present but empty depends on KConfig's null-versus-empty handling. That
    decides whether the label and include regexes are active for new projects.
+   **Answered:** KDE 3 reads an empty `CtagsCommand=` as `""`, so new projects pass no
+   extra ctags arguments
+   ([project-scanning.md](../port/project-scanning.md#the-cscopeproj-contract)).
 5. `Encoder::decode` maps the hex digit `A` to 17 (`>` instead of `>=`), and `encode`
    mishandles bytes of 0x80 and above when `char` is signed. Should a Qt 6 port
    reproduce this bug when reading old files, or fix it (`>=`, unsigned)? Fixing it

@@ -31,7 +31,9 @@ kscope-1.6.2/
 ├── docs/baseline/       # 1.6.2 behavior baseline: checklist, formats, reference build
 ├── docs/port/           # Qt 6 port decisions: ADR-0001 target stack, KDE API inventory
 ├── tests/port/          # Qt 3 core-API scanner (check-qt3-core.sh), Qt Tests of
-│                        #   ported code (encoder, front-end parsers), fixtures/
+│                        #   ported code (encoder, front-ends, project, scanner),
+│                        #   fixtures/ (incl. fixtures/project/: KDE 3 cscope.proj
+│                        #   cases and dumps), kde3/ (KDE 3 KConfig helper scripts)
 ├── tests/baseline/      # Sample C project, tool-output fixtures (current + 2008 tools),
 │                        #   capture-fixtures.sh / check-fixtures.sh
 ├── tools/reference/     # Debian lenny container that builds and runs original 1.6.2
@@ -49,20 +51,23 @@ kscope-1.6.2/
 
 ## Key Entry Points
 
-| File                      | Purpose                                                        |
-|---------------------------|----------------------------------------------------------------|
-| src/main.cpp              | Application entry: KAboutData, command-line options, KScope    |
-| src/kscope.h/.cpp         | Main window (`KParts::DockMainWindow`), wires managers/widgets |
-| src/frontend.h/.cpp       | `QProcess`-based base class for external-tool front-ends       |
-| src/cscopefrontend.h/.cpp | Cscope process control, queries and output parsing             |
-| src/cscopeprogress.h/.cpp | Query progress bar and "please wait" label (UI side)           |
-| src/projectmanager.h/.cpp | Project create/open/close                                      |
-| src/kscopeconfig.h/.cpp   | Global configuration (`Config()` accessor)                     |
-| src/graphwidget.h/.cpp    | Call-graph view on `QCanvas` (major porting hotspot)           |
-| CMakeLists.txt            | Top-level build: ECM, Qt 6/KF6 packages, options, CTest        |
-| src/CMakeLists.txt        | Module source lists, flex/bison, moc, `kscope` target, install |
-| tests/CMakeLists.txt      | CTest tests: baseline fixtures, stack probe, port tests        |
-| tests/port/               | Qt 3 core-API scanner and Qt Tests of ported code              |
+| File                      | Purpose                                                         |
+|---------------------------|-----------------------------------------------------------------|
+| src/main.cpp              | Application entry: KAboutData, command-line options, KScope     |
+| src/kscope.h/.cpp         | Main window (`KParts::DockMainWindow`), wires managers/widgets  |
+| src/frontend.h/.cpp       | `QProcess`-based base class for external-tool front-ends        |
+| src/cscopefrontend.h/.cpp | Cscope process control, queries and output parsing              |
+| src/cscopeprogress.h/.cpp | Query progress bar and "please wait" label (UI side)            |
+| src/projectmanager.h/.cpp | Project create/open/close                                       |
+| src/project.h/.cpp        | `cscope.proj` read/write with KF6 KConfig (KDE 3 value rules)   |
+| src/dirscanner.h/.cpp     | Source tree scanning on a `QThread`, progress via signals       |
+| src/kscopeconfig.h/.cpp   | Global configuration (`Config()` accessor)                      |
+| src/graphwidget.h/.cpp    | Call-graph view on `QCanvas` (major porting hotspot)            |
+| CMakeLists.txt            | Top-level build: ECM, Qt 6/KF6 packages, options, CTest         |
+| src/CMakeLists.txt        | Module source lists, flex/bison, moc, `kscope` target, install  |
+| tests/CMakeLists.txt      | CTest tests: baseline fixtures, stack probe, port tests         |
+| tests/port/               | Qt 3 core-API scanner and Qt Tests of ported code               |
+| tests/port/kde3/          | KDE 3 `cscope.proj` helper, fixture generator, round-trip check |
 
 ## Documentation
 
@@ -80,6 +85,7 @@ kscope-1.6.2/
 | Building           | docs/port/building.md              | CMake build, tests, current port state           |
 | Qt 3 core types    | docs/port/qt3-core-types.md        | Qt 3 → Qt 6 core-type mapping and rules          |
 | Tool backends      | docs/port/backends.md              | QProcess front-ends, injection, behavior changes |
+| Project & scanning | docs/port/project-scanning.md      | Project files vs KDE 3, scanner signals          |
 | INSTALL            | INSTALL                            | Pointer to the build documentation               |
 | ChangeLog          | ChangeLog                          | Release notes up to 1.6.2                        |
 | TODO               | TODO                               | Planned features list                            |
