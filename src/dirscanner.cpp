@@ -25,40 +25,27 @@
  *
  ***************************************************************************/
 
-#include <qapplication.h>
 #include "dirscanner.h"
 
-/**
- * Class constructor.
- * @param	nFiles		The number of files scanned since the previous event
- * @param	bFinished	true if all files were scanned, false otherwise
- */
-DirScanEvent::DirScanEvent(int nFiles, bool bFinished)
-	: QEvent(EventId),
-	m_nFiles(nFiles),
-	m_bFinished(bFinished)
-{
-}
+Q_LOGGING_CATEGORY(lcScan, "kscope.project.scan", QtInfoMsg)
 
 /**
  * Class constructor.
- * @param	pEventReceiver	Pointer to an object to receive DirScanEvent
- *							updates
- * @param	pDicFiles		Pointer to a map of current project files (to
- 							avoid duplication)
+ * @param	pParent	The parent object
  */
-DirScanner::DirScanner(QObject* pEventReceiver,
-	QHash<QString, QListViewItem*>* pDicFiles) : QThread(),
-	m_pEventReceiver(pEventReceiver),
-	m_pDicFiles(pDicFiles)
+DirScanner::DirScanner(QObject* pParent) : QThread(pParent)
 {
 }
 
 /**
  * Class destructor.
+ * Stops a running scan and waits for the thread, so that deleting the object
+ * while it scans is safe.
  */
 DirScanner::~DirScanner()
 {
+	cancel();
+	wait();
 }
 
 /**
@@ -67,19 +54,35 @@ DirScanner::~DirScanner()
  * recursive (i.e., the search will descend to each sub-directory) or flat
  * (will search the given directory only.)
  * @param	sDir		The name of the directory to search
- * @param	sNameFilter	Defines the search pattern
- * @param	bRecursive	true to descend into sub-dorectories, false otherwise
+ * @param	sNameFilter	Space- or semicolon-separated file-name patterns (the
+ *						project's file types, e.g. "*.c *.h")
+ * @param	bRecursive	true to descend into sub-directories, false otherwise
+ * @param	setExisting	Absolute paths of files to leave out of the results
  */
 void DirScanner::start(const QString& sDir, const QString& sNameFilter,
-	bool bRecursive)
+	bool bRecursive, const QSet<QString>& setExisting)
 {
-	// Initialise the search parameters
+	if (isRunning()) {
+		qCWarning(lcScan) << "scan already running, ignoring request for"
+			<< sDir;
+		return;
+	}
+	
+	// Initialise the search parameters (Qt 3 QDir split the filter string on
+	// spaces and semicolons; Qt 6 needs a pattern list)
 	m_dir = QDir(sDir);
-	m_sNameFilter = sNameFilter;
+	m_slNameFilters = QDir::nameFiltersFromString(sNameFilter);
+	m_slNameFilters.removeAll(QString());
+	m_setExisting = setExisting;
 	m_bCancel = false;
 	m_bRecursive = bRecursive;
 	m_slFiles.clear();
+	m_setScanned.clear();
 
+	qCDebug(lcScan) << "scan" << sDir << m_slNameFilters
+		<< (bRecursive ? "recursive" : "flat") << "existing"
+		<< setExisting.count();
+	
 	// Invoke the thread
 	QThread::start();
 }
@@ -93,23 +96,23 @@ void DirScanner::run()
 	int nFiles;
 	
 	nFiles = scanDir(m_dir);
-	QApplication::postEvent(m_pEventReceiver,
-		new DirScanEvent(nFiles, true));
-	
 	m_setScanned.clear();
+	
+	qCDebug(lcScan) << "scan done:" << nFiles << "files"
+		<< (m_bCancel ? "(cancelled)" : "");
+	emit scanDone(nFiles);
 }
 
 /**
  * Recursively scans a directory for a files matching the current filter.
  * @param	dir	A directory object set to the folder from which files are
  *			added
- * @return	The total number of files added
+ * @return	The total number of files added (-1 if cancelled)
  */
 int DirScanner::scanDir(QDir& dir)
 {
 	QString sCanon;
 	QStringList slDirFiles, slDirs;
-	QStringList::const_iterator itr;
 	QString sFile;
 	int nFiles = 0;
 
@@ -119,44 +122,42 @@ int DirScanner::scanDir(QDir& dir)
 	// Make sure this directory has not been previously visited (e.g., through a
 	// symbolic link)
 	sCanon = dir.canonicalPath();
-	if (m_setScanned.exists(sCanon))
+	if (m_setScanned.contains(sCanon))
 		return 0;
 	
 	m_setScanned.insert(sCanon);
 	
-	// Add all files in this directory
-	slDirFiles = dir.entryList(m_sNameFilter, QDir::Files);
-	for (itr = slDirFiles.begin(); itr != slDirFiles.end(); ++itr) {
-		sFile = dir.absolutePath() + "/" + *itr;
+	// Add all files in this directory (Qt 3 sorted by name, ignoring case)
+	slDirFiles = dir.entryList(m_slNameFilters, QDir::Files,
+		QDir::Name | QDir::IgnoreCase);
+	for (const QString& sName : slDirFiles) {
+		sFile = dir.absolutePath() + "/" + sName;
 
 		// Make sure an entry for this file does not exist
-		if (m_pDicFiles->value(sFile) == NULL) {
+		if (!m_setExisting.contains(sFile)) {
 			m_slFiles.append(sFile);
 			nFiles++;
 		}
 	}
 
-	QApplication::postEvent(m_pEventReceiver,
-		new DirScanEvent(nFiles, false));
+	qCDebug(lcScan) << "directory" << sCanon << "files" << nFiles;
+	emit progress(nFiles);
 	
 	// Recurse into sub-directories, if requested
 	if (!m_bRecursive)
 		return nFiles;
 
-	slDirs = dir.entryList(QDir::Dirs);
+	slDirs = dir.entryList(QDir::Dirs | QDir::NoDotAndDotDot,
+		QDir::Name | QDir::IgnoreCase);
 
 	// Iterate the list of sub-directories
-	for (itr = slDirs.begin(); itr != slDirs.end(); ++itr) {
+	for (const QString& sName : slDirs) {
 		if (m_bCancel)
 			return -1;
 			
-		// Skip the "." and ".." directories
-		if (*itr == "." || *itr == "..")
-			continue;
-
 		// Add the files in each sub-directory
 		QDir dirSub(dir);
-		if (dirSub.cd(*itr))
+		if (dirSub.cd(sName))
 			nFiles += scanDir(dirSub);
 	}
 

@@ -52,7 +52,14 @@ ProjectFilesDlg::ProjectFilesDlg(Project* pProj, QWidget* pParent,
 	m_pLastItem(NULL)
 {
 	// Create the scanner object
-	m_pScanner = new DirScanner(this, &m_dicFiles);
+	m_pScanner = new DirScanner(this);
+	
+	// The scanner emits from its worker thread: queue the notifications to
+	// the GUI thread
+	connect(m_pScanner, &DirScanner::progress, this,
+		&ProjectFilesDlg::slotScanProgress, Qt::QueuedConnection);
+	connect(m_pScanner, &DirScanner::scanDone, this,
+		&ProjectFilesDlg::slotScanDone, Qt::QueuedConnection);
 
 	// Initialise the list view
 	m_pFileList->setSelectionMode(QListView::Extended);
@@ -96,6 +103,7 @@ ProjectFilesDlg::ProjectFilesDlg(Project* pProj, QWidget* pParent,
  */
 ProjectFilesDlg::~ProjectFilesDlg()
 {
+	// Stops and waits for a running scan before the list is destroyed
 	delete m_pScanner;
 }
 
@@ -156,50 +164,44 @@ bool ProjectFilesDlg::nextItem(QString& sFilePath)
 
 /**
  * Notifies the user on the progress of a directory scan (when adding a new
- * directory), and, if finished, allows the user to add these files to the
- * project.
- * @param	pEvent	The event object
+ * directory).
+ * @param	nFiles	The number of files found in the last scanned directory
  */
-void ProjectFilesDlg::customEvent(QEvent* pEvent)
+void ProjectFilesDlg::slotScanProgress(int nFiles)
 {
-	DirScanEvent* pDSE;
-	QString sMsg;
-
-	// Process only directory scan progress events
-	if (pEvent->type() != DirScanEvent::EventId)
-		return;
-
-	pDSE = (DirScanEvent*)pEvent;
-
-	// Check if the scan has terminated
-	if (!pDSE->m_bFinished) {
-		// Create the scan progress dialog, if required
-		if (m_pScanDlg == NULL) {
-			m_pScanDlg = new ScanProgressDlg(this);
-			connect(m_pScanDlg, SIGNAL(cancelled()), this,
-				SLOT(slotCancelDirScan()));
-		}
-
-		// Set progress indication
-		m_pScanDlg->addFiles(pDSE->m_nFiles);
-		return;
+	// Create the scan progress dialog, if required
+	if (m_pScanDlg == NULL) {
+		m_pScanDlg = new ScanProgressDlg(this);
+		connect(m_pScanDlg, SIGNAL(cancelled()), this,
+			SLOT(slotCancelDirScan()));
 	}
+
+	// Set progress indication
+	m_pScanDlg->addFiles(nFiles);
+}
+
+/**
+ * Called when a directory scan ends: allows the user to add the files found
+ * to the project.
+ * @param	nFiles	The total number of files found
+ */
+void ProjectFilesDlg::slotScanDone(int nFiles)
+{
+	QString sMsg;
 
 	// Destroy the scan progress dialog
 	delete m_pScanDlg;
 	m_pScanDlg = NULL;
 
-	// Verify the thread has terminated
-	m_pScanner->wait(500);
-	if (!m_pScanner->finished())
-		m_pScanner->terminate();
+	// The signal is the last action of the thread: wait for it to exit
+	m_pScanner->wait();
 
 	// Do nothing if the operation was cancelled
 	if (m_pScanner->wasCancelled())
 		return;
 
 	// Abort if no files were found
-	if (pDSE->m_nFiles == 0) {
+	if (nFiles == 0) {
 		KMessageBox::sorry(0, "No files were found");
 		return;
 	}
@@ -207,7 +209,7 @@ void ProjectFilesDlg::customEvent(QEvent* pEvent)
 	// Prompt the user for the files to add
 	sMsg = QString::asprintf(
 		qUtf8Printable(i18n("Would you like to add %d files to your project?")),
-		pDSE->m_nFiles);
+		nFiles);
 	if (KMessageBox::questionYesNo(0, sMsg) == KMessageBox::No)
 		return;
 
@@ -268,7 +270,8 @@ void ProjectFilesDlg::slotAddDir()
 		return;
 
 	// Search for source files in this directory
-	m_pScanner->start(sDir, m_pProj->getFileTypes(), false);
+	m_pScanner->start(sDir, m_pProj->getFileTypes(), false,
+		QSet<QString>(m_dicFiles.keyBegin(), m_dicFiles.keyEnd()));
 }
 
 /**
@@ -290,7 +293,8 @@ void ProjectFilesDlg::slotAddTree()
 		return;
 
 	// Search for source files in this directory
-	m_pScanner->start(sDir, m_pProj->getFileTypes(), true);
+	m_pScanner->start(sDir, m_pProj->getFileTypes(), true,
+		QSet<QString>(m_dicFiles.keyBegin(), m_dicFiles.keyEnd()));
 }
 
 /**

@@ -28,115 +28,92 @@
 #ifndef DIRSCANNER_H
 #define DIRSCANNER_H
 
-#include <qobject.h>
-#include <qevent.h>
-#include <qthread.h>
-#include <qdir.h>
-#include <qstringlist.h>
-#include <QHash>
-#include <qlistview.h>
+#include <QDir>
+#include <QLoggingCategory>
+#include <QSet>
+#include <QString>
+#include <QStringList>
+#include <QThread>
+#include <atomic>
 
-class DirScanner;
-
-/**
- * Defines a new event that can be used to pass progress information from the
- * dir scanning thread to the main application thread.
- * @author Elad Lahav
- */
-class DirScanEvent : public QEvent
-{
-public:
-	/** The event's unique ID (the 1.6.2 value). */
-	static constexpr QEvent::Type EventId = QEvent::Type(6924);
-	
-	DirScanEvent(int, bool);
-
-	/** The number of files already scanned. */
-	int m_nFiles;
-	
-	/** True if the dir scanning thread has finished, false otherwise. */
-	bool m_bFinished;
-};
+Q_DECLARE_LOGGING_CATEGORY(lcScan)
 
 /**
- * A set of unique strings.
- * Qt3 does not have a set class, so this is a simple implementation based on
- * a QHash of dummy int pointers.
- * @author	Elad Lahav
- */
-class StringSet : public QHash<QString, int*>
-{
-public:
-	StringSet() : QHash<QString, int*>() {}
-	
-	void insert(const QString& sItem) {
-		static int nDummy = 0;
-		QHash<QString, int*>::insert(sItem, &nDummy);
-	}
-	
-	bool exists(const QString& sItem) {
-		return value(sItem) != NULL;
-	}
-};
-
-/**
- * Scans a directory for files matching a given pattern, using a separate thread.
+ * Scans a directory for source files on a worker thread.
+ * Progress and completion are reported by the progress() and scanDone()
+ * signals, which are emitted on the worker thread (connections to objects in
+ * the GUI thread are therefore queued). Files that are already listed by the
+ * caller are passed as a snapshot to start(), so the worker never reads
+ * caller-owned data.
  * @author Elad Lahav
  */
 class DirScanner : public QThread
 {
-public: 
-	DirScanner(QObject*, QHash<QString, QListViewItem*>*);
-	~DirScanner();
+	Q_OBJECT
 
-	void start(const QString&, const QString&, bool);
+public: 
+	explicit DirScanner(QObject* pParent = nullptr);
+	~DirScanner() override;
+
+	void start(const QString& sDir, const QString& sNameFilter,
+		bool bRecursive, const QSet<QString>& setExisting);
 	
 	/**
-	 * @return	The list of files scanned by this thread.
+	 * @return	The absolute paths of the files found, in scan order (valid
+	 *			after scanDone() was emitted)
 	 */
-	const QStringList& getFiles() { return m_slFiles; }
+	const QStringList& getFiles() const { return m_slFiles; }
 	
 	/**
-	 * Stops a scanning process, by setting the object's cancel flag.
+	 * Asks the scan to stop at the next directory boundary.
 	 */
 	void cancel() { m_bCancel = true; }
 	
 	/**
-	 * @return	true if the user has cancelled the process, false otherwise
+	 * @return	true if the last scan was cancelled
 	 */
-	bool wasCancelled() { return m_bCancel; }
+	bool wasCancelled() const { return m_bCancel; }
 	
-protected:
-	virtual void run();
-
-private:
-	/** Pointer to an object that receives the scanner update events. */
-	QObject* m_pEventReceiver;
-	
-	/** Currently scanned directory. */
-	QDir m_dir;
+signals:
+	/**
+	 * Emitted after each scanned directory.
+	 * @param	nFiles	The number of files added from that directory
+	 */
+	void progress(int nFiles);
 	
 	/**
-	 * A set of already-scanned directories (prevents infinite loops in case
-	 * of cyclic symbolic links in the scanned file system).
+	 * Emitted when the scan ends (the last action of the thread).
+	 * @param	nFiles	The total number of files found (-1 or a partial
+	 *					count if the scan was cancelled)
 	 */
-	StringSet m_setScanned;
+	void scanDone(int nFiles);
 	
-	/** Pointer to a list of files indexed by the file path (used to identify
-		files that should not appear in the scan results.) */
-	QHash<QString, QListViewItem*>* m_pDicFiles;
+protected:
+	void run() override;
+
+private:
+	/** The directory to scan */
+	QDir m_dir;
 	
-	/** Regular expression for scanning source files. */
-	QString m_sNameFilter;
+	/** File-name patterns of files to include */
+	QStringList m_slNameFilters;
 	
-	/** The list of scanned file paths. */
+	/** Absolute paths of files that should not appear in the scan results
+		(a snapshot, read only by the worker thread) */
+	QSet<QString> m_setExisting;
+	
+	/** Canonical paths of the directories visited during the current scan
+		(prevents loops through symbolic links) */
+	QSet<QString> m_setScanned;
+	
+	/** The files found */
 	QStringList m_slFiles;
 	
-	/** A cancellation flag. Stops the scanning process when raised. */
-	bool m_bCancel;
+	/** Set from any thread to stop the scan */
+	std::atomic<bool> m_bCancel{false};
 	
-	/** true to descend to child directories, false otherwise. */
-	bool m_bRecursive;
+	/** true to descend into sub-directories */
+	bool m_bRecursive = false;
 	
 	int scanDir(QDir&);
 };

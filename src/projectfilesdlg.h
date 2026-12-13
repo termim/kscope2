@@ -63,9 +63,6 @@ public:
 	virtual bool firstItem(QString&);
 	virtual bool nextItem(QString&);
 
-protected:
-	virtual void customEvent(QEvent*);
-
 private:
 	/** The project to manipulate. */
 	Project* m_pProj;
@@ -99,6 +96,8 @@ private slots:
 	void slotFilter();
 	void slotShowAll();
 	void slotCancelDirScan();
+	void slotScanProgress(int nFiles);
+	void slotScanDone(int nFiles);
 };
 
 #endif
