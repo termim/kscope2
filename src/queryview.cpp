@@ -25,61 +25,122 @@
  *
  ***************************************************************************/
 
-#include <qapplication.h>
-#include <qclipboard.h>
-#include <klocale.h>
+#include <QApplication>
+#include <QClipboard>
+#include <QHeaderView>
+#include <QRegularExpression>
+#include <KLocalizedString>
 #include "queryview.h"
 #include "queryresultsmenu.h"
 #include "queryviewdlg.h"
 #include "cscopefrontend.h"
 #include "searchresultsdlg.h"
 
+Q_LOGGING_CATEGORY(lcQueryView, "kscope.query.view", QtInfoMsg)
+
+/** Column holding the line numbers. */
+#define LINE_COL 2
+
+/**
+ * Class constructor.
+ * @param	slTexts		The column texts (Function, File, Line, Text)
+ * @param	nLineCol	The index of the line column
+ * @param	nIndex		The insertion index of the item
+ */
+QueryViewItem::QueryViewItem(const QStringList& slTexts, int nLineCol,
+	quint64 nIndex) : QTreeWidgetItem(slTexts),
+	m_nLineCol(nLineCol),
+	m_nIndex(nIndex)
+{
+}
+
+/**
+ * Compares two items.
+ * If the sort column holds line numbers, than the items are compared by their
+ * numeric values. Otherwise, a locale-aware text comparison is performed.
+ * Equal items are ordered by insertion.
+ * @param	other	The item to compare to
+ * @return	true if this item sorts before the other one
+ */
+bool QueryViewItem::operator<(const QTreeWidgetItem& other) const
+{
+	const QueryViewItem* pOther;
+	int nCol, nResult;
+
+	nCol = treeWidget() ? treeWidget()->sortColumn() : 0;
+	if (nCol == m_nLineCol) {
+		uint nLineCur = text(nCol).toUInt();
+		uint nLineOther = other.text(nCol).toUInt();
+		nResult = (nLineCur < nLineOther) ? -1 :
+			((nLineCur > nLineOther) ? 1 : 0);
+	}
+	else {
+		nResult = QString::localeAwareCompare(text(nCol), other.text(nCol));
+	}
+
+	if (nResult != 0)
+		return nResult < 0;
+
+	// Keep the insertion order of equal items
+	pOther = dynamic_cast<const QueryViewItem*>(&other);
+	return pOther ? (m_nIndex < pOther->m_nIndex) : false;
+}
+
 /**
  * Class constructor.
  * @param	pParent	The parent widget
- * @param	szName	The name of the widget
  */
-QueryView::QueryView(QWidget* pParent, const char* szName) :
-	QListView(pParent, szName),
-	m_pLastItem(NULL)
+QueryView::QueryView(QWidget* pParent) :
+	QTreeWidget(pParent),
+	m_nNextIndex(0),
+	m_bSortable(true)
 {
 	// Create the popup-menu
 	m_pQueryMenu = new QueryResultsMenu(this);
 
 	// Initialise the list's columns
+	setColumnCount(4);
+	setHeaderLabels(QStringList() << i18n("Function") << i18n("File")
+		<< i18n("Line") << i18n("Text"));
+	headerItem()->setTextAlignment(LINE_COL, Qt::AlignRight | Qt::AlignVCenter);
+	setRootIsDecorated(false);
 	setAllColumnsShowFocus(true);
-	addColumn(i18n("Function"));
-	addColumn(i18n("File"));
-	addColumn(i18n("Line"));
-	addColumn(i18n("Text"));
-	setColumnAlignment(2, Qt::AlignRight);
+	setUniformRowHeights(true);
+	setSelectionMode(QAbstractItemView::SingleSelection);
 
-	setShowSortIndicator(true);
-	
+	// Activation must not expand tree items (call trees)
+	setExpandsOnDoubleClick(false);
+	setContextMenuPolicy(Qt::CustomContextMenu);
+
+	// Sorted by the first column, like a Qt 3 QListView
+	setSortingEnabled(true);
+	sortByColumn(0, Qt::AscendingOrder);
+
 	// A record is selected if it is either double-clicked, or the ENTER
 	// key is pressed while the record is highlighted
-	connect(this, SIGNAL(doubleClicked(QListViewItem*)), this, 
-		SLOT(slotRecordSelected(QListViewItem*)));
-	connect(this, SIGNAL(returnPressed(QListViewItem*)), this, 
-		SLOT(slotRecordSelected(QListViewItem*)));
-		
+	connect(this, &QTreeWidget::itemActivated, this,
+		[this](QTreeWidgetItem* pItem, int) { slotRecordSelected(pItem); });
+
 	// Show the popup-menu when requested
-	connect(this, 
-		SIGNAL(contextMenuRequested(QListViewItem*, const QPoint&, int)),
-		m_pQueryMenu, SLOT(slotShow(QListViewItem*, const QPoint&, int)));
-		
+	connect(this, &QWidget::customContextMenuRequested, this,
+		&QueryView::slotContextMenu);
+
+	// A header click re-enables sorting after a query (see suspendSorting())
+	connect(header(), &QHeaderView::sectionClicked, this,
+		&QueryView::slotHeaderClicked);
+
 	// Handle popup-menu commands
-	connect(m_pQueryMenu, SIGNAL(viewSource(QListViewItem*)), this,
-		SLOT(slotRecordSelected(QListViewItem*)));
-	connect(m_pQueryMenu, SIGNAL(findDef(const QString&)), this,
-		SLOT(slotFindDef(const QString&)));
-	connect(m_pQueryMenu, SIGNAL(copy(QListViewItem*, int)), this,
-		SLOT(slotCopy(QListViewItem*, int)));
-	connect(m_pQueryMenu, SIGNAL(filter(int)), this, SLOT(slotFilter(int)));
-	connect(m_pQueryMenu, SIGNAL(showAll()), this, 
-		SLOT(slotShowAll()));
-	connect(m_pQueryMenu, SIGNAL(remove(QListViewItem*)), this,
-		SLOT(slotRemoveItem(QListViewItem*)));
+	connect(m_pQueryMenu, &QueryResultsMenu::viewSource, this,
+		&QueryView::slotRecordSelected);
+	connect(m_pQueryMenu, &QueryResultsMenu::findDef, this,
+		&QueryView::slotFindDef);
+	connect(m_pQueryMenu, &QueryResultsMenu::copy, this, &QueryView::slotCopy);
+	connect(m_pQueryMenu, &QueryResultsMenu::filter, this,
+		&QueryView::slotFilter);
+	connect(m_pQueryMenu, &QueryResultsMenu::showAll, this,
+		&QueryView::slotShowAll);
+	connect(m_pQueryMenu, &QueryResultsMenu::remove, this,
+		&QueryView::slotRemoveItem);
 }
 
 /**
@@ -90,25 +151,51 @@ QueryView::~QueryView()
 }
 
 /**
- * Creates a new list item showing a query result record.
+ * Creates a list item for a record, without inserting it into the view.
  * @param	sFunc	The name of the function
  * @param	sFile	The file path
  * @param	sLine	The line number in the above file
  * @param	sText	The line's text
- * @param	pParent	The parent item (ignored)
+ * @return	The new item
  */
-void QueryView::addRecord(const QString& sFunc, const QString& sFile,
-	const QString& sLine, const QString& sText, QListViewItem* /* pParent */)
+QueryViewItem* QueryView::newItem(const QString& sFunc, const QString& sFile,
+	const QString& sLine, const QString& sText)
 {
-	QListViewItem* pItem;
-	
-	pItem = new QueryViewItem(this, m_pLastItem, 2);
-	pItem->setText(0, sFunc);
-	pItem->setText(1, sFile);
-	pItem->setText(2, sLine);
-	pItem->setText(3, sText);
-	
-	m_pLastItem = pItem;
+	QueryViewItem* pItem;
+
+	pItem = new QueryViewItem(QStringList() << sFunc << sFile << sLine << sText,
+		LINE_COL, m_nNextIndex++);
+	pItem->setTextAlignment(LINE_COL, Qt::AlignRight | Qt::AlignVCenter);
+
+	if ((m_nNextIndex % 100) == 0)
+		qCDebug(lcQueryView) << "records added:" << m_nNextIndex;
+
+	return pItem;
+}
+
+/**
+ * Creates a new list item showing a query result record, at the end of the
+ * list (or of the parent's children).
+ * @param	sFunc	The name of the function
+ * @param	sFile	The file path
+ * @param	sLine	The line number in the above file
+ * @param	sText	The line's text
+ * @param	pParent	The parent item, or nullptr for a top-level item
+ * @return	The new item
+ */
+QTreeWidgetItem* QueryView::addRecord(const QString& sFunc,
+	const QString& sFile, const QString& sLine, const QString& sText,
+	QTreeWidgetItem* pParent)
+{
+	QueryViewItem* pItem;
+
+	pItem = newItem(sFunc, sFile, sLine, sText);
+	if (pParent)
+		pParent->addChild(pItem);
+	else
+		addTopLevelItem(pItem);
+
+	return pItem;
 }
 
 /**
@@ -119,10 +206,13 @@ void QueryView::addRecord(const QString& sFunc, const QString& sFile,
  * selectNext() for example). It has nothing to do with user selection.
  * @param	pItem	The list item to select
  */
-void QueryView::select(QListViewItem* pItem)
+void QueryView::select(QTreeWidgetItem* pItem)
 {
-	ensureItemVisible(pItem);
-	setSelected(pItem, true);
+	if (pItem == nullptr)
+		return;
+
+	scrollToItem(pItem);
+	setCurrentItem(pItem);
 	slotRecordSelected(pItem);
 }
 
@@ -135,23 +225,23 @@ void QueryView::select(QListViewItem* pItem)
  */
 void QueryView::selectNext()
 {
-	QListViewItem* pItem;
-	
+	QTreeWidgetItem* pItem;
+
 	// Do nothing if the list is empty
-	if (firstChild() == NULL)
+	if (topLevelItemCount() == 0)
 		return;
-		
+
 	// Find the next record
 	pItem = currentItem();
-	if (pItem == NULL) {
-		pItem = firstChild();
+	if (pItem == nullptr) {
+		pItem = topLevelItem(0);
 	}
 	else if (pItem->isSelected()) {
-		pItem = pItem->itemBelow();
-		if (pItem == NULL)
+		pItem = itemBelow(pItem);
+		if (pItem == nullptr)
 			return;
 	}
-	
+
 	// Select the new item
 	select(pItem);
 }
@@ -165,23 +255,23 @@ void QueryView::selectNext()
  */
 void QueryView::selectPrev()
 {
-	QListViewItem* pItem;
-	
+	QTreeWidgetItem* pItem;
+
 	// Do nothing if the list is empty
-	if (firstChild() == NULL)
+	if (topLevelItemCount() == 0)
 		return;
-	
+
 	// Find the item immediately above this one
 	pItem = currentItem();
-	if (pItem == NULL) {
-		pItem = firstChild();
+	if (pItem == nullptr) {
+		pItem = topLevelItem(0);
 	}
 	else if (pItem->isSelected()) {
-		pItem = pItem->itemAbove();
-		if (pItem == NULL)
+		pItem = itemAbove(pItem);
+		if (pItem == nullptr)
 			return;
 	}
-		
+
 	// Select the new item
 	select(pItem);
 }
@@ -200,22 +290,74 @@ void QueryView::queryProgress()
 /**
  * Called when a query using this view terminates.
  * @param	nRecords	Number of records generated by the query
+ * @param	pParent		The item the records were added under, if any
  */
-void QueryView::queryFinished(uint nRecords, QListViewItem*)
+void QueryView::queryFinished(uint nRecords, QTreeWidgetItem* pParent)
 {
 	// Auto-select a single record (no need to emit the show() signal in
 	// that case)
 	if (nRecords == 1) {
-		emit select(firstChild());
+		select(pParent ? pParent->child(0) : topLevelItem(0));
 		return;
 	}
-	
+
 	// Report a query that has returned an empty record set
 	if (nRecords == 0)
-		addRecord(i18n("No results"), "", "", "", NULL);
-	
+		addRecord(i18n("No results"), "", "", "", pParent);
+
 	// Data is available, instruct the owner object to show the view
 	emit needToShow();
+}
+
+/**
+ * Turns sorting off while records are added, so that they appear in the
+ * order Cscope reports them. A later click on a column header sorts the view
+ * again (see slotHeaderClicked()).
+ */
+void QueryView::suspendSorting()
+{
+	qCDebug(lcQueryView) << "sorting suspended";
+	setSortingEnabled(false);
+	header()->setSortIndicatorShown(false);
+
+	// QTreeView makes the sections unclickable when sorting is disabled
+	header()->setSectionsClickable(m_bSortable);
+}
+
+/**
+ * Allows or forbids sorting the view by clicking a column header.
+ * @param	bSortable	true to allow sorting, false to keep the insertion
+ *						order
+ */
+void QueryView::setSortable(bool bSortable)
+{
+	m_bSortable = bSortable;
+	if (bSortable) {
+		header()->setSectionsClickable(true);
+		return;
+	}
+
+	setSortingEnabled(false);
+	header()->setSortIndicatorShown(false);
+	header()->setSectionsClickable(false);
+}
+
+/**
+ * Sorts the view by the clicked column, if sorting was suspended.
+ * The first click sorts ascending; once sorting is on, QTreeWidget handles
+ * header clicks itself.
+ * This slot is connected to the sectionClicked() signal of the header.
+ * @param	nCol	The clicked column
+ */
+void QueryView::slotHeaderClicked(int nCol)
+{
+	if (!m_bSortable || isSortingEnabled())
+		return;
+
+	qCDebug(lcQueryView) << "sorting resumed, column" << nCol;
+	header()->setSortIndicatorShown(true);
+	sortByColumn(nCol, Qt::AscendingOrder);
+	setSortingEnabled(true);
 }
 
 /**
@@ -225,51 +367,40 @@ void QueryView::queryFinished(uint nRecords, QListViewItem*)
  */
 QueryView::Iterator QueryView::getIterator()
 {
-	QListViewItem* pItem;
-	
-	for (pItem = firstChild(); pItem != NULL && !pItem->isVisible(); 
-		pItem = pItem->nextSibling());
-		
-	return Iterator(pItem);
+	int nIndex;
+
+	for (nIndex = 0; nIndex < topLevelItemCount() &&
+		topLevelItem(nIndex)->isHidden(); nIndex++);
+
+	return Iterator(this, nIndex);
 }
 
 /**
- * Handles double-click events over the view.
- * NOTE: We override this method since the QListView implementation opens
- * expandable items. This is undesired for tree-like query views (such as the
- * call tree.
- * @param	pEvent	Event description object
+ * Shows the popup menu for the item under the mouse pointer.
+ * This slot is connected to the customContextMenuRequested() signal.
+ * @param	ptPos	The position, in viewport coordinates
  */
-void QueryView::contentsMouseDoubleClickEvent(QMouseEvent* pEvent)
+void QueryView::slotContextMenu(const QPoint& ptPos)
 {
-	QListViewItem* pItem;
-	
-	// Handle only left button double-clicks
-	if (pEvent == NULL || pEvent->button() != LeftButton)
-		return;
-		
-	// Find the clicked item
-	pItem = itemAt(contentsToViewport(pEvent->pos()));
-	if (pItem == NULL)
-		return;
-		
-	// Emit the doubleClicked() signal
-	emit doubleClicked(pItem);
+	m_pQueryMenu->slotShow(itemAt(ptPos), viewport()->mapToGlobal(ptPos),
+		columnAt(ptPos.x()));
 }
 
 /**
  * Emits the lineRequested() signal when a list item is selected.
- * This slot is connected to the doubleClicked() and returnPressed()
- * signals of the list view.
+ * This slot is connected to the itemActivated() signal of the list view.
  * @param	pItem	The selected item
  */
-void QueryView::slotRecordSelected(QListViewItem* pItem)
+void QueryView::slotRecordSelected(QTreeWidgetItem* pItem)
 {
 	QString sFileName, sLine;
 
+	if (pItem == nullptr)
+		return;
+
 	// Get the file name and line number
 	sFileName = pItem->text(1);
-	sLine = pItem->text(2);
+	sLine = pItem->text(LINE_COL);
 
 	// Do not process the "No results" item
 	if (!sLine.isEmpty())
@@ -285,14 +416,16 @@ void QueryView::slotRecordSelected(QListViewItem* pItem)
 void QueryView::slotFindDef(const QString& sFunc)
 {
 	QueryViewDlg* pDlg;
-	
+
+	qCDebug(lcQueryView) << "find definition of" << sFunc;
+
 	// Create a query view dialogue
 	pDlg = new QueryViewDlg(QueryViewDlg::DestroyOnSelect, this);
-	
+
 	// Display a line when it is selected in the dialogue
-	connect(pDlg, SIGNAL(lineRequested(const QString&, uint)), this,
-		SIGNAL(lineRequested(const QString&, uint)));
-		
+	connect(pDlg, &QueryViewDlg::lineRequested, this,
+		&QueryView::lineRequested);
+
 	// Start the query
 	pDlg->query(CscopeFrontend::Definition, sFunc);
 }
@@ -303,15 +436,18 @@ void QueryView::slotFindDef(const QString& sFunc)
  * @param	pItem	The item from which to copy
  * @param	nCol	The index of the item field to copy
  */
-void QueryView::slotCopy(QListViewItem* pItem, int nCol)
+void QueryView::slotCopy(QTreeWidgetItem* pItem, int nCol)
 {
+	if (pItem == nullptr)
+		return;
+
 	QApplication::clipboard()->setText(pItem->text(nCol),
 		QClipboard::Clipboard);
 }
 
 /**
  * Hides all items in the page that do not meet the given search criteria.
- * This slot is connected to the search() signal of the QueryResultsMenu
+ * This slot is connected to the filter() signal of the QueryResultsMenu
  * object.
  * The search is incremental: only visible items are checked, so that a new
  * search goes over the results of the previous one.
@@ -321,38 +457,41 @@ void QueryView::slotFilter(int nCol)
 {
 	SearchResultsDlg dlg(this);
 	QRegularExpression re;
-	QListViewItem* pItem;
+	QTreeWidgetItem* pItem;
 	bool bNegate;
-	
+	int i, nHidden;
+
 	// Prepare the dialogue
 	dlg.setColumn(nCol);
-	
+
 	// Show the dialogue
 	if (dlg.exec() != QDialog::Accepted)
 		return;
-		
+
 	// Get the selected regular expression
 	dlg.getPattern(re);
 	bNegate = dlg.isNegated();
-	
+
 	// Disable visual updates while search is in progress
 	setUpdatesEnabled(false);
-	
-	// Iterate over all items in the list
-	pItem = firstChild();
-	while (pItem != NULL) {
-		// Filter visible items only
-		if (pItem->isVisible() &&
-			(!re.match(pItem->text(nCol)).hasMatch()) != bNegate) {
-			pItem->setVisible(false);
+
+	// Iterate over all items in the list, filtering visible items only
+	nHidden = 0;
+	for (i = 0; i < topLevelItemCount(); i++) {
+		pItem = topLevelItem(i);
+		if (pItem->isHidden())
+			continue;
+
+		if ((!re.match(pItem->text(nCol)).hasMatch()) != bNegate) {
+			pItem->setHidden(true);
+			nHidden++;
 		}
-		
-		pItem = pItem->nextSibling();
 	}
-	
+
 	// Redraw the list
 	setUpdatesEnabled(true);
-	triggerUpdate();
+	qCDebug(lcQueryView) << "filter column" << nCol << "pattern" << re.pattern()
+		<< "negate" << bNegate << "hidden" << nHidden;
 }
 
 /**
@@ -362,14 +501,11 @@ void QueryView::slotFilter(int nCol)
  */
 void QueryView::slotShowAll()
 {
-	QListViewItem* pItem;
-	
-	// Iterate over all items in the list
-	pItem = firstChild();
-	while (pItem != NULL) {
-		pItem->setVisible(true);
-		pItem = pItem->nextSibling();
-	}
+	int i;
+
+	qCDebug(lcQueryView) << "show all";
+	for (i = 0; i < topLevelItemCount(); i++)
+		topLevelItem(i)->setHidden(false);
 }
 
 /**
@@ -378,9 +514,22 @@ void QueryView::slotShowAll()
  * object.
  * @param	pItem	The item to remove
  */
-void QueryView::slotRemoveItem(QListViewItem* pItem)
+void QueryView::slotRemoveItem(QTreeWidgetItem* pItem)
 {
+	qCDebug(lcQueryView) << "remove item"
+		<< (pItem ? pItem->text(1) : QString());
 	delete pItem;
+}
+
+/**
+ * @return	The top-level item the iterator points to, or nullptr at the end
+ */
+QTreeWidgetItem* QueryView::Iterator::item() const
+{
+	if (m_pView == nullptr)
+		return nullptr;
+
+	return m_pView->topLevelItem(m_nIndex);
 }
 
 /**
@@ -388,12 +537,15 @@ void QueryView::slotRemoveItem(QListViewItem* pItem)
  */
 void QueryView::Iterator::next()
 {
-	if (m_pItem == NULL)
+	QTreeWidgetItem* pItem;
+
+	if (item() == nullptr)
 		return;
-		
+
 	do {
-		m_pItem = m_pItem->nextSibling();
-	} while (m_pItem != NULL && !m_pItem->isVisible());
+		m_nIndex++;
+		pItem = item();
+	} while (pItem != nullptr && pItem->isHidden());
 }
 
 /**
@@ -401,10 +553,9 @@ void QueryView::Iterator::next()
  */
 QString QueryView::Iterator::getFunc()
 {
-	if (m_pItem == NULL)
-		return "";
-		
-	return m_pItem->text(0);
+	QTreeWidgetItem* pItem = item();
+
+	return pItem ? pItem->text(0) : QString("");
 }
 
 /**
@@ -412,10 +563,9 @@ QString QueryView::Iterator::getFunc()
  */
 QString QueryView::Iterator::getFile()
 {
-	if (m_pItem == NULL)
-		return "";
-		
-	return m_pItem->text(1);
+	QTreeWidgetItem* pItem = item();
+
+	return pItem ? pItem->text(1) : QString("");
 }
 
 /**
@@ -424,10 +574,9 @@ QString QueryView::Iterator::getFile()
  */
 QString QueryView::Iterator::getLine()
 {
-	if (m_pItem == NULL)
-		return "";
-		
-	return m_pItem->text(2);
+	QTreeWidgetItem* pItem = item();
+
+	return pItem ? pItem->text(LINE_COL) : QString("");
 }
 
 /**
@@ -435,10 +584,7 @@ QString QueryView::Iterator::getLine()
  */
 QString QueryView::Iterator::getText()
 {
-	if (m_pItem == NULL)
-		return "";
-		
-	return m_pItem->text(3);
-}
+	QTreeWidgetItem* pItem = item();
 
-#include "queryview.moc"
+	return pItem ? pItem->text(3) : QString("");
+}

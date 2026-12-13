@@ -28,11 +28,12 @@
 #ifndef QUERYVIEWDRIVER_H
 #define QUERYVIEWDRIVER_H
 
-#include <qobject.h>
-#include <qlistview.h>
+#include <QObject>
+#include <QPointer>
 #include "cscopefrontend.h"
 #include "cscopeprogress.h"
 
+class QTreeWidgetItem;
 class QueryView;
 
 /**
@@ -48,33 +49,36 @@ class QueryViewDriver : public QObject
 	Q_OBJECT
 
 public:
-    QueryViewDriver(QueryView*, QObject* pParent = 0, const char* szName = 0);
-    ~QueryViewDriver();
+	QueryViewDriver(QueryView*, QObject* pParent = nullptr,
+		CscopeFrontend* pCscope = nullptr);
+	~QueryViewDriver();
 
-	void query(uint, const QString&, bool bCase, QListViewItem* pItem = NULL);
-	
+	void query(uint, const QString&, bool bCase,
+		QTreeWidgetItem* pItem = nullptr);
+
 	/**
 	 * @return	true if a query is currently running, false otherwise
 	 */
 	bool isRunning() { return m_bRunning; }
-		
+
 private:
-	/** Cscope object for running queries. */
+	/** Cscope object for running queries (owned by the driver). */
 	CscopeFrontend* m_pCscope;
-	
-	/** The view to which this object adds result records. */
-	QueryView* m_pView;
-	
+
+	/** The view to which this object adds result records; reset when the
+		view is destroyed. */
+	QPointer<QueryView> m_pView;
+
 	/** QueryView item passed to addRecord(). */
-	QListViewItem* m_pItem;
-	
+	QTreeWidgetItem* m_pItem;
+
 	/** Displays query progress information. */
 	CscopeProgress m_progress;
-	
+
 	/** This flag is set to true when a query is executed, and back to false
 		when the the CscopeFrontend object emits the finished() signal. */
 	bool m_bRunning;
-	
+
 private slots:
 	void slotDataReady(FrontendToken*);
 	void slotFinished(uint);

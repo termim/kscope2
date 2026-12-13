@@ -25,38 +25,59 @@
  *
  ***************************************************************************/
 
+#include <QLoggingCategory>
 #include "bookmarksdlg.h"
 #include "queryview.h"
 
+Q_LOGGING_CATEGORY(lcBookmarks, "kscope.editor.bookmarks", QtInfoMsg)
+
+/**
+ * Class constructor.
+ * @param	pParent	The parent widget
+ */
 BookmarksDlg::BookmarksDlg(QWidget* pParent) : QDialog(pParent)
 {
 	setupUi(this);
 	setModal(true);
 
 	// Do not show the "Function" column
-	m_pView->setColumnWidth(0, 0);
-	
+	m_pView->setColumnHidden(0, true);
+
 	// Handle requests for source locations
-	connect(m_pView, SIGNAL(lineRequested(const QString&, uint)), this,
-		SLOT(slotLineRequested(const QString&, uint)));
+	connect(m_pView, &QueryView::lineRequested, this,
+		&BookmarksDlg::slotLineRequested);
 }
 
+/**
+ * Class destructor.
+ */
 BookmarksDlg::~BookmarksDlg()
 {
 }
 
+/**
+ * Returns the location of the bookmark the user selected.
+ * @param	sPath	Holds the file path of the bookmark, upon return
+ * @param	nLine	Holds the line number of the bookmark, upon return
+ */
 void BookmarksDlg::getBookmark(QString& sPath, uint& nLine)
 {
 	sPath = m_sPath;
 	nLine = m_nLine;
 }
 
+/**
+ * Stores the selected location and closes the dialogue.
+ * This slot is connected to the lineRequested() signal of the bookmark view.
+ * @param	sPath	The file path of the selected bookmark
+ * @param	nLine	The line number of the selected bookmark
+ */
 void BookmarksDlg::slotLineRequested(const QString& sPath, uint nLine)
 {
+	qCDebug(lcBookmarks) << "bookmark selected" << sPath << nLine;
 	m_sPath = sPath;
 	m_nLine = nLine;
 	accept();
 }
 
-#include "bookmarksdlg.moc"
 

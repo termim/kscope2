@@ -25,8 +25,11 @@
  *
  ***************************************************************************/
 
+#include <QLoggingCategory>
 #include "queryviewdlg.h"
 #include "queryviewdriver.h"
+
+Q_LOGGING_CATEGORY(lcQueryViewDlg, "kscope.query.viewdlg", QtInfoMsg)
 
 /**
  * Class constructor.
@@ -46,11 +49,11 @@ QueryViewDlg::QueryViewDlg(uint nFlags, QWidget* pParent) : QDialog(pParent),
 	m_pDriver = new QueryViewDriver(m_pView, this);
 		
 	// Show the dialogue when instructed by the driver
-	connect(m_pView, SIGNAL(needToShow()), this, SLOT(slotShow()));	
-	
+	connect(m_pView, &QueryView::needToShow, this, &QueryViewDlg::slotShow);
+
 	// Propagate the lineRequested() signal from the QueryView object
-	connect(m_pView, SIGNAL(lineRequested(const QString&, uint)), this,
-		SLOT(slotLineRequested(const QString&, uint)));
+	connect(m_pView, &QueryView::lineRequested, this,
+		&QueryViewDlg::slotLineRequested);
 		
 	// Make the dialogue modal
 	setModal(true);
@@ -71,6 +74,7 @@ QueryViewDlg::~QueryViewDlg()
  */
 void QueryViewDlg::query(uint nType, const QString& sText, bool bCase)
 {
+	qCDebug(lcQueryViewDlg) << "query type" << nType << "text" << sText;
 	m_pDriver->query(nType, sText, bCase);
 }
 
@@ -81,6 +85,7 @@ void QueryViewDlg::query(uint nType, const QString& sText, bool bCase)
  */
 void QueryViewDlg::slotShow()
 {
+	qCDebug(lcQueryViewDlg) << "show";
 	show();
 }
 
@@ -92,8 +97,9 @@ void QueryViewDlg::slotShow()
  */
 void QueryViewDlg::slotLineRequested(const QString& sFileName, uint nLine)
 {
+	qCDebug(lcQueryViewDlg) << "line requested" << sFileName << nLine;
 	emit lineRequested(sFileName, nLine);
-	
+
 	if (m_nFlags & CloseOnSelect)
 		close();
 }
@@ -107,4 +113,3 @@ QueryView::Iterator QueryViewDlg::getIterator()
 	return m_pView->getIterator();
 }
 
-#include "queryviewdlg.moc"
