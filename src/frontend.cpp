@@ -25,10 +25,14 @@
  *
  ***************************************************************************/
 
-#include <qfileinfo.h>
-#include <qdir.h>
-#include <klocale.h>
+
+#include <QDir>
+#include <QFileInfo>
+#include <KLocalizedString>
 #include "frontend.h"
+
+Q_LOGGING_CATEGORY(lcFrontend, "kscope.frontend", QtInfoMsg)
+Q_LOGGING_CATEGORY(lcFrontendRecords, "kscope.frontend.records", QtInfoMsg)
 
 /**
  * Class constructor.
@@ -36,26 +40,30 @@
  * @param	bAutoDelete	(Optional) true to delete the object when the process
  *						terminates, false (default) otherwise
  */
-Frontend::Frontend(uint nRecordSize, bool bAutoDelete) : KProcess(),
+Frontend::Frontend(uint nRecordSize, bool bAutoDelete) : QProcess(),
 	m_nRecords(0),
-	m_pHeadToken(NULL),
-	m_pTailToken(NULL),
-	m_pCurToken(NULL),
+	m_pHeadToken(nullptr),
+	m_pTailToken(nullptr),
+	m_pCurToken(nullptr),
+	m_delim(All),
 	m_bAutoDelete(bAutoDelete),
 	m_bInToken(false),
-	m_nRecordSize(nRecordSize)
+	m_nRecordSize(nRecordSize),
+	m_bKilled(false),
+	m_bUseShell(false)
 {
 	// Parse data on the standard output
-	connect(this, SIGNAL(receivedStdout(KProcess*, char*, int)), this,
-		SLOT(slotReadStdout(KProcess*, char*, int)));
+	connect(this, &QProcess::readyReadStandardOutput, this,
+		&Frontend::slotReadStdout);
 
 	// Parse data on the standard error
-	connect(this, SIGNAL(receivedStderr(KProcess*, char*, int)), this,
-		SLOT(slotReadStderr(KProcess*, char*, int)));
+	connect(this, &QProcess::readyReadStandardError, this,
+		&Frontend::slotReadStderr);
 		
-	// Delete the process object when the process exits
-	connect(this, SIGNAL(processExited(KProcess*)), this,
-		SLOT(slotProcessExit(KProcess*)));
+	// Clean up when the process exits (QProcess::finished, not the
+	// finished(uint) signal declared by this class)
+	connect(this, qOverload<int, QProcess::ExitStatus>(&QProcess::finished),
+		this, &Frontend::slotProcessExit);
 }
 
 /**
@@ -70,8 +78,10 @@ Frontend::~Frontend()
 
 /**
  * Executes the back-end process.
- * @param	sName		The name of the process (for error messages)
- * @param	slArgs		A list containing the command-line arguments
+ * As in KScope 1.6.2, the first element of the argument list is the program to
+ * execute; the name is only used in error messages.
+ * @param	sName		The name of the process, for error messages
+ * @param	slArgs		The program and its command-line arguments
  * @param	sWorkDir	(Optional) working directory
  * @param	bBlock		(Optional) true to block, false otherwise
  * @return	true if the process was executed successfully, false otherwise
@@ -83,27 +93,53 @@ bool Frontend::run(const QString& sName, const QStringList& slArgs,
 	if (isRunning()) {
 		m_sError = i18n("Cannot restart while another process is still "
 			"running");
+		qCWarning(lcFrontend) << sName << "not started:" << m_sError;
+		return false;
+	}
+
+	if (slArgs.isEmpty()) {
+		m_sError = sName + i18n(": Failed to start process");
+		qCWarning(lcFrontend) << sName << "not started: empty argument list";
 		return false;
 	}
 
 	// Reset variables
 	m_nRecords = 0;
 	m_bKilled = false;
+	m_bInToken = false;
+	m_baToken.clear();
 	
-	// Setup the command-line arguments
-	clearArguments();
-	*this << slArgs;
+	// Setup the command line
+	if (m_bUseShell) {
+		// KDE 3 KProcess joined the arguments with spaces, without quoting
+		setProgram(QStringLiteral("/bin/sh"));
+		setArguments({ QStringLiteral("-c"), slArgs.join(QLatin1Char(' ')) });
+	}
+	else {
+		setProgram(slArgs.first());
+		setArguments(slArgs.mid(1));
+	}
 	
 	// Set the working directory, if requested
 	if (!sWorkDir.isEmpty())
 		setWorkingDirectory(sWorkDir);
 
+	qCDebug(lcFrontend) << "starting" << sName << "program" << program()
+		<< "arguments" << arguments() << "workdir" << workingDirectory()
+		<< (bBlock ? "(blocking)" : "");
+
 	// Execute the child process
-	if (!start(bBlock ? KProcess::Block : KProcess::NotifyOnExit,
-		KProcess::All)) {
+	start();
+	if (!waitForStarted(-1)) {
 		m_sError = sName + i18n(": Failed to start process");
+		qCWarning(lcFrontend) << sName << "failed to start:" << errorString();
 		return false;
 	}
+	
+	// Blocking mode: return only after the process has exited (and its output
+	// has been parsed)
+	if (bBlock)
+		waitForFinished(-1);
 	
 	m_sError = i18n("No error");
 	return true;
@@ -111,13 +147,14 @@ bool Frontend::run(const QString& sName, const QStringList& slArgs,
 
 /**
  * Kills the process, and emits the aborted() signal.
- * This function should not be called unless the process needs to be
- * interrupted.
+ * This function should not be called unless the process is known to be
+ * running.
  */
 void Frontend::kill()
 {
+	qCDebug(lcFrontend) << "killing" << program();
 	m_bKilled = true;
-	KProcess::kill();
+	QProcess::kill();
 	
 	emit aborted();
 }
@@ -129,7 +166,7 @@ void Frontend::kill()
 void Frontend::addToken(FrontendToken* pToken)
 {
 	// Check if this is the firt token
-	if (m_pHeadToken == NULL) {
+	if (m_pHeadToken == nullptr) {
 		m_pHeadToken = pToken;
 		m_pTailToken = pToken;
 	}
@@ -147,53 +184,52 @@ void Frontend::removeToken()
 {
 	FrontendToken* pToken;
 	
-	if (m_pHeadToken == NULL)
+	if (m_pHeadToken == nullptr)
 		return;
 
 	pToken = m_pHeadToken;
 	m_pHeadToken = m_pHeadToken->m_pNext;
 	delete pToken;
 
-	if (m_pHeadToken == NULL)
-		m_pTailToken = NULL;	
+	if (m_pHeadToken == nullptr)
+		m_pTailToken = nullptr;	
 }
 
 /**
- * Removes tokens from the head of the list, according to the size of a
- * record.
+ * Removes a complete record from the head of the token list.
  */
 void Frontend::removeRecord()
 {
 	uint i;
 
-	for (i = 0; (i < m_nRecordSize) && (m_pHeadToken != NULL); i++)
+	for (i = 0; (i < m_nRecordSize) && (m_pHeadToken != nullptr); i++)
 		removeToken();
 }
 
 /**
- * Extracts tokens of text out of a given buffer.
- * @param	ppBuf		Points to the buffer to parse, and is set to the
- *						beginning of the next token, upon return
- * @param	pBufSize	Points to the size of the buffer, and is set to the
- *						remaining size, upon return
- * @param	sResult		Holds the token's text, upon successful return
- * @param	delim		Holds the delimiter by which the token's end was
- * 						determined
- * @return	true if a token was extracted up to the given delimter(s), false
- *			if the buffer ended before a delimiter could be identified
+ * Extracts a delimited token from the given buffer.
+ * Leading whitespace is skipped. Whitespace characters that are not part of the
+ * current delimiter set belong to the token (1.6.2 semantics). The bytes of an
+ * unfinished token are kept until a delimiter arrives, so a token may span any
+ * number of output chunks; it is decoded only when complete.
+ * @param	pBuf		The buffer to read from; advanced past the consumed bytes
+ * @param	nSize		The number of bytes left; reduced accordingly
+ * @param	sResult		Holds the decoded token, if one was completed
+ * @param	delim		Holds the delimiter that ended the token
+ * @return	true if a complete token was found, false if the buffer ended first
  */
-bool Frontend::tokenize(char** ppBuf, int* pBufSize, QString& sResult,
+bool Frontend::tokenize(const char*& pBuf, qsizetype& nSize, QString& sResult,
 	ParserDelim& delim)
 {
-	int nSize;
-	char* pBuf;
-	bool bDelim, bWhiteSpace, bFoundToken = false;
+	bool bDelim, bWhiteSpace;
 	
-	// Iterate buffer
-	for (nSize = *pBufSize, pBuf = *ppBuf; (nSize > 0) && !bFoundToken;
-		nSize--, pBuf++) {
+	while (nSize > 0) {
+		const char c = *pBuf;
+		pBuf++;
+		nSize--;
+		
 		// Test if this is a delimiter character
-		switch (*pBuf) {
+		switch (c) {
 		case '\n':
 			bDelim = ((m_delim & Newline) != 0);
 			bWhiteSpace = true;
@@ -218,31 +254,22 @@ bool Frontend::tokenize(char** ppBuf, int* pBufSize, QString& sResult,
 		}
 
 		if (m_bInToken && bDelim) {
+			// The token is complete
 			m_bInToken = false;
-			*pBuf = 0;
-			bFoundToken = true;
+			sResult = QString::fromLocal8Bit(m_baToken);
+			m_baToken.clear();
+			return true;
 		}
-		else if (!m_bInToken && !bWhiteSpace) {
-			m_bInToken = true;
-			*ppBuf = pBuf;
-		}
+		
+		if (!m_bInToken && bWhiteSpace)
+			continue; // skip whitespace between tokens
+		
+		m_bInToken = true;
+		m_baToken.append(c);
 	}
 
-	// Either a token was found, or the search through the buffer was
-	// finished without a delimiter character
-	if (bFoundToken) {
-		sResult = *ppBuf;
-		*ppBuf = pBuf;
-		*pBufSize = nSize;
-	}
-	else if (m_bInToken) {
-		sResult = QString::fromLatin1(*ppBuf, *pBufSize);
-	}
-	else {
-		sResult = QString();
-	}
-
-	return bFoundToken;
+	sResult = QString();
+	return false;
 }
 
 /**
@@ -256,58 +283,52 @@ void Frontend::parseStderr(const QString& sText)
 }
 
 /**
- * Deletes the process object upon the process' exit.
+ * Called when the process exits: finalizes parsing, reports the number of
+ * records and deletes the object if it was created with bAutoDelete.
  */
-void Frontend::slotProcessExit(KProcess*)
+void Frontend::slotProcessExit()
 {
+	qCDebug(lcFrontend) << program() << "exited, code" << exitCode()
+		<< "status" << exitStatus() << "records" << m_nRecords
+		<< (m_bKilled ? "(killed)" : "");
+
 	// Allow specialised clean-up by inheriting classes
 	finalize();
 	
 	// Signal the process has terminated
 	emit finished(m_nRecords);
 	
-	// Delete the object, if required
+	// Delete the object, if required (later: we are inside a QProcess signal)
 	if (m_bAutoDelete)
-		delete this;
+		deleteLater();
 }
 
 /**
- * Reads data written on the standard output by the controlled process.
- * This is a private slot called attached to the readyReadStdout() signal of
- * the controlled process, which means that it is called whenever data is
- * ready to be read from the process' stream.
- * The method reads whatever data is queued, and sends it to be interpreted
- * by parseStdout().
+ * Parses the given standard-output bytes into tokens and records.
+ * Separated from the process so that tests can feed fixture output.
+ * @param	baData	A chunk of the process' standard output
  */
-void Frontend::slotReadStdout(KProcess*, char* pBuffer, int nSize)
+void Frontend::feedStdout(const QByteArray& baData)
 {
-	char* pLocalBuf;
+	const char* pBuf = baData.constData();
+	qsizetype nSize = baData.size();
 	QString sToken;
-	bool bTokenEnded;
-	ParserDelim delim;
+	ParserDelim delim = Newline;
 	
 	// Do nothing if waiting for process to die
 	if (m_bKilled)
 		return;
 	
-	pLocalBuf = pBuffer;
-	
 	// Iterate over the given buffer
 	while (nSize > 0) {
-		// Create a new token, if the last iteration has completed one
-		if (m_pCurToken == NULL)
-			m_pCurToken = new FrontendToken();
-
-		// Extract text until the requested delimiter
-		bTokenEnded = tokenize(&pLocalBuf, &nSize, sToken, delim);
-
-		// Add the extracted text to the current token
-		m_pCurToken->m_sData += sToken;
-
-		// If the buffer has ended before the requested delimiter, we need
-		// to wait for more output from the process
-		if (!bTokenEnded)
+		// Extract text until the requested delimiter; wait for more output
+		// if the buffer ends first
+		if (!tokenize(pBuf, nSize, sToken, delim))
 			return;
+
+		// Create a new token for the completed text
+		m_pCurToken = new FrontendToken();
+		m_pCurToken->m_sData = sToken;
 
 		// Call the process-specific parser function
 		switch (parseStdout(m_pCurToken->m_sData, delim)) {
@@ -326,6 +347,7 @@ void Frontend::slotReadStdout(KProcess*, char* pBuffer, int nSize)
 			// be read
 			m_nRecords++;
 			addToken(m_pCurToken);
+			qCDebug(lcFrontendRecords) << "record" << m_nRecords;
 			emit dataReady(m_pHeadToken);
 
 			// Delete all tokens in the entry
@@ -333,33 +355,41 @@ void Frontend::slotReadStdout(KProcess*, char* pBuffer, int nSize)
 			break;
 			
 		case Abort:
+			delete m_pCurToken;
+			m_pCurToken = nullptr;
 			kill();
-			nSize = 0;
-			break;
+			return;
 		}
 
-		m_pCurToken = NULL;
+		m_pCurToken = nullptr;
 	}
 }
 
 /**
- * Reads data written on the standard error by the controlled process.
- * This is a private slot called attached to the readyReadStderr() signal of
- * the controlled process, which means that it is called whenever data is
- * ready to be read from the process' stream.
- * The method reads whatever data is queued, and sends it to be interpreted
- * by parseStderr().
+ * Parses the given standard-error bytes (decoded with the locale's encoding).
+ * @param	baData	A chunk of the process' standard error
  */
-void Frontend::slotReadStderr(KProcess*, char* pBuffer, int nSize)
+void Frontend::feedStderr(const QByteArray& baData)
 {
-	QString sBuf;
-	
 	// Do nothing if waiting for process to die
 	if (m_bKilled)
 		return;
 
-	sBuf.setLatin1(pBuffer, nSize);
-	parseStderr(sBuf);
+	parseStderr(QString::fromLocal8Bit(baData));
 }
 
-#include "frontend.moc"
+/**
+ * Reads data written on the standard output by the controlled process.
+ */
+void Frontend::slotReadStdout()
+{
+	feedStdout(readAllStandardOutput());
+}
+
+/**
+ * Reads data written on the standard error by the controlled process.
+ */
+void Frontend::slotReadStderr()
+{
+	feedStderr(readAllStandardError());
+}

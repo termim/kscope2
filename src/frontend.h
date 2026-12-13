@@ -25,12 +25,18 @@
  *
  ***************************************************************************/
 
+
 #ifndef FRONTEND_H
 #define FRONTEND_H
 
-#include <qobject.h>
-#include <kprocess.h>
+#include <QByteArray>
+#include <QLoggingCategory>
+#include <QProcess>
+#include <QString>
+#include <QStringList>
 
+Q_DECLARE_LOGGING_CATEGORY(lcFrontend)
+Q_DECLARE_LOGGING_CATEGORY(lcFrontendRecords)
 
 /**
  * Represents a single token in the parsed output stream.
@@ -43,7 +49,7 @@ public:
 	/**
 	 * Class constructor.
 	 */
-	FrontendToken() : m_pNext(NULL) {}
+	FrontendToken() : m_pNext(nullptr) {}
 
 	/**
 	 * @return	The text associated with this token
@@ -70,10 +76,15 @@ protected:
  * Provides a parsing infrastructure which is based on a list of records, all
  * of the same structure. Each record is composed of a number of delimited
  * fields (tokens.)
+ *
+ * Qt 6 port: the process is a QProcess. Following the 1.6.2 (KProcess)
+ * convention, the first element of the argument list given to run() is the
+ * program to execute. Output is decoded with the locale's encoding, one complete
+ * token at a time. See docs/port/backends.md.
  * @author Elad Lahav
  */
 
-class Frontend : public KProcess
+class Frontend : public QProcess
 {
 	Q_OBJECT
 	
@@ -84,6 +95,19 @@ public:
 	virtual bool run(const QString&, const QStringList&, 
 		const QString& sWorkDir = "", bool bBlock = false);
 	void kill();
+	
+	/**
+	 * @return	true while the controlled process is starting or running
+	 */
+	bool isRunning() const { return state() != QProcess::NotRunning; }
+	
+	/**
+	 * Determines whether run() executes the argument list through a shell.
+	 * In shell mode the arguments are joined with single spaces (unquoted, as
+	 * KDE 3's KProcess did) and executed with "/bin/sh -c".
+	 * @param	bUseShell	true to use a shell, false (default) otherwise
+	 */
+	void setUseShell(bool bUseShell) { m_bUseShell = bUseShell; }
 		
 	/**
 	 * @return	An string describing the error which made run() fail
@@ -157,29 +181,28 @@ protected:
 	QString m_sError;
 	
 	/**
-	 * Handles a text token received on the Standard Output stream of the
-	 * controlled process.
-	 * This is called by slotReadStdout whenever a new token is recognised.
-	 * Inheriting classes should implement this method to parse the resutling
-	 * stream of tokens.
-	 * @param	sToken	A part of the text received on the Standard Output,
-	 *					disected according to current delimiter settings
-	 * @param	delim	The delimiter that ended this token
-	 * @result	A ParseResult value, indicating what should be done with the
-	 *			new token
+	 * Processes tokens read from the standard output.
+	 * This method needs to be implemented by inheriting classes.
+	 * @param	sToken	The token read from the output stream
+	 * @param	delim	The delimiter that terminated the token
+	 * @return	A value of the ParseResult enum
 	 */
 	virtual ParseResult parseStdout(QString& sToken, ParserDelim delim) = 0;
 
 	virtual void parseStderr(const QString&);
 	
 	/**
-	 * Called when the process exits.
-	 * Allows inheriting classes to implement process termination handlers.
+	 * Performs any needed actions after the process has terminated.
+	 * This method should be overridden by inheriting classes that need to do
+	 * some clean-up.
 	 */
 	virtual void finalize() {}
+	
+	void feedStdout(const QByteArray&);
+	void feedStderr(const QByteArray&);
 
 protected slots:
-	virtual void slotProcessExit(KProcess*);
+	virtual void slotProcessExit();
 	
 private:
 	/** Determines whether the object should be deleted once the process has
@@ -199,14 +222,21 @@ private:
 		such. */
 	bool m_bKilled;
 	
+	/** Whether run() executes the arguments through /bin/sh -c. */
+	bool m_bUseShell;
+	
+	/** Bytes of the token currently being read (decoded once complete, so
+		multi-byte characters are never split between output chunks). */
+	QByteArray m_baToken;
+	
 	void addToken(FrontendToken*);
 	void removeToken();
 	void removeRecord();
-	bool tokenize(char**, int*, QString&, ParserDelim&);
+	bool tokenize(const char*&, qsizetype&, QString&, ParserDelim&);
 		
 private slots:
-	void slotReadStdout(KProcess*, char*, int);
-	void slotReadStderr(KProcess*, char*, int);
+	void slotReadStdout();
+	void slotReadStderr();
 };
 
 #endif
