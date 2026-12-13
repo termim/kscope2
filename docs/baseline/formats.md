@@ -962,7 +962,7 @@ browser.
 ### 6.6 kscope_config (`src/configfrontend.cpp`, `src/kscope_config`)
 
 - Script location: installed as `$(kde_datadir)/kscope/kscope_config`
-  (`src/Makefile.am:59-60`). It is found with
+  (`src/Makefile.am:59-60` in the `v1.6.2` tag). It is found with
   `KStandardDirs::findResource("data", "kscope/kscope_config")`
   (`src/configfrontend.cpp:71`). If the script is not found, `run()` returns `false`.
 - argv: `sh <script> [-co]`, run in shell mode (`setUseShell(true)`)
