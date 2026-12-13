@@ -15,27 +15,23 @@ strings stay in the gettext catalogue.
 | `UrlRequester`, `HistoryCombo`                                                               | New, compiled in `kscope_ported`                                  |
 | `CscopeMsgDlg`, `NewProjectDlg` + `AutoCompletionDlg`, `ScanProgressDlg`, `SearchResultsDlg` | Ported; compiled in `kscope_ported`                               |
 | `WelcomeDlg` (new thin class)                                                                | Compiled in `kscope_ported`; `kscope.cpp` unchanged               |
-| 14 other form classes                                                                        | On `Ui::` classes, but still blocked by unported code (below)     |
+| 14 other form classes                                                                        | On `Ui::` classes; 6 now compiled, 8 still blocked (below)        |
 
-The 14 converted but uncompiled classes and what still blocks them (first blockers
-from the recount in [building.md](building.md); later errors are not counted):
+The [Item views port](item-views.md) compiled `BookmarksDlg`, `FileView`, `MakeDlg`,
+`ProjectFilesDlg`, `QueryViewDlg` and `SymbolDlg`. The other 8 converted but
+uncompiled classes and what still blocks them (first blockers from the recount in
+[building.md](building.md); later errors are not counted):
 
-| Class             | Remaining blockers                                        | Milestone                                    |
-|-------------------|-----------------------------------------------------------|----------------------------------------------|
-| `BookmarksDlg`    | `QueryView` (`QListView`)                                 | Item views port                              |
-| `CallTreeDlg`     | `klocale.h`, `KFileDialog`, `GraphWidget`, `TreeWidget`   | Call graph port, Item views port             |
-| `FileView`        | `KFileDialog`, `KFileTreeBranch` code on the `QTreeView`  | Item views port                              |
-| `GraphPrefDlg`    | `PreferencesDlg` (`KDialogBase`), `Config()`              | Configuration & preferences                  |
-| `MakeDlg`         | `klocale.h`, `QueryView` error list                       | Item views port, i18n                        |
-| `OpenProjectDlg`  | `kscopeconfig.h` (`KDockWidget`)                          | Configuration & preferences                  |
-| `PrefColor`       | `KColorDialog`, `QListViewItem` items                     | Configuration & preferences, Item views port |
-| `PrefFont`        | `KFontDialog`, `QListViewItem` items                      | Configuration & preferences, Item views port |
-| `PrefFrontend`    | `KStandardDirs`                                           | Configuration & preferences                  |
-| `PrefOpt`         | `kscopeconfig.h` (`KDockWidget`)                          | Configuration & preferences                  |
-| `ProjectFilesDlg` | `klocale.h`, `KFileDialog`, `QListView` items of the list | Item views port                              |
-| `QueryViewDlg`    | `QueryView` (`QListView`)                                 | Item views port                              |
-| `QueryWidget`     | `klocale.h`, `KAction`, `QPopupMenu`, `TabWidget`         | Main window & actions, Item views port       |
-| `SymbolDlg`       | `klocale.h`, `QListViewItem` items of the hint list       | Item views port                              |
+| Class            | Remaining blockers                                                 | Milestone                   |
+|------------------|--------------------------------------------------------------------|-----------------------------|
+| `CallTreeDlg`    | `klocale.h`, `KFileDialog`, `GraphWidget`, `<qlistview.h>` include | Call graph port             |
+| `GraphPrefDlg`   | `PreferencesDlg` (`KDialogBase`), `Config()`                       | Configuration & preferences |
+| `OpenProjectDlg` | `kscopeconfig.h` (`KDockWidget`)                                   | Configuration & preferences |
+| `PrefColor`      | `kscopeconfig.h` (`KDockWidget`)                                   | Configuration & preferences |
+| `PrefFont`       | `kscopeconfig.h` (`KDockWidget`)                                   | Configuration & preferences |
+| `PrefFrontend`   | `KStandardDirs`                                                    | Configuration & preferences |
+| `PrefOpt`        | `kscopeconfig.h` (`KDockWidget`)                                   | Configuration & preferences |
+| `QueryWidget`    | `klocale.h`, `KAction`, `QPopupMenu`, `TabWidget`                  | Main window & actions       |
 
 ## Conversion
 
@@ -87,7 +83,7 @@ Applied in this order:
 | `Q3WidgetStack`                  | `QStackedWidget`                                                   |
 | `Q3TextEdit`                     | `QPlainTextEdit` if `textFormat` was `PlainText`, else `QTextEdit` |
 | `KTextBrowser`                   | `QTextBrowser`                                                     |
-| `KFileTreeView`                  | `QTreeView` (model set in code by the Item views port)             |
+| `KFileTreeView`                  | `QTreeView` + `QFileSystemModel` ([item-views](item-views.md))     |
 | `KHistoryCombo`                  | `HistoryCombo`                                                     |
 | `KURLRequester`                  | `UrlRequester`                                                     |
 
@@ -304,8 +300,8 @@ API mapping for form widgets whose class changed:
 | `QComboBox`                         | `setCurrentItem(n)`, `currentItem()`               | `setCurrentIndex(n)`, `currentIndex()`                                                    |
 | `QButtonGroup` → `QGroupBox`        | `((QWidget*)m_pHintGroup)->hide()`                 | `m_pHintGroup->hide()`                                                                    |
 
-Item-class code (`QListViewItem` subclasses, `firstChild()`, column modes) is left for
-the Item views port. See also the core-type rules in
+Item-class code (`QListViewItem` subclasses, `firstChild()`, column modes) was ported
+by the Item views port ([item-views.md](item-views.md)). See also the core-type rules in
 [qt3-core-types.md](qt3-core-types.md).
 
 ## i18n

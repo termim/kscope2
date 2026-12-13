@@ -32,9 +32,10 @@ kscope-1.6.2/
 ├── docs/port/           # Qt 6 port decisions: ADR-0001 target stack, KDE API inventory
 ├── tests/port/          # Qt 3 core-API scanner (check-qt3-core.sh), form checks
 │                        #   (check-forms.sh), Qt Tests of ported code (encoder,
-│                        #   front-ends, project, scanner, form widgets, dialogs),
-│                        #   fixtures/ (incl. fixtures/project/: KDE 3 cscope.proj
-│                        #   cases and dumps), kde3/ (KDE 3 KConfig helper scripts)
+│                        #   front-ends, project, scanner, form widgets, dialogs,
+│                        #   query views, lists), fixtures/ (incl. fake-cscope.sh,
+│                        #   fixtures/project/: KDE 3 cscope.proj cases and dumps),
+│                        #   kde3/ (KDE 3 KConfig helper scripts)
 ├── tests/baseline/      # Sample C project, tool-output fixtures (current + 2008 tools),
 │                        #   capture-fixtures.sh / check-fixtures.sh
 ├── tools/forms/         # Qt 3 → Qt 6 Designer form conversion (uic3 in the
@@ -67,6 +68,7 @@ kscope-1.6.2/
 | src/kscopeconfig.h/.cpp   | Global configuration (`Config()` accessor)                      |
 | src/urlrequester.h/.cpp   | Qt-only replacement for KURLRequester in the forms              |
 | src/historycombo.h/.cpp   | Qt-only replacement for KHistoryCombo in the forms              |
+| src/listprefs.h           | List colours/font (`ListPrefs`), sort-on-header-click helper    |
 | src/graphwidget.h/.cpp    | Call-graph view on `QCanvas` (major porting hotspot)            |
 | CMakeLists.txt            | Top-level build: ECM, Qt 6/KF6 packages, options, CTest         |
 | src/CMakeLists.txt        | Module source lists, flex/bison, moc, `kscope` target, install  |
@@ -92,6 +94,7 @@ kscope-1.6.2/
 | Tool backends      | docs/port/backends.md              | QProcess front-ends, injection, behavior changes |
 | Project & scanning | docs/port/project-scanning.md      | Project files vs KDE 3, scanner signals          |
 | Designer forms     | docs/port/designer-forms.md        | Form conversion, widgets, Ui:: dialogs           |
+| Item views         | docs/port/item-views.md            | Qt 6 item views, settings, behaviour changes     |
 | INSTALL            | INSTALL                            | Pointer to the build documentation               |
 | ChangeLog          | ChangeLog                          | Release notes up to 1.6.2                        |
 | TODO               | TODO                               | Planned features list                            |
