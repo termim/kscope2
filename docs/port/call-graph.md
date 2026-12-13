@@ -195,3 +195,4 @@ ctest --test-dir build -R "callgraph|calltree" --output-on-failure
 - [Designer forms → Qt 6](designer-forms.md): the call tree and preferences forms
 - [Tool backends → Qt 6](backends.md): `DotFrontend` and `CscopeFrontend`
 - [Formats](../baseline/formats.md): the saved call-tree format and the dot contract
+- [Editor integration → Qt 6](editor.md): the next milestone, same settings pattern

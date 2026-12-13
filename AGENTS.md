@@ -33,8 +33,10 @@ kscope-1.6.2/
 ├── tests/port/          # Qt 3 core-API scanner (check-qt3-core.sh), form checks
 │                        #   (check-forms.sh), Qt Tests of ported code (encoder,
 │                        #   front-ends, project, scanner, form widgets, dialogs,
-│                        #   query views, lists, call graph, call tree dialog),
+│                        #   query views, lists, call graph, call tree dialog,
+│                        #   editor pages and tabs),
 │                        #   fixtures/ (incl. fake-cscope.sh, fake-dot.sh,
+│                        #   fake-ctags.sh, fixtures/editor/: completion output,
 │                        #   fixtures/project/: KDE 3 cscope.proj cases and dumps,
 │                        #   fixtures/calltree/: saved call-tree example),
 │                        #   kde3/ (KDE 3 KConfig helper scripts)
@@ -72,6 +74,8 @@ kscope-1.6.2/
 | src/historycombo.h/.cpp   | Qt-only replacement for KHistoryCombo in the forms              |
 | src/listprefs.h           | List colours/font (`ListPrefs`), sort-on-header-click helper    |
 | src/graphwidget.h/.cpp    | Call-graph view on `QGraphicsView`, layout by dot               |
+| src/editortabs.h/.cpp     | Editor tab widget, Window menu, bookmarks                       |
+| src/editorpage.h/.cpp     | One KTextEditor document + view with its tag list               |
 | CMakeLists.txt            | Top-level build: ECM, Qt 6/KF6 packages, options, CTest         |
 | src/CMakeLists.txt        | Module source lists, flex/bison, moc, `kscope` target, install  |
 | tests/CMakeLists.txt      | CTest tests: baseline fixtures, stack probe, port tests         |
@@ -98,6 +102,7 @@ kscope-1.6.2/
 | Designer forms     | docs/port/designer-forms.md        | Form conversion, widgets, Ui:: dialogs           |
 | Item views         | docs/port/item-views.md            | Qt 6 item views, settings, behaviour changes     |
 | Call graph         | docs/port/call-graph.md            | QGraphicsView call graph, settings, changes      |
+| Editor             | docs/port/editor.md                | KTextEditor 6 editor, tabs, completion           |
 | INSTALL            | INSTALL                            | Pointer to the build documentation               |
 | ChangeLog          | ChangeLog                          | Release notes up to 1.6.2                        |
 | TODO               | TODO                               | Planned features list                            |

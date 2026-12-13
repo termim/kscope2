@@ -70,29 +70,31 @@ contain a Q_OBJECT ... macro") for the 1.6.2 sources that end with `#include
 | `KSCOPE_BUILD_APP`   | `OFF`      | Build the `kscope` executable as part of the default target and install it              |
 | `BUILD_TESTING`      | `ON`       | Register the CTest tests (standard CTest option)                                        |
 | `KSCOPE_UI_FORMS`    | 20 forms   | In `src/CMakeLists.txt`: the Qt 6 Designer forms, all passed to `uic` (`ki18n_wrap_ui`) |
-| `KSCOPE_PORTED_SRCS` | 43 sources | In `src/CMakeLists.txt`: sources compiled in the default build as `kscope_ported`       |
+| `KSCOPE_PORTED_SRCS` | 48 sources | In `src/CMakeLists.txt`: sources compiled in the default build as `kscope_ported`       |
 
 The `kscope` target can also be built explicitly: `cmake --build build --target kscope`.
 
 ## Tests
 
-| Test                | Label       | What it does                                                                                                                                                       |
-|---------------------|-------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `baseline-fixtures` | `baseline`  | Runs `tests/baseline/check-fixtures.sh`; **skipped** if cscope, ctags, dot, make or cc is missing                                                                  |
-| `stack-probe`       | `probe`     | Runs `tools/stack-probe/run-probe.sh` (separate CMake build + self-test)                                                                                           |
-| `encoder`           | `port`      | Qt Test for `src/encoder.cpp` (`tests/port/tst_encoder.cpp`)                                                                                                       |
-| `frontends`         | `port`      | Qt Test for the back-ends over both fixture sets (`tests/port/tst_frontends.cpp`, [details](backends.md))                                                          |
-| `project`           | `port`      | Qt Test for the project module against the KDE 3 fixtures (`tests/port/tst_project.cpp`, [details](project-scanning.md))                                           |
-| `dirscanner`        | `port`      | Qt Test for `DirScanner` (`tests/port/tst_dirscanner.cpp`)                                                                                                         |
-| `forms-format`      | `port`      | `tests/port/check-forms.sh`: 20 Qt 6 forms without Qt 3 / KDE classes, unique names, accepted by `uic`, generated with `tr2i18n` ([details](designer-forms.md))    |
-| `formwidgets`       | `port`      | Qt Test for `UrlRequester` and `HistoryCombo` against measured KDE 3 behaviour (`tests/port/tst_formwidgets.cpp`, offscreen)                                       |
-| `forms`             | `port`      | Qt Test: forms set up through `Ui::` classes, kept connections, the five compiled dialogs (`tests/port/tst_forms.cpp`, offscreen)                                  |
-| `queryviews`        | `port`      | Qt Test: query views, pages, history, call tree, make errors on fixtures (`tests/port/tst_queryviews.cpp`, offscreen, [details](item-views.md#tests))              |
-| `lists`             | `port`      | Qt Test for search, file, tag and symbol hint lists, the file tree and project files (`tests/port/tst_lists.cpp`, offscreen)                                       |
-| `callgraph`         | `port`      | Qt Test for the call graph: items, dot layout (recorded and real `dot`), menus, export (`tests/port/tst_callgraph.cpp`, offscreen, [details](call-graph.md#tests)) |
-| `calltree`          | `port`      | Qt Test for the call tree dialog, saved files and parser, manager, graph preferences, progress dialog (`tests/port/tst_calltree.cpp`, offscreen)                   |
-| `project-kde3`      | `reference` | KDE 3 `KConfig` reads files written by the port (`tests/port/kde3/check-project-roundtrip.sh`); **skipped** without Docker or the `kscope-reference:1.6.2` image   |
-| `qt3-core-apis`     | `port`      | `tests/port/check-qt3-core.sh`: fails if any Qt 3 core API is left in `src/`                                                                                       |
+| Test                | Label       | What it does                                                                                                                                                             |
+|---------------------|-------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `baseline-fixtures` | `baseline`  | Runs `tests/baseline/check-fixtures.sh`; **skipped** if cscope, ctags, dot, make or cc is missing                                                                        |
+| `stack-probe`       | `probe`     | Runs `tools/stack-probe/run-probe.sh` (separate CMake build + self-test)                                                                                                 |
+| `encoder`           | `port`      | Qt Test for `src/encoder.cpp` (`tests/port/tst_encoder.cpp`)                                                                                                             |
+| `frontends`         | `port`      | Qt Test for the back-ends over both fixture sets (`tests/port/tst_frontends.cpp`, [details](backends.md))                                                                |
+| `project`           | `port`      | Qt Test for the project module against the KDE 3 fixtures (`tests/port/tst_project.cpp`, [details](project-scanning.md))                                                 |
+| `dirscanner`        | `port`      | Qt Test for `DirScanner` (`tests/port/tst_dirscanner.cpp`)                                                                                                               |
+| `forms-format`      | `port`      | `tests/port/check-forms.sh`: 20 Qt 6 forms without Qt 3 / KDE classes, unique names, accepted by `uic`, generated with `tr2i18n` ([details](designer-forms.md))          |
+| `formwidgets`       | `port`      | Qt Test for `UrlRequester` and `HistoryCombo` against measured KDE 3 behaviour (`tests/port/tst_formwidgets.cpp`, offscreen)                                             |
+| `forms`             | `port`      | Qt Test: forms set up through `Ui::` classes, kept connections, the five compiled dialogs (`tests/port/tst_forms.cpp`, offscreen)                                        |
+| `queryviews`        | `port`      | Qt Test: query views, pages, history, call tree, make errors on fixtures (`tests/port/tst_queryviews.cpp`, offscreen, [details](item-views.md#tests))                    |
+| `lists`             | `port`      | Qt Test for search, file, tag and symbol hint lists, the file tree and project files (`tests/port/tst_lists.cpp`, offscreen)                                             |
+| `callgraph`         | `port`      | Qt Test for the call graph: items, dot layout (recorded and real `dot`), menus, export (`tests/port/tst_callgraph.cpp`, offscreen, [details](call-graph.md#tests))       |
+| `calltree`          | `port`      | Qt Test for the call tree dialog, saved files and parser, manager, graph preferences, progress dialog (`tests/port/tst_calltree.cpp`, offscreen)                         |
+| `editor`            | `port`      | Qt Test for the editor manager, editor pages and symbol completion on a real KTextEditor 6 document (`tests/port/tst_editor.cpp`, offscreen, [details](editor.md#tests)) |
+| `editortabs`        | `port`      | Qt Test for the tab widget and the editor tabs (`tests/port/tst_editortabs.cpp`, offscreen)                                                                              |
+| `project-kde3`      | `reference` | KDE 3 `KConfig` reads files written by the port (`tests/port/kde3/check-project-roundtrip.sh`); **skipped** without Docker or the `kscope-reference:1.6.2` image         |
+| `qt3-core-apis`     | `port`      | `tests/port/check-qt3-core.sh`: fails if any Qt 3 core API is left in `src/`                                                                                             |
 
 To check the skip path, point a tool at a missing program:
 
@@ -123,25 +125,26 @@ list or in more than one.
 
 ## Why the `kscope` target fails today
 
-Recorded 2026-12-13 with `cmake --build build --target kscope -- -k`, after the Call
-graph port: 18 of 63 compile units fail (26 after the Item views port, 43 after the
-Designer forms port, 47 of 60 after the Project & scanning port, 51 after the Tool
-backends port, 57 of 58 after the Qt core types port; the count of units grew with the
-generated parser sources and the new form widgets). The 45 units that compile are the
-43 ported sources and the generated `dotparse.cpp` and `dotscan.cpp`. The 18 failing
-units are the 17 unported sources and `mocs_compilation.cpp`; all stop at their first
-missing header:
+Recorded 2026-12-13 with `cmake --build build --target kscope -- -k`, after the Editor
+integration port: 13 of 63 compile units fail (18 after the Call graph port, 26 after
+the Item views port, 43 after the Designer forms port, 47 of 60 after the Project &
+scanning port, 51 after the Tool backends port, 57 of 58 after the Qt core types port;
+the count of units grew with the generated parser sources and the new form widgets).
+The 50 units that compile are the 48 ported sources and the generated `dotparse.cpp`
+and `dotscan.cpp`. The 13 failing units are the 12 unported sources and
+`mocs_compilation.cpp`; all stop at their first missing header:
 
-| First missing header per file                                                   | Files | Fixed by milestone                             |
-|---------------------------------------------------------------------------------|-------|------------------------------------------------|
-| KDE 3 header (`klocale.h` ×6, `kdockwidget.h` ×4 through `kscopeconfig.h`, ...) | 18    | Several (see `docs/port/kde-api-inventory.md`) |
-| Qt 3 widget header (`qcanvas.h`)                                                | 0     | Call graph port (done; was 5)                  |
-| Qt 3 item-view header (`qheader.h`, `qhbox.h`)                                  | 0     | Item views port (done; was 3)                  |
-| Qt 3 Designer form header (`*layout.h`)                                         | 0     | Designer forms port (done; was 9)              |
+| First missing header per file                                                                        | Files | Fixed by milestone                                                          |
+|------------------------------------------------------------------------------------------------------|-------|-----------------------------------------------------------------------------|
+| KDE 3 header (`klocale.h` ×3, `kdockwidget.h` ×4 through `kscopeconfig.h`, `kcmdlineargs.h` ×2, ...) | 13    | Several (see `docs/port/kde-api-inventory.md`)                              |
+| Editor header (`editormanager.h`, `editorpage.h`, ...)                                               | 0     | Editor integration (done; `mocs_compilation.cpp` stopped at `klibloader.h`) |
+| Qt 3 widget header (`qcanvas.h`)                                                                     | 0     | Call graph port (done; was 5)                                               |
+| Qt 3 item-view header (`qheader.h`, `qhbox.h`)                                                       | 0     | Item views port (done; was 3)                                               |
+| Qt 3 Designer form header (`*layout.h`)                                                              | 0     | Designer forms port (done; was 9)                                           |
 
-No unit stops at a Qt 3 header any more. `mocs_compilation.cpp` stops at `klibloader.h`
-through `editormanager.h`. Only the first missing header per file is reported, so these
-counts are a lower bound.
+No unit stops at a Qt 3 header or an editor header any more. `mocs_compilation.cpp`
+stops at `kcmdlineargs.h` through `kscope.h`. Only the first missing header per file is
+reported, so these counts are a lower bound.
 
 ## Deliberate choices
 

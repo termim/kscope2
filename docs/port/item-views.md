@@ -87,7 +87,8 @@ The callers, which compile with the milestones that port them:
   file view tab icons. Icons are passed in because `KScopePixmaps` belongs to the
   "i18n, docs & packaging" milestone.
 - A click on a tag list header emits `CtagsList::sortOrderChanged(int, Qt::SortOrder)`.
-  `EditorPage` stores it with `Config().setCtagSortOrder()`.
+  `KScope` stores it with `Config().setCtagSortOrder()`; `EditorPage` forwards it as
+  `tagSortOrderChanged` ([details](editor.md#settings-without-config)).
 - `KScopeConfig::ctagSortToColumn()` and `columnToCtagSort()` convert between the stored
   `CtagSort` value and a column and order.
 
