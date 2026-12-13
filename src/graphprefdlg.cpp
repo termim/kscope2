@@ -33,11 +33,17 @@
 /**
  * Class constructor.
  * @param	pParent	The parent widget
- * @param	szName	The widget's name
  */
-GraphPrefDlg::GraphPrefDlg(QWidget* pParent, const char* szName) :
-	GraphPrefLayout(pParent, szName, true, 0)
+GraphPrefDlg::GraphPrefDlg(QWidget* pParent) : QDialog(pParent)
 {
+	setupUi(this);
+	setModal(true);
+
+	connect(m_pColorButton, &QPushButton::clicked, this,
+		&GraphPrefDlg::slotColorClicked);
+	connect(m_pFontButton, &QPushButton::clicked, this,
+		&GraphPrefDlg::slotFontClicked);
+
 	m_pMaxDegSpin->setValue(Config().getGraphMaxNodeDegree());
 }
 

@@ -25,25 +25,26 @@
  *
  ***************************************************************************/
 
-#include <qlabel.h>
-#include <qpushbutton.h>
-#include <klocale.h>
+#include <KLocalizedString>
 #include "scanprogressdlg.h"
+#include "projectbase.h"
 
 /**
  * Class constructor.
  * @param	pParent	The parent widget
- * @param	szName	The widget's name
  */
-ScanProgressDlg::ScanProgressDlg(QWidget* pParent, const char* szName) :
-	ScanProgressLayout(pParent, szName),
+ScanProgressDlg::ScanProgressDlg(QWidget* pParent) : QDialog(pParent),
 	m_nFiles(0),
 	m_nCurFiles(0)
 {
+	setupUi(this);
 	show();
 
 	// Emit the cancelled() signal when the "Cancel" button is clicked
-	connect(m_pCancelButton, SIGNAL(clicked()), this, SIGNAL(cancelled()));
+	connect(m_pCancelButton, &QPushButton::clicked, this, [this]() {
+		qCDebug(lcProject) << "scan cancelled after" << m_nFiles << "files";
+		emit cancelled();
+	});
 }
 
 /**
@@ -75,8 +76,8 @@ void ScanProgressDlg::addFiles(int nFiles)
 	if ((m_nFiles - m_nCurFiles) > 100) {
 		sText = QString::asprintf(qUtf8Printable(i18n("Scanned %d files...")), m_nFiles);
 		m_pText->setText(sText);
+		qCDebug(lcProject) << "scan progress" << m_nFiles << "files";
 		m_nCurFiles = m_nFiles;
 	}
 }
 
-#include "scanprogressdlg.moc"

@@ -32,16 +32,15 @@
  * Class constructor.
  * @param	nFlags	Controls the behaviour of the diaogue
  * @param	pParent	The parent widget
- * @param	szName	The widget's name
  */
-QueryViewDlg::QueryViewDlg(uint nFlags, QWidget* pParent, 
-	const char* szName) :
-	QueryViewLayout(pParent, szName),
+QueryViewDlg::QueryViewDlg(uint nFlags, QWidget* pParent) : QDialog(pParent),
 	m_nFlags(nFlags)
 {
+	setupUi(this);
+
 	// Set the destructive flag, if required
 	if (nFlags & DestroyOnClose)
-		setWFlags(getWFlags() | WDestructiveClose);
+		setAttribute(Qt::WA_DeleteOnClose);
 		
 	// Create a driver for running queries
 	m_pDriver = new QueryViewDriver(m_pView, this);

@@ -25,15 +25,10 @@
  *
  ***************************************************************************/
 
+#include <QDir>
+#include <QMessageBox>
 #include <QRegularExpression>
-#include <qpushbutton.h>
-#include <qspinbox.h>
-#include <qlabel.h>
-#include <qtextedit.h>
-#include <kurlrequester.h>
-#include <klineedit.h>
-#include <kmessagebox.h>
-#include <klocale.h>
+#include <KLocalizedString>
 #include "newprojectdlg.h"
 
 /**
@@ -41,30 +36,38 @@
  * @param	bNewProj	true to create a new project dialog, false to display
  *						the properties of an existing project
  * @param	pParent		The parent widget
- * @param	szName		The widget's name
  */
-NewProjectDlg::NewProjectDlg(bool bNewProj, QWidget* pParent, 
-	const char* szName) :
-	NewProjectLayout(pParent, szName),
+NewProjectDlg::NewProjectDlg(bool bNewProj, QWidget* pParent) :
+	QDialog(pParent),
 	m_bNewProj(bNewProj)
 {
 	ProjectBase::Options opt;
+
+	setupUi(this);
+	qCDebug(lcProject) << "project dialog," << (bNewProj ? "new" : "properties");
 
 	// Create the auto-completion sub-dialogue
 	m_pAutoCompDlg = new AutoCompletionDlg(this);
 	
 	// Restrict the path requester to existing directories.
-	m_pPathRequester->setMode(KFile::Directory | KFile::ExistingOnly | 
-		KFile::LocalOnly);
-	m_pSrcRootRequester->setMode(KFile::Directory | KFile::ExistingOnly | 
-			KFile::LocalOnly);
+	m_pPathRequester->setMode(UrlRequester::Directory);
+	m_pSrcRootRequester->setMode(UrlRequester::Directory);
 	
-	// Set up the Create/Cancel buttons	
-	connect(m_pCreateButton, SIGNAL(clicked()), this, SLOT(accept()));
-	connect(m_pCancelButton, SIGNAL(clicked()), this, SLOT(reject()));
+	// Set up the Create/Cancel buttons
+	connect(m_pCreateButton, &QPushButton::clicked, this, &NewProjectDlg::accept);
+	connect(m_pCancelButton, &QPushButton::clicked, this, &QDialog::reject);
 
 	// Show the auto-completion properties dialogue
-	connect(m_pACButton, SIGNAL(clicked()), m_pAutoCompDlg, SLOT(exec()));	
+	connect(m_pACButton, &QPushButton::clicked, m_pAutoCompDlg,
+		&AutoCompletionDlg::exec);
+
+	// Manage the list of file types
+	connect(m_pAddButton, &QPushButton::clicked, this,
+		&NewProjectDlg::slotAddType);
+	connect(m_pRemoveButton, &QPushButton::clicked, this,
+		&NewProjectDlg::slotRemoveType);
+	connect(m_pAvailTypesList, &QListWidget::currentTextChanged, this,
+		&NewProjectDlg::slotAvailTypesChanged);
 		
 	// Perform actions specific to the type of dialog (new project or
 	// project properties)
@@ -75,7 +78,7 @@ NewProjectDlg::NewProjectDlg(bool bNewProj, QWidget* pParent,
 	}
 	else {
 		// Give appropriate titles to the dialog and the accept button
-		setCaption(i18n("Project Properties"));
+		setWindowTitle(i18n("Project Properties"));
 		m_pCreateButton->setText(i18n("OK"));
 		
 		// Disable the non-relevant widgets
@@ -105,8 +108,8 @@ void NewProjectDlg::setProperties(const QString& sName, const QString& sPath,
 	
 	// Set values for current project
 	m_pNameEdit->setText(sName);
-	m_pPathRequester->setURL(sPath);
-	m_pSrcRootRequester->setURL(opt.sSrcRootPath);
+	m_pPathRequester->setUrl(sPath);
+	m_pSrcRootRequester->setUrl(opt.sSrcRootPath);
 	m_pKernelCheck->setChecked(opt.bKernel);
 	m_pInvCheck->setChecked(opt.bInvIndex);
 	m_pNoCompCheck->setChecked(opt.bNoCompress);
@@ -133,9 +136,9 @@ void NewProjectDlg::setProperties(const QString& sName, const QString& sPath,
 	
 	// Add type strings to the types list box
 	for (itr = opt.slFileTypes.begin(); itr != opt.slFileTypes.end(); ++itr)
-		m_pTypesList->insertItem(*itr);
+		m_pTypesList->addItem(*itr);
 	
-	m_pCtagsCmdEdit->setText(opt.sCtagsCmd);
+	m_pCtagsCmdEdit->setPlainText(opt.sCtagsCmd);
 }
 
 /**
@@ -191,7 +194,7 @@ void NewProjectDlg::getOptions(ProjectBase::Options& opt)
 	opt.nACDelay = m_pAutoCompDlg->m_nDelay;
 	opt.nACMaxEntries = m_pAutoCompDlg->m_nMaxEntries;
 	
-	opt.sCtagsCmd = m_pCtagsCmdEdit->text();
+	opt.sCtagsCmd = m_pCtagsCmdEdit->toPlainText();
 }
 
 /**
@@ -207,8 +210,10 @@ void NewProjectDlg::accept()
 		QRegularExpression re(
 			QRegularExpression::anchoredPattern("[^ \\t\\n]+"));
 		if (!re.match(m_pNameEdit->text()).hasMatch()) {
-			KMessageBox::error(0, i18n("Project names must not contain "
-				"whitespace."));
+			qCDebug(lcProject) << "rejected project name"
+				<< m_pNameEdit->text();
+			QMessageBox::critical(this, i18n("Error"), i18n("Project names "
+				"must not contain whitespace."));
 			return;
 		}
 	}
@@ -216,15 +221,18 @@ void NewProjectDlg::accept()
 	// Fill the string list with all file types
 	nCount = (int)m_pTypesList->count();
 	for (i = 0; i < nCount; i++)
-		m_slTypes.append(m_pTypesList->text(i));
+		m_slTypes.append(m_pTypesList->item(i)->text());
 
 	// Clean-up the source root
 	QDir dir(m_pSrcRootRequester->url());
 	if (dir.exists())
-		m_pSrcRootRequester->setURL(dir.absolutePath());
+		m_pSrcRootRequester->setUrl(dir.absolutePath());
 	else
-		m_pSrcRootRequester->setURL("/");
-		
+		m_pSrcRootRequester->setUrl("/");
+
+	qCDebug(lcProject) << "project dialog accepted, name" << getName()
+		<< "path" << getPath();
+
 	// Close the dialog
 	QDialog::accept();
 }
@@ -246,19 +254,23 @@ void NewProjectDlg::slotAddType()
 	// Validate the type string
 	QRegularExpression reg("[ \\t\\n\\|\\\\\\/]");
 	if (sType.contains(reg)) {
-		KMessageBox::error(0, i18n("This is not a valid file type!"));
+		qCDebug(lcProject) << "rejected file type" << sType;
+		QMessageBox::critical(this, i18n("Error"),
+			i18n("This is not a valid file type!"));
 		return;
 	}
 
 	// Do not add an existing type.
-	if (m_pTypesList->findItem(sType, Qt::CaseSensitive | Qt::ExactMatch) != 
-		NULL) {
+	if (!m_pTypesList->findItems(sType,
+		Qt::MatchExactly | Qt::MatchCaseSensitive).isEmpty()) {
 		return;
 	}
 
 	// Add the file type to the list
-	m_pTypesList->insertItem(sType);
+	m_pTypesList->addItem(sType);
 	m_pTypesEdit->clear();
+	qCDebug(lcProject) << "file type added" << sType << "count"
+		<< m_pTypesList->count();
 }
 
 /**
@@ -271,20 +283,22 @@ void NewProjectDlg::slotRemoveType()
 	QString sType;
 	
 	// Verify an item is selected
-	nItem = m_pTypesList->currentItem();
+	nItem = m_pTypesList->currentRow();
 	if (nItem == -1)
 		return;
 
 	// Remove the selected item
-	sType = m_pTypesList->currentText();
-	m_pTypesList->removeItem(nItem);
+	sType = m_pTypesList->currentItem()->text();
+	delete m_pTypesList->takeItem(nItem);
+	qCDebug(lcProject) << "file type removed" << sType << "count"
+		<< m_pTypesList->count();
 	
 	// Add to the list of available types.
-	if (m_pAvailTypesList->findItem(sType, Qt::CaseSensitive | Qt::ExactMatch) 
-		== NULL) {
-		m_pAvailTypesList->insertItem(sType);
+	if (m_pAvailTypesList->findItems(sType,
+		Qt::MatchExactly | Qt::MatchCaseSensitive).isEmpty()) {
+		m_pAvailTypesList->addItem(sType);
 	}
-	
+
 }
 
 /**
@@ -302,14 +316,13 @@ void NewProjectDlg::slotAvailTypesChanged(const QString& sType)
 /**
  * Class constructor.
  * @param	pParent		The parent widget
- * @param	szName		The widget's name
  */
-AutoCompletionDlg::AutoCompletionDlg(QWidget* pParent,
-	const char* szName ) :
-	AutoCompletionLayout(pParent, szName)
+AutoCompletionDlg::AutoCompletionDlg(QWidget* pParent) : QDialog(pParent)
 {
-	connect(m_pOKButton, SIGNAL(clicked()), this, SLOT(accept()));
-	connect(m_pCancelButton, SIGNAL(clicked()), this, SLOT(reject()));
+	setupUi(this);
+
+	connect(m_pOKButton, &QPushButton::clicked, this, &AutoCompletionDlg::accept);
+	connect(m_pCancelButton, &QPushButton::clicked, this, &QDialog::reject);
 }
 
 /**
@@ -352,5 +365,3 @@ void AutoCompletionDlg::accept()
 	QDialog::accept();
 }
 
-
-#include "newprojectdlg.moc"

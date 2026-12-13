@@ -28,8 +28,8 @@
 #ifndef OPENPROJECTDLG_H
 #define OPENPROJECTDLG_H
 
-#include <qwidget.h>
-#include <openprojectlayout.h>
+#include <QDialog>
+#include "ui_openprojectlayout.h"
 
 /**
  * A dialogue for selecting a project to open.
@@ -38,21 +38,21 @@
  * @author Elad Lahav
  */
 
-class OpenProjectDlg : public OpenProjectLayout
+class OpenProjectDlg : public QDialog, public Ui::OpenProjectLayout
 {
 	Q_OBJECT
 
 public: 
-	OpenProjectDlg(QWidget* pParent = 0, const char* szName = 0);
+	explicit OpenProjectDlg(QWidget* pParent = nullptr);
 	~OpenProjectDlg();
 
 	QString getPath() const;
 
 protected slots:
-	virtual void slotProjectSelected(const QString&);
-	virtual void slotRemoveRecent();
-	virtual void slotSelectRecent(QListBoxItem*);
-	virtual void slotOpenRecent(QListBoxItem*);
+	void slotProjectSelected(const QString&);
+	void slotRemoveRecent();
+	void slotSelectRecent(QListWidgetItem*);
+	void slotOpenRecent(QListWidgetItem*);
 
 private:
 	void loadRecent();

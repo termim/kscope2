@@ -28,19 +28,20 @@
 #ifndef PREFOPT_H
 #define PREFOPT_H
 
-#include "prefoptlayout.h"
+#include <QWidget>
+#include "ui_prefoptlayout.h"
 
 /**
  * A widget for setting different global options.
  * @author Elad Lahav
  */
  
-class PrefOpt : public PrefOptLayout
+class PrefOpt : public QWidget, public Ui::PrefOptLayout
 {
 	Q_OBJECT
 
 public:
-	PrefOpt(QWidget* pParent = 0, const char* szName = 0);
+	explicit PrefOpt(QWidget* pParent = nullptr);
 	~PrefOpt();
 
 	void load();

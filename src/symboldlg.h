@@ -29,7 +29,8 @@
 #define SYMBOLDLG_H
 
 #include <QRegularExpression>
-#include "symbollayout.h"
+#include <QDialog>
+#include "ui_symbollayout.h"
 #include "cscopefrontend.h"
 #include "cscopeprogress.h"
 
@@ -42,12 +43,12 @@
  * @author Elad Lahav
  */
  
-class SymbolDlg : public SymbolLayout
+class SymbolDlg : public QDialog, public Ui::SymbolLayout
 {
 	Q_OBJECT
 
 public:
-	SymbolDlg(QWidget* pParent = 0, const char* szName = 0);
+	explicit SymbolDlg(QWidget* pParent = nullptr);
 	~SymbolDlg();
 
 	enum { Reference = 0, Definition, Called, Calling, Text, Pattern,
@@ -81,7 +82,7 @@ private:
 private slots:
 	void slotHintClicked();
 	void slotHintDataReady(FrontendToken*);
-	void slotHintItemSelected(QListViewItem*);
+	void slotHintItemSelected(QTreeWidgetItem*);
 	void slotHintOptionChanged(bool);
 	void slotHintProgress(int, int);
 	void slotHintFinished(uint);

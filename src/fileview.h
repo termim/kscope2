@@ -29,7 +29,8 @@
 #define FILEVIEW_H
 
 #include <kfiletreeview.h>
-#include "fileviewlayout.h"
+#include <QWidget>
+#include "ui_fileviewlayout.h"
 
 /**
  * A tabbed widget that contains a file list and a file tree.
@@ -40,12 +41,12 @@
  * @author Elad Lahav
  */
 
-class FileView : public FileViewLayout
+class FileView : public QWidget, public Ui::FileViewLayout
 {
 	Q_OBJECT
 
 public:
-	FileView(QWidget* pParent = 0, const char* szName = 0, WFlags fl = 0);
+	explicit FileView(QWidget* pParent = nullptr);
 	~FileView();
 
 	/**

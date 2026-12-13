@@ -28,21 +28,21 @@
 #ifndef SEARCHRESULTSDLG_H
 #define SEARCHRESULTSDLG_H
 
+#include <QDialog>
 #include <QRegularExpression>
-#include <qcheckbox.h>
-#include "searchresultslayout.h"
+#include "ui_searchresultslayout.h"
 
 /**
  * A dialogue for defining searches on query results.
  * The dialogue is activated from the query results menu.
  * @author Elad Lahav
  */
-class SearchResultsDlg : public SearchResultsLayout
+class SearchResultsDlg : public QDialog, public Ui::SearchResultsLayout
 {
 	Q_OBJECT
 
 public:
-	SearchResultsDlg(QWidget* pParent = 0, const char* szName = 0);
+	explicit SearchResultsDlg(QWidget* pParent = nullptr);
 	~SearchResultsDlg();
 
 	void setColumn(int);
@@ -55,7 +55,7 @@ public:
 	bool isNegated() { return m_pNegateCheck->isChecked(); }
 	
 protected slots:
-	virtual void accept();
+	void accept() override;
 	
 private:
 	/** Possible search types. */

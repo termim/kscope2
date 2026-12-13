@@ -25,23 +25,25 @@
  *
  ***************************************************************************/
 
-#include <qtextedit.h>
-#include <qpushbutton.h>
+#include <QLoggingCategory>
 #include "cscopemsgdlg.h"
+
+Q_LOGGING_CATEGORY(lcCscopeMsg, "kscope.query.cscopemsg", QtInfoMsg)
 
 /**
  * Class constructor.
  * @param	pParent	The parent widget
- * @param	szName	The widget's name
  */
-CscopeMsgDlg::CscopeMsgDlg(QWidget* pParent, const char* szName)
-	: CscopeMsgLayout(pParent, szName, false, 0)
+CscopeMsgDlg::CscopeMsgDlg(QWidget* pParent) : QDialog(pParent)
 {
+	setupUi(this);
+
 	// Hide the dialog when the "Hide" button is clicked
-	connect(m_pHideButton, SIGNAL(clicked()), this, SLOT(hide()));
+	connect(m_pHideButton, &QPushButton::clicked, this, &QWidget::hide);
 	
 	// Clear all messages when the "Clear" button is clicked
-	connect(m_pClearButton, SIGNAL(clicked()), m_pMsgText, SLOT(clear()));
+	connect(m_pClearButton, &QPushButton::clicked, m_pMsgText,
+		&QPlainTextEdit::clear);
 }
 
 /**
@@ -58,9 +60,8 @@ CscopeMsgDlg::~CscopeMsgDlg()
  */
 void CscopeMsgDlg::addText(const QString& sText)
 {
-	m_pMsgText->append(sText);
+	qCDebug(lcCscopeMsg) << "message" << sText.size() << "chars";
+	m_pMsgText->appendPlainText(sText);
 	show();
 }
-
-#include "cscopemsgdlg.moc"
 

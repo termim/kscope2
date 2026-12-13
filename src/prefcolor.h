@@ -28,18 +28,19 @@
 #ifndef PREFCOLORDLG_H
 #define PREFCOLORDLG_H
 
-#include <prefcolorlayout.h>
+#include <QWidget>
+#include "ui_prefcolorlayout.h"
 
 /**
  * A widget for selecting colours for KScope's main child-windows.
  * @author Elad Lahav
  */
-class PrefColor : public PrefColorLayout
+class PrefColor : public QWidget, public Ui::PrefColorLayout
 {
    Q_OBJECT
 
 public: 
-	PrefColor(QWidget* pParent = 0, const char* szName = 0);
+	explicit PrefColor(QWidget* pParent = nullptr);
 	~PrefColor();
 
 	void load();
@@ -53,7 +54,7 @@ signals:
 	void modified();
 
 protected slots:
-	void slotItemSelected(QListViewItem*);
+	void slotItemSelected(QTreeWidgetItem*);
 };
 
 #endif

@@ -103,11 +103,15 @@ private:
 /**
  * Class constructor.
  * @param	pParent	The parent widget
- * @param	szName	The widget's name
  */
-PrefColor::PrefColor(QWidget* pParent, const char* szName) :
-	PrefColorLayout(pParent, szName)
+PrefColor::PrefColor(QWidget* pParent) : QWidget(pParent)
 {
+	setupUi(this);
+
+	// Edit an element when it is double-clicked or Enter is pressed
+	connect(m_pList, &QTreeWidget::itemActivated, this,
+		&PrefColor::slotItemSelected);
+
 	m_pList->setColumnWidthMode(1, QListView::Manual);
 	
 	// Set initial values
@@ -152,11 +156,11 @@ void PrefColor::apply()
 /**
  * Displays a colour selection dialogue when an item is selected.
  * If the user chooses a new colour, it is set to the selected item.
- * This slot is connected to both the doubleClicked() and the returnPressed()
- * signals of the list view.
+ * This slot is connected to the itemActivated() signal of the list view
+ * (double click or Enter).
  * @param	pItem	The selected item
  */
-void PrefColor::slotItemSelected(QListViewItem* pItem)
+void PrefColor::slotItemSelected(QTreeWidgetItem* pItem)
 {
 	ColorListItem* pClrItem;
 	QColor clr;

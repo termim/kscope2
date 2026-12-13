@@ -12,7 +12,8 @@
 # --- Module source lists --------------------------------------------------------
 set(kscope_app_SRCS
     main.cpp kscope.cpp kscopeactions.cpp kscopepixmaps.cpp tabwidget.cpp
-    searchlist.cpp progressdlg.cpp)
+    searchlist.cpp progressdlg.cpp
+    historycombo.cpp urlrequester.cpp welcomedlg.cpp)
 set(kscope_config_SRCS
     kscopeconfig.cpp preferencesdlg.cpp prefcolor.cpp preffont.cpp preffrontend.cpp
     prefopt.cpp)
@@ -76,7 +77,11 @@ set(KSCOPE_PORTED_SRCS
     frontend.cpp cscopefrontend.cpp ctagsfrontend.cpp dotfrontend.cpp
     makefrontend.cpp configfrontend.cpp cscopeprogress.cpp
     # Project & scanning port: KF6 KConfig project files, signal-based scanner
-    projectbase.cpp project.cpp projectmanager.cpp dirscanner.cpp)
+    projectbase.cpp project.cpp projectmanager.cpp dirscanner.cpp
+    # Designer forms port: replacement widgets and dialogs on Ui:: classes
+    historycombo.cpp urlrequester.cpp
+    cscopemsgdlg.cpp newprojectdlg.cpp scanprogressdlg.cpp searchresultsdlg.cpp
+    welcomedlg.cpp)
 
 foreach(_src IN LISTS KSCOPE_PORTED_SRCS)
     if(NOT _src IN_LIST _listed)
@@ -93,29 +98,17 @@ FLEX_TARGET(dotscan dotscan.lpp ${CMAKE_CURRENT_BINARY_DIR}/dotscan.cpp)
 ADD_FLEX_BISON_DEPENDENCY(dotscan dotparse)
 
 # --- Designer forms ---------------------------------------------------------------
-# All 20 forms are Qt 3 Designer files (<UI version="3.3">), which Qt 6 uic rejects.
-# The Designer forms port milestone converts them and adds each converted form to
-# KSCOPE_PORTED_FORMS; only those are passed to uic.
+# Designer forms (Qt 6 format, converted from 1.6.2 by tools/forms/). Every form is
+# generated in the default build; ki18n_wrap_ui makes uic use tr2i18n (gettext).
 set(KSCOPE_UI_FORMS
     autocompletionlayout.ui bookmarkslayout.ui calltreelayout.ui cscopemsglayout.ui
     fileviewlayout.ui graphpreflayout.ui makelayout.ui newprojectlayout.ui
     openprojectlayout.ui prefcolorlayout.ui preffontlayout.ui preffrontendlayout.ui
     prefoptlayout.ui projectfileslayout.ui queryviewlayout.ui querywidgetlayout.ui
-    scanprogresslayout.ui searchresultslayout.ui symbollayout.ui welcomedlg.ui)
-set(KSCOPE_PORTED_FORMS)
-
-foreach(_form IN LISTS KSCOPE_PORTED_FORMS)
-    if(NOT _form IN_LIST KSCOPE_UI_FORMS)
-        message(FATAL_ERROR "kscope: ported form ${_form} is not in KSCOPE_UI_FORMS")
-    endif()
-endforeach()
-set(kscope_UI_HDRS)
-if(KSCOPE_PORTED_FORMS)
-    qt_wrap_ui(kscope_UI_HDRS ${KSCOPE_PORTED_FORMS})
-endif()
-list(LENGTH KSCOPE_PORTED_FORMS _n_ported)
+    scanprogresslayout.ui searchresultslayout.ui symbollayout.ui welcomelayout.ui)
+ki18n_wrap_ui(kscope_UI_HDRS ${KSCOPE_UI_FORMS})
 list(LENGTH KSCOPE_UI_FORMS _n_forms)
-message(STATUS "kscope: ${_n_ported} of ${_n_forms} Designer forms ported")
+message(STATUS "kscope: ${_n_forms} Designer forms")
 
 # --- Application target -------------------------------------------------------------
 add_executable(kscope
@@ -148,7 +141,7 @@ add_dependencies(kscope_generators kscope_autogen)
 
 # Ported sources, compiled in the default build (see KSCOPE_PORTED_SRCS above).
 if(KSCOPE_PORTED_SRCS)
-    add_library(kscope_ported OBJECT ${KSCOPE_PORTED_SRCS})
+    add_library(kscope_ported OBJECT ${KSCOPE_PORTED_SRCS} ${kscope_UI_HDRS})
     set_target_properties(kscope_ported PROPERTIES AUTOMOC ON AUTOUIC OFF)
     target_include_directories(kscope_ported PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR} ${PROJECT_BINARY_DIR})

@@ -26,9 +26,9 @@
  ***************************************************************************/
 
 #include <qcheckbox.h>
-#include <qtextedit.h>
-#include <kurlrequester.h>
-#include <klineedit.h>
+#include <QTextEdit>
+#include "urlrequester.h"
+#include <QLineEdit>
 #include <kstandarddirs.h>
 #include <klocale.h>
 #include "preffrontend.h"
@@ -38,25 +38,25 @@
 /**
  * Class constructor.
  * @param	pParent	The parent widget
- * @param	szName	The widget's name
  */
-PrefFrontend::PrefFrontend(QWidget* pParent, const char* szName) :
-	PrefFrontendLayout(pParent, szName)
+PrefFrontend::PrefFrontend(QWidget* pParent) : QWidget(pParent)
 {
+	setupUi(this);
+
 	// Set initial values
 	load();
 
 	// Attempt to guess paths based on the user's PATH environment variable
-	connect(m_pGuessButton, SIGNAL(clicked()), this,
-		SLOT(slotGuessPaths()));	
+	connect(m_pGuessButton, &QPushButton::clicked, this,
+		&PrefFrontend::slotGuessPaths);
 		
 	// Emit the modified() signal when a new path is set
-	connect(m_pCscopeURL, SIGNAL(textChanged(const QString&)), this,
-		SIGNAL(modified()));
-	connect(m_pCtagsURL, SIGNAL(textChanged(const QString&)), this,
-		SIGNAL(modified()));
-	connect(m_pDotURL, SIGNAL(textChanged(const QString&)), this,
-		SIGNAL(modified()));
+	connect(m_pCscopeURL, &UrlRequester::textChanged, this,
+		&PrefFrontend::modified);
+	connect(m_pCtagsURL, &UrlRequester::textChanged, this,
+		&PrefFrontend::modified);
+	connect(m_pDotURL, &UrlRequester::textChanged, this,
+		&PrefFrontend::modified);
 }
 
 /**
@@ -134,37 +134,37 @@ void PrefFrontend::slotAutoConfigTest(uint nType)
 {
 	switch (nType) {
 	case ConfigFrontend::CscopePath:
-		m_pScriptText->insert(i18n("Looking for Cscope..."));
+		m_pScriptText->insertPlainText(i18n("Looking for Cscope..."));
 		break;
 		
 	case ConfigFrontend::CscopeVersion:
-		m_pScriptText->insert(i18n("Checking Cscope version..."));
+		m_pScriptText->insertPlainText(i18n("Checking Cscope version..."));
 		break;
 		
 	case ConfigFrontend::CscopeVerbose:
-		m_pScriptText->insert(i18n("Cscope support for line mode verbose "
+		m_pScriptText->insertPlainText(i18n("Cscope support for line mode verbose "
 			"output..."));
 		break;
 		
 	case ConfigFrontend::CscopeSlowPath:
-		m_pScriptText->insert(i18n("Cscope support slow path definitions... "));
+		m_pScriptText->insertPlainText(i18n("Cscope support slow path definitions... "));
 		break;
 			
 	case ConfigFrontend::CtagsPath:
-		m_pScriptText->insert(i18n("Looking for Ctags..."));
+		m_pScriptText->insertPlainText(i18n("Looking for Ctags..."));
 		break;
 					
 	case ConfigFrontend::CtagsExub:
-		m_pScriptText->insert(i18n("Ctags compatibilty with ctags-exuberant"
+		m_pScriptText->insertPlainText(i18n("Ctags compatibilty with ctags-exuberant"
 			"..."));
 		break;
 			
 	case ConfigFrontend::DotPath:
-		m_pScriptText->insert(i18n("Looking for Dot..."));
+		m_pScriptText->insertPlainText(i18n("Looking for Dot..."));
 		break;
 					
 	case ConfigFrontend::DotPlain:
-		m_pScriptText->insert(i18n("Checking -Tplain..."));
+		m_pScriptText->insertPlainText(i18n("Checking -Tplain..."));
 		break;
 	}
 }
@@ -183,7 +183,7 @@ void PrefFrontend::slotAutoConfigResult(uint nType, const QString& sResult)
 		
 	switch (nType) {
 	case ConfigFrontend::CscopePath:
-		m_pScriptText->insert(sLine);
+		m_pScriptText->insertPlainText(sLine);
 		if (sResult == "ERROR")
 			m_pCscopeURL->lineEdit()->setText("");
 		else
@@ -192,21 +192,21 @@ void PrefFrontend::slotAutoConfigResult(uint nType, const QString& sResult)
 		break;
 	
 	case ConfigFrontend::CscopeVersion:
-		m_pScriptText->insert(sLine);
+		m_pScriptText->insertPlainText(sLine);
 		if (sResult == "ERROR")
 			m_pCscopeURL->lineEdit()->setText("");
 		break;
 	
 	case ConfigFrontend::CscopeVerbose:
-		m_pScriptText->insert(sLine);
+		m_pScriptText->insertPlainText(sLine);
 		break;
 	
 	case ConfigFrontend::CscopeSlowPath:
-		m_pScriptText->insert(sLine);
+		m_pScriptText->insertPlainText(sLine);
 		break;
 		
 	case ConfigFrontend::CtagsPath:
-		m_pScriptText->insert(sLine);
+		m_pScriptText->insertPlainText(sLine);
 		if (sResult == "ERROR")
 			m_pCtagsURL->lineEdit()->setText("");
 		else
@@ -214,13 +214,13 @@ void PrefFrontend::slotAutoConfigResult(uint nType, const QString& sResult)
 		break;
 	
 	case ConfigFrontend::CtagsExub:
-		m_pScriptText->insert(sLine);
+		m_pScriptText->insertPlainText(sLine);
 		if (sResult == "ERROR")
 			m_pCtagsURL->lineEdit()->setText("");
 		break;
 	
 	case ConfigFrontend::DotPath:
-		m_pScriptText->insert(sLine);
+		m_pScriptText->insertPlainText(sLine);
 		if (sResult == "ERROR")
 			m_pDotURL->lineEdit()->setText("");
 		else
@@ -228,7 +228,7 @@ void PrefFrontend::slotAutoConfigResult(uint nType, const QString& sResult)
 		break;
 	
 	case ConfigFrontend::DotPlain:
-		m_pScriptText->insert(sLine);
+		m_pScriptText->insertPlainText(sLine);
 		if (sResult == "ERROR")
 			m_pDotURL->lineEdit()->setText("");
 		break;

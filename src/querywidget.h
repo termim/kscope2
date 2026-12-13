@@ -31,7 +31,8 @@
 #include <qlistview.h>
 #include <qpopupmenu.h>
 #include <kaction.h>
-#include "querywidgetlayout.h"
+#include <QWidget>
+#include "ui_querywidgetlayout.h"
 #include "tabwidget.h"
 #include "querypage.h"
 #include "historypage.h"
@@ -42,12 +43,12 @@
  * @author Elad Lahav
  */
 
-class QueryWidget : public QueryWidgetLayout
+class QueryWidget : public QWidget, public Ui::QueryWidgetLayout
 {
    Q_OBJECT
 
 public:
-	QueryWidget(QWidget* pParent = 0, const char* szName = 0);
+	explicit QueryWidget(QWidget* pParent = nullptr);
 	~QueryWidget();
 
 	void addQueryPage();

@@ -35,35 +35,29 @@
 /**
  * Class constructor.
  * @param	pParent	The parent widget
- * @param	szName	The widget's name
  */
-PrefOpt::PrefOpt(QWidget* pParent, const char* szName)
-	: PrefOptLayout(pParent, szName)
+PrefOpt::PrefOpt(QWidget* pParent) : QWidget(pParent)
 {
+	setupUi(this);
+
 	// Set initial values
 	load();
 		
 	// Emit the "modified" signal whenever any of the widgets changes its
 	// its. This will notify the parent dialogue to enable its "Apply"
 	// button
-	connect(m_pReadOnlyCheck, SIGNAL(toggled(bool)), this, 
-		SIGNAL(modified()));
-	connect(m_pLastProjCheck, SIGNAL(toggled(bool)), this, 
-		SIGNAL(modified()));
-	connect(m_pTagHlCheck, SIGNAL(toggled(bool)), this, 
-		SIGNAL(modified()));
-	connect(m_pBriefQueryCaptCheck, SIGNAL(toggled(bool)), this, 
-		SIGNAL(modified()));
-	connect(m_pWarnModifiedOnDiskCheck, SIGNAL(toggled(bool)), this, 
-		SIGNAL(modified()));
-	connect(m_pAutoSortCheck, SIGNAL(toggled(bool)), this, 
-		SIGNAL(modified()));
-	connect(m_pExtEditorEdit, SIGNAL(textChanged(const QString&)), this,
-		SIGNAL(modified()));
-	connect(m_pSysProfileCB, SIGNAL(activated(int)), this,
-		SIGNAL(modified()));
-	connect(m_pEditorPopupCB, SIGNAL(activated(int)), this,
-		SIGNAL(modified()));
+	connect(m_pReadOnlyCheck, &QCheckBox::toggled, this, &PrefOpt::modified);
+	connect(m_pLastProjCheck, &QCheckBox::toggled, this, &PrefOpt::modified);
+	connect(m_pTagHlCheck, &QCheckBox::toggled, this, &PrefOpt::modified);
+	connect(m_pBriefQueryCaptCheck, &QCheckBox::toggled, this,
+		&PrefOpt::modified);
+	connect(m_pWarnModifiedOnDiskCheck, &QCheckBox::toggled, this,
+		&PrefOpt::modified);
+	connect(m_pAutoSortCheck, &QCheckBox::toggled, this, &PrefOpt::modified);
+	connect(m_pExtEditorEdit, &QLineEdit::textChanged, this,
+		&PrefOpt::modified);
+	connect(m_pSysProfileCB, &QComboBox::activated, this, &PrefOpt::modified);
+	connect(m_pEditorPopupCB, &QComboBox::activated, this, &PrefOpt::modified);
 }
 
 /**

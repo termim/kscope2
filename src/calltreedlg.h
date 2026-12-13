@@ -30,7 +30,9 @@
 
 #include <qwidget.h>
 #include <qlistview.h>
-#include <calltreelayout.h>
+#include "ui_calltreelayout.h"
+
+class QButtonGroup;
 
 /**
  * A multiple-view window showing function call information.
@@ -43,12 +45,12 @@
  * minimised.
  * @author Elad Lahav
  */
-class CallTreeDlg : public CallTreeLayout
+class CallTreeDlg : public QWidget, public Ui::CallTreeLayout
 {
    Q_OBJECT
    
 public: 
-	CallTreeDlg(QWidget* pParent = 0, const char* szName = 0);
+	explicit CallTreeDlg(QWidget* pParent = nullptr);
 	~CallTreeDlg();
 	
 	void setRoot(const QString&);
@@ -81,14 +83,18 @@ protected:
 	virtual void closeEvent(QCloseEvent*);
 
 protected slots:
-	virtual void slotSaveClicked();
-	virtual void slotZoomInClicked();
-	virtual void slotZoomOutClicked();
-	virtual void slotRotateClicked();
-	virtual void slotPrefClicked();
-	virtual void slotViewChanged(int);
+	void slotSaveClicked();
+	void slotZoomInClicked();
+	void slotZoomOutClicked();
+	void slotRotateClicked();
+	void slotPrefClicked();
+	void slotViewChanged(int);
 	
 private:
+	/** Makes the graph, called-tree and calling-tree buttons exclusive (ids
+		0, 1, 2 select the matching page of m_pStack). */
+	QButtonGroup* m_pViewButtons;
+
 	/** The root function. */
 	QString m_sRoot;
 	

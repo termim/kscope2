@@ -28,8 +28,8 @@
 #ifndef SCANPROGRESSDLG_H
 #define SCANPROGRESSDLG_H
 
-#include <qwidget.h>
-#include <scanprogresslayout.h>
+#include <QDialog>
+#include "ui_scanprogresslayout.h"
 
 /**
  * Displays the progress of a file scan operation.
@@ -39,12 +39,12 @@
  * @author Elad Lahav
  */
 
-class ScanProgressDlg : public ScanProgressLayout
+class ScanProgressDlg : public QDialog, public Ui::ScanProgressLayout
 {
    Q_OBJECT
 
 public: 
-	ScanProgressDlg(QWidget* pParent = 0, const char* szName = 0);
+	explicit ScanProgressDlg(QWidget* pParent = nullptr);
 	~ScanProgressDlg();
 
 	void addFiles(int);

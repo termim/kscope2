@@ -28,18 +28,19 @@
 #ifndef CSCOPEMSGDLG_H
 #define CSCOPEMSGDLG_H
 
-#include "cscopemsglayout.h"
+#include <QDialog>
+#include "ui_cscopemsglayout.h"
 
 /**
  * Displays messages sent by Cscope to its standard error stream.
  * @author	Elad Lahav
  */
-class CscopeMsgDlg : public CscopeMsgLayout
+class CscopeMsgDlg : public QDialog, public Ui::CscopeMsgLayout
 {
 	Q_OBJECT
 
 public:
-	CscopeMsgDlg(QWidget* pParent = 0, const char* szName = 0);
+	explicit CscopeMsgDlg(QWidget* pParent = nullptr);
 	~CscopeMsgDlg();
 	
 	void addText(const QString&);

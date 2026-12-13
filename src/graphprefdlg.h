@@ -28,26 +28,27 @@
 #ifndef GRAPHPREFDLG_H
 #define GRAPHPREFDLG_H
 
-#include "graphpreflayout.h"
+#include <QDialog>
+#include "ui_graphpreflayout.h"
 
 /**
  * A dialogue that allows the user to configure the appearance and behaviour
  * of the call graph.
  * @author Elad Lahav
  */
-class GraphPrefDlg : public GraphPrefLayout
+class GraphPrefDlg : public QDialog, public Ui::GraphPrefLayout
 {
 	Q_OBJECT
 
 public:
-	GraphPrefDlg(QWidget* pParent = 0, const char* szName = 0);
+	explicit GraphPrefDlg(QWidget* pParent = nullptr);
 	~GraphPrefDlg();
 
 	int getMaxNodeDegree();
 
 protected slots:
-	virtual void slotFontClicked();
-	virtual void slotColorClicked();
+	void slotFontClicked();
+	void slotColorClicked();
 };
 
 #endif

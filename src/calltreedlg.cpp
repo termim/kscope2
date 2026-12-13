@@ -27,8 +27,8 @@
 
 #include <qfile.h>
 #include <qtoolbutton.h>
-#include <qbuttongroup.h>
-#include <qwidgetstack.h>
+#include <QButtonGroup>
+#include <QStackedWidget>
 #include <klocale.h>
 #include <kfiledialog.h>
 #include "calltreedlg.h"
@@ -41,24 +41,45 @@
 /** The currently supported version of saved call-tree files. */
 #define FILE_VERSION		5
 
-/** Window flags for call-tree widgets. */
-#define CALL_TREE_W_FLAGS \
-	WStyle_Customize | \
-	WStyle_NormalBorder | \
-	WStyle_Title | \
-	WDestructiveClose
-
 /** File Name index for the file name generation */
 int CallTreeDlg::s_nFileNameIndex = 0;
 
 /**
  * Class constructor.
+ * The window has a title bar but no minimise, maximise and close buttons, and
+ * is deleted when closed, as in 1.6.2.
  * @param	pParent	The parent widget
- * @param	szName	The widget's name
  */
-CallTreeDlg::CallTreeDlg(QWidget* pParent, const char* szName) :
-	CallTreeLayout(pParent, szName, CALL_TREE_W_FLAGS)
+CallTreeDlg::CallTreeDlg(QWidget* pParent) :
+	QWidget(pParent, Qt::Window | Qt::CustomizeWindowHint | Qt::WindowTitleHint)
 {
+	setupUi(this);
+	setAttribute(Qt::WA_DeleteOnClose);
+
+	// The view buttons select one of the pages of the stack (the Qt 3 form
+	// used a button group with ids 0, 1, 2)
+	m_pViewButtons = new QButtonGroup(this);
+	m_pViewButtons->setExclusive(true);
+	m_pViewButtons->addButton(m_pGraphButton, 0);
+	m_pViewButtons->addButton(m_pCalledButton, 1);
+	m_pViewButtons->addButton(m_pCallingButton, 2);
+	connect(m_pViewButtons, &QButtonGroup::idClicked, this,
+		&CallTreeDlg::slotViewChanged);
+	connect(m_pViewButtons, &QButtonGroup::idClicked, m_pStack,
+		&QStackedWidget::setCurrentIndex);
+
+	// Toolbar buttons
+	connect(m_pSaveButton, &QToolButton::clicked, this,
+		&CallTreeDlg::slotSaveClicked);
+	connect(m_pZoomInButton, &QToolButton::clicked, this,
+		&CallTreeDlg::slotZoomInClicked);
+	connect(m_pZoomOutButton, &QToolButton::clicked, this,
+		&CallTreeDlg::slotZoomOutClicked);
+	connect(m_pRotateButton, &QToolButton::clicked, this,
+		&CallTreeDlg::slotRotateClicked);
+	connect(m_pPrefButton, &QToolButton::clicked, this,
+		&CallTreeDlg::slotPrefClicked);
+
 	// Set button pixmaps
 	m_pCalledButton->setPixmap(GET_PIXMAP(CalledTree));
 	m_pCallingButton->setPixmap(GET_PIXMAP(CallingTree));
@@ -114,11 +135,11 @@ void CallTreeDlg::setRoot(const QString& sFunc)
 void CallTreeDlg::show()
 {
 	// Set the default view.
-	m_pViewGroup->setButton(m_nDefView);
-	m_pStack->raiseWidget(m_nDefView);
+	m_pViewButtons->button(m_nDefView)->setChecked(true);
+	m_pStack->setCurrentIndex(m_nDefView);
 	slotViewChanged(m_nDefView);
 	
-	CallTreeLayout::show();
+	QWidget::show();
 }
 
 /**
@@ -219,7 +240,7 @@ void CallTreeDlg::store(const QString& sProjPath)
 		
 	// Write header
 	fprintf(pFile, "VERSION=%d\n", FILE_VERSION);
-	fprintf(pFile, "View=%d\n", m_pViewGroup->selectedId());
+	fprintf(pFile, "View=%d\n", m_pViewButtons->checkedId());
 	
 	// Save the contents of all widgets
 	m_pCalledWidget->save(pFile);
@@ -305,7 +326,7 @@ void CallTreeDlg::slotViewChanged(int nView)
 	switch (nView) {
 	case 0:
 		// Call graph
-		setCaption(i18n("Call Graph"));
+		setWindowTitle(i18n("Call Graph"));
 		m_pGraphGroup->setEnabled(true);
 		m_pHelpLabel->setText(i18n("Right-click a function node or an arrow "
 			"head for more options."));
@@ -313,7 +334,7 @@ void CallTreeDlg::slotViewChanged(int nView)
 		
 	case 1:
 		// Called functions tree
-		setCaption(i18n("Called Functions Tree"));
+		setWindowTitle(i18n("Called Functions Tree"));
 		m_pGraphGroup->setEnabled(false);
 		m_pHelpLabel->setText(i18n("Right-click a tree item for more "
 			"options."));
@@ -322,7 +343,7 @@ void CallTreeDlg::slotViewChanged(int nView)
 		
 	case 2:
 		// Calling functions tree
-		setCaption(i18n("Calling Functions Tree"));
+		setWindowTitle(i18n("Calling Functions Tree"));
 		m_pGraphGroup->setEnabled(false);
 		m_pHelpLabel->setText(i18n("Right-click a tree item for more "
 			"options."));

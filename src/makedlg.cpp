@@ -26,29 +26,32 @@
  ***************************************************************************/
 
 #include <QStringDecoder>
-#include <ktextbrowser.h>
-#include <kcombobox.h>
-#include <kurlrequester.h>
+#include <QTextBrowser>
+#include "historycombo.h"
+#include "urlrequester.h"
 #include <kmessagebox.h>
 #include <klocale.h>
 #include "makedlg.h"
 #include "makefrontend.h"
 #include "queryview.h"
 
-/** Window flags for call-tree widgets. */
-#define MAKE_DLG_W_FLAGS \
-	WStyle_Customize | \
-	WStyle_NormalBorder | \
-	WStyle_Title
-
 /**
  * Class constructor.
+ * The dialogue is a separate window with a title bar but without the minimise,
+ * maximise and close buttons, as in 1.6.2.
  * @param	pParent	The parent widget
- * @param	szName	The widget's name
  */
-MakeDlg::MakeDlg(QWidget* pParent, const char* szName) :
-	MakeLayout(pParent, szName, MAKE_DLG_W_FLAGS)
+MakeDlg::MakeDlg(QWidget* pParent) :
+	QWidget(pParent, Qt::Window | Qt::CustomizeWindowHint | Qt::WindowTitleHint)
 {
+	setupUi(this);
+
+	// Run or stop the make command
+	connect(m_pMakeButton, &QPushButton::clicked, this, &MakeDlg::slotMake);
+	connect(m_pStopButton, &QPushButton::clicked, this, &MakeDlg::slotStop);
+	connect(m_pCommandHistory, &HistoryCombo::returnPressed, this,
+		&MakeDlg::slotMake);
+
 	// Don't show the "Function" column
 	m_pErrorView->setColumnWidthMode(0, QListView::Manual);
 	m_pErrorView->setColumnWidth(0, 0);
@@ -64,12 +67,12 @@ MakeDlg::MakeDlg(QWidget* pParent, const char* szName) :
 		SLOT(slotAddError(const QString&, const QString&, const QString&)));
 	
 	// The Root URL control should browse directories
-	m_pRootURL->setMode(KFile::Directory);
+	m_pRootURL->setMode(UrlRequester::Directory);
 	
 	// Handle URL links in the browser
-	m_pOutputBrowser->setNotifyClick(true);
-	connect(m_pOutputBrowser, SIGNAL(urlClick(const QString&)), this,
-		SLOT(slotBrowserClicked(const QString&)));
+	m_pOutputBrowser->setOpenLinks(false);
+	connect(m_pOutputBrowser, &QTextBrowser::anchorClicked, this,
+		[this](const QUrl& url) { slotBrowserClicked(url.toString()); });
 		
 	// Handle selections in the error view
 	connect(m_pErrorView, SIGNAL(lineRequested(const QString& , uint)), this,
@@ -117,7 +120,7 @@ QString MakeDlg::getDir() const
  */
 void MakeDlg::setDir(const QString& sURL)
 {
-	m_pRootURL->setURL(sURL);
+	m_pRootURL->setUrl(sURL);
 }
 
 /**
@@ -230,7 +233,8 @@ void MakeDlg::slotFinished(uint)
 
 /**
  * Emits the fileRequested() signal when a browser link is clicked.
- * This slot is connected to the urlClick() signal of the browser.
+ * This slot is called when a link in the output browser is clicked
+ * (anchorClicked() signal).
  * @param	sURL	The requested URL
  */
 void MakeDlg::slotBrowserClicked(const QString& sURL)

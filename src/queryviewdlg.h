@@ -28,7 +28,8 @@
 #ifndef QUERYVIEWDLG_H
 #define QUERYVIEWDLG_H
 
-#include "queryviewlayout.h"
+#include <QDialog>
+#include "ui_queryviewlayout.h"
 #include "queryview.h"
 
 class QueryViewDriver;
@@ -45,13 +46,12 @@ class QueryViewDriver;
  * QueryViewDriver::show()).
  * @author Elad Lahav
  */
-class QueryViewDlg : public QueryViewLayout
+class QueryViewDlg : public QDialog, public Ui::QueryViewLayout
 {
 	Q_OBJECT
 
 public:
-	QueryViewDlg(uint nFlags = 0, QWidget* pParent = 0, 
-		const char* szName = 0);
+	explicit QueryViewDlg(uint nFlags = 0, QWidget* pParent = nullptr);
 	~QueryViewDlg();
 
 	/** These flags control the behaviour of the dialogue. */

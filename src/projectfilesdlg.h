@@ -28,8 +28,8 @@
 #ifndef PROJECTFILESDLG_H
 #define PROJECTFILESDLG_H
 
-#include <qwidget.h>
-#include <projectfileslayout.h>
+#include <QDialog>
+#include "ui_projectfileslayout.h"
 #include <QHash>
 #include "project.h"
 
@@ -50,13 +50,14 @@ class ScanProgressDlg;
  * @author Elad Lahav
  */
 
-class ProjectFilesDlg : public ProjectFilesLayout, public FileListTarget,
+class ProjectFilesDlg : public QDialog, public Ui::ProjectFilesLayout,
+	public FileListTarget,
 	public FileListSource
 {
    Q_OBJECT
 
 public: 
-	ProjectFilesDlg(Project*, QWidget* pParent = 0,	const char* szName = 0);
+	explicit ProjectFilesDlg(Project*, QWidget* pParent = nullptr);
 	~ProjectFilesDlg();
 
 	virtual void addItem(const QString&);

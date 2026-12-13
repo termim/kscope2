@@ -27,19 +27,28 @@
 
 #include <qpushbutton.h>
 #include <qlineedit.h>
-#include <qlistbox.h>
-#include <kurlrequester.h>
+#include <QListWidget>
+#include "urlrequester.h"
 #include "openprojectdlg.h"
 #include "kscopeconfig.h"
 
 /**
  * Class constructor.
  * @param	pParent	The parent widget
- * @param	szName	The widget's name
  */
-OpenProjectDlg::OpenProjectDlg(QWidget* pParent, const char* szName) :
-	OpenProjectLayout(pParent, szName)
+OpenProjectDlg::OpenProjectDlg(QWidget* pParent) : QDialog(pParent)
 {
+	setupUi(this);
+
+	connect(m_pRemoveButton, &QPushButton::clicked, this,
+		&OpenProjectDlg::slotRemoveRecent);
+	connect(m_pRecentList, &QListWidget::currentItemChanged, this,
+		&OpenProjectDlg::slotSelectRecent);
+	connect(m_pRecentList, &QListWidget::itemActivated, this,
+		&OpenProjectDlg::slotOpenRecent);
+	connect(m_pProjPathRequester, &UrlRequester::urlSelected, this,
+		&OpenProjectDlg::slotProjectSelected);
+
 	loadRecent();
 	m_pProjPathRequester->setFilter("cscope.proj");
 }
@@ -67,7 +76,7 @@ QString OpenProjectDlg::getPath() const
 void OpenProjectDlg::slotProjectSelected(const QString& sProjPath)
 {
 	QFileInfo fi(sProjPath);
-	m_pProjPathRequester->setURL(fi.absolutePath());
+	m_pProjPathRequester->setUrl(fi.absolutePath());
 }
 
 /**
@@ -76,40 +85,40 @@ void OpenProjectDlg::slotProjectSelected(const QString& sProjPath)
  */
 void OpenProjectDlg::slotRemoveRecent()
 {
-	QListBoxItem* pItem;
+	QListWidgetItem* pItem;
 
 	// Remove the selected item, if any
-	pItem = m_pRecentList->selectedItem();
+	pItem = m_pRecentList->currentItem();
 	if (pItem != NULL) {
 		Config().removeRecentProject(pItem->text());
-		m_pRecentList->removeItem(m_pRecentList->currentItem());
+		delete m_pRecentList->takeItem(m_pRecentList->currentRow());
 	}
 }
 
 /**
  * Selects a project for opening when an item is highlighted in the recent
  * projects list.
- * This slot is connected to the highlighted() signal of the recent projects
- * list box.
+ * This slot is connected to the currentItemChanged() signal of the recent
+ * projects list.
  * @param	pItem	The selected project item
  */
-void OpenProjectDlg::slotSelectRecent(QListBoxItem* pItem)
+void OpenProjectDlg::slotSelectRecent(QListWidgetItem* pItem)
 {
 	if (pItem != NULL)
-		m_pProjPathRequester->setURL(pItem->text());
+		m_pProjPathRequester->setUrl(pItem->text());
 }
 
 /**
  * Selects a project for opening and closes the dialogue when an item in the
  * recent projects list is double-clicked. 
- * This slot is connected to the doubleClicked() signal of the recent 
- * projects list box.
+ * This slot is connected to the itemActivated() signal of the recent
+ * projects list (double click or Enter).
  * @param	pItem	The selected project item
  */
-void OpenProjectDlg::slotOpenRecent(QListBoxItem* pItem)
+void OpenProjectDlg::slotOpenRecent(QListWidgetItem* pItem)
 {
 	if (pItem != NULL) {
-		m_pProjPathRequester->setURL(pItem->text());
+		m_pProjPathRequester->setUrl(pItem->text());
 		accept();
 	}
 }
@@ -125,7 +134,7 @@ void OpenProjectDlg::loadRecent()
 
 	// Create a list item for each project in the list
 	for (itr = slProjects.begin(); itr != slProjects.end(); ++itr)
-		m_pRecentList->insertItem(*itr);
+		m_pRecentList->addItem(*itr);
 }
 
 #include "openprojectdlg.moc"

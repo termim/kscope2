@@ -28,8 +28,8 @@
 #ifndef PREFFRONTENDDLG_H
 #define PREFFRONTENDDLG_H
 
-#include <qwidget.h>
-#include <preffrontendlayout.h>
+#include <QWidget>
+#include "ui_preffrontendlayout.h"
 
 /**
  * A widget for setting the paths to various programmes to which KScope
@@ -37,12 +37,12 @@
  * @author Elad Lahav
  */
 
-class PrefFrontend : public PrefFrontendLayout
+class PrefFrontend : public QWidget, public Ui::PrefFrontendLayout
 {
    Q_OBJECT
 
 public: 
-	PrefFrontend(QWidget* pParent = 0, const char* szName = 0);
+	explicit PrefFrontend(QWidget* pParent = nullptr);
 	~PrefFrontend();
 
 	void load();

@@ -107,11 +107,15 @@ private:
 /**
  * Class constructor.
  * @param	pParent	The parent widget
- * @param	szName	The widget's name
  */
-PrefFont::PrefFont(QWidget* pParent, const char* szName) :
-	PrefFontLayout(pParent, szName)
+PrefFont::PrefFont(QWidget* pParent) : QWidget(pParent)
 {
+	setupUi(this);
+
+	// Edit an element when it is double-clicked or Enter is pressed
+	connect(m_pList, &QTreeWidget::itemActivated, this,
+		&PrefFont::slotItemSelected);
+
 	// Set initial values
 	load();
 }
@@ -154,11 +158,11 @@ void PrefFont::apply()
 /**
  * Displays a font selection dialogue when an item is selected.
  * If the user chooses a new font, it is set to the selected item.
- * This slot is connected to both the doubleClicked() and the returnPressed()
- * signals of the list view.
+ * This slot is connected to the itemActivated() signal of the list view
+ * (double click or Enter).
  * @param	pItem	The selected item
  */
-void PrefFont::slotItemSelected(QListViewItem* pItem)
+void PrefFont::slotItemSelected(QTreeWidgetItem* pItem)
 {
 	FontListItem* pFontItem;
 	QFont font;

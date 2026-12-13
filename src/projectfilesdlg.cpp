@@ -41,16 +41,16 @@
  * Class constructor.
  * @param	pProjMgr	Pointer the KScope's project manager object
  * @param	pParent		The parent widget
- * @param	szName		The widget's name
  */
-ProjectFilesDlg::ProjectFilesDlg(Project* pProj, QWidget* pParent,
-	const char* szName) :
-	ProjectFilesLayout(pParent, szName),
+ProjectFilesDlg::ProjectFilesDlg(Project* pProj, QWidget* pParent) :
+	QDialog(pParent),
 	m_pProj(pProj),
 	m_pScanDlg(NULL),
 	m_pItrItem(NULL),
 	m_pLastItem(NULL)
 {
+	setupUi(this);
+
 	// Create the scanner object
 	m_pScanner = new DirScanner(this);
 	
@@ -72,24 +72,31 @@ ProjectFilesDlg::ProjectFilesDlg(Project* pProj, QWidget* pParent,
 		m_pFileList->setSortColumn(m_pFileList->columns() + 1);
 
 	// Add file/directory/tree when the appropriate button is clicked
-	connect(m_pAddFilesButton, SIGNAL(clicked()), this,
-		SLOT(slotAddFiles()));
-	connect(m_pAddDirButton, SIGNAL(clicked()), this, SLOT(slotAddDir()));
-	connect(m_pAddTreeButton, SIGNAL(clicked()), this, SLOT(slotAddTree()));
+	connect(m_pAddFilesButton, &QPushButton::clicked, this,
+		&ProjectFilesDlg::slotAddFiles);
+	connect(m_pAddDirButton, &QPushButton::clicked, this,
+		&ProjectFilesDlg::slotAddDir);
+	connect(m_pAddTreeButton, &QPushButton::clicked, this,
+		&ProjectFilesDlg::slotAddTree);
 
 	// Remove selected files/directory/tree when the appropriate button is
 	// clicked
-	connect(m_pRemSelButton, SIGNAL(clicked()), this, SLOT(slotRemSel()));
-	connect(m_pRemDirButton, SIGNAL(clicked()), this, SLOT(slotRemDir()));
-	connect(m_pRemTreeButton, SIGNAL(clicked()), this, SLOT(slotRemTree()));
+	connect(m_pRemSelButton, &QPushButton::clicked, this,
+		&ProjectFilesDlg::slotRemSel);
+	connect(m_pRemDirButton, &QPushButton::clicked, this,
+		&ProjectFilesDlg::slotRemDir);
+	connect(m_pRemTreeButton, &QPushButton::clicked, this,
+		&ProjectFilesDlg::slotRemTree);
 
 	// Hide/show files according to filter
-	connect(m_pFilterButton, SIGNAL(clicked()), this, SLOT(slotFilter()));
-	connect(m_pShowAllButton, SIGNAL(clicked()), this, SLOT(slotShowAll()));
+	connect(m_pFilterButton, &QPushButton::clicked, this,
+		&ProjectFilesDlg::slotFilter);
+	connect(m_pShowAllButton, &QPushButton::clicked, this,
+		&ProjectFilesDlg::slotShowAll);
 	
 	// Close the dialog when OK/Cancel are clicked
-	connect(m_pOKButton, SIGNAL(clicked()), this, SLOT(accept()));
-	connect(m_pCancelButton, SIGNAL(clicked()), this, SLOT(reject()));
+	connect(m_pOKButton, &QPushButton::clicked, this, &QDialog::accept);
+	connect(m_pCancelButton, &QPushButton::clicked, this, &QDialog::reject);
 
 	// Fill the list with the project's files
 	m_pFileList->setUpdatesEnabled(false);

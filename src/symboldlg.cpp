@@ -31,7 +31,7 @@
 #include <qradiobutton.h>
 #include <qcheckbox.h>
 #include <qgroupbox.h>
-#include <kcombobox.h>
+#include "historycombo.h"
 #include <klocale.h>
 #include "symboldlg.h"
 #include "cscopefrontend.h"
@@ -42,52 +42,55 @@ QStringList SymbolDlg::s_slHistory;
 /**
  * Class constructor.
  * @param	pParent	Parent widget
- * @param	szName	This widget's name
  */
-SymbolDlg::SymbolDlg(QWidget* pParent, const char* szName) : 
-	SymbolLayout(pParent, szName, true, 0),
-	m_progress(m_pHintList)
+SymbolDlg::SymbolDlg(QWidget* pParent) : QDialog(pParent),
+	// The progress object keeps a pointer to the hint list, so the form is
+	// built first (in 1.6.2 the base form class had already created it)
+	m_progress([this]() { setupUi(this); return m_pHintList; }())
 {
+	setModal(true);
+
 	// Create a persistent Cscope process
 	m_pCscope = new CscopeFrontend();
 	
 	// Initialise the hint list (hidden by default)
 	m_pHintList->addColumn(i18n("Suggested Symbols"));
 	m_pHintList->hide();
-	((QWidget*)m_pHintGroup)->hide();
+	m_pHintGroup->hide();
 	m_pBeginWithRadio->toggle();
 	adjustSize();
 	
 	// Close the dialogue when either the "OK" or "Cancel" button are clicked
-	connect(m_pOKButton, SIGNAL(clicked()), this, SLOT(accept()));
-	connect(m_pCancelButton, SIGNAL(clicked()), this, SLOT(reject()));
+	connect(m_pOKButton, &QPushButton::clicked, this, &QDialog::accept);
+	connect(m_pCancelButton, &QPushButton::clicked, this, &QDialog::reject);
 	
 	// Run a symbol completion query when the "Hint" button is clicked
-	connect(m_pHintButton, SIGNAL(clicked()), this, SLOT(slotHintClicked()));
+	connect(m_pHintButton, &QPushButton::clicked, this,
+		&SymbolDlg::slotHintClicked);
 	
 	// Add results to the hint list
 	connect(m_pCscope, SIGNAL(dataReady(FrontendToken*)), this,
 		SLOT(slotHintDataReady(FrontendToken*)));
 
 	// Set hint button availability based on the type of query
-	connect(m_pTypeCombo, SIGNAL(activated(int)), this, 
-		SLOT(slotTypeChanged(int)));
+	connect(m_pTypeCombo, &QComboBox::activated, this,
+		&SymbolDlg::slotTypeChanged);
 		
 	// Selecting an item in the hint list sets it as the current text	
-	connect(m_pHintList, SIGNAL(selectionChanged(QListViewItem*)), this,
-		SLOT(slotHintItemSelected(QListViewItem*)));
+	connect(m_pHintList, &QTreeWidget::currentItemChanged, this,
+		&SymbolDlg::slotHintItemSelected);
 	
 	// Double-clicking an item in the hint list accepts that item as the
 	// result of the query (i.e., the item is selcted and the dialogue is
 	// closed)
-	connect(m_pHintList, SIGNAL(doubleClicked(QListViewItem*)), this,
-		SLOT(accept()));
+	connect(m_pHintList, &QTreeWidget::itemDoubleClicked, this,
+		&QDialog::accept);
 		
 	// Refresh the hint list when the hint options change
-	connect(m_pBeginWithRadio, SIGNAL(toggled(bool)), this,
-		SLOT(slotHintOptionChanged(bool)));
-	connect(m_pContainRadio, SIGNAL(toggled(bool)), this,
-		SLOT(slotHintOptionChanged(bool)));
+	connect(m_pBeginWithRadio, &QRadioButton::toggled, this,
+		&SymbolDlg::slotHintOptionChanged);
+	connect(m_pContainRadio, &QRadioButton::toggled, this,
+		&SymbolDlg::slotHintOptionChanged);
 		
 	// Show hint query progress information
 	connect(m_pCscope, SIGNAL(progress(int, int)), this,
@@ -220,7 +223,7 @@ void SymbolDlg::slotHintClicked()
 	// Show the hint list if necessary
 	if (!m_pHintList->isVisible()) {
 		m_pHintList->show();
-		((QWidget*)m_pHintGroup)->show();
+		m_pHintGroup->show();
 		adjustSize();
 	}
 	
@@ -280,7 +283,7 @@ void SymbolDlg::slotHintDataReady(FrontendToken* pToken)
  * This slot is connected to the doubleClicked() signal of the hint list-view.
  * @param	pItem	The clicked list item
  */
-void SymbolDlg::slotHintItemSelected(QListViewItem* pItem)
+void SymbolDlg::slotHintItemSelected(QTreeWidgetItem* pItem)
 {
 	m_pSymbolHC->setCurrentText(pItem->text(0));
 }

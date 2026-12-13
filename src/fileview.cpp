@@ -36,15 +36,14 @@
 /**
  * Class constructor.
  * @param	pParent	The parent widget
- * @param	szName	The widget's name
- * @param	fl		Widget creation flags
  */
-FileView::FileView(QWidget* pParent, const char* szName, WFlags fl) :
-	FileViewLayout(pParent, szName, fl),
+FileView::FileView(QWidget* pParent) : QWidget(pParent),
 	m_pCurBranch(0),
 	m_sRoot("")
 {
 	QWidget* pPage;
+
+	setupUi(this);
 	
 	// Set the tab widget icons
 	pPage = m_pTabWidget->page(0);

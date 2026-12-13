@@ -25,11 +25,10 @@
  *
  ***************************************************************************/
 
-#include <qpushbutton.h>
-#include <qlineedit.h>
-#include <qcombobox.h>
-#include <qradiobutton.h>
+#include <QLoggingCategory>
 #include "searchresultsdlg.h"
+
+Q_LOGGING_CATEGORY(lcSearchResults, "kscope.query.searchresults", QtInfoMsg)
 
 int SearchResultsDlg::s_nType = PlainText;
 bool SearchResultsDlg::s_bCaseSensitive = true;
@@ -38,11 +37,12 @@ bool SearchResultsDlg::s_bNegate = false;
 /**
  * Class constructor.
  * @param	pParent	The parent widget
- * @param	szName	Optional widget name
  */
-SearchResultsDlg::SearchResultsDlg(QWidget* pParent, const char* szName) :
-	SearchResultsLayout(pParent, szName, true, 0)
+SearchResultsDlg::SearchResultsDlg(QWidget* pParent) : QDialog(pParent)
 {
+	setupUi(this);
+	setModal(true);
+
 	// Select the last selected type radio button
 	switch (s_nType) {
 	case PlainText:
@@ -64,8 +64,8 @@ SearchResultsDlg::SearchResultsDlg(QWidget* pParent, const char* szName) :
 		
 	// Terminate the dialogue when either the "OK" or "Cancel" buttons are
 	// clicked
-	connect(m_pOKButton, SIGNAL(clicked()), this, SLOT(accept()));
-	connect(m_pCancelButton, SIGNAL(clicked()), this, SLOT(reject()));
+	connect(m_pOKButton, &QPushButton::clicked, this, &SearchResultsDlg::accept);
+	connect(m_pCancelButton, &QPushButton::clicked, this, &QDialog::reject);
 }
 
 /**
@@ -81,7 +81,7 @@ SearchResultsDlg::~SearchResultsDlg()
  */
 void SearchResultsDlg::setColumn(int nCol)
 {
-	m_pColumnCB->setCurrentItem(nCol);
+	m_pColumnCB->setCurrentIndex(nCol);
 }
 
 /**
@@ -89,7 +89,7 @@ void SearchResultsDlg::setColumn(int nCol)
  */
 int SearchResultsDlg::getColumn()
 {
-	return m_pColumnCB->currentItem();
+	return m_pColumnCB->currentIndex();
 }
 
 /**
@@ -149,6 +149,9 @@ void SearchResultsDlg::accept()
 	// Remove white space from the search text
 	sText = m_pSearchEdit->text();
 	// 1.6.2: result discarded (no-op); see docs/port/qt3-core-types.md
+	qCDebug(lcSearchResults) << "accept, type" << s_nType << "case sensitive"
+		<< s_bCaseSensitive << "negate" << s_bNegate << "empty text"
+		<< sText.isEmpty();
 	if (sText.isEmpty()) {
 		QDialog::reject();
 		return;
@@ -158,5 +161,4 @@ void SearchResultsDlg::accept()
 	QDialog::accept();
 }
 
-#include "searchresultsdlg.moc"
 

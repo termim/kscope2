@@ -28,19 +28,20 @@
 #ifndef PREFFONT_H
 #define PREFFONT_H
 
-#include "preffontlayout.h"
+#include <QWidget>
+#include "ui_preffontlayout.h"
 
 /**
  * A widget for selecting fonts for KScope's main child-windows.
  * @author Elad Lahav
  */
 
-class PrefFont : public PrefFontLayout
+class PrefFont : public QWidget, public Ui::PrefFontLayout
 {
   Q_OBJECT
 
 public:
-	PrefFont(QWidget* pParent = 0, const char* szName = 0);
+	explicit PrefFont(QWidget* pParent = nullptr);
 	~PrefFont();
 
 	void load();
@@ -54,7 +55,7 @@ signals:
 	void modified();
 
 protected slots:
-	void slotItemSelected(QListViewItem*);
+	void slotItemSelected(QTreeWidgetItem*);
 };
 
 #endif

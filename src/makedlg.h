@@ -28,7 +28,8 @@
 #ifndef MAKEDLG_H
 #define MAKEDLG_H
 
-#include "makelayout.h"
+#include <QWidget>
+#include "ui_makelayout.h"
 
 class MakeFrontend;
 class FrontendToken;
@@ -41,12 +42,12 @@ class FrontendToken;
  * a user-specified directory. Controls are provided for modifying these values.
  * @author Elad Lahav
  */
-class MakeDlg: public MakeLayout
+class MakeDlg : public QWidget, public Ui::MakeLayout
 {
 	Q_OBJECT
 	
 public:
-	MakeDlg(QWidget* pParent = 0, const char* szName = 0);
+	explicit MakeDlg(QWidget* pParent = nullptr);
 	virtual ~MakeDlg();
 	
 	QString getCommand() const;
@@ -55,7 +56,7 @@ public:
 	void setDir(const QString&);
 	
 public slots:
-	virtual void slotMake();
+	void slotMake();
 	
 signals:
 	void fileRequested(const QString&, uint);
@@ -64,7 +65,7 @@ protected:
 	virtual void closeEvent(QCloseEvent*);
 	
 protected slots:
-	virtual void slotStop();
+	void slotStop();
 	void slotShowOutput(FrontendToken*);
 	void slotFinished(uint);
 	void slotBrowserClicked(const QString&);

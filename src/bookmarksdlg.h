@@ -28,14 +28,15 @@
 #ifndef BOOKMARKSDLG_H
 #define BOOKMARKSDLG_H
 
-#include "bookmarkslayout.h"
+#include <QDialog>
+#include "ui_bookmarkslayout.h"
 
-class BookmarksDlg : public BookmarksLayout
+class BookmarksDlg : public QDialog, public Ui::BookmarksLayout
 {
 Q_OBJECT
 
 public:
-	BookmarksDlg(QWidget* pParent = 0, const char* szName = 0);
+	explicit BookmarksDlg(QWidget* pParent = nullptr);
 	~BookmarksDlg();
 
 	QueryView* getView() { return m_pView; }

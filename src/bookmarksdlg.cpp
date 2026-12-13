@@ -28,9 +28,11 @@
 #include "bookmarksdlg.h"
 #include "queryview.h"
 
-BookmarksDlg::BookmarksDlg(QWidget* pParent, const char* szName) :
-	BookmarksLayout (pParent, szName, true)
+BookmarksDlg::BookmarksDlg(QWidget* pParent) : QDialog(pParent)
 {
+	setupUi(this);
+	setModal(true);
+
 	// Do not show the "Function" column
 	m_pView->setColumnWidth(0, 0);
 	

@@ -36,16 +36,16 @@
 /**
  * Class constructor.
  * @param	pParent	The parent widget
- * @param	szName	The widget's name
  */
-QueryWidget::QueryWidget(QWidget* pParent, const char* szName) :
-	QueryWidgetLayout(pParent, szName),
+QueryWidget::QueryWidget(QWidget* pParent) : QWidget(pParent),
 	m_pPageMenu(NULL),
 	m_pLockAction(NULL),
 	m_pHistPage(NULL),
 	m_bHistEnabled(true),
 	m_nQueryPages(0)
 {
+	setupUi(this);
+
 	// Pages can be closed by clicking their tabs
 	m_pQueryTabs->setHoverCloseButton(true);
 	

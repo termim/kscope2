@@ -28,10 +28,9 @@
 #ifndef NEWPROJECTDLG_H
 #define NEWPROJECTDLG_H
 
-#include <qlineedit.h>
-#include <qcheckbox.h>
-#include <newprojectlayout.h>
-#include <autocompletionlayout.h>
+#include <QDialog>
+#include "ui_newprojectlayout.h"
+#include "ui_autocompletionlayout.h"
 #include "projectbase.h"
 	
 /**
@@ -39,19 +38,19 @@
  * Allows the user to configure auto-completion parameters.
  * @author Elad Lahav
  */
-class AutoCompletionDlg : public AutoCompletionLayout
+class AutoCompletionDlg : public QDialog, public Ui::AutoCompletionLayout
 {
 	Q_OBJECT
 	
 public:
-	AutoCompletionDlg(QWidget* pParent, const char* szName = NULL);
+	explicit AutoCompletionDlg(QWidget* pParent);
 	~AutoCompletionDlg();
 
-public slots:		
-	int exec();
-	
+public slots:
+	int exec() override;
+
 protected slots:
-	virtual void accept();
+	void accept() override;
 
 private:
 	/** The minimum number of characters in a symbol required for automatic
@@ -77,12 +76,12 @@ private:
  * @author Elad Lahav
  */
 
-class NewProjectDlg : public NewProjectLayout
+class NewProjectDlg : public QDialog, public Ui::NewProjectLayout
 {
 	Q_OBJECT
 	
 public: 
-	NewProjectDlg(bool, QWidget* pParent = NULL, const char* szName = NULL);
+	explicit NewProjectDlg(bool, QWidget* pParent = nullptr);
 	~NewProjectDlg();
 	
 	void setProperties(const QString&, const QString&, 
@@ -93,10 +92,10 @@ public:
 	void getOptions(ProjectBase::Options&);
 	
 protected slots:
-	virtual void accept();
-	virtual void slotAddType();
-	virtual void slotRemoveType();
-	virtual void slotAvailTypesChanged(const QString&);
+	void accept() override;
+	void slotAddType();
+	void slotRemoveType();
+	void slotAvailTypesChanged(const QString&);
 
 private:
 	/** The file MIME-types associated with the new project. */
