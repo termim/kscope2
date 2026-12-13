@@ -71,7 +71,10 @@ message(STATUS "kscope: ${_n_unique} sources in ${CMAKE_CURRENT_SOURCE_DIR}")
 # built by default as an OBJECT library so regressions are caught while the rest of
 # the application is still being ported; each porting milestone adds its files here.
 set(KSCOPE_PORTED_SRCS
-    encoder.cpp)
+    encoder.cpp
+    # Tool backends port: QProcess front-ends, no configuration or UI dependencies
+    frontend.cpp cscopefrontend.cpp ctagsfrontend.cpp dotfrontend.cpp
+    makefrontend.cpp configfrontend.cpp cscopeprogress.cpp)
 
 foreach(_src IN LISTS KSCOPE_PORTED_SRCS)
     if(NOT _src IN_LIST _listed)

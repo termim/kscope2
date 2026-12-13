@@ -33,6 +33,17 @@ target_link_libraries(tst_encoder PRIVATE kscope_ported Qt6::Test)
 add_test(NAME encoder COMMAND tst_encoder)
 set_tests_properties(encoder PROPERTIES LABELS port ENVIRONMENT "${_test_env}")
 
+# Tool back-ends (src/*frontend.cpp, compiled in kscope_ported): parsers over both
+# fixture sets, argument mapping, and end-to-end cscope/make runs on the sample.
+add_executable(tst_frontends port/tst_frontends.cpp)
+set_target_properties(tst_frontends PROPERTIES AUTOMOC ON)
+target_include_directories(tst_frontends PRIVATE ${PROJECT_SOURCE_DIR}/src)
+target_compile_definitions(tst_frontends PRIVATE
+    KSCOPE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+target_link_libraries(tst_frontends PRIVATE kscope_ported Qt6::Test)
+add_test(NAME frontends COMMAND tst_frontends)
+set_tests_properties(frontends PROPERTIES LABELS port ENVIRONMENT "${_test_env}")
+
 # No Qt 3 core-API uses may remain in src/ (patterns: tests/port/qt3-core-apis.txt).
 add_test(NAME qt3-core-apis
          COMMAND ${PROJECT_SOURCE_DIR}/tests/port/check-qt3-core.sh --summary)
