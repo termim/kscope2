@@ -155,6 +155,19 @@ run_case cscope build-c "$CSCOPE" -b -v -c
 fresh_project
 run_case cscope build "$CSCOPE" -b -v
 
+# With -v, cscope prints "> Building symbol database N of M" progress lines depending
+# on elapsed time, so their presence varies between runs. Drop them from the build
+# fixtures to keep the check deterministic. KScope's CscopeFrontend parses these lines
+# for its progress bar: parser tests for them need a hand-written fixture (Tool
+# backends port milestone).
+for f in "$OUT"/cscope/build*.out; do
+	n=$(grep -c '^> Building symbol database [0-9][0-9]* of [0-9][0-9]*$' "$f" || true)
+	grep -v '^> Building symbol database [0-9][0-9]* of [0-9][0-9]*$' "$f" \
+		>"$WORK/filtered" || true
+	cat "$WORK/filtered" >"$f"
+	log "filtered $n progress line(s) from cscope/$(basename "$f" .out)"
+done
+
 # --- cscope: queries --------------------------------------------------------
 # query(): cscope -L<type> <text> -d [-C] -v
 grep -v '^#' "$QUERIES" | grep -v '^[[:space:]]*$' >"$WORK/queries"

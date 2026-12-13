@@ -45,6 +45,10 @@ Each case is stored per tool (`cscope/`, `ctags/`, `dot/`, `make/`, `config/`) a
 The port must parse both: the 2008 output for 1.6.2 compatibility, the current output for
 modern hosts.
 
+cscope's `-v` progress lines (`> Building symbol database N of M`) appear depending on
+elapsed time, so `capture-fixtures.sh` removes them from the `cscope/build*` cases.
+KScope parses them for its progress bar; parser tests need a hand-written fixture.
+
 Host paths are replaced by `$SAMPLE`, `$WORK`, `$REPO`, `$CSCOPE_PATH`, `$CTAGS_PATH` and
 `$DOT_PATH`. `VERSIONS` records the tool versions and the `/bin/sh` target.
 
