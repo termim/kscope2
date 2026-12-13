@@ -71,6 +71,15 @@ Frontend::Frontend(uint nRecordSize, bool bAutoDelete) : QProcess(),
  */
 Frontend::~Frontend()
 {
+	// Stop a process that is still running: ~QProcess would otherwise
+	// report its end to the slots of this object, which no longer exists
+	disconnect(this, nullptr, this, nullptr);
+	if (state() != QProcess::NotRunning) {
+		qCDebug(lcFrontend) << "stopping" << program() << "on destruction";
+		QProcess::kill();
+		waitForFinished(1000);
+	}
+
 	// Delete all pending tokens
 	while (m_pHeadToken)
 		removeToken();

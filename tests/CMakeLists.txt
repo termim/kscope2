@@ -122,6 +122,28 @@ set_tests_properties(lists PROPERTIES
     LABELS port
     ENVIRONMENT "${_test_env};QT_QPA_PLATFORM=offscreen")
 
+add_executable(tst_callgraph port/tst_callgraph.cpp)
+set_target_properties(tst_callgraph PROPERTIES AUTOMOC ON)
+target_include_directories(tst_callgraph PRIVATE ${PROJECT_SOURCE_DIR}/src)
+target_link_libraries(tst_callgraph PRIVATE kscope_ported Qt6::Test)
+target_compile_definitions(tst_callgraph PRIVATE
+    KSCOPE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+add_test(NAME callgraph COMMAND tst_callgraph)
+set_tests_properties(callgraph PROPERTIES
+    LABELS port
+    ENVIRONMENT "${_test_env};QT_QPA_PLATFORM=offscreen")
+
+add_executable(tst_calltree port/tst_calltree.cpp)
+set_target_properties(tst_calltree PROPERTIES AUTOMOC ON)
+target_include_directories(tst_calltree PRIVATE ${PROJECT_SOURCE_DIR}/src)
+target_link_libraries(tst_calltree PRIVATE kscope_ported Qt6::Test)
+target_compile_definitions(tst_calltree PRIVATE
+    KSCOPE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+add_test(NAME calltree COMMAND tst_calltree)
+set_tests_properties(calltree PROPERTIES
+    LABELS port
+    ENVIRONMENT "${_test_env};QT_QPA_PLATFORM=offscreen")
+
 # KDE 3 KConfig (KScope 1.6.2, in the tools/reference image) reads the files the port
 # writes exactly as it reads its own. Exit 2 = Docker or the image is missing.
 add_test(NAME project-kde3
