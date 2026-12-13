@@ -136,6 +136,11 @@ KScope::KScope(QWidget* pParent, const char* szName) :
 	CtagsList::setTypeIcons(listIcons);
 	m_pFileView->setTabIcons(QIcon(GET_PIXMAP(TabFileList)),
 		QIcon(GET_PIXMAP(TabFileTree)));
+	CallTreeDlg::setIcons({QIcon(GET_PIXMAP(CallGraph)),
+		QIcon(GET_PIXMAP(CalledTree)), QIcon(GET_PIXMAP(CallingTree)),
+		QIcon(GET_PIXMAP(ButtonSaveAs)), QIcon(GET_PIXMAP(ButtonZoomIn)),
+		QIcon(GET_PIXMAP(ButtonZoomOut)), QIcon(GET_PIXMAP(ButtonRotate)),
+		QIcon(GET_PIXMAP(ButtonPref))});
 	
 	// Open a file for editing when selected in the project's file list or the
 	// file tree
@@ -168,6 +173,25 @@ KScope::KScope(QWidget* pParent, const char* szName) :
 	// Display a file at a specific line when selected in a call tree dialogue
 	connect(m_pCallTreeMgr, SIGNAL(lineRequested(const QString&, uint)),
 		this, SLOT(slotQueryShowEditor(const QString&, uint)));
+	
+	// Store call graph settings changed in a call tree dialogue (the ported
+	// call graph classes no longer write the configuration themselves)
+	connect(m_pCallTreeMgr, &CallTreeManager::defaultViewChanged, this,
+		[](int nView) { Config().setDefGraphView(nView); });
+	connect(m_pCallTreeMgr, &CallTreeManager::maxNodeDegreeChanged, this,
+		[](int nDegree) { Config().setGraphMaxNodeDegree(nDegree); });
+	connect(m_pCallTreeMgr, &CallTreeManager::orientationChanged, this,
+		[](const QString& sOrient) { Config().setGraphOrientation(sOrient); });
+	
+	// Show the colours or fonts preferences page requested by the graph
+	// preferences dialogue
+	connect(m_pCallTreeMgr, &CallTreeManager::preferencesRequested, this,
+		[this](GraphPrefDlg::Page nPage) {
+			PreferencesDlg dlg(nPage == GraphPrefDlg::Colors ?
+				PreferencesDlg::Colors : PreferencesDlg::Fonts);
+			connect(&dlg, SIGNAL(applyPref()), this, SLOT(slotApplyPref()));
+			dlg.exec();
+		});
 		
 	// Store main window settings when closed
 	setAutoSaveSettings();
@@ -586,7 +610,6 @@ void KScope::slotRebuildDB()
 	if (!pProj->dbExists()) {
 		m_pProgressDlg = new ProgressDlg(i18n("KScope"), i18n("Please wait "
 			"while KScope builds the database"), this);
-		m_pProgressDlg->setAllowCancel(false);
 		m_pProgressDlg->setValue(0);
 	}
 	
@@ -1605,7 +1628,7 @@ void KScope::slotBuildProgress(int nFiles, int nTotal)
 void KScope::slotBuildInvIndex()
 {
 	if (m_pProgressDlg) {
-		m_pProgressDlg->setLabel(i18n("Please wait while KScope builds the "
+		m_pProgressDlg->setLabelText(i18n("Please wait while KScope builds the "
 			"inverted index"));
 		m_pProgressDlg->setIdle();
 		return;
@@ -1680,7 +1703,8 @@ void KScope::applyBackendSettings()
 /**
  * Passes configuration values to the item views, which no longer read the
  * configuration themselves (Qt 6 port): colours and fonts, the file list
- * auto-sort flag, the tag list sort order and the system profile.
+ * auto-sort flag, the tag list sort order, the system profile and the call
+ * graph settings.
  */
 void KScope::applyViewSettings()
 {
@@ -1701,6 +1725,14 @@ void KScope::applyViewSettings()
 		Config().getColor(KScopeConfig::QueryWindowBack),
 		Config().getFont(KScopeConfig::QueryWindow)});
 	SymbolDlg::setFastProfile(Config().getSysProfile() == KScopeConfig::Fast);
+	GraphWidget::setDefaultPrefs({Config().getColor(KScopeConfig::GraphBack),
+		Config().getColor(KScopeConfig::GraphNode),
+		Config().getColor(KScopeConfig::GraphText),
+		Config().getColor(KScopeConfig::GraphMultiCall),
+		Config().getFont(KScopeConfig::Graph)});
+	GraphWidget::setOrientation(Config().getGraphOrientation());
+	GraphWidget::setMaxNodeDegree(Config().getGraphMaxNodeDegree());
+	CallTreeDlg::setDefaultView(Config().getDefGraphView());
 }
 
 void KScope::slotApplyPref()

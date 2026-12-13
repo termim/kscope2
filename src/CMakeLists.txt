@@ -89,7 +89,10 @@ set(KSCOPE_PORTED_SRCS
     querypagebase.cpp querypage.cpp historyview.cpp historypage.cpp
     treewidget.cpp makedlg.cpp
     filelist.cpp fileview.cpp projectfilesdlg.cpp
-    ctagslist.cpp symboldlg.cpp)
+    ctagslist.cpp symboldlg.cpp
+    # Call graph port: QGraphicsView graph, settings passed in (no Config())
+    graphnode.cpp graphedge.cpp graphwidget.cpp progressdlg.cpp
+    calltreedlg.cpp calltreemanager.cpp graphprefdlg.cpp)
 
 foreach(_src IN LISTS KSCOPE_PORTED_SRCS)
     if(NOT _src IN_LIST _listed)
@@ -149,7 +152,9 @@ add_dependencies(kscope_generators kscope_autogen)
 
 # Ported sources, compiled in the default build (see KSCOPE_PORTED_SRCS above).
 if(KSCOPE_PORTED_SRCS)
-    add_library(kscope_ported OBJECT ${KSCOPE_PORTED_SRCS} ${kscope_UI_HDRS})
+    # The generated parser for saved call-tree files is part of the ported code.
+    add_library(kscope_ported OBJECT ${KSCOPE_PORTED_SRCS} ${BISON_dotparse_OUTPUTS}
+        ${FLEX_dotscan_OUTPUTS} ${kscope_UI_HDRS})
     set_target_properties(kscope_ported PROPERTIES AUTOMOC ON AUTOUIC OFF)
     target_include_directories(kscope_ported PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR} ${PROJECT_BINARY_DIR})
