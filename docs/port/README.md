@@ -6,15 +6,16 @@ behavior the port must preserve is recorded separately in
 
 ## Contents
 
-| Document                                           | What it is                                                 |
-|----------------------------------------------------|------------------------------------------------------------|
-| [ADR-0001: Target stack](adr-0001-target-stack.md) | Decision: Qt 6 + a minimal KF6 allow-list; per-API choices |
-| [KDE 3 API inventory](kde-api-inventory.md)        | Every KDE 3 API in `src/`, with Qt 6 / KF6 replacements    |
-| [Building the Qt 6 port](building.md)              | CMake + ECM build, tests, why the app does not compile yet |
-| [Qt 3 core types → Qt 6](qt3-core-types.md)        | Mapping, ownership and regex rules for the core-type port  |
-| `tools/stack-probe/README.md`                      | Throwaway Qt 6 + KTextEditor probe: purpose, usage         |
-| `tools/stack-probe/RESULTS.md`                     | Probe results: libraries loaded, KConfig vs QSettings      |
-| `tools/stack-probe/run-probe.sh`                   | Configure, build, self-test and measure the probe          |
+| Document                                           | What it is                                                      |
+|----------------------------------------------------|-----------------------------------------------------------------|
+| [ADR-0001: Target stack](adr-0001-target-stack.md) | Decision: Qt 6 + a minimal KF6 allow-list; per-API choices      |
+| [KDE 3 API inventory](kde-api-inventory.md)        | Every KDE 3 API in `src/`, with Qt 6 / KF6 replacements         |
+| [Building the Qt 6 port](building.md)              | CMake + ECM build, tests, why the app does not compile yet      |
+| [Qt 3 core types → Qt 6](qt3-core-types.md)        | Mapping, ownership and regex rules for the core-type port       |
+| [Tool backends → Qt 6](backends.md)                | QProcess front-ends: process model, injection, behavior changes |
+| `tools/stack-probe/README.md`                      | Throwaway Qt 6 + KTextEditor probe: purpose, usage              |
+| `tools/stack-probe/RESULTS.md`                     | Probe results: libraries loaded, KConfig vs QSettings           |
+| `tools/stack-probe/run-probe.sh`                   | Configure, build, self-test and measure the probe               |
 
 ## Decision in short
 

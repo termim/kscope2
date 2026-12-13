@@ -31,7 +31,7 @@ kscope-1.6.2/
 ├── docs/baseline/       # 1.6.2 behavior baseline: checklist, formats, reference build
 ├── docs/port/           # Qt 6 port decisions: ADR-0001 target stack, KDE API inventory
 ├── tests/port/          # Qt 3 core-API scanner (check-qt3-core.sh), Qt Tests of
-│                        #   ported code
+│                        #   ported code (encoder, front-end parsers), fixtures/
 ├── tests/baseline/      # Sample C project, tool-output fixtures (current + 2008 tools),
 │                        #   capture-fixtures.sh / check-fixtures.sh
 ├── tools/reference/     # Debian lenny container that builds and runs original 1.6.2
@@ -53,8 +53,9 @@ kscope-1.6.2/
 |---------------------------|----------------------------------------------------------------|
 | src/main.cpp              | Application entry: KAboutData, command-line options, KScope    |
 | src/kscope.h/.cpp         | Main window (`KParts::DockMainWindow`), wires managers/widgets |
-| src/frontend.h/.cpp       | `KProcess`-based base class for external-tool front-ends       |
+| src/frontend.h/.cpp       | `QProcess`-based base class for external-tool front-ends       |
 | src/cscopefrontend.h/.cpp | Cscope process control, queries and output parsing             |
+| src/cscopeprogress.h/.cpp | Query progress bar and "please wait" label (UI side)           |
 | src/projectmanager.h/.cpp | Project create/open/close                                      |
 | src/kscopeconfig.h/.cpp   | Global configuration (`Config()` accessor)                     |
 | src/graphwidget.h/.cpp    | Call-graph view on `QCanvas` (major porting hotspot)           |
@@ -65,23 +66,24 @@ kscope-1.6.2/
 
 ## Documentation
 
-| Document           | Path                               | Description                              |
-|--------------------|------------------------------------|------------------------------------------|
-| README             | README                             | Empty placeholder                        |
-| Baseline index     | docs/baseline/README.md            | Index of the 1.6.2 behavior baseline     |
-| Behavior checklist | docs/baseline/checklist.md         | 134 BL-NNN behavior checks for parity    |
-| Formats            | docs/baseline/formats.md           | File formats and external-tool contracts |
-| Reference build    | docs/baseline/reference-build.md   | Running original 1.6.2 in a container    |
-| Port index         | docs/port/README.md                | Index of Qt 6 port decisions             |
-| ADR-0001           | docs/port/adr-0001-target-stack.md | Target stack: Qt 6 + minimal KF6         |
-| KDE API inventory  | docs/port/kde-api-inventory.md     | KDE 3 APIs and Qt 6/KF6 replacements     |
-| Stack probe        | tools/stack-probe/README.md        | Probe usage; results in RESULTS.md       |
-| Building           | docs/port/building.md              | CMake build, tests, current port state   |
-| Qt 3 core types    | docs/port/qt3-core-types.md        | Qt 3 → Qt 6 core-type mapping and rules  |
-| INSTALL            | INSTALL                            | Pointer to the build documentation       |
-| ChangeLog          | ChangeLog                          | Release notes up to 1.6.2                |
-| TODO               | TODO                               | Planned features list                    |
-| Handbook           | doc/en/index.docbook               | DocBook user manual                      |
+| Document           | Path                               | Description                                      |
+|--------------------|------------------------------------|--------------------------------------------------|
+| README             | README                             | Empty placeholder                                |
+| Baseline index     | docs/baseline/README.md            | Index of the 1.6.2 behavior baseline             |
+| Behavior checklist | docs/baseline/checklist.md         | 134 BL-NNN behavior checks for parity            |
+| Formats            | docs/baseline/formats.md           | File formats and external-tool contracts         |
+| Reference build    | docs/baseline/reference-build.md   | Running original 1.6.2 in a container            |
+| Port index         | docs/port/README.md                | Index of Qt 6 port decisions                     |
+| ADR-0001           | docs/port/adr-0001-target-stack.md | Target stack: Qt 6 + minimal KF6                 |
+| KDE API inventory  | docs/port/kde-api-inventory.md     | KDE 3 APIs and Qt 6/KF6 replacements             |
+| Stack probe        | tools/stack-probe/README.md        | Probe usage; results in RESULTS.md               |
+| Building           | docs/port/building.md              | CMake build, tests, current port state           |
+| Qt 3 core types    | docs/port/qt3-core-types.md        | Qt 3 → Qt 6 core-type mapping and rules          |
+| Tool backends      | docs/port/backends.md              | QProcess front-ends, injection, behavior changes |
+| INSTALL            | INSTALL                            | Pointer to the build documentation               |
+| ChangeLog          | ChangeLog                          | Release notes up to 1.6.2                        |
+| TODO               | TODO                               | Planned features list                            |
+| Handbook           | doc/en/index.docbook               | DocBook user manual                              |
 
 ## AI Context Files
 
