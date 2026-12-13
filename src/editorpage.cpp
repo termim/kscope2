@@ -91,9 +91,6 @@ EditorPage::EditorPage(KTextEditor::Document* pDoc, QMenu* pMenu,
 	pLayout->setContentsMargins(0, 0, 0, 0);
 	pLayout->setSpacing(0);
 
-	// Create code-completion objects (will be deleted by QObject destructor)
-	m_pCompletion = new SymbolCompletion(this, this);
-
 	// Set read-only mode, if required
 	if (defaultPrefs().bReadOnlyMode)
 		m_pDoc->setReadWrite(false);
@@ -103,6 +100,12 @@ EditorPage::EditorPage(KTextEditor::Document* pDoc, QMenu* pMenu,
 	pLayout->addWidget(m_pSplit);
 	m_pCtagsList = new CtagsList(m_pSplit);
 	m_pView = m_pDoc->createView(m_pSplit);
+
+	// Create code-completion objects (will be deleted by QObject destructor).
+	// The view keeps a pointer to the model once a list was shown, so the
+	// model is created after the view: children are deleted in creation
+	// order, and the view must go first
+	m_pCompletion = new SymbolCompletion(this, this);
 
 	// The tag list keeps its size when the page is resized
 	m_pSplit->setStretchFactor(0, 0);

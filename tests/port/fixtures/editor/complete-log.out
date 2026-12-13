@@ -1,0 +1,4 @@
+cscope: 3 lines
+src/util/log.c log_msg 7 void log_msg(const char *msg, int value)
+src/util/log.c log_level 3 int log_level(void)
+include/util.h log_msg 4 void log_msg(const char *msg, int value);

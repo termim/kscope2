@@ -282,7 +282,7 @@ void SymbolCompletion::slotQueryFinished(uint /* nRecords */)
 	}
 	else {
 		// Sort the entries, and make sure they are unique
-		std::sort(m_listEntries.begin(), m_listEntries.end());
+		std::stable_sort(m_listEntries.begin(), m_listEntries.end());
 		auto itrEnd = std::unique(m_listEntries.begin(), m_listEntries.end(),
 			[](const Entry& a, const Entry& b) { return a.sText == b.sText; });
 		m_listEntries.erase(itrEnd, m_listEntries.end());

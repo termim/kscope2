@@ -215,7 +215,8 @@ void EditorTabs::removeCurrentPage()
 
 /**
  * Removes all editor pages.
- * @return	true if successful, false if the user aborts the operation
+ * @return	true if successful, false if the user aborts the operation or a
+ *			page cannot be closed
  */
 bool EditorTabs::removeAllPages()
 {
@@ -257,8 +258,12 @@ bool EditorTabs::removeAllPages()
 
 	// Iterate pages until none is left
 	while ((pPage = currentWidget()) != nullptr) {
-		if (!removePage(pPage, true))
-			break;
+		// Stop if a page cannot be closed, instead of retrying it forever
+		if (!removePage(pPage, true)) {
+			qCWarning(lcEditorTabs) << "close all stopped after" << nPages
+				<< "pages:" << count() << "pages could not be closed";
+			return false;
+		}
 
 		nPages++;
 	}

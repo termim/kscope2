@@ -144,6 +144,29 @@ set_tests_properties(calltree PROPERTIES
     LABELS port
     ENVIRONMENT "${_test_env};QT_QPA_PLATFORM=offscreen")
 
+# Editor integration: a real KTextEditor 6 document on the offscreen platform
+add_executable(tst_editor port/tst_editor.cpp)
+set_target_properties(tst_editor PROPERTIES AUTOMOC ON)
+target_include_directories(tst_editor PRIVATE ${PROJECT_SOURCE_DIR}/src)
+target_link_libraries(tst_editor PRIVATE kscope_ported Qt6::Test KF6::TextEditor)
+target_compile_definitions(tst_editor PRIVATE
+    KSCOPE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+add_test(NAME editor COMMAND tst_editor)
+set_tests_properties(editor PROPERTIES
+    LABELS port
+    ENVIRONMENT "${_test_env};QT_QPA_PLATFORM=offscreen")
+
+add_executable(tst_editortabs port/tst_editortabs.cpp)
+set_target_properties(tst_editortabs PROPERTIES AUTOMOC ON)
+target_include_directories(tst_editortabs PRIVATE ${PROJECT_SOURCE_DIR}/src)
+target_link_libraries(tst_editortabs PRIVATE kscope_ported Qt6::Test KF6::TextEditor)
+target_compile_definitions(tst_editortabs PRIVATE
+    KSCOPE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+add_test(NAME editortabs COMMAND tst_editortabs)
+set_tests_properties(editortabs PROPERTIES
+    LABELS port
+    ENVIRONMENT "${_test_env};QT_QPA_PLATFORM=offscreen")
+
 # KDE 3 KConfig (KScope 1.6.2, in the tools/reference image) reads the files the port
 # writes exactly as it reads its own. Exit 2 = Docker or the image is missing.
 add_test(NAME project-kde3
