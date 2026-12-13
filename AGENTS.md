@@ -28,9 +28,11 @@ kscope-1.6.2/
 │                        #   kscopeui.rc (XMLGUI), kscope.desktop, kscope_config
 ├── doc/en/              # DocBook user handbook with screenshots
 ├── docs/baseline/       # 1.6.2 behavior baseline: checklist, formats, reference build
+├── docs/port/           # Qt 6 port decisions: ADR-0001 target stack, KDE API inventory
 ├── tests/baseline/      # Sample C project, tool-output fixtures (current + 2008 tools),
 │                        #   capture-fixtures.sh / check-fixtures.sh
 ├── tools/reference/     # Debian lenny container that builds and runs original 1.6.2
+├── tools/stack-probe/   # Throwaway Qt 6 + KTextEditor probe (evidence for ADR-0001)
 ├── po/                  # gettext translations (kscope.pot, zh_CN.po)
 ├── templates/           # File header templates (cpp, h) for new sources
 ├── admin/               # KDE 3 build infrastructure (acinclude.m4.in, am_edit, libtool)
@@ -58,17 +60,21 @@ kscope-1.6.2/
 
 ## Documentation
 
-| Document           | Path                             | Description                                 |
-|--------------------|----------------------------------|---------------------------------------------|
-| README             | README                           | Empty placeholder                           |
-| Baseline index     | docs/baseline/README.md          | Index of the 1.6.2 behavior baseline        |
-| Behavior checklist | docs/baseline/checklist.md       | 134 BL-NNN behavior checks for parity       |
-| Formats            | docs/baseline/formats.md         | File formats and external-tool contracts    |
-| Reference build    | docs/baseline/reference-build.md | Running original 1.6.2 in a container       |
-| INSTALL            | INSTALL                          | Generic autotools installation instructions |
-| ChangeLog          | ChangeLog                        | Release notes up to 1.6.2                   |
-| TODO               | TODO                             | Planned features list                       |
-| Handbook           | doc/en/index.docbook             | DocBook user manual                         |
+| Document           | Path                               | Description                                 |
+|--------------------|------------------------------------|---------------------------------------------|
+| README             | README                             | Empty placeholder                           |
+| Baseline index     | docs/baseline/README.md            | Index of the 1.6.2 behavior baseline        |
+| Behavior checklist | docs/baseline/checklist.md         | 134 BL-NNN behavior checks for parity       |
+| Formats            | docs/baseline/formats.md           | File formats and external-tool contracts    |
+| Reference build    | docs/baseline/reference-build.md   | Running original 1.6.2 in a container       |
+| Port index         | docs/port/README.md                | Index of Qt 6 port decisions                |
+| ADR-0001           | docs/port/adr-0001-target-stack.md | Target stack: Qt 6 + minimal KF6            |
+| KDE API inventory  | docs/port/kde-api-inventory.md     | KDE 3 APIs and Qt 6/KF6 replacements        |
+| Stack probe        | tools/stack-probe/README.md        | Probe usage; results in RESULTS.md          |
+| INSTALL            | INSTALL                            | Generic autotools installation instructions |
+| ChangeLog          | ChangeLog                          | Release notes up to 1.6.2                   |
+| TODO               | TODO                               | Planned features list                       |
+| Handbook           | doc/en/index.docbook               | DocBook user manual                         |
 
 ## AI Context Files
 
