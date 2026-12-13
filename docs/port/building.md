@@ -6,11 +6,12 @@ container uses (`tools/reference/`).
 
 **Current state:** the build system is complete, but the application does not compile
 yet. The Qt 3 core types ([details](qt3-core-types.md)), the external-tool back-ends
-([details](backends.md)) and the project module with the source scanner
-([details](project-scanning.md)) are ported; the other sources still use KDE 3 APIs,
-Qt 3 widgets and Qt 3 Designer forms, which the remaining milestones in
-`.ai-factory/ROADMAP.md` port. The default build runs the code generators and compiles
-the already ported files (`kscope_ported`).
+([details](backends.md)), the project module with the source scanner
+([details](project-scanning.md)) and the Designer forms ([details](designer-forms.md))
+are ported; the other sources still use KDE 3 APIs and Qt 3 widgets, which the
+remaining milestones in `.ai-factory/ROADMAP.md` port. The default build runs the code
+generators, generates all 20 forms and compiles the already ported files
+(`kscope_ported`).
 
 ## Prerequisites
 
@@ -40,10 +41,16 @@ What the default build does:
 - runs **bison** on `src/dotparse.ypp` (`dotparse.cpp`, `dotparse.h`) and **flex** on
   `src/dotscan.lpp` (`dotscan.cpp`)
 - runs **moc** over all sources (target `kscope_autogen`)
-- compiles the **ported sources** as the OBJECT library `kscope_ported` (currently 12
+- runs **uic** on the 20 Designer forms of `KSCOPE_UI_FORMS` through `ki18n_wrap_ui`,
+  so the generated `ui_*.h` headers use `tr2i18n()` (gettext); the headers are sources
+  of `kscope_ported`, so a broken form fails the default build. `AUTOUIC` stays off on
+  both targets
+- compiles the **ported sources** as the OBJECT library `kscope_ported` (currently 19
   files: `encoder.cpp`, the six `*frontend.cpp` back-ends, `cscopeprogress.cpp`,
-  `projectbase.cpp`, `project.cpp`, `projectmanager.cpp` and `dirscanner.cpp`; each
-  milestone adds files to `KSCOPE_PORTED_SRCS` in `src/CMakeLists.txt`), the Qt Test
+  `projectbase.cpp`, `project.cpp`, `projectmanager.cpp`, `dirscanner.cpp`,
+  `historycombo.cpp`, `urlrequester.cpp`, `cscopemsgdlg.cpp`, `newprojectdlg.cpp`,
+  `scanprogressdlg.cpp`, `searchresultsdlg.cpp` and `welcomedlg.cpp`; each milestone
+  adds files to `KSCOPE_PORTED_SRCS` in `src/CMakeLists.txt`), the Qt Test
   executables and the `projtool` test helper
 - does **not** compile the `kscope` executable
 
@@ -58,8 +65,8 @@ contain a Q_OBJECT ... macro") for the 1.6.2 sources that end with `#include
 |-----------------------|------------|---------------------------------------------------------------------------------------------------|
 | `KSCOPE_BUILD_APP`    | `OFF`      | Build the `kscope` executable as part of the default target and install it                        |
 | `BUILD_TESTING`       | `ON`       | Register the CTest tests (standard CTest option)                                                  |
-| `KSCOPE_PORTED_FORMS` | empty      | In `src/CMakeLists.txt`: Designer forms already converted to Qt 6; only these are passed to `uic` |
-| `KSCOPE_PORTED_SRCS`  | 12 sources | In `src/CMakeLists.txt`: sources compiled in the default build as `kscope_ported`                 |
+| `KSCOPE_UI_FORMS`     | 20 forms   | In `src/CMakeLists.txt`: the Qt 6 Designer forms, all passed to `uic` (`ki18n_wrap_ui`)           |
+| `KSCOPE_PORTED_SRCS`  | 19 sources | In `src/CMakeLists.txt`: sources compiled in the default build as `kscope_ported`                 |
 
 The `kscope` target can also be built explicitly: `cmake --build build --target kscope`.
 
@@ -73,6 +80,9 @@ The `kscope` target can also be built explicitly: `cmake --build build --target 
 | `frontends`         | `port`      | Qt Test for the back-ends over both fixture sets (`tests/port/tst_frontends.cpp`, [details](backends.md))                                                        |
 | `project`           | `port`      | Qt Test for the project module against the KDE 3 fixtures (`tests/port/tst_project.cpp`, [details](project-scanning.md))                                         |
 | `dirscanner`        | `port`      | Qt Test for `DirScanner` (`tests/port/tst_dirscanner.cpp`)                                                                                                       |
+| `forms-format`      | `port`      | `tests/port/check-forms.sh`: 20 Qt 6 forms without Qt 3 / KDE classes, unique names, accepted by `uic`, generated with `tr2i18n` ([details](designer-forms.md))  |
+| `formwidgets`       | `port`      | Qt Test for `UrlRequester` and `HistoryCombo` against measured KDE 3 behaviour (`tests/port/tst_formwidgets.cpp`, offscreen)                                     |
+| `forms`             | `port`      | Qt Test: forms set up through `Ui::` classes, kept connections, the five compiled dialogs (`tests/port/tst_forms.cpp`, offscreen)                                |
 | `project-kde3`      | `reference` | KDE 3 `KConfig` reads files written by the port (`tests/port/kde3/check-project-roundtrip.sh`); **skipped** without Docker or the `kscope-reference:1.6.2` image |
 | `qt3-core-apis`     | `port`      | `tests/port/check-qt3-core.sh`: fails if any Qt 3 core API is left in `src/`                                                                                     |
 
@@ -105,23 +115,24 @@ list or in more than one.
 
 ## Why the `kscope` target fails today
 
-Recorded 2026-12-12 with `cmake --build build --target kscope -- -k`, after the Project
-& scanning port: 47 of 60 compile units fail (51 after the Tool backends port, 57 of 58
-after the Qt core types port; the count of units grew with the generated parser
-sources). The 13 units that compile are the 12 ported sources and the generated
-`dotscan.cpp`. 45 failing units stop at their first missing header:
+Recorded 2026-12-13 with `cmake --build build --target kscope -- -k`, after the
+Designer forms port: 43 of 63 compile units fail (47 of 60 after the Project & scanning
+port, 51 after the Tool backends port, 57 of 58 after the Qt core types port; the count
+of units grew with the generated parser sources and the new form widgets). The 20 units
+that compile are the 19 ported sources and the generated `dotscan.cpp`. 39 failing
+units stop at their first missing header:
 
-| First missing header per file                                                                  | Files | Fixed by milestone                                      |
-|------------------------------------------------------------------------------------------------|-------|---------------------------------------------------------|
-| KDE 3 header (`klocale.h` ×16, `kfiledialog.h`, ...)                                           | 29    | Several (see `docs/port/kde-api-inventory.md`)          |
-| Qt 3 widget header (`qcanvas.h` ×2, `qheader.h` ×2, `qhbox.h`, `qlistbox.h`, `qwidgetstack.h`) | 7     | Item views port, Call graph port, Main window & actions |
-| Qt 3 Designer form header (`*layout.h`)                                                        | 9     | Designer forms port                                     |
+| First missing header per file                                                               | Files | Fixed by milestone                                      |
+|---------------------------------------------------------------------------------------------|-------|---------------------------------------------------------|
+| KDE 3 header (`klocale.h` ×17, `kfiledialog.h` ×2, `kdockwidget.h` ×2, ...)                 | 31    | Several (see `docs/port/kde-api-inventory.md`)          |
+| Qt 3 widget header (`qcanvas.h` ×5 incl. `mocs_compilation.cpp`, `qheader.h` ×2, `qhbox.h`) | 8     | Item views port, Call graph port, Main window & actions |
+| Qt 3 Designer form header (`*layout.h`)                                                     | 0     | Designer forms port (done; was 9)                       |
 
-No file stops at a removed Qt 3 **core** header any more (before the port: 19 files did,
-for example on `qregexp.h` and `qdict.h`). The other 2 failing units (`historyview.cpp`,
+No file stops at a removed Qt 3 **core** header or at a Qt 3 form header any more. The
+other 4 failing units (`bookmarksdlg.cpp`, `historyview.cpp`, `queryviewdlg.cpp`,
 `treewidget.cpp`) get past their includes and fail on Qt 3 widget classes, mostly
-`QListView`/`QListViewItem` (Item views port). Only the first missing header per file is
-reported, so these counts are a lower bound.
+`QListView`/`QListViewItem` through `QueryView` (Item views port). Only the first
+missing header per file is reported, so these counts are a lower bound.
 
 ## Deliberate choices
 
@@ -147,5 +158,7 @@ See `docs/baseline/reference-build.md`.
 - [Qt 3 core types → Qt 6](qt3-core-types.md): the core-type mapping and its rules
 - [Tool backends → Qt 6](backends.md): the QProcess front-ends and their tests
 - [Project & scanning → Qt 6](project-scanning.md): project files, KDE 3 checks, scanner
+- [Designer forms → Qt 6](designer-forms.md): form conversion, replacement widgets, Ui::
+  dialogs
 - [KDE 3 API inventory](kde-api-inventory.md): what has to be ported per API
 - [Behavior baseline](../baseline/README.md): the checks and fixtures the tests use

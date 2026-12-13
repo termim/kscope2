@@ -14,6 +14,7 @@ behavior the port must preserve is recorded separately in
 | [Qt 3 core types → Qt 6](qt3-core-types.md)        | Mapping, ownership and regex rules for the core-type port        |
 | [Tool backends → Qt 6](backends.md)                | QProcess front-ends: process model, injection, behavior changes  |
 | [Project & scanning → Qt 6](project-scanning.md)   | `cscope.proj` with KF6 KConfig checked against KDE 3; DirScanner |
+| [Designer forms → Qt 6](designer-forms.md)         | Form conversion, `UrlRequester`/`HistoryCombo`, `Ui::` dialogs   |
 | `tools/stack-probe/README.md`                      | Throwaway Qt 6 + KTextEditor probe: purpose, usage               |
 | `tools/stack-probe/RESULTS.md`                     | Probe results: libraries loaded, KConfig vs QSettings            |
 | `tools/stack-probe/run-probe.sh`                   | Configure, build, self-test and measure the probe                |
