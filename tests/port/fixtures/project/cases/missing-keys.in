@@ -1,0 +1,4 @@
+# Only the version and the name: every option and session value comes from
+# the read-side defaults.
+version=2
+name=old

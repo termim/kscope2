@@ -1,0 +1,11 @@
+Version=2
+
+[AutoCompletion]
+Delay=+20
+MaxEntries=0x10
+MinChars=on
+
+[Project]
+AutoRebuildTime=on
+Name=numbers
+TabWidth=-1

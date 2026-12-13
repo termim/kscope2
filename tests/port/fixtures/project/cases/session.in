@@ -1,0 +1,18 @@
+# A saved session: list items with commas, spaces, backslashes and non-ASCII
+# characters; a make command with quotes and $.
+version=2
+name=sess
+options=yes
+opt.sSrcRootPath=/home/user/src
+session=yes
+sess.OpenFiles[]=/home/user/src/a,b/x.c:10:2
+sess.OpenFiles[]=/home/user/My Docs/Grüße.c:3:0
+sess.sLastFile=/home/user/My Docs/Grüße.c
+sess.QueryFiles[]=Query_1
+sess.QueryFiles[]=Query 2,x
+sess.QueryFiles[]=back\\slash
+sess.CallTreeFiles[]=CallTree_1
+sess.Bookmarks[]=/home/user/src/main.c:42:7
+sess.Bookmarks[]=/home/user/src/a,b/x.c:1:0
+sess.sMakeCmd=make -j4 CFLAGS="-O2 -g" $HOME
+sess.sMakeRoot=/home/user/My Docs

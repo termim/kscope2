@@ -1,0 +1,19 @@
+Version=2
+
+[AutoCompletion]
+Delay=500
+Enabled=true
+MaxEntries=100
+MinChars=3
+
+[Project]
+AutoRebuildTime=-1
+CtagsCommand=--a\t--b\n--c
+FileTypes=*.c *.h *.cc
+InvIndex=true
+Kernel=false
+Name=\sGröße $HOME, a\\b\s
+NoCompress=false
+RootPath=$HOME/src, x
+SlowPathDef=false
+TabWidth=8

@@ -1,0 +1,19 @@
+# A new project with the "Slow" profile defaults and the default ctags command
+# line (quotes and backslashes in the value).
+version=2
+name=slow
+options=yes
+opt.sSrcRootPath=/src
+opt.slFileTypes[]=*.c
+opt.slFileTypes[]=*.h
+opt.slFileTypes[]=*.cpp
+opt.bKernel=true
+opt.bInvIndex=false
+opt.bNoCompress=true
+opt.bSlowPathDef=true
+opt.nAutoRebuildTime=-1
+opt.bACEnabled=false
+opt.nACMinChars=4
+opt.nACDelay=250
+opt.nACMaxEntries=50
+opt.sCtagsCmd=@DEF_CTAGS_COMMAND

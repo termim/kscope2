@@ -1,0 +1,12 @@
+# Values that need escaping: leading/trailing spaces, $ (never expanded), a
+# backslash, a tab and a newline; a negative number.
+version=2
+name=\sGröße $HOME, a\\b\s
+options=yes
+opt.sSrcRootPath=$HOME/src, x
+opt.slFileTypes[]=*.c
+opt.slFileTypes[]=*.h
+opt.slFileTypes[]=*.cc
+opt.nAutoRebuildTime=-1
+opt.nTabWidth=8
+opt.sCtagsCmd=--a\t--b\n--c

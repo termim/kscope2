@@ -1,0 +1,26 @@
+open=ok
+name=slow
+filetypes.raw=*.c *.h *.cpp
+opt.sSrcRootPath=/src
+opt.slFileTypes.count=3
+opt.slFileTypes[]=*.c
+opt.slFileTypes[]=*.h
+opt.slFileTypes[]=*.cpp
+opt.bKernel=true
+opt.bInvIndex=false
+opt.bNoCompress=true
+opt.bSlowPathDef=true
+opt.nAutoRebuildTime=-1
+opt.bACEnabled=false
+opt.nACMinChars=4
+opt.nACDelay=250
+opt.nACMaxEntries=50
+opt.nTabWidth=0
+opt.sCtagsCmd=--regex-c="/^[ \\t]*([_a-zA-Z][_a-zA-Z0-9]*):/\\1/l,label/" --regex-c="/^[ \\t]*#[ \\t]*include[ \\t]*[\\"<]([_a-zA-Z0-9\\.\\/]*)[\\">]/\\1/i,include/" --regex-c++="/^[ \\t]*#[ \\t]*include[ \\t]*[\\"<]([_a-zA-Z0-9\\.\\/]*)[\\">]/\\1/i,include/"
+sess.OpenFiles.count=0
+sess.sLastFile=
+sess.QueryFiles.count=0
+sess.CallTreeFiles.count=0
+sess.Bookmarks.count=0
+sess.sMakeCmd=make
+sess.sMakeRoot=/src

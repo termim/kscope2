@@ -1,0 +1,23 @@
+Version=2
+
+[AutoCompletion]
+Delay=
+Enabled=on
+MaxEntries=7
+MinChars=abc
+
+[Project]
+AutoRebuildTime=abc
+CtagsCommand=
+FileTypes=*.c  *.h
+InvIndex=0
+Kernel=yes
+Name=raw
+NoCompress=TRUE
+SlowPathDef=garbage
+TabWidth=true
+
+[Session]
+CallTreeFiles=c1,,c2
+OpenFiles=,/a.c:1:2
+QueryFiles=q1,

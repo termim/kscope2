@@ -1,0 +1,12 @@
+# A new project as created with the "Fast" system profile (the example in
+# docs/baseline/formats.md section 1): no extra ctags arguments, empty
+# CtagsCommand.
+version=2
+name=sample
+options=yes
+opt.sSrcRootPath=/home/user/src/sample
+opt.slFileTypes[]=*.c
+opt.slFileTypes[]=*.h
+opt.nAutoRebuildTime=10
+opt.bACEnabled=true
+opt.sCtagsCmd=

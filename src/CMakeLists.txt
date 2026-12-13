@@ -74,7 +74,9 @@ set(KSCOPE_PORTED_SRCS
     encoder.cpp
     # Tool backends port: QProcess front-ends, no configuration or UI dependencies
     frontend.cpp cscopefrontend.cpp ctagsfrontend.cpp dotfrontend.cpp
-    makefrontend.cpp configfrontend.cpp cscopeprogress.cpp)
+    makefrontend.cpp configfrontend.cpp cscopeprogress.cpp
+    # Project & scanning port: KF6 KConfig project files, signal-based scanner
+    projectbase.cpp project.cpp projectmanager.cpp dirscanner.cpp)
 
 foreach(_src IN LISTS KSCOPE_PORTED_SRCS)
     if(NOT _src IN_LIST _listed)

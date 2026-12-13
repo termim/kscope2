@@ -1,0 +1,9 @@
+# More hand-edited numbers: KDE 3 readNumEntry() reads a boolean true word as
+# 1, readUnsignedNumEntry() does not; a negative unsigned value is unparsable.
+version=2
+name=numbers
+raw.Project/AutoRebuildTime=on
+raw.Project/TabWidth=-1
+raw.AutoCompletion/MinChars=on
+raw.AutoCompletion/Delay=+20
+raw.AutoCompletion/MaxEntries=0x10

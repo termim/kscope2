@@ -1,0 +1,20 @@
+# Hand-edited values: how KDE 3 KConfig parses lists, booleans and numbers
+# (double space in FileTypes, case-sensitive boolean words, unparsable and
+# empty numbers, empty CtagsCommand, empty and trailing list items).
+version=2
+name=raw
+raw.Project/FileTypes=*.c  *.h
+raw.Project/Kernel=yes
+raw.Project/InvIndex=0
+raw.Project/NoCompress=TRUE
+raw.Project/SlowPathDef=garbage
+raw.Project/AutoRebuildTime=abc
+raw.Project/TabWidth=true
+raw.Project/CtagsCommand=
+raw.AutoCompletion/Enabled=on
+raw.AutoCompletion/MinChars=abc
+raw.AutoCompletion/Delay=
+raw.AutoCompletion/MaxEntries=7
+raw.Session/OpenFiles=,/a.c:1:2
+raw.Session/QueryFiles=q1,
+raw.Session/CallTreeFiles=c1,,c2

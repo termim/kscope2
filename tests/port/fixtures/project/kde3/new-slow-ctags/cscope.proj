@@ -1,0 +1,19 @@
+Version=2
+
+[AutoCompletion]
+Delay=250
+Enabled=false
+MaxEntries=50
+MinChars=4
+
+[Project]
+AutoRebuildTime=-1
+CtagsCommand=--regex-c="/^[ \\t]*([_a-zA-Z][_a-zA-Z0-9]*):/\\1/l,label/" --regex-c="/^[ \\t]*#[ \\t]*include[ \\t]*[\\"<]([_a-zA-Z0-9\\.\\/]*)[\\">]/\\1/i,include/" --regex-c++="/^[ \\t]*#[ \\t]*include[ \\t]*[\\"<]([_a-zA-Z0-9\\.\\/]*)[\\">]/\\1/i,include/"
+FileTypes=*.c *.h *.cpp
+InvIndex=false
+Kernel=true
+Name=slow
+NoCompress=true
+RootPath=/src
+SlowPathDef=true
+TabWidth=0

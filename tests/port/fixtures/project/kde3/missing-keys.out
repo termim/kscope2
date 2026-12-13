@@ -1,0 +1,23 @@
+open=ok
+name=old
+filetypes.raw=
+opt.sSrcRootPath=/
+opt.slFileTypes.count=0
+opt.bKernel=false
+opt.bInvIndex=true
+opt.bNoCompress=false
+opt.bSlowPathDef=false
+opt.nAutoRebuildTime=0
+opt.bACEnabled=false
+opt.nACMinChars=3
+opt.nACDelay=500
+opt.nACMaxEntries=100
+opt.nTabWidth=0
+opt.sCtagsCmd=--regex-c="/^[ \\t]*([_a-zA-Z][_a-zA-Z0-9]*):/\\1/l,label/" --regex-c="/^[ \\t]*#[ \\t]*include[ \\t]*[\\"<]([_a-zA-Z0-9\\.\\/]*)[\\">]/\\1/i,include/" --regex-c++="/^[ \\t]*#[ \\t]*include[ \\t]*[\\"<]([_a-zA-Z0-9\\.\\/]*)[\\">]/\\1/i,include/"
+sess.OpenFiles.count=0
+sess.sLastFile=
+sess.QueryFiles.count=0
+sess.CallTreeFiles.count=0
+sess.Bookmarks.count=0
+sess.sMakeCmd=make
+sess.sMakeRoot=/

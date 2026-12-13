@@ -44,6 +44,43 @@ target_link_libraries(tst_frontends PRIVATE kscope_ported Qt6::Test)
 add_test(NAME frontends COMMAND tst_frontends)
 set_tests_properties(frontends PROPERTIES LABELS port ENVIRONMENT "${_test_env}")
 
+# Project files (src/project*.cpp): projtool writes/reads cscope.proj through the
+# port's code in the case/dump format shared with tests/port/kde3/kde3projtool.cpp.
+add_executable(projtool port/projtool.cpp port/projcase.cpp)
+target_include_directories(projtool PRIVATE ${PROJECT_SOURCE_DIR}/src)
+target_link_libraries(projtool PRIVATE kscope_ported Qt6::Core)
+
+# Project files (src/project*.cpp): KDE 3 fixtures read and written byte-identically,
+# error messages, options, cscope.files, temporary projects, sample end to end.
+add_executable(tst_project port/tst_project.cpp port/projcase.cpp)
+set_target_properties(tst_project PROPERTIES AUTOMOC ON)
+target_include_directories(tst_project PRIVATE ${PROJECT_SOURCE_DIR}/src
+                                               ${PROJECT_SOURCE_DIR}/tests/port)
+target_compile_definitions(tst_project PRIVATE
+    KSCOPE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+target_link_libraries(tst_project PRIVATE kscope_ported Qt6::Test)
+add_test(NAME project COMMAND tst_project)
+set_tests_properties(project PROPERTIES LABELS port ENVIRONMENT "${_test_env}")
+
+# DirScanner (src/dirscanner.cpp): worker-thread scan with progress/done signals.
+add_executable(tst_dirscanner port/tst_dirscanner.cpp)
+set_target_properties(tst_dirscanner PROPERTIES AUTOMOC ON)
+target_include_directories(tst_dirscanner PRIVATE ${PROJECT_SOURCE_DIR}/src)
+target_link_libraries(tst_dirscanner PRIVATE kscope_ported Qt6::Test)
+add_test(NAME dirscanner COMMAND tst_dirscanner)
+set_tests_properties(dirscanner PROPERTIES LABELS port ENVIRONMENT "${_test_env}")
+
+# KDE 3 KConfig (KScope 1.6.2, in the tools/reference image) reads the files the port
+# writes exactly as it reads its own. Exit 2 = Docker or the image is missing.
+add_test(NAME project-kde3
+         COMMAND ${PROJECT_SOURCE_DIR}/tests/port/kde3/check-project-roundtrip.sh
+                 $<TARGET_FILE:projtool>)
+set_tests_properties(project-kde3 PROPERTIES
+    LABELS reference
+    SKIP_RETURN_CODE 2
+    TIMEOUT 600
+    ENVIRONMENT "${_test_env}")
+
 # No Qt 3 core-API uses may remain in src/ (patterns: tests/port/qt3-core-apis.txt).
 add_test(NAME qt3-core-apis
          COMMAND ${PROJECT_SOURCE_DIR}/tests/port/check-qt3-core.sh --summary)

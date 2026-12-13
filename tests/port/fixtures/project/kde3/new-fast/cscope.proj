@@ -1,0 +1,19 @@
+Version=2
+
+[AutoCompletion]
+Delay=500
+Enabled=true
+MaxEntries=100
+MinChars=3
+
+[Project]
+AutoRebuildTime=10
+CtagsCommand=
+FileTypes=*.c *.h
+InvIndex=true
+Kernel=false
+Name=sample
+NoCompress=false
+RootPath=/home/user/src/sample
+SlowPathDef=false
+TabWidth=0
