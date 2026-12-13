@@ -92,7 +92,10 @@ set(KSCOPE_PORTED_SRCS
     ctagslist.cpp symboldlg.cpp
     # Call graph port: QGraphicsView graph, settings passed in (no Config())
     graphnode.cpp graphedge.cpp graphwidget.cpp progressdlg.cpp
-    calltreedlg.cpp calltreemanager.cpp graphprefdlg.cpp)
+    calltreedlg.cpp calltreemanager.cpp graphprefdlg.cpp
+    # Editor integration port: KTextEditor 6 documents and views, settings passed in
+    tabwidget.cpp editormanager.cpp symbolcompletion.cpp editorpage.cpp
+    editortabs.cpp)
 
 foreach(_src IN LISTS KSCOPE_PORTED_SRCS)
     if(NOT _src IN_LIST _listed)

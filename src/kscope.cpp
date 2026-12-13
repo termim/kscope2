@@ -26,6 +26,7 @@
  ***************************************************************************/
 
 #include <qfile.h>
+#include <QMenu>
 #include <kfiledialog.h>
 #include <kmenubar.h>
 #include <klocale.h>
@@ -96,9 +97,17 @@ KScope::KScope(QWidget* pParent, const char* szName) :
 
 	// Neither do the item views
 	applyViewSettings();
+
+	// Initialise the icon manager
+	Pixmaps().init();
+
+	// Icons for the editor tabs, which no longer use the icon manager
+	TabWidget::setListIcon(QIcon(GET_PIXMAP(TabList)));
+	EditorTabs::setIcons({QIcon(GET_PIXMAP(TabRW)), QIcon(GET_PIXMAP(TabRO)),
+		QIcon(GET_PIXMAP(TabSave))});
 	
 	// Create the main child widgets
-	m_pEditTabs = new EditorTabs(this, NULL);
+	m_pEditTabs = new EditorTabs(this);
 	m_pQueryWidget = new QueryWidget(this);
 	m_pFileView = new FileView(this);
 	m_pFileList = m_pFileView->getFileList();
@@ -125,9 +134,6 @@ KScope::KScope(QWidget* pParent, const char* szName) :
 	m_pProjMgr = new ProjectManager();
 	m_pEditMgr = new EditorManager(this);
 	m_pCallTreeMgr = new CallTreeManager(this);
-
-	// Initialise the icon manager
-	Pixmaps().init();
 
 	// Pass the icons to the views that no longer use the icon manager
 	QList<QIcon> listIcons;
@@ -157,6 +163,11 @@ KScope::KScope(QWidget* pParent, const char* szName) :
 	// Set an editor as the active part whenever its owner tab is selected
 	connect(m_pEditTabs, SIGNAL(editorChanged(EditorPage*, EditorPage*)),
 		this, SLOT(slotChangeEditor(EditorPage*, EditorPage*)));
+
+	// Store the tag list visibility toggled in the editor tabs (the ported
+	// editor classes no longer write the configuration themselves)
+	connect(m_pEditTabs, &EditorTabs::tagListShownChanged, this,
+		[](bool bShown) { Config().setShowTagList(bShown); });
 
 	// Display a file at a specific line when selected in a query list
 	connect(m_pQueryWidget, SIGNAL(lineRequested(const QString&, uint)),
@@ -274,8 +285,8 @@ void KScope::initMainWindow()
 		SLOT(slotFileViewDockClosed()));
 	
 	// Associate the "Window" menu with the editor tabs widdget
-	pPopup = (QPopupMenu*)factory()->container("window", this);
-	m_pEditTabs->setWindowMenu(pPopup);
+	m_pEditTabs->setWindowMenu(static_cast<QMenu*>(factory()->container("window",
+		this)));
 
 	// Associate the "Query" popup menu with the query widget
 	pPopup = (QPopupMenu*)factory()->container("query_popup", this);
@@ -1365,7 +1376,7 @@ EditorPage* KScope::createEditorPage()
 {
 	KTextEditor::Document* pDoc;
 	EditorPage* pPage;
-	QPopupMenu* pMenu;
+	QMenu* pMenu;
 	ProjectBase* pProj;
 	
 	// Load a new document part
@@ -1374,7 +1385,7 @@ EditorPage* KScope::createEditorPage()
 		return NULL;
 
 	// Create the new editor page
-	pMenu = (QPopupMenu*)factory()->container(Config().getEditorPopupName(),
+	pMenu = (QMenu*)factory()->container(Config().getEditorPopupName(),
 		this);
 	pPage = new EditorPage(pDoc, pMenu, m_pEditTabs);
 	m_pEditTabs->addEditorPage(pPage);
@@ -1390,10 +1401,18 @@ EditorPage* KScope::createEditorPage()
 	// Rebuild the database after a file has changed
 	connect(pPage, SIGNAL(fileSaved(const QString&, bool)), this,
 		SLOT(slotFileSaved(const QString&, bool)));
+
+	// Store the tag list sort order and width chosen in this editor
+	connect(pPage, &EditorPage::tagSortOrderChanged, this,
+		[](int nColumn, Qt::SortOrder order) {
+			Config().setCtagSortOrder(
+				KScopeConfig::columnToCtagSort(nColumn, order));
+		});
+	connect(pPage, &EditorPage::layoutSizesChanged, this,
+		[](const QList<int>& listSizes) { Config().setEditorSizes(listSizes); });
 	
 	// Handle file drops
-	connect(pPage->getView(), SIGNAL(dropEventPass(QDropEvent*)), this,
-		SLOT(slotDropEvent(QDropEvent*)));
+	connect(pPage, &EditorPage::filesDropped, this, &KScope::slotDropEvent);
 
 	// Apply per-project configuration
 	pProj = m_pProjMgr->curProject();
@@ -1446,9 +1465,8 @@ void KScope::slotChangeEditor(EditorPage* pOldPage, EditorPage* pNewPage)
 	if (pOldPage)
 		pFactory->removeClient(pOldPage->getView());
 
-	// Set the new active part and create its GUI
+	// Create the GUI of the new editor
 	if (m_bUpdateGUI && pNewPage) {
-		m_pEditMgr->setActivePart(pNewPage->getDocument());
 		pFactory->addClient(pNewPage->getView());
 		m_sCurFilePath = pNewPage->getFilePath();
 		setCaption(m_pProjMgr->getProjName() + " - " + m_sCurFilePath);
@@ -1703,8 +1721,8 @@ void KScope::applyBackendSettings()
 /**
  * Passes configuration values to the item views, which no longer read the
  * configuration themselves (Qt 6 port): colours and fonts, the file list
- * auto-sort flag, the tag list sort order, the system profile and the call
- * graph settings.
+ * auto-sort flag, the tag list sort order, the system profile, the call
+ * graph settings and the editor settings.
  */
 void KScope::applyViewSettings()
 {
@@ -1733,6 +1751,11 @@ void KScope::applyViewSettings()
 	GraphWidget::setOrientation(Config().getGraphOrientation());
 	GraphWidget::setMaxNodeDegree(Config().getGraphMaxNodeDegree());
 	CallTreeDlg::setDefaultView(Config().getDefGraphView());
+	EditorPage::setDefaultPrefs({Config().getReadOnlyMode(),
+		Config().getAutoTagHl()});
+	EditorPage::setDefaultLayout(Config().getShowTagList(),
+		Config().getEditorSizes());
+	EditorManager::setWarnModifiedOnDisk(Config().getWarnModifiedOnDisk());
 }
 
 void KScope::slotApplyPref()
