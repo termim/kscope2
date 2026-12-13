@@ -28,20 +28,34 @@
 #ifndef GRAPHNODE_H
 #define GRAPHNODE_H
 
-#include <qcanvas.h>
+#include <QAbstractGraphicsShapeItem>
+#include <QColor>
+#include <QFont>
 #include <QHash>
+#include <QRect>
 #include "graphedge.h"
 
 /**
- * A canvas item that draws the name of a function insider a filled rectangle.
+ * A graphics item that draws the name of a function inside a filled rectangle.
  * This item represents a function in the call graph.
  * @author Elad Lahav
  */
-class GraphNode : public QCanvasPolygon
+class GraphNode : public QAbstractGraphicsShapeItem
 {
 public:
-	GraphNode(QCanvas* pCanvas, const QString&, bool bMultiCall = false);
-	~GraphNode();
+	/** Identifies this class among other graphics items. */
+	enum { Type = UserType + 1 };
+
+	GraphNode(const QString&, bool bMultiCall = false);
+	~GraphNode() override;
+
+	/**
+	 * @return	The item type, used by qgraphicsitem_cast()
+	 */
+	int type() const override { return Type; }
+
+	QRectF boundingRect() const override;
+	void paint(QPainter*, const QStyleOptionGraphicsItem*, QWidget*) override;
 
 	GraphEdge* addOutEdge(GraphNode*);
 	void dfs();
@@ -60,6 +74,16 @@ public:
 	void setFont(const QFont& font) { m_font = font; }
 	
 	/**
+	 * @param	clr	The colour to use for drawing the text
+	 */
+	void setTextColor(const QColor& clr) { m_clrText = clr; }
+	
+	/**
+	 * @return	The bounding rectangle of the node, in scene coordinates
+	 */
+	const QRect& rect() const { return m_rect; }
+	
+	/**
 	 * @return	The name of the function
 	 */
 	const QString& getFunc() const { return m_sFunc; }
@@ -67,7 +91,7 @@ public:
 	/**
 	 * @return	true for a multiple-call node, false otherwise
 	 */
-	bool isMultiCall() { return m_bMultiCall; }
+	bool isMultiCall() const { return m_bMultiCall; }
 	
 	/**
 	 * @return	The set of outgoing edges
@@ -78,23 +102,12 @@ public:
 	 * @return	true if this node was already visited during the current DFS,
 	 *			false otherwise
 	 */
-	bool dfsVisited() { return m_bDfsFlag; }
+	bool dfsVisited() const { return m_bDfsFlag; }
 	
 	/**
 	 * Clears the 'DFS-visited' flag, in preparation for the next DFS.
 	 */
 	void dfsReset() { m_bDfsFlag = false; }
-	
-	/** Identifies this class among other QCanvasItem classes. */
-	static int RTTI;
-
-	/**
-	 * @return	The class identifier
-	 */
-	virtual int rtti() const { return RTTI; }
-	
-protected:
-	virtual void drawShape(QPainter&);
 	
 private:
 	/** Function name. */
@@ -112,6 +125,9 @@ private:
 
 	/** The font to use for drawing the text. */
 	QFont m_font;
+	
+	/** The colour to use for drawing the text. */
+	QColor m_clrText = Qt::black;
 	
 	/** true for a multiple-call node, false otherwise. */
 	bool m_bMultiCall;

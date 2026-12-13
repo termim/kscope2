@@ -25,28 +25,26 @@
  *
  ***************************************************************************/
 
+#include <QLoggingCategory>
 #include "progressdlg.h"
+
+Q_LOGGING_CATEGORY(lcProgressDlg, "kscope.app.progress", QtInfoMsg)
 
 /**
  * Class constructor.
+ * The dialogue is window-modal and has no cancel button.
  * @param	sCaption	The dialogue's title
  * @param	sText		The text to display
  * @param	pParent		The parent widget
- * @param	szName		The widget's name
  */
 ProgressDlg::ProgressDlg(const QString& sCaption, const QString& sText,
-	QWidget* pParent, const char* szName) :
-	KProgressDialog(pParent, szName, sCaption, sText, true),
-	m_nIdleValue(-1)
+	QWidget* pParent) :
+	QProgressDialog(sText, QString(), 0, 100, pParent)
 {
+	setWindowTitle(sCaption);
+	setWindowModality(Qt::WindowModal);
 	setAutoClose(false);
-	setAllowCancel(false);
-	
-	// Create the idle-progress timer
-	m_pIdleTimer = new QTimer(this);
-
-	// Display a busy indicator by increasing the value of the idle counter
-	connect (m_pIdleTimer, SIGNAL(timeout()), this, SLOT(slotShowBusy()));
+	setAutoReset(false);
 }
 
 /**
@@ -58,59 +56,42 @@ ProgressDlg::~ProgressDlg()
 
 /**
  * Sets a new value to the progress bar.
- * If the new value is non-zero, the progress bar is advanced. Otherwise, the
- * idle timer is initiated to display a busy indicator.
+ * If the new value is non-zero, the progress bar shows the percentage.
+ * Otherwise, the progress bar shows a busy indicator.
+ * Note that this method hides QProgressDialog::setValue(); callers use a
+ * ProgressDlg pointer.
  * @param	nValue	The new value to set.
  */
 void ProgressDlg::setValue(int nValue)
 {
-	KProgress* pProgress;
+	// A zero value shows the busy indicator
+	if (nValue == 0) {
+		if (maximum() != 0)
+			qCDebug(lcProgressDlg) << "busy";
 
-	pProgress = progressBar();
-	
-	if (nValue != 0) {
-		// Do nothing if the value hasn't changed
-		if (nValue == pProgress->progress())
-			return;
-
-		// Handle first non-zero value
-		if (m_nIdleValue >= 0) {
-			m_pIdleTimer->stop();
-			m_nIdleValue = -1;
-			pProgress->setPercentageVisible(true);
-		}
-
-		// Set the new value
-		pProgress->setValue(nValue);
+		setRange(0, 0);
+		QProgressDialog::setValue(0);
+		return;
 	}
-	else if (m_nIdleValue == -1) {
-		// Handle first 0 value
-		pProgress->setValue(0);
-		pProgress->setPercentageVisible(false);
-		m_nIdleValue = 0;
-		m_pIdleTimer->start(200);
-	}
-}
 
-void ProgressDlg::setIdle()
-{
-	m_nIdleValue = -1;
-	setValue(0);
+	// Do nothing if the value hasn't changed
+	if (maximum() != 0 && nValue == value())
+		return;
+
+	// Handle first non-zero value
+	if (maximum() == 0) {
+		qCDebug(lcProgressDlg) << "percentage from" << nValue;
+		setRange(0, 100);
+	}
+
+	// Set the new value
+	QProgressDialog::setValue(nValue);
 }
 
 /**
- * Increaes the value of the dummy counter by 1.
- * This slot is called by the timeout() event of the idle timer.
+ * Shows the busy indicator.
  */
-void ProgressDlg::slotShowBusy()
+void ProgressDlg::setIdle()
 {
-	// Increase the counter
-	m_nIdleValue += 5;
-	if (m_nIdleValue == 100)
-		m_nIdleValue = 0;
-		
-	// Set the value of the progress-bar
-	progressBar()->setValue(m_nIdleValue);
+	setValue(0);
 }
-
-#include "progressdlg.moc"

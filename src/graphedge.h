@@ -28,7 +28,11 @@
 #ifndef GRAPHEDGE_H
 #define GRAPHEDGE_H
 
-#include <qcanvas.h>
+#include <QAbstractGraphicsShapeItem>
+#include <QPainterPath>
+#include <QPolygon>
+#include <QRect>
+#include <QString>
 
 class GraphNode;
 
@@ -48,25 +52,32 @@ struct ArrowInfo
 };
 
 /**
- * Draws a directed edge on a canvas.
+ * Draws a directed edge on a graphics scene.
  * The edge is composed of a spline, which is its body, and a polygon, which
  * is its head.
  * @author Elad Lahav
  */
-class GraphEdge : public QCanvasPolygonalItem
+class GraphEdge : public QAbstractGraphicsShapeItem
 {
 public:
-    GraphEdge(QCanvas*, GraphNode*, GraphNode*);
-    ~GraphEdge();
+	/** Identifies this class among other graphics items. */
+	enum { Type = UserType + 2 };
+
+	GraphEdge(GraphNode*, GraphNode*);
+	~GraphEdge() override;
 	
 	void setCallInfo(const QString&, const QString&, const QString&);
-	void setPoints(const QPointArray&, const ArrowInfo&);
+	void setPoints(const QPolygon&, const ArrowInfo&);
 	QString getTip() const;
 	
 	/**
-	 * @return	The coordinates of the convex hull surrounding the edge
+	 * @return	The item type, used by qgraphicsitem_cast()
 	 */
-	virtual QPointArray areaPoints() const { return m_arrArea; }
+	int type() const override { return Type; }
+	
+	QRectF boundingRect() const override;
+	QPainterPath shape() const override;
+	void paint(QPainter*, const QStyleOptionGraphicsItem*, QWidget*) override;
 	
 	/**
 	 * @return	The head node of the edge
@@ -98,17 +109,6 @@ public:
 	 */
 	const QString& getText() const { return m_sText; }
 	
-	/** Identifies this class among other QCanvasItem classes. */
-	static int RTTI;
-
-	/** 
-	 * @return	The class identifier
-	 */
-	virtual int rtti() const { return RTTI; }
-	
-protected:
-	virtual void drawShape(QPainter&);
-	
 private:
 	/** The edge's starting point. */
 	GraphNode* m_pHead;
@@ -117,12 +117,17 @@ private:
 	GraphNode* m_pTail;
 	
 	/** The points of the polygon part of the edge. */
-	QPointArray m_arrPoly;
+	QPolygon m_arrPoly;
 	
 	/** Control points for the spline part of the edge. */
-	QPointArray m_arrCurve;
+	QPolygon m_arrCurve;
 	
-	QPointArray m_arrArea;
+	/** The spline, as a sequence of cubic Bezier curves. */
+	QPainterPath m_path;
+	
+	/** The area in which the edge is hit: a stroke around the spline plus
+		the arrow head. */
+	QPainterPath m_shape;
 	
 	/** The bounding rectangle of the edge's head, used for displaying the
 		edge's tool-tip. */

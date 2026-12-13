@@ -28,39 +28,24 @@
 #ifndef PROGRESSDLG_H
 #define PROGRESSDLG_H
 
-#include <qwidget.h>
-#include <qtimer.h>
-#include <kprogress.h>
+#include <QProgressDialog>
 
 /**
  * An improved progress dialog.
- * This variation of the standard KDE progress dialog displays a busy
- * indicator while waiting for the first value greater than 0.
+ * This variation of the standard progress dialog displays a busy indicator
+ * while waiting for the first value greater than 0. It has no cancel button.
  * @author Elad Lahav
  */
-
-class ProgressDlg : public KProgressDialog
+class ProgressDlg : public QProgressDialog
 {
-   Q_OBJECT
+	Q_OBJECT
 
-public: 
-	ProgressDlg(const QString&, const QString&, QWidget* pParent = 0, const
-		char* szName = 0);
-	~ProgressDlg();
+public:
+	ProgressDlg(const QString&, const QString&, QWidget* pParent = nullptr);
+	~ProgressDlg() override;
 
 	void setValue(int);
 	void setIdle();
-	
-private:
-	/** When the value is 0, this timer initiates value changes that cause
-		the progress-bar to move. */
-	QTimer* m_pIdleTimer;
-
-	/** A dummy value used to move the progress-bar while the value is 0. */
-	int m_nIdleValue;
-
-private slots:
-	void slotShowBusy();
 };
 
 #endif

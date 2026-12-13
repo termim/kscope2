@@ -25,20 +25,16 @@
  *
  ***************************************************************************/
 
-#include <qpainter.h>
-#include <qfontmetrics.h>
+#include <QGraphicsScene>
+#include <QPainter>
 #include "graphnode.h"
-
-int GraphNode::RTTI = 1001;
 
 /**
  * Class constructor.
- * @param	pCanvas		The owner canvas
  * @param	sFunc		The node's function
  * @param	bMultiCall	Whether this node represents multiple calls
  */
-GraphNode::GraphNode(QCanvas* pCanvas, const QString& sFunc, bool bMultiCall) : 
-	QCanvasPolygon(pCanvas),
+GraphNode::GraphNode(const QString& sFunc, bool bMultiCall) :
 	m_sFunc(sFunc),
 	m_bMultiCall(bMultiCall),
 	m_bDfsFlag(false)
@@ -57,7 +53,8 @@ GraphNode::~GraphNode()
 
 /**
  * Finds an edge leaving this node and reaching the given node.
- * If such an edge does not exist, a new one is created.
+ * If such an edge does not exist, a new one is created. A new edge is added
+ * to the node's scene, hidden until the graph is drawn.
  * @param	pTail	The destination node
  * @return	The edge that ends at the given node
  */
@@ -68,7 +65,11 @@ GraphEdge* GraphNode::addOutEdge(GraphNode* pTail)
 	// Look for the edge
 	if ((pEdge = m_dictOutEdges.value(pTail->getFunc())) == NULL) {
 		// Create a new edge
-		pEdge = new GraphEdge(canvas(), this, pTail);
+		pEdge = new GraphEdge(this, pTail);
+		if (scene()) {
+			scene()->addItem(pEdge);
+			pEdge->hide();
+		}
 		m_dictOutEdges.insert(pTail->getFunc(), pEdge);
 		pTail->m_dictInEdges.insert(m_sFunc, pEdge);
 	}
@@ -151,37 +152,39 @@ void GraphNode::getFirstNeighbour(GraphNode*& pNode, bool& bCalled)
  */
 void GraphNode::setRect(const QRect& rect)
 {
-	QPointArray arr(4);
-	
+	prepareGeometryChange();
 	m_rect = rect;
-	
-	arr.setPoint(0, m_rect.topLeft());
-	arr.setPoint(1, m_rect.topRight());
-	arr.setPoint(2, m_rect.bottomRight());
-	arr.setPoint(3, m_rect.bottomLeft());
-	setPoints(arr);
 }
 
 /**
- * Draws the node.
- * @param	painter	Used for drawing the item on the canvas view
+ * @return	The bounding rectangle of the item, including its border
  */
-void GraphNode::drawShape(QPainter& painter)
+QRectF GraphNode::boundingRect() const
 {
-	const QPen& pen = painter.pen();
-	const QFont& font = painter.font();
-	
+	return QRectF(m_rect).adjusted(-1, -1, 1, 1);
+}
+
+/**
+ * Draws the node: a filled rectangle with the function name in the middle.
+ * @param	pPainter	Used for drawing the item
+ * @param	pOption		Unused
+ * @param	pWidget		Unused
+ */
+void GraphNode::paint(QPainter* pPainter, const QStyleOptionGraphicsItem* pOption,
+	QWidget* pWidget)
+{
+	Q_UNUSED(pOption);
+	Q_UNUSED(pWidget);
+
 	// Draw the rectangle
-	painter.setPen(QPen(Qt::black));
-	painter.drawRect(m_rect);
+	pPainter->fillRect(m_rect, brush());
+	pPainter->setPen(pen());
+	pPainter->setBrush(Qt::NoBrush);
+	pPainter->drawRect(m_rect);
 	
 	// Draw the text
-	painter.setPen(pen);
-	painter.setFont(m_font);
-	if (m_bMultiCall)
-		painter.drawText(m_rect, Qt::AlignCenter, "...");
-	else
-		painter.drawText(m_rect, Qt::AlignCenter, m_sFunc);
-	
-	painter.setFont(font);
+	pPainter->setPen(m_clrText);
+	pPainter->setFont(m_font);
+	pPainter->drawText(m_rect, Qt::AlignCenter,
+		m_bMultiCall ? QStringLiteral("...") : m_sFunc);
 }

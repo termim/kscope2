@@ -25,200 +25,202 @@
  *
  ***************************************************************************/
 
-#include <math.h>
-#include <stdlib.h>
-#include <qfile.h>
-#include <qpainter.h>
-#include <qtooltip.h>
-#include <klocale.h>
-#include <kmessagebox.h>
+#include <cmath>
+#include <QDir>
+#include <QFile>
+#include <QGraphicsScene>
+#include <QHelpEvent>
+#include <QMenu>
+#include <QMessageBox>
+#include <QMouseEvent>
+#include <QTemporaryFile>
+#include <QTextStream>
+#include <QToolTip>
+#include <KLocalizedString>
 #include "graphwidget.h"
 #include "graphnode.h"
 #include "graphedge.h"
-#include "kscopeconfig.h"
 #include "queryviewdlg.h"
 #include "encoder.h"
 #include "progressdlg.h"
 
+Q_LOGGING_CATEGORY(lcGraph, "kscope.calltree.graph", QtInfoMsg)
+
 const char* GRAPH_DIRS[] = { "TB", "LR", "BT", "RL" };
 
-const char TMP_TMPL[] = "/tmp/kscope_dot.XXXXXX";
-#define TMP_TMPL_SIZE	(sizeof(TMP_TMPL) + 1)
+/**
+ * @return	The arrow head information shared by all graphs (writable)
+ */
+static ArrowInfo& sharedArrowInfo()
+{
+	static ArrowInfo ai = { 0.0, 0.0, 1.0 };
+	return ai;
+}
 
 /**
- * Displays a tool tip on the graph.
- * Note that we cannot use the standard tool tip class here, since graph
- * items are neither rectangular nor is their position known in advance.
- * @author	Elad Lahav
+ * @return	The colours and font shared by all graphs (writable)
  */
-class GraphTip : public QToolTip
+static GraphPrefs& sharedPrefs()
 {
-public:
-	/**
-	 * Class constructor.
-	 * @param	pWidget	Owner graph widget
-	 */
-	GraphTip(GraphWidget* pWidget) : QToolTip(pWidget->viewport()),
-		m_pGraphWidget(pWidget) {}
-	
-	/**
-	 * Class destructor.
-	 */
-	virtual ~GraphTip() {}
-	
-protected:
-	/**
-	 * Called when the pre-conditions for a tool tip are met.
-	 * Asks the owner for a tip to display and, if one is returned, shows
-	 * the tool tip.
-	 * @param	ptPos	Current mouse position
-	 */
-	virtual void maybeTip(const QPoint& ptPos) {
-		QString sText;
-		QRect rc;
-		
-		// Display a tip, if required by the owner
-		sText = m_pGraphWidget->getTip(ptPos, rc);
-		if (!sText.isNull())
-			tip(rc, sText);
-	}
-	
-private:
-	/** The parent graph widget. */
-	GraphWidget* m_pGraphWidget;
-};
+	static GraphPrefs prefs;
+	return prefs;
+}
 
 /**
- * Provides a menu separator with text.
- * The separator is added with QMenuData::insertItem(QWidget*).
- * @author Elad Lahav
+ * @return	The graph orientation shared by all graphs (writable)
  */
-class MenuLabel : public QLabel
+static QString& sharedOrientation()
 {
-public:
-	/**
-	 * Class constructor.
-	 * @param	sText	The text to display
-	 * @param	pParent	The parent widget
-	 */
-	MenuLabel(const QString& sText, QWidget* pParent) :
-		QLabel(sText, pParent) {
-		// Set the appropriate visual properties
-		setFrameShape(MenuBarPanel);
-		setAlignment(AlignHCenter | AlignVCenter);
-		setIndent(0);
-	}
-};
+	static QString sOrient = QStringLiteral("TB");
+	return sOrient;
+}
 
-ArrowInfo GraphWidget::s_ai;
+/**
+ * @return	The maximal node degree shared by all graphs (writable)
+ */
+static int& sharedMaxNodeDegree()
+{
+	static int nMaxNodeDegree = 10;
+	return nMaxNodeDegree;
+}
 
 /**
  * Class constructor.
  * @param	pParent	The parent widget
- * @param	szName	The widget's name
  */
-GraphWidget::GraphWidget(QWidget* pParent, const char* szName) :
-	QCanvasView(pParent, szName),
+GraphWidget::GraphWidget(QWidget* pParent) :
+	QGraphicsView(pParent),
 	m_progress(this),
 	m_dot(),
 	m_dZoom(1.0),
-	m_nMaxNodeDegree(10), // will be overriden by CallTreeDlg
-	m_nMultiCallNum(0),
-	m_pProgressDlg(NULL)					 
+	m_nMultiCallNum(0)
 {
+	QAction* pAction;
+	
 	// Nodes are deleted when they are removed (see ~GraphWidget())
 	
-	// Create a canvas
-	setCanvas(new QCanvas(this));
-	canvas()->setBackgroundColor(Config().getColor(KScopeConfig::GraphBack));
+	// Create a scene, drawn from the top left corner as in 1.6.2
+	m_pScene = new QGraphicsScene(this);
+	setScene(m_pScene);
+	setAlignment(Qt::AlignLeft | Qt::AlignTop);
+	applyPrefs();
 
 	// Create a persistent Cscope process
 	m_pCscope = new CscopeFrontend();
 	
 	// Add records output by the Cscope process
-	connect(m_pCscope, SIGNAL(dataReady(FrontendToken*)), this,
-		SLOT(slotDataReady(FrontendToken*)));
+	connect(m_pCscope, &Frontend::dataReady, this, &GraphWidget::slotDataReady);
 	
 	// Display query progress information
-	connect(m_pCscope, SIGNAL(progress(int, int)), this,
-		SLOT(slotProgress(int, int)));	
+	connect(m_pCscope, &Frontend::progress, this, &GraphWidget::slotProgress);
 		
 	// Draw the graph when the process has finished
-	connect(m_pCscope, SIGNAL(finished(uint)), this,
-		SLOT(slotFinished(uint)));
+	connect(m_pCscope, &Frontend::finished, this, &GraphWidget::slotFinished);
 	
 	// Show a multi-call node when a query results in too many records
-	connect(m_pCscope, SIGNAL(aborted()), this,
-		SLOT(slotAborted()));
+	connect(m_pCscope, &Frontend::aborted, this, &GraphWidget::slotAborted);
 	
 	// Redraw the graph when Dot exits
-	connect(&m_dot, SIGNAL(finished(uint)), this, SLOT(slotDotFinished()));	
+	connect(&m_dot, &Frontend::finished, this, &GraphWidget::slotDotFinished);
+	connect(&m_dot, &Frontend::error, this, [](const QString& sMsg) {
+		qCWarning(lcGraph) << "dot:" << sMsg;
+	});
 	
-	// Dot reports the laid-out graph through signals (1.6.2: DotFrontend
-	// called these methods directly). drawEdge() still takes a Qt 3
-	// QPointArray; the Call graph port changes it to QPolygon.
-	connect(&m_dot, &DotFrontend::graphSize, this,
-		[this](int nWidth, int nHeight) { resize(nWidth, nHeight); });
-	connect(&m_dot, &DotFrontend::nodeReady, this,
-		[this](const QString& sNode, const QRect& rect) {
-			drawNode(sNode, rect);
-		});
-	connect(&m_dot, &DotFrontend::edgeReady, this,
-		[this](const QString& sHead, const QString& sTail,
-			const QPolygon& curve) {
-			drawEdge(sHead, sTail, curve);
-		});
+	// Dot reports the laid-out graph through signals
+	connect(&m_dot, &DotFrontend::graphSize, this, &GraphWidget::setGraphSize);
+	connect(&m_dot, &DotFrontend::nodeReady, this, &GraphWidget::drawNode);
+	connect(&m_dot, &DotFrontend::edgeReady, this, &GraphWidget::drawEdge);
 	
 	// Create the node popup menu
-	m_pNodePopup = new QPopupMenu(this);
+	m_pNodePopup = new QMenu(this);
+	m_pNodePopup->setObjectName(QStringLiteral("graphNodeMenu"));
 	
-	m_pNodePopup->insertItem(new MenuLabel(i18n("<b>Called Functions</b>"),
-		m_pNodePopup));
-	m_pNodePopup->insertItem(i18n("Show"), this,
-		SLOT(slotShowCalled()));
-	m_pNodePopup->insertItem(i18n("List/Filter..."), this,
-		SLOT(slotListCalled()));
-	m_pNodePopup->insertItem(i18n("Hide"), this,
-		SLOT(slotHideCalled()));
+	m_pNodePopup->addSection(i18n("Called Functions"));
+	pAction = m_pNodePopup->addAction(i18n("Show"), this,
+		&GraphWidget::slotShowCalled);
+	pAction->setObjectName(QStringLiteral("showCalled"));
+	pAction = m_pNodePopup->addAction(i18n("List/Filter..."), this,
+		&GraphWidget::slotListCalled);
+	pAction->setObjectName(QStringLiteral("listCalled"));
+	pAction = m_pNodePopup->addAction(i18n("Hide"), this,
+		&GraphWidget::slotHideCalled);
+	pAction->setObjectName(QStringLiteral("hideCalled"));
 	
-	m_pNodePopup->insertItem(new MenuLabel(i18n("<b>Calling Functions</b>"),
-		m_pNodePopup));
-	m_pNodePopup->insertItem(i18n("Show"), this,
-		SLOT(slotShowCalling()));
-	m_pNodePopup->insertItem(i18n("List/Filter..."), this,
-		SLOT(slotListCalling()));
-	m_pNodePopup->insertItem(i18n("Hide"), this,
-		SLOT(slotHideCalling()));
+	m_pNodePopup->addSection(i18n("Calling Functions"));
+	pAction = m_pNodePopup->addAction(i18n("Show"), this,
+		&GraphWidget::slotShowCalling);
+	pAction->setObjectName(QStringLiteral("showCalling"));
+	pAction = m_pNodePopup->addAction(i18n("List/Filter..."), this,
+		&GraphWidget::slotListCalling);
+	pAction->setObjectName(QStringLiteral("listCalling"));
+	pAction = m_pNodePopup->addAction(i18n("Hide"), this,
+		&GraphWidget::slotHideCalling);
+	pAction->setObjectName(QStringLiteral("hideCalling"));
 	
-	m_pNodePopup->insertItem(new MenuLabel(i18n("<b>This Function</b>"),
-		m_pNodePopup));
-	m_pNodePopup->insertItem(i18n("Find Definition"), this,
-		SLOT(slotFindDef()));
-	m_pNodePopup->insertItem(i18n("Remove"), this, SLOT(slotRemoveNode()));
+	m_pNodePopup->addSection(i18n("This Function"));
+	pAction = m_pNodePopup->addAction(i18n("Find Definition"), this,
+		&GraphWidget::slotFindDef);
+	pAction->setObjectName(QStringLiteral("findDef"));
+	pAction = m_pNodePopup->addAction(i18n("Remove"), this,
+		&GraphWidget::slotRemoveNode);
+	pAction->setObjectName(QStringLiteral("removeNode"));
 		
 	// Create the multi-call node popup menu
-	m_pMultiCallPopup = new QPopupMenu(this);
-	m_pMultiCallPopup->insertItem(i18n("List..."), this,
-		SLOT(slotMultiCallDetails()));
-	m_pMultiCallPopup->insertSeparator();
-	m_pMultiCallPopup->insertItem(i18n("Remove"), this,
-		SLOT(slotRemoveNode()));
+	m_pMultiCallPopup = new QMenu(this);
+	m_pMultiCallPopup->setObjectName(QStringLiteral("graphMultiCallMenu"));
+	pAction = m_pMultiCallPopup->addAction(i18n("List..."), this,
+		&GraphWidget::slotMultiCallDetails);
+	pAction->setObjectName(QStringLiteral("multiCallList"));
+	m_pMultiCallPopup->addSeparator();
+	pAction = m_pMultiCallPopup->addAction(i18n("Remove"), this,
+		&GraphWidget::slotRemoveNode);
+	pAction->setObjectName(QStringLiteral("multiCallRemove"));
 	
 	// Create the edge menu
-	m_pEdgePopup = new QPopupMenu(this);
-	m_pEdgePopup->insertItem(i18n("Open Call"), this, SLOT(slotOpenCall()));
-		
-	(void)new GraphTip(this);
+	m_pEdgePopup = new QMenu(this);
+	m_pEdgePopup->setObjectName(QStringLiteral("graphEdgeMenu"));
+	pAction = m_pEdgePopup->addAction(i18n("Open Call"), this,
+		&GraphWidget::slotOpenCall);
+	pAction->setObjectName(QStringLiteral("openCall"));
 }
 
 /**
  * Class destructor.
+ * Stops running Cscope and Dot processes, then deletes the nodes before the
+ * scene is destroyed.
  */
 GraphWidget::~GraphWidget()
 {
+	Frontend* pProcs[] = { &m_dot, m_pCscope };
+	
+	// Stop the processes (Frontend's destructor neither kills nor waits).
+	// Disconnect first: kill() emits aborted()
+	for (Frontend* pProc : pProcs) {
+		pProc->disconnect(this);
+		if (!pProc->isRunning())
+			continue;
+
+		qCDebug(lcGraph) << "killed" << pProc->program();
+		pProc->kill();
+		pProc->waitForFinished(1000);
+	}
+	
 	// The dictionary owns its nodes (was its auto-delete property)
 	qDeleteAll(m_dictNodes);
 	m_dictNodes.clear();
+	
+	delete m_pCscope;
+	delete m_pProgressDlg;
+	delete m_pDrawFile;
+}
+
+/**
+ * Applies the shared background colour to the view.
+ */
+void GraphWidget::applyPrefs()
+{
+	setBackgroundBrush(defaultPrefs().clrBack);
+	m_pScene->setBackgroundBrush(defaultPrefs().clrBack);
 }
 
 /**
@@ -245,10 +247,13 @@ GraphNode* GraphWidget::addNode(const QString& sFunc, bool bMultiCall)
 	GraphNode* pNode;
 	
 	// Look for a node with the given name
-	if ((pNode = m_dictNodes.value(sFunc)) == NULL) {
+	if ((pNode = m_dictNodes.value(sFunc)) == nullptr) {
 		// Node not found, create it
-		pNode = new GraphNode(canvas(), sFunc, bMultiCall);
+		pNode = new GraphNode(sFunc, bMultiCall);
 		m_dictNodes.insert(sFunc, pNode);
+		m_pScene->addItem(pNode);
+		pNode->hide();
+		qCDebug(lcGraph) << "node added" << sFunc << bMultiCall;
 	}
 	
 	// Return the found/created node
@@ -288,7 +293,6 @@ void GraphWidget::addMultiCall(const QString& sFunc, bool bCalled)
 {
 	QString sMulti;
 	GraphNode* pCaller, * pCallee;
-	GraphEdge* pEdge;
 	
 	// Create a unique name for the new node.
 	// The name is of the form 0XXX, where XXX is a hexadecimal number. 
@@ -308,64 +312,71 @@ void GraphWidget::addMultiCall(const QString& sFunc, bool bCalled)
 	}
 	
 	// Create a new edge
-	pEdge = pCaller->addOutEdge(pCallee);
+	pCaller->addOutEdge(pCallee);
 }
 
 /**
- * Draws the graph on the canvas using the graphviz engine.
- * A new canvas is created, so all items need to be regenerated.
- * TODO: Can we use the same canvas and only reposition existing items?
+ * Draws the graph using the Dot engine.
+ * The graph is written to a temporary file, which Dot lays out. The nodes
+ * and edges are placed in the scene when Dot reports their positions. If Dot
+ * is already running, the graph is drawn again when it finishes.
  */
 void GraphWidget::draw()
 {
-	QWMatrix mtx;
-	char szTempFile[TMP_TMPL_SIZE];
-	int nFd;
-	FILE* pFile;
-	
-	// Do nothing if drawing process has already started
-	if (m_dot.isRunning())
+	// Draw again when the current drawing process finishes
+	if (m_dot.isRunning()) {
+		m_bRedrawPending = true;
+		qCDebug(lcGraph) << "draw deferred: dot is running";
 		return;
+	}
 	
-	// Apply the zoom factor
-	mtx.scale(m_dZoom, m_dZoom);
-	setWorldMatrix(mtx);
+	// Apply the colours and the zoom factor
+	applyPrefs();
+	setTransform(QTransform::fromScale(m_dZoom, m_dZoom));
 
 	// Do not draw until the Dot process finishes
 	setUpdatesEnabled(false);
 
 	// Open a temporary file
-	strcpy(szTempFile, TMP_TMPL);
-	nFd = mkstemp(szTempFile);
-	if ((pFile = fdopen(nFd, "w")) == NULL)
+	m_pDrawFile = new QTemporaryFile(QDir::tempPath() +
+		QStringLiteral("/kscope_dot.XXXXXX"));
+	if (!m_pDrawFile->open()) {
+		qCWarning(lcGraph) << "cannot create dot input"
+			<< m_pDrawFile->errorString();
+		delete m_pDrawFile;
+		m_pDrawFile = nullptr;
+		setUpdatesEnabled(true);
+		emit drawn();
 		return;
-	
-	// Remember the file name (so it can be deleted later)
-	m_sDrawFilePath = szTempFile;
+	}
 	
 	// Write the graph contents to the temporary file
 	{
-		QTextStream str(pFile, QIODevice::WriteOnly);
+		QTextStream str(m_pDrawFile);
 		write(str, "graph", "--", false);
 	}
 	
-	// Close the file
-	fclose(pFile);
+	// Close the file (it is removed when the object is deleted)
+	m_pDrawFile->close();
 	
 	// Draw the graph
-	if (m_dot.run(szTempFile, logicalDpiX(), logicalDpiY())) {
-		// Create the progress dialogue
-		m_pProgressDlg = new ProgressDlg(i18n("KScope"), 
-			i18n("Generating graph, please wait"), this);
-		m_pProgressDlg->setMinimumDuration(1000);
-		m_pProgressDlg->setValue(0);
-		
-		// TODO:
-		// Implement cancel (what do we do when the drawing process is 
-		// terminated, even though the nodes and edges were already added by
-		// Cscope?)
-		// m_pProgressDlg->setAllowCancel(true);
+	if (!m_dot.run(m_pDrawFile->fileName(), logicalDpiX(), logicalDpiY())) {
+		qCWarning(lcGraph) << "dot did not start";
+		delete m_pDrawFile;
+		m_pDrawFile = nullptr;
+		setUpdatesEnabled(true);
+		emit drawn();
+		return;
 	}
+
+	// Create the progress dialogue
+	m_pProgressDlg = new ProgressDlg(i18n("KScope"),
+		i18n("Generating graph, please wait"), this);
+	m_pProgressDlg->setMinimumDuration(1000);
+	m_pProgressDlg->setValue(0);
+	
+	qCDebug(lcGraph) << "draw" << m_dictNodes.size() << "nodes, zoom" << m_dZoom
+		<< "rankdir" << orientation();
 }
 
 /**
@@ -389,8 +400,10 @@ void GraphWidget::save(const QString& sFile)
 	QFile file(sFile);
 	
 	// Open/create the file
-	if (!file.open(QIODevice::WriteOnly))
+	if (!file.open(QIODevice::WriteOnly)) {
+		qCWarning(lcGraph) << "cannot write" << sFile << file.errorString();
 		return;
+	}
 		
 	QTextStream str(&file);
 	write(str, "digraph", "->", false);
@@ -402,17 +415,15 @@ void GraphWidget::save(const QString& sFile)
  */
 void GraphWidget::zoom(bool bIn)
 {
-	QWMatrix mtx;
-	
 	// Set the new zoom factor
 	if (bIn)
 		m_dZoom *= 2.0;
 	else
 		m_dZoom /= 2.0;
 		
-	// Apply the transformation matrix
-	mtx.scale(m_dZoom, m_dZoom);
-	setWorldMatrix(mtx);
+	// Apply the transformation
+	setTransform(QTransform::fromScale(m_dZoom, m_dZoom));
+	qCDebug(lcGraph) << "zoom" << m_dZoom;
 }
 
 /**
@@ -428,6 +439,8 @@ void GraphWidget::setZoom(double dZoom)
 
 /**
  * Changes the graph's direction 90 degrees counter-clockwise.
+ * The orientation is shared by all graphs; orientationChanged() is emitted so
+ * that the application can store it.
  */
 void GraphWidget::rotate()
 {
@@ -435,7 +448,7 @@ void GraphWidget::rotate()
 	int i;
 	
 	// Get the current direction
-	sDir = Config().getGraphOrientation();
+	sDir = orientation();
 	
 	// Find the next direction
 	for (i = 0; i < 4 && sDir != GRAPH_DIRS[i]; i++);
@@ -446,102 +459,60 @@ void GraphWidget::rotate()
 
 	// Set the new direction
 	sDir = GRAPH_DIRS[i];
-	Config().setGraphOrientation(sDir);
+	setOrientation(sDir);
+	emit orientationChanged(sDir);
+	qCDebug(lcGraph) << "rotate" << sDir;
 }
 
 /**
- * Checks if a tool tip is required for the given position.
- * NOTE: We currently return a tool tip for edges only
- * @param	ptPos	The position to query
- * @param	rc		Holds the tip's rectangle, upon return
- * @return	The tip's text, or QString() if no tip is required
- */
-QString GraphWidget::getTip(const QPoint& ptPos, QRect& rc)
-{
-	QPoint ptRealPos, ptTopLeft, ptBottomRight;
-	QCanvasItemList il;
-	QCanvasItemList::Iterator itr;
-	GraphEdge* pEdge;
-	QString sText, sFile, sLine;
-	
-	ptRealPos = viewportToContents(ptPos);
-	ptRealPos /= m_dZoom;
-	pEdge = NULL;
-	
-	// Check if there is an edge at this position
-	il = canvas()->collisions(ptRealPos);
-	for (itr = il.begin(); itr != il.end(); ++itr) {
-		pEdge = dynamic_cast<GraphEdge*>(*itr);
-		if (pEdge != NULL)
-			break;
-	}
-	
-	// No tip if no edge was found
-	if (pEdge == NULL)
-		return QString();
-	
-	// Set the rectangle for the tip (the tip is closed when the mouse leaves
-	// this area)
-	rc = pEdge->tipRect();
-	ptTopLeft = rc.topLeft();
-	ptBottomRight = rc.bottomRight();
-	ptTopLeft *= m_dZoom;	
-	ptBottomRight *= m_dZoom;
-	ptTopLeft = contentsToViewport(ptTopLeft);
-	ptBottomRight = contentsToViewport(ptBottomRight);
-	rc = QRect(ptTopLeft, ptBottomRight);
-	
-	// Create a tip for this edge
-	return pEdge->getTip();
-}
-
-/**
- * Resizes the canvas.
+ * Resizes the scene.
  * @param	nWidth	The new width
- * @param	nHiehgt	The new height
+ * @param	nHeight	The new height
  */
-void GraphWidget::resize(int nWidth, int nHeight)
+void GraphWidget::setGraphSize(int nWidth, int nHeight)
 {
-	canvas()->resize(nWidth + 2, nHeight + 2);
+	m_pScene->setSceneRect(0, 0, nWidth + 2, nHeight + 2);
 }
 
 /**
- * Displays a node on the canvas.
- * Sets the parameters used for drawing the node on the canvas.
+ * Displays a node in the scene.
+ * Sets the parameters used for drawing the node.
  * @param	sFunc	The function corresponding to the node to draw
  * @param	rect	The coordinates of the node's rectangle
  */
 void GraphWidget::drawNode(const QString& sFunc, const QRect& rect)
 {
 	GraphNode* pNode;
+	const GraphPrefs& prefs = defaultPrefs();
 	
 	// Find the node
 	pNode = addNode(sFunc);
 	
 	// Set the visual aspects of the node
 	pNode->setRect(rect);
-	pNode->setZ(2.0);
+	pNode->setZValue(2.0);
 	pNode->setPen(QPen(Qt::black));
-	pNode->setFont(Config().getFont(KScopeConfig::Graph));
+	pNode->setFont(prefs.font);
+	pNode->setTextColor(prefs.clrText);
 	
 	if (pNode->isMultiCall())
-		pNode->setBrush(Config().getColor(KScopeConfig::GraphMultiCall));
+		pNode->setBrush(prefs.clrMultiCall);
 	else
-		pNode->setBrush(Config().getColor(KScopeConfig::GraphNode));
+		pNode->setBrush(prefs.clrNode);
 	
 	// Draw the node
 	pNode->show();
 }
 
 /**
- * Displays an edge on the canvas.
- * Sets the parameters used for drawing the edge on the canvas.
+ * Displays an edge in the scene.
+ * Sets the parameters used for drawing the edge.
  * @param	sCaller		Identifies the edge's head node
  * @param	sCallee		Identifies the edge's tail node
  * @param	arrCurve	Control points for the edge's spline
  */
 void GraphWidget::drawEdge(const QString& sCaller, const QString& sCallee,
-	const QPointArray& arrCurve)
+	const QPolygon& arrCurve)
 {
 	GraphNode* pCaller, * pCallee;
 	GraphEdge* pEdge;
@@ -552,8 +523,8 @@ void GraphWidget::drawEdge(const QString& sCaller, const QString& sCallee,
 	pEdge = pCaller->addOutEdge(pCallee);
 	
 	// Set the visual aspects of the edge
-	pEdge->setPoints(arrCurve, s_ai);
-	pEdge->setZ(1.0);
+	pEdge->setPoints(arrCurve, arrowInfo());
+	pEdge->setZValue(1.0);
 	pEdge->setPen(QPen(Qt::black));
 	pEdge->setBrush(QBrush(Qt::black));
 	
@@ -561,102 +532,171 @@ void GraphWidget::drawEdge(const QString& sCaller, const QString& sCallee,
 	pEdge->show();
 }
 
-#define PI 3.14159265
-
 /**
  * Sets and computes values used for drawing arrows.
- * Initialises the static ArroInfo structure, which is passed in drawEdge().
+ * Initialises the shared ArrowInfo structure, which is passed in drawEdge().
  * @param	nLength		The arrow head length
  * @param	nDegrees	The angle, in degrees, between the base line and each
  *						of the arrow head's sides
  */
 void GraphWidget::setArrowInfo(int nLength, int nDegrees)
 {
+	ArrowInfo& ai = sharedArrowInfo();
 	double dRad;
 	
 	// Turn degrees into radians
-	dRad = ((double)nDegrees) * PI / 180.0;
+	dRad = ((double)nDegrees) * M_PI / 180.0;
 	
-	s_ai.m_dLength = (double)nLength;
-	s_ai.m_dTan = tan(dRad);
-	s_ai.m_dSqrt = sqrt(1 + s_ai.m_dTan * s_ai.m_dTan);
+	ai.m_dLength = (double)nLength;
+	ai.m_dTan = tan(dRad);
+	ai.m_dSqrt = sqrt(1 + ai.m_dTan * ai.m_dTan);
 }
 
 /**
- * Draws the contents of the canvas on this view.
- * NOTE: This method is overriden to fix a strange bug in Qt that leaves
- * a border around the canvas part of the view. It should be deleted once
- * this bug is fixed.
- * TODO: Is there a better way of erasing the border?
- * @param	pPainter	Used to paint on the view
- * @param	nX			The horizontal origin of the area to draw
- * @param	nY			The vertical origin of the area to draw
- * @param	nWidth		The width of the area to draw
- * @param	nHeight		The height of the area to draw
+ * @return	The arrow head information used for drawing all edges
  */
-void GraphWidget::drawContents(QPainter* pPainter, int nX, int nY, 
-	int nWidth, int nHeight)
+const ArrowInfo& GraphWidget::arrowInfo()
 {
-	// Draw the contents of the canvas
-	QCanvasView::drawContents(pPainter, nX, nY, nWidth, nHeight);
-	
-	// Erase the canvas's area border
-	if (canvas() != NULL) {
-		QRect rect = canvas()->rect();
-		pPainter->setBrush(QBrush()); // Null brush
-		pPainter->setPen(Config().getColor(KScopeConfig::GraphBack));
-		pPainter->drawRect(-1, -1, rect.width() + 2, rect.height() + 2);
-	}
+	return sharedArrowInfo();
+}
+
+/**
+ * Sets the colours and font used by all graphs.
+ * They apply at the next draw.
+ * @param	prefs	The new colours and font
+ */
+void GraphWidget::setDefaultPrefs(const GraphPrefs& prefs)
+{
+	sharedPrefs() = prefs;
+}
+
+/**
+ * @return	The colours and font used by all graphs
+ */
+const GraphPrefs& GraphWidget::defaultPrefs()
+{
+	return sharedPrefs();
+}
+
+/**
+ * Sets the orientation of all graphs ("TB", "LR", "BT" or "RL").
+ * It applies at the next draw.
+ * @param	sOrient	The new orientation
+ */
+void GraphWidget::setOrientation(const QString& sOrient)
+{
+	sharedOrientation() = sOrient;
+}
+
+/**
+ * @return	The orientation of all graphs
+ */
+QString GraphWidget::orientation()
+{
+	return sharedOrientation();
+}
+
+/**
+ * Sets the maximal number of calling/called functions shown for every node.
+ * If a query returns more records, a single multi-call node is shown.
+ * @param	nMaxNodeDegree	The new value to set
+ */
+void GraphWidget::setMaxNodeDegree(int nMaxNodeDegree)
+{
+	sharedMaxNodeDegree() = nMaxNodeDegree;
+}
+
+/**
+ * @return	The maximal number of calling/called functions shown for every
+ *			node
+ */
+int GraphWidget::maxNodeDegree()
+{
+	return sharedMaxNodeDegree();
 }
 
 /**
  * Handles mouse clicks over the graph view.
+ * A right-click over a node or an edge shows the matching popup menu. Nodes
+ * take precedence over edges.
  * @param	pEvent	Includes information on the mouse press event
  */
-void GraphWidget::contentsMousePressEvent(QMouseEvent* pEvent)
+void GraphWidget::mousePressEvent(QMouseEvent* pEvent)
 {
-	QPoint ptRealPos;
-	QCanvasItemList il;
-	QCanvasItemList::Iterator itr;
-	QString sFunc;
 	GraphNode* pNode;
 	GraphEdge* pEdge;
 	
-	pNode = NULL;
-	pEdge = NULL;
-	
 	// Handle right-clicks only
 	if (pEvent->button() != Qt::RightButton) {
-		QCanvasView::contentsMousePressEvent(pEvent);
+		QGraphicsView::mousePressEvent(pEvent);
 		return;
 	}
 	
-	// Take the zoom factor into consideration
-	ptRealPos = pEvent->pos();
-	ptRealPos /= m_dZoom;
-	
 	// Check if an item was clicked
-	il = canvas()->collisions(ptRealPos);
-	for (itr = il.begin(); itr != il.end(); ++itr) {
-		if (dynamic_cast<GraphNode*>(*itr) != NULL)
-			pNode = dynamic_cast<GraphNode*>(*itr);
-		else if (dynamic_cast<GraphEdge*>(*itr) != NULL)
-			pEdge = dynamic_cast<GraphEdge*>(*itr);
+	pNode = nullptr;
+	pEdge = nullptr;
+	const QList<QGraphicsItem*> listItems = items(pEvent->position().toPoint());
+	for (QGraphicsItem* pItem : listItems) {
+		if (GraphNode* pFound = qgraphicsitem_cast<GraphNode*>(pItem)) {
+			pNode = pFound;
+			break;
+		}
+
+		if (pEdge == nullptr)
+			pEdge = qgraphicsitem_cast<GraphEdge*>(pItem);
 	}
 	
 	// Handle clicks over different types of items
-	if (pNode != NULL) {
+	if (pNode != nullptr) {
 		// Show a context menu for nodes
-		showNodeMenu(pNode, pEvent->globalPos());
+		showNodeMenu(pNode, pEvent->globalPosition().toPoint());
 	}
-	else if (pEdge != NULL) {
+	else if (pEdge != nullptr) {
 		// Show a context menu for edges
-		showEdgeMenu(pEdge, pEvent->globalPos());
+		showEdgeMenu(pEdge, pEvent->globalPosition().toPoint());
 	}
 	else {
 		// Take the default action
-		QCanvasView::contentsMousePressEvent(pEvent);
+		QGraphicsView::mousePressEvent(pEvent);
 	}
+}
+
+/**
+ * Shows the tool tip of the edge under the mouse.
+ * The tip is shown while the mouse stays over the edge's arrow head.
+ * NOTE: We currently show tool tips for edges only
+ * @param	pEvent	The viewport event
+ * @return	true if the event was handled, false otherwise
+ */
+bool GraphWidget::viewportEvent(QEvent* pEvent)
+{
+	QHelpEvent* pHelp;
+	GraphEdge* pEdge;
+	
+	if (pEvent->type() != QEvent::ToolTip)
+		return QGraphicsView::viewportEvent(pEvent);
+	
+	// Check if there is an edge at this position
+	pHelp = static_cast<QHelpEvent*>(pEvent);
+	pEdge = nullptr;
+	const QList<QGraphicsItem*> listItems = items(pHelp->pos());
+	for (QGraphicsItem* pItem : listItems) {
+		pEdge = qgraphicsitem_cast<GraphEdge*>(pItem);
+		if (pEdge != nullptr)
+			break;
+	}
+	
+	// No tip if no edge was found
+	if (pEdge == nullptr) {
+		QToolTip::hideText();
+		pEvent->ignore();
+		return true;
+	}
+	
+	// The tip is closed when the mouse leaves the arrow head
+	QRect rc = mapFromScene(QRectF(pEdge->tipRect())).boundingRect();
+	QToolTip::showText(pHelp->globalPos(), pEdge->getTip(), viewport(), rc);
+	return true;
 }
 
 /**
@@ -678,21 +718,21 @@ void GraphWidget::write(QTextStream& str, const QString& sType,
 	GraphEdge* pEdge;
 	Encoder enc;
 	
-	font = Config().getFont(KScopeConfig::Graph);
+	font = defaultPrefs().font;
 
 	// Header
 	str << sType << " G {\n";
 	
 	// Graph attributes
-	str << "\tgraph [rankdir=" << Config().getGraphOrientation() << ", "
+	str << "\tgraph [rankdir=" << orientation() << ", "
 		<< "kscope_zoom=" << m_dZoom 
 		<< "];\n";
 	
 	// Default node attributes
 	str << "\tnode [shape=box, height=\"0.01\", style=filled, "
-		<< "fillcolor=\"" << Config().getColor(KScopeConfig::GraphNode).name()
+		<< "fillcolor=\"" << defaultPrefs().clrNode.name()
 		<< "\", "
-		<< "fontcolor=\"" << Config().getColor(KScopeConfig::GraphText).name()
+		<< "fontcolor=\"" << defaultPrefs().clrText.name()
 		<< "\", "
 		<< "fontname=\"" << font.family() << "\", "
 		<< "fontsize=" << QString::number(font.pointSize())
@@ -811,26 +851,33 @@ void GraphWidget::showEdgeMenu(GraphEdge* pEdge, const QPoint& ptPos)
 }
 
 /**
- * Redraws the widget when new instructions are available.
+ * Removes the temporary file and redraws the widget when Dot has laid out
+ * the graph.
  * This slot is connected to the finished() signal emitted by the dot front-
- * end.
+ * end. If another draw was requested in the meantime, it starts now.
  */
 void GraphWidget::slotDotFinished()
 {
 	// Delete the temporary file
-	if (m_sDrawFilePath != "") {
-		QFile::remove(m_sDrawFilePath);
-		m_sDrawFilePath = "";
-	}
+	delete m_pDrawFile;
+	m_pDrawFile = nullptr;
 	
 	// Delete the progress dialogue
-	if (m_pProgressDlg) {
-		delete m_pProgressDlg;
-		m_pProgressDlg = NULL;
-	}
+	delete m_pProgressDlg;
+	m_pProgressDlg = nullptr;
 	
 	setUpdatesEnabled(true);
-	canvas()->update();
+	viewport()->update();
+	
+	qCDebug(lcGraph) << "dot finished";
+	emit drawn();
+	
+	// Run a draw requested while Dot was running
+	if (m_bRedrawPending) {
+		m_bRedrawPending = false;
+		qCDebug(lcGraph) << "running deferred draw";
+		draw();
+	}
 }
 
 /**
@@ -909,11 +956,14 @@ void GraphWidget::slotFinished(uint /*nRecords*/)
  */
 void GraphWidget::slotAborted()
 {	
-	KMessageBox::information(this, i18n("The query produced too many results.\n"
+	QMessageBox::information(this, i18n("KScope"),
+		i18n("The query produced too many results.\n"
 		"A multiple-call node will appear in the graph instead.\n"
 		"Hint: The maximum number of in/out edges\n"
 		"can be adjusted by clicking the dialogue's \"Preferences\" button"));
 	
+	qCInfo(lcGraph) << "multi-call node for" << m_sQueriedFunc
+		<< (m_bCalled ? "(called)" : "(calling)");
 	addMultiCall(m_sQueriedFunc, m_bCalled);
 	draw();
 }
@@ -928,15 +978,18 @@ void GraphWidget::slotShowCalled()
 	GraphNode* pNode;
 	
 	// Make sure the menu item is a node
-	pNode = dynamic_cast<GraphNode*>(m_pMenuItem);
-	if (pNode == NULL)
+	pNode = qgraphicsitem_cast<GraphNode*>(m_pMenuItem);
+	m_pMenuItem = nullptr;
+	if (pNode == nullptr)
 		return;
 	
 	// Run a query for called functions
 	m_sQueriedFunc = pNode->getFunc();
 	m_bCalled = true;
+	qCDebug(lcGraph) << "query called" << m_sQueriedFunc << "max"
+		<< maxNodeDegree();
 	m_pCscope->query(CscopeFrontend::Called, m_sQueriedFunc, true,
-		Config().getGraphMaxNodeDegree());
+		maxNodeDegree());
 }
 
 /**
@@ -949,13 +1002,15 @@ void GraphWidget::slotShowCalled()
 void GraphWidget::slotListCalled()
 {
 	GraphNode* pNode;
+	int nCalls;
 
 	// Make sure the menu item is a node
-	pNode = dynamic_cast<GraphNode*>(m_pMenuItem);
-	if (pNode == NULL)
+	pNode = qgraphicsitem_cast<GraphNode*>(m_pMenuItem);
+	m_pMenuItem = nullptr;
+	if (pNode == nullptr)
 		return;
 	
-	QueryViewDlg dlg(0, (QWidget*)parent());
+	QueryViewDlg dlg(0, parentWidget());
 	
 	// Show the query view dialogue
 	dlg.query(CscopeFrontend::Called, pNode->getFunc());
@@ -971,6 +1026,7 @@ void GraphWidget::slotListCalled()
 	data.m_sCaller = pNode->getFunc();
 	
 	// Add all listed calls
+	nCalls = 0;
 	for (itr = dlg.getIterator(); !itr.isEOF(); itr.next()) {
 		data.m_sCallee = itr.getFunc();
 		data.m_sFile = itr.getFile();
@@ -978,7 +1034,10 @@ void GraphWidget::slotListCalled()
 		data.m_sText = itr.getText();
 		
 		addCall(data);
+		nCalls++;
 	}
+	
+	qCDebug(lcGraph) << "listed" << nCalls << "calls from" << data.m_sCaller;
 	
 	// Clean-up and redraw the graph
 	removeDisconnected(pNode);
@@ -995,8 +1054,9 @@ void GraphWidget::slotHideCalled()
 	GraphNode* pNode;
 	
 	// Make sure the menu item is a node
-	pNode = dynamic_cast<GraphNode*>(m_pMenuItem);
-	if (pNode == NULL)
+	pNode = qgraphicsitem_cast<GraphNode*>(m_pMenuItem);
+	m_pMenuItem = nullptr;
+	if (pNode == nullptr)
 		return;
 	
 	// Remove edges and redraw the graph
@@ -1014,15 +1074,18 @@ void GraphWidget::slotShowCalling()
 	GraphNode* pNode;
 	
 	// Make sure the menu item is a node
-	pNode = dynamic_cast<GraphNode*>(m_pMenuItem);
-	if (pNode == NULL)
+	pNode = qgraphicsitem_cast<GraphNode*>(m_pMenuItem);
+	m_pMenuItem = nullptr;
+	if (pNode == nullptr)
 		return;
 	
-	// Run a query for called functions
+	// Run a query for calling functions
 	m_sQueriedFunc = pNode->getFunc();
 	m_bCalled = false;
+	qCDebug(lcGraph) << "query calling" << m_sQueriedFunc << "max"
+		<< maxNodeDegree();
 	m_pCscope->query(CscopeFrontend::Calling, m_sQueriedFunc, true,
-		Config().getGraphMaxNodeDegree());
+		maxNodeDegree());
 }
 
 /**
@@ -1035,13 +1098,15 @@ void GraphWidget::slotShowCalling()
 void GraphWidget::slotListCalling()
 {
 	GraphNode* pNode;
-	
+	int nCalls;
+
 	// Make sure the menu item is a node
-	pNode = dynamic_cast<GraphNode*>(m_pMenuItem);
-	if (pNode == NULL)
+	pNode = qgraphicsitem_cast<GraphNode*>(m_pMenuItem);
+	m_pMenuItem = nullptr;
+	if (pNode == nullptr)
 		return;
 	
-	QueryViewDlg dlg(0, (QWidget*)parent());
+	QueryViewDlg dlg(0, parentWidget());
 	
 	// Show the query view dialogue
 	dlg.query(CscopeFrontend::Calling, pNode->getFunc());
@@ -1057,6 +1122,7 @@ void GraphWidget::slotListCalling()
 	data.m_sCallee = pNode->getFunc();
 	
 	// Add all listed calls
+	nCalls = 0;
 	for (itr = dlg.getIterator(); !itr.isEOF(); itr.next()) {
 		data.m_sCaller = itr.getFunc();
 		data.m_sFile = itr.getFile();
@@ -1064,7 +1130,10 @@ void GraphWidget::slotListCalling()
 		data.m_sText = itr.getText();
 		
 		addCall(data);
+		nCalls++;
 	}
+	
+	qCDebug(lcGraph) << "listed" << nCalls << "calls to" << data.m_sCallee;
 	
 	// Clean-up and redraw the graph
 	removeDisconnected(pNode);
@@ -1081,8 +1150,9 @@ void GraphWidget::slotHideCalling()
 	GraphNode* pNode;
 	
 	// Make sure the menu item is a node
-	pNode = dynamic_cast<GraphNode*>(m_pMenuItem);
-	if (pNode == NULL)
+	pNode = qgraphicsitem_cast<GraphNode*>(m_pMenuItem);
+	m_pMenuItem = nullptr;
+	if (pNode == nullptr)
 		return;
 	
 	// Remove edges and redraw the graph
@@ -1100,23 +1170,24 @@ void GraphWidget::slotFindDef()
 	QueryViewDlg* pDlg;
 	
 	// Make sure the menu item is a node
-	pNode = dynamic_cast<GraphNode*>(m_pMenuItem);
-	if (pNode == NULL)
+	pNode = qgraphicsitem_cast<GraphNode*>(m_pMenuItem);
+	m_pMenuItem = nullptr;
+	if (pNode == nullptr)
 		return;
 	
 	// Create a query view dialogue
 	pDlg = new QueryViewDlg(QueryViewDlg::DestroyOnSelect, this);
 	
 	// Display a line when it is selected in the dialogue
-	connect(pDlg, SIGNAL(lineRequested(const QString&, uint)), this,
-		SIGNAL(lineRequested(const QString&, uint)));
+	connect(pDlg, &QueryViewDlg::lineRequested, this,
+		&GraphWidget::lineRequested);
 		
 	// Start the query
 	pDlg->query(CscopeFrontend::Definition, pNode->getFunc());
 }
 
 /**
- * Deletes a node from the graph (alogn with all edges connected to this 
+ * Deletes a node from the graph (along with all edges connected to this 
  * node).
  * The node removed is the one over which the context menu was invoked.
  * This slot is connected to the "Remove" popup menu action.
@@ -1126,14 +1197,16 @@ void GraphWidget::slotRemoveNode()
 	GraphNode* pNode;
 	
 	// Make sure the menu item is a node
-	pNode = dynamic_cast<GraphNode*>(m_pMenuItem);
-	if (pNode == NULL)
+	pNode = qgraphicsitem_cast<GraphNode*>(m_pMenuItem);
+	m_pMenuItem = nullptr;
+	if (pNode == nullptr)
 		return;
 	
 	// Remove all incoming edges
 	pNode->removeInEdges();
 	
 	// Remove the node (also deletes the object and its outgoing edges)
+	qCDebug(lcGraph) << "node removed" << pNode->getFunc();
 	delete m_dictNodes.take(pNode->getFunc());
 	
 	// Redraw the graph
@@ -1150,8 +1223,9 @@ void GraphWidget::slotMultiCallDetails()
 	bool bCalled;
 	
 	// Make sure the menu item is a node
-	pNode = dynamic_cast<GraphNode*>(m_pMenuItem);
-	if (pNode == NULL || !pNode->isMultiCall())
+	pNode = qgraphicsitem_cast<GraphNode*>(m_pMenuItem);
+	m_pMenuItem = nullptr;
+	if (pNode == nullptr || !pNode->isMultiCall())
 		return;
 	
 	// Get the required information from the node
@@ -1159,7 +1233,7 @@ void GraphWidget::slotMultiCallDetails()
 	if (!pParent)
 		return;
 		
-	QueryViewDlg dlg(0, (QWidget*)parent());
+	QueryViewDlg dlg(0, parentWidget());
 	
 	dlg.query(bCalled ? CscopeFrontend::Calling : CscopeFrontend::Called, 
 		pParent->getFunc());
@@ -1174,12 +1248,10 @@ void GraphWidget::slotMultiCallDetails()
 void GraphWidget::slotOpenCall()
 {
 	GraphEdge* pEdge;
-	QString sFile, sLine;
 	
 	// Make sure the menu item is an edge
-	pEdge = dynamic_cast<GraphEdge*>(m_pMenuItem);
-	if (pEdge != NULL && pEdge->getFile() != "")
+	pEdge = qgraphicsitem_cast<GraphEdge*>(m_pMenuItem);
+	m_pMenuItem = nullptr;
+	if (pEdge != nullptr && !pEdge->getFile().isEmpty())
 		emit lineRequested(pEdge->getFile(), pEdge->getLine());
 }
-
-#include "graphwidget.moc"

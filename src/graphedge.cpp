@@ -25,126 +25,19 @@
  *
  ***************************************************************************/
 
-#include <math.h>
-#include <stdlib.h>
-#include <qpainter.h>
+#include <cmath>
+#include <QPainter>
+#include <QPainterPathStroker>
 #include "graphedge.h"
 #include "graphnode.h"
-
-int GraphEdge::RTTI = 1002;
-
-// Some definitions required by the ConvexHull class
-typedef int (*CompFunc)(const void*, const void*);
-#define ISLEFT(P0, P1, P2) \
-	(P1.x() - P0.x()) * (P2.y() - P0.y()) - \
-	(P2.x() - P0.x()) * (P1.y() - P0.y())
-#define FARTHEST(P0, P1, P2) \
-	((P1.x() - P0.x()) * (P1.x() - P0.x()) - \
-	(P1.y() - P0.y()) * (P1.y() - P0.y())) - \
-	((P2.x() - P0.x()) * (P2.x() - P0.x()) - \
-	(P2.y() - P0.y()) * (P2.y() - P0.y()))
-
-
-/**
- * An array of QPoint objects that can compute the convex hull surrounding all
- * points in the array.
- * @author Elad Lahav
- */
-class ConvexHull : public QPointArray
-{
-public:
-	/**
-	 * Class constructor.
-	 */
-	ConvexHull() : QPointArray() {}
-	
-	/**
-	 * Computes the convex hull of the points stored in the array, using
-	 * Graham's scan.
-	 * @param	arrHull	Holds the coordinates of the convex hull, upon return
-	 */
-	void compute(QPointArray& arrHull) {
-		uint i, nPivot, nTop;
-		
-		// Find the pivot point
-		nPivot = 0;
-		for (i = 1; i < size(); i++) {
-			if ((*this)[i].y() < (*this)[nPivot].y()) {
-				nPivot = i;
-			}
-			else if ((*this)[i].y() == (*this)[nPivot].y() &&
-				(*this)[i].x() < (*this)[nPivot].x()) {
-				nPivot = i;
-			}
-		}
-			
-		// Sort points in radial order, relative to the pivot
-		s_ptPivot = (*this)[nPivot];
-		(*this)[nPivot] = (*this)[0];
-		(*this)[0] = s_ptPivot;
-		qsort(&(*this).data()[1], (*this).size() - 1, sizeof(QPoint), 
-			(CompFunc)compRadial);
-		
-		// Initialise Graham's scan algorithm
-		arrHull.resize(size() + 1);
-		arrHull[0] = (*this)[0];
-		arrHull[1] = (*this)[1];
-		nTop = 1;
-		
-		// Compute the convex hull
-		for (i = 2; i < size();) {
-			// TODO: According to the algorithm, the condition should be >0
-			// for pushing the point into the stack. For some reason, it works
-			// only with <0. Why?
-			if (ISLEFT(arrHull[nTop - 1], arrHull[nTop], (*this)[i]) < 0) {
-				arrHull[++nTop] = (*this)[i];
-				i++;
-			}
-			else {
-				nTop--;
-			}
-		}
-		
-		// Close the hull
-		arrHull[++nTop] = (*this)[0];
-		arrHull.truncate(nTop + 1);
-	}
-	
-private:
-	/** The current pivot point, required by compRadial. */
-	static QPoint s_ptPivot;
-	
-	/**
-	 * Compares two points based on their angle relative to the current
-	 * pivot point.
-	 * This function is passed as the comparison function of qsort().
-	 * @param	pPt1	A pointer to the first point
-	 * @param	pPt2	A pointer to the second point
-	 * @return	>0 if the first point is to the left of the second, <0 otherwise
-	 */
-	static int compRadial(const QPoint* pPt1, const QPoint* pPt2) {
-		int nResult;
-		
-		// Determine which point is to the left of the other. If the angle is
-		// the same, the greater point is the one farther from the pivot
-		nResult = ISLEFT(s_ptPivot, (*pPt1), (*pPt2));
-		if (nResult == 0)
-			return FARTHEST(s_ptPivot, (*pPt1), (*pPt2));
-			
-		return nResult;
-	}
-};
-
-QPoint ConvexHull::s_ptPivot;
+#include "graphwidget.h"
 
 /**
  * Class constructor.
- * @param	pCanvas	The canvas on which to draw the edge
  * @param	pHead	The edge's starting point
  * @param	pTail	The edge's end point
  */
-GraphEdge::GraphEdge(QCanvas* pCanvas, GraphNode* pHead, GraphNode* pTail) :
-	QCanvasPolygonalItem(pCanvas),
+GraphEdge::GraphEdge(GraphNode* pHead, GraphNode* pTail) :
 	m_pHead(pHead),
 	m_pTail(pTail),
 	m_arrPoly(4)
@@ -153,62 +46,60 @@ GraphEdge::GraphEdge(QCanvas* pCanvas, GraphNode* pHead, GraphNode* pTail) :
 
 /**
  * Class destructor.
+ * The QGraphicsItem destructor removes the edge from its scene.
  */
 GraphEdge::~GraphEdge()
 {
-	// Classes derived from QCanvasPolygonalItem must call hide() in their
-	// detructor (according to the Qt documentation)
-	hide();
 }
 
 /**
- * Calculates the area surrounding the edge, and the bounding rectangle of
- * the edge's polygonal head.
- * The calculated area is used to find items on the canvas and to display
- * tips. The bounding rectangle defines the tip's region (@see QToolTip).
- * TODO: The function assumes that the we can simply append the polygon's
- * array to that of the splines. Is this always the case, or should we sort 
- * the points of the polygon in radial order?
- * @param	arrCurve	The control points of the edge's spline
+ * Stores the edge's curve and computes its arrow head, its hit area and the
+ * bounding rectangle of the head.
+ * The hit area is used to find items in the scene. The bounding rectangle
+ * defines the tip's region (@see QToolTip).
+ * @param	arrCurve	The control points of the edge's spline (3n+1 points,
+ *						as given by dot)
  * @param	ai			Used to calculate the arrow head polygon
  */
-void GraphEdge::setPoints(const QPointArray& arrCurve, const ArrowInfo& ai)
+void GraphEdge::setPoints(const QPolygon& arrCurve, const ArrowInfo& ai)
 {
-	ConvexHull ch;
-	uint i;
-	int nXpos, nYpos;
+	QPainterPathStroker stroker;
+	int i;
 
-	// Redraw an existing edge
-	if (m_arrArea.size() > 0)
-		invalidate();
+	prepareGeometryChange();
 
 	// Store the point array for drawing
 	m_arrCurve = arrCurve;
 
+	// A curve needs at least two points for the arrow head
+	if (m_arrCurve.size() < 2) {
+		m_path = QPainterPath();
+		m_shape = QPainterPath();
+		m_rcTip = QRect();
+		qCWarning(lcGraph) << "edge" << m_pHead->getFunc() << m_pTail->getFunc()
+			<< "has" << m_arrCurve.size() << "points";
+		return;
+	}
+
 	// Calculate the arrowhead's polygon
 	makeArrowhead(ai);
 
-	// Compute the convex hull of the edge
-	ch.resize(m_arrCurve.size() + m_arrPoly.size() - 2);
-	ch.putPoints(0, m_arrCurve.size() - 1, m_arrCurve);
-	ch.putPoints(m_arrCurve.size() - 1, m_arrPoly.size() - 1, m_arrPoly);	
-	ch.compute(m_arrArea);
+	// Build the spline from cubic Bezier segments
+	m_path = QPainterPath();
+	m_path.moveTo(m_arrCurve[0]);
+	for (i = 1; i + 2 < m_arrCurve.size(); i += 3)
+		m_path.cubicTo(m_arrCurve[i], m_arrCurve[i + 1], m_arrCurve[i + 2]);
+
+	// The hit area is a stroke around the spline, plus the arrow head (a
+	// union: with addPolygon() the overlap would become a hole)
+	QPainterPath pathHead;
+	pathHead.addPolygon(m_arrPoly);
+	pathHead.closeSubpath();
+	stroker.setWidth(6);
+	m_shape = stroker.createStroke(m_path).united(pathHead);
 	
 	// Calculate the head's bounding rectangle
-	m_rcTip = QRect(m_arrPoly[0], m_arrPoly[0]);
-	for (i = 1; i < m_arrPoly.size(); i++) {
-		nXpos = m_arrPoly[i].x();
-		if (nXpos < m_rcTip.left())
-			m_rcTip.setLeft(nXpos);
-		else if (nXpos > m_rcTip.right())
-			m_rcTip.setRight(nXpos);
-		
-		nYpos = m_arrPoly[i].y();
-		if (nYpos < m_rcTip.top())
-			m_rcTip.setTop(nYpos);
-		else if (nYpos > m_rcTip.bottom())
-			m_rcTip.setBottom(nYpos);
-	}
+	m_rcTip = m_arrPoly.boundingRect();
 }
 
 /**
@@ -238,30 +129,41 @@ QString GraphEdge::getTip() const
 }
 
 /**
- * Draws the spline as a sequence of cubic Bezier curves.
- * @param	painter	Used for drawing the item on the canvas view
+ * @return	The bounding rectangle of the edge, including its head
  */
-void GraphEdge::drawShape(QPainter& painter)
+QRectF GraphEdge::boundingRect() const
 {
-	uint i;
-	
+	return m_shape.boundingRect().united(QRectF(m_rcTip)).adjusted(-1, -1, 1, 1);
+}
+
+/**
+ * @return	The area in which the edge is hit by the mouse
+ */
+QPainterPath GraphEdge::shape() const
+{
+	return m_shape;
+}
+
+/**
+ * Draws the arrow head and the spline.
+ * @param	pPainter	Used for drawing the item
+ * @param	pOption		Unused
+ * @param	pWidget		Unused
+ */
+void GraphEdge::paint(QPainter* pPainter, const QStyleOptionGraphicsItem* pOption,
+	QWidget* pWidget)
+{
+	Q_UNUSED(pOption);
+	Q_UNUSED(pWidget);
+
 	// Draw the polygon
-	painter.drawConvexPolygon(m_arrPoly);
+	pPainter->setPen(pen());
+	pPainter->setBrush(brush());
+	pPainter->drawConvexPolygon(m_arrPoly);
 	
 	// Draw the Bezier curves
-	for (i = 0; i < m_arrCurve.size() - 1; i += 3)
-		painter.drawCubicBezier(m_arrCurve, i);
-		
-#if 0
-	// Draws the convex hull of the edge
-	QPen pen = painter.pen();
-	QBrush br = painter.brush();
-	painter.setPen(QPen(QColor(255, 0, 0)));
-	painter.setBrush(QBrush());
-	painter.drawPolygon(m_arrArea);
-	painter.setPen(pen);
-	painter.setBrush(br);
-#endif
+	pPainter->setBrush(Qt::NoBrush);
+	pPainter->drawPath(m_path);
 }
 
 /**
