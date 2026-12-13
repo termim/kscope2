@@ -70,6 +70,36 @@ target_link_libraries(tst_dirscanner PRIVATE kscope_ported Qt6::Test)
 add_test(NAME dirscanner COMMAND tst_dirscanner)
 set_tests_properties(dirscanner PROPERTIES LABELS port ENVIRONMENT "${_test_env}")
 
+# Designer forms (src/*.ui): Qt 6 format without Qt 3 / KDE classes, unique widget
+# names, accepted by uic without messages, generated with tr2i18n (ki18n_wrap_ui).
+add_test(NAME forms-format
+         COMMAND ${PROJECT_SOURCE_DIR}/tests/port/check-forms.sh
+                 ${PROJECT_SOURCE_DIR}/src $<TARGET_FILE:Qt6::uic>
+                 ${PROJECT_BINARY_DIR}/src)
+set_tests_properties(forms-format PROPERTIES LABELS port ENVIRONMENT "${_test_env}")
+
+# Replacement widgets (src/urlrequester.cpp, src/historycombo.cpp): KDE 3 path
+# expansion and history rules.
+add_executable(tst_formwidgets port/tst_formwidgets.cpp)
+set_target_properties(tst_formwidgets PROPERTIES AUTOMOC ON)
+target_include_directories(tst_formwidgets PRIVATE ${PROJECT_SOURCE_DIR}/src)
+target_link_libraries(tst_formwidgets PRIVATE kscope_ported Qt6::Test)
+add_test(NAME formwidgets COMMAND tst_formwidgets)
+set_tests_properties(formwidgets PROPERTIES
+    LABELS port
+    ENVIRONMENT "${_test_env};QT_QPA_PLATFORM=offscreen")
+
+# Forms set up through their Ui:: classes and the dialogs compiled in kscope_ported
+# (new project, search results, scan progress, cscope messages, welcome).
+add_executable(tst_forms port/tst_forms.cpp)
+set_target_properties(tst_forms PROPERTIES AUTOMOC ON)
+target_include_directories(tst_forms PRIVATE ${PROJECT_SOURCE_DIR}/src)
+target_link_libraries(tst_forms PRIVATE kscope_ported Qt6::Test)
+add_test(NAME forms COMMAND tst_forms)
+set_tests_properties(forms PROPERTIES
+    LABELS port
+    ENVIRONMENT "${_test_env};QT_QPA_PLATFORM=offscreen")
+
 # KDE 3 KConfig (KScope 1.6.2, in the tools/reference image) reads the files the port
 # writes exactly as it reads its own. Exit 2 = Docker or the image is missing.
 add_test(NAME project-kde3
