@@ -521,6 +521,60 @@ void KScopeConfig::setCtagSortOrder(CtagSort ctagSortOrder)
 }
 
 /**
+ * Translates a tag list sort order into a list column and a sort direction.
+ * @param	sort	The sort order value
+ * @param	nColumn	The sort column (0 name, 1 line, 2 type), on return
+ * @param	order	The sort direction, on return
+ */
+void KScopeConfig::ctagSortToColumn(CtagSort sort, int& nColumn,
+	Qt::SortOrder& order)
+{
+	switch (sort) {
+	case LineAsc:
+	case LineDes:
+		nColumn = 1;
+		break;
+
+	case TypeAsc:
+	case TypeDes:
+		nColumn = 2;
+		break;
+
+	default:
+		nColumn = 0;
+	}
+
+	order = (sort == NameDes || sort == LineDes || sort == TypeDes) ?
+		Qt::DescendingOrder : Qt::AscendingOrder;
+}
+
+/**
+ * Translates a tag list column and sort direction into a sort order value.
+ * An unknown column maps to NameAsc.
+ * @param	nColumn	The sort column (0 name, 1 line, 2 type)
+ * @param	order	The sort direction
+ * @return	The sort order value
+ */
+KScopeConfig::CtagSort KScopeConfig::columnToCtagSort(int nColumn,
+	Qt::SortOrder order)
+{
+	bool bAsc = (order == Qt::AscendingOrder);
+
+	switch (nColumn) {
+	case 0:
+		return bAsc ? NameAsc : NameDes;
+
+	case 1:
+		return bAsc ? LineAsc : LineDes;
+
+	case 2:
+		return bAsc ? TypeAsc : TypeDes;
+	}
+
+	return NameAsc;
+}
+
+/**
  * @return	true to work in Read-Only mode, false otherwise
  */
 bool KScopeConfig::getReadOnlyMode()

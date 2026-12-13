@@ -68,6 +68,13 @@ EditorPage::EditorPage(KTextEditor::Document* pDoc, QPopupMenu* pMenu,
 	// Create the child widgets
 	m_pSplit = new QSplitter(this);
 	m_pCtagsList = new CtagsList(m_pSplit);
+
+	// Remember the tag list sort order chosen by the user
+	connect(m_pCtagsList, &CtagsList::sortOrderChanged, this,
+		[](int nColumn, Qt::SortOrder order) {
+			Config().setCtagSortOrder(
+				KScopeConfig::columnToCtagSort(nColumn, order));
+		});
 	m_pView = m_pDoc->createView(m_pSplit);
 	m_pSplit->setResizeMode(m_pCtagsList, QSplitter::KeepSize);
 	

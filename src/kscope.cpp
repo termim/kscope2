@@ -67,6 +67,8 @@
 #include "welcomedlg.h"
 #include "bookmarksdlg.h"
 #include "kscopeactions.h"
+#include "listprefs.h"
+#include "querypagebase.h"
 
 /**
  * Class constructor.
@@ -91,6 +93,9 @@ KScope::KScope(QWidget* pParent, const char* szName) :
 	
 	// The tool back-ends no longer read the configuration themselves
 	applyBackendSettings();
+
+	// Neither do the item views
+	applyViewSettings();
 	
 	// Create the main child widgets
 	m_pEditTabs = new EditorTabs(this, NULL);
@@ -121,8 +126,16 @@ KScope::KScope(QWidget* pParent, const char* szName) :
 	m_pEditMgr = new EditorManager(this);
 	m_pCallTreeMgr = new CallTreeManager(this);
 
-	// Initialise the icon manager	
+	// Initialise the icon manager
 	Pixmaps().init();
+
+	// Pass the icons to the views that no longer use the icon manager
+	QList<QIcon> listIcons;
+	for (int i = KScopePixmaps::SymFunc; i <= KScopePixmaps::SymUnknown; i++)
+		listIcons.append(QIcon(Pixmaps().getPixmap((KScopePixmaps::PixName)i)));
+	CtagsList::setTypeIcons(listIcons);
+	m_pFileView->setTabIcons(QIcon(GET_PIXMAP(TabFileList)),
+		QIcon(GET_PIXMAP(TabFileTree)));
 	
 	// Open a file for editing when selected in the project's file list or the
 	// file tree
@@ -1664,10 +1677,39 @@ void KScope::applyBackendSettings()
 		Config().getSysProfile() == KScopeConfig::Fast);
 }
 
+/**
+ * Passes configuration values to the item views, which no longer read the
+ * configuration themselves (Qt 6 port): colours and fonts, the file list
+ * auto-sort flag, the tag list sort order and the system profile.
+ */
+void KScope::applyViewSettings()
+{
+	int nColumn;
+	Qt::SortOrder order;
+
+	::FileList::setDefaultPrefs({Config().getColor(KScopeConfig::FileListFore),
+		Config().getColor(KScopeConfig::FileListBack),
+		Config().getFont(KScopeConfig::FileList)});
+	::FileList::setAutoSortFiles(Config().getAutoSortFiles());
+	CtagsList::setDefaultPrefs({Config().getColor(KScopeConfig::TagListFore),
+		Config().getColor(KScopeConfig::TagListBack),
+		Config().getFont(KScopeConfig::TagList)});
+	KScopeConfig::ctagSortToColumn(Config().getCtagSortOrder(), nColumn, order);
+	CtagsList::setDefaultSortOrder(nColumn, order);
+	QueryPageBase::setDefaultPrefs({
+		Config().getColor(KScopeConfig::QueryWindowFore),
+		Config().getColor(KScopeConfig::QueryWindowBack),
+		Config().getFont(KScopeConfig::QueryWindow)});
+	SymbolDlg::setFastProfile(Config().getSysProfile() == KScopeConfig::Fast);
+}
+
 void KScope::slotApplyPref()
 {
 	// Program paths and the system profile may have changed
 	applyBackendSettings();
+
+	// So may the colours, fonts and sort settings of the item views
+	applyViewSettings();
 	
 	m_pQueryWidget->applyPrefs();
 	m_pFileList->applyPrefs();

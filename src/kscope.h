@@ -90,6 +90,7 @@ protected:
 	
 private:
 	void applyBackendSettings();
+	void applyViewSettings();
 	
 	/** A project manager used to load projects and read their properties. */
 	ProjectManager* m_pProjMgr;

@@ -103,6 +103,9 @@ public:
 	void setFont(FontElement, const QFont&);
 	CtagSort getCtagSortOrder();
 	void setCtagSortOrder(CtagSort);
+	static void ctagSortToColumn(CtagSort sort, int& nColumn,
+		Qt::SortOrder& order);
+	static CtagSort columnToCtagSort(int nColumn, Qt::SortOrder order);
 	bool getReadOnlyMode();
 	void setReadOnlyMode(bool);
 	bool getLoadLastProj();

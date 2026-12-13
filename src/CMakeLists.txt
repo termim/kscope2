@@ -81,7 +81,15 @@ set(KSCOPE_PORTED_SRCS
     # Designer forms port: replacement widgets and dialogs on Ui:: classes
     historycombo.cpp urlrequester.cpp
     cscopemsgdlg.cpp newprojectdlg.cpp scanprogressdlg.cpp searchresultsdlg.cpp
-    welcomedlg.cpp)
+    welcomedlg.cpp
+    # Item views port: Qt 6 item views, settings passed in (no Config())
+    searchlist.cpp
+    queryview.cpp queryresultsmenu.cpp queryviewdriver.cpp queryviewdlg.cpp
+    bookmarksdlg.cpp
+    querypagebase.cpp querypage.cpp historyview.cpp historypage.cpp
+    treewidget.cpp makedlg.cpp
+    filelist.cpp fileview.cpp projectfilesdlg.cpp
+    ctagslist.cpp symboldlg.cpp)
 
 foreach(_src IN LISTS KSCOPE_PORTED_SRCS)
     if(NOT _src IN_LIST _listed)
