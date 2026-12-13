@@ -7,21 +7,21 @@ query-page and call-tree formats. List colours, fonts and icons no longer come f
 
 ## Scope
 
-| What                                                                                                                                                                            | State after this milestone                                       |
-|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------|
-| `SearchList`, `QueryView`, `QueryResultsMenu`, `QueryViewDriver`, `QueryPageBase`, `QueryPage`, `HistoryView`, `HistoryPage`, `TreeWidget`, `FileList`, `FileView`, `CtagsList` | Ported; compiled in `kscope_ported`                              |
-| `BookmarksDlg`, `QueryViewDlg`, `MakeDlg`, `ProjectFilesDlg`, `SymbolDlg` (dialogs on these views)                                                                              | Ported; compiled in `kscope_ported`                              |
-| `src/listprefs.h` (new)                                                                                                                                                         | `ListPrefs`, `applyListPrefs()`, `enableSortOnHeaderClick()`     |
-| `PrefColor`, `PrefFont`                                                                                                                                                         | Item code ported, not compiled: `kscopeconfig.h` (`KDockWidget`) |
-| `dotparse.ypp`                                                                                                                                                                  | Item code ported, not compiled: `qcanvas.h` (Call graph port)    |
-| `KScope`, `EditorPage`, `KScopeConfig`                                                                                                                                          | Settings and icon calls added (below), not compiled yet          |
+| What                                                                                                                                                                            | State after this milestone                                             |
+|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------|
+| `SearchList`, `QueryView`, `QueryResultsMenu`, `QueryViewDriver`, `QueryPageBase`, `QueryPage`, `HistoryView`, `HistoryPage`, `TreeWidget`, `FileList`, `FileView`, `CtagsList` | Ported; compiled in `kscope_ported`                                    |
+| `BookmarksDlg`, `QueryViewDlg`, `MakeDlg`, `ProjectFilesDlg`, `SymbolDlg` (dialogs on these views)                                                                              | Ported; compiled in `kscope_ported`                                    |
+| `src/listprefs.h` (new)                                                                                                                                                         | `ListPrefs`, `applyListPrefs()`, `enableSortOnHeaderClick()`           |
+| `PrefColor`, `PrefFont`                                                                                                                                                         | Item code ported, not compiled: `kscopeconfig.h` (`KDockWidget`)       |
+| `dotparse.ypp`                                                                                                                                                                  | Compiled by the [Call graph port](call-graph.md#saved-call-tree-files) |
+| `KScope`, `EditorPage`, `KScopeConfig`                                                                                                                                          | Settings and icon calls added (below), not compiled yet                |
 
 The milestone adds 17 sources to `KSCOPE_PORTED_SRCS`: 36 of 60 sources are now
 ported (19 before). No compile unit of the `kscope` target stops at a Qt 3 widget
 class any more; see [building.md](building.md#why-the-kscope-target-fails-today).
 
-`calltreedlg.h` still includes `<qlistview.h>`. `CallTreeDlg` belongs to the Call graph
-port, which removes the include.
+`calltreedlg.h` no longer includes `<qlistview.h>`: the
+[Call graph port](call-graph.md) ported and compiled `CallTreeDlg`.
 
 ## Class mapping
 

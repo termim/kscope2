@@ -15,23 +15,23 @@ strings stay in the gettext catalogue.
 | `UrlRequester`, `HistoryCombo`                                                               | New, compiled in `kscope_ported`                                  |
 | `CscopeMsgDlg`, `NewProjectDlg` + `AutoCompletionDlg`, `ScanProgressDlg`, `SearchResultsDlg` | Ported; compiled in `kscope_ported`                               |
 | `WelcomeDlg` (new thin class)                                                                | Compiled in `kscope_ported`; `kscope.cpp` unchanged               |
-| 14 other form classes                                                                        | On `Ui::` classes; 6 now compiled, 8 still blocked (below)        |
+| 14 other form classes                                                                        | On `Ui::` classes; 8 now compiled, 6 still blocked (below)        |
 
 The [Item views port](item-views.md) compiled `BookmarksDlg`, `FileView`, `MakeDlg`,
-`ProjectFilesDlg`, `QueryViewDlg` and `SymbolDlg`. The other 8 converted but
-uncompiled classes and what still blocks them (first blockers from the recount in
-[building.md](building.md); later errors are not counted):
+`ProjectFilesDlg`, `QueryViewDlg` and `SymbolDlg`. The [Call graph port](call-graph.md)
+compiled `CallTreeDlg` and `GraphPrefDlg`; `GraphPrefDlg` no longer opens
+`PreferencesDlg` itself but emits `preferencesRequested`, which `KScope` handles. The
+other 6 converted but uncompiled classes and what still blocks them (first blockers
+from the recount in [building.md](building.md); later errors are not counted):
 
-| Class            | Remaining blockers                                                 | Milestone                   |
-|------------------|--------------------------------------------------------------------|-----------------------------|
-| `CallTreeDlg`    | `klocale.h`, `KFileDialog`, `GraphWidget`, `<qlistview.h>` include | Call graph port             |
-| `GraphPrefDlg`   | `PreferencesDlg` (`KDialogBase`), `Config()`                       | Configuration & preferences |
-| `OpenProjectDlg` | `kscopeconfig.h` (`KDockWidget`)                                   | Configuration & preferences |
-| `PrefColor`      | `kscopeconfig.h` (`KDockWidget`)                                   | Configuration & preferences |
-| `PrefFont`       | `kscopeconfig.h` (`KDockWidget`)                                   | Configuration & preferences |
-| `PrefFrontend`   | `KStandardDirs`                                                    | Configuration & preferences |
-| `PrefOpt`        | `kscopeconfig.h` (`KDockWidget`)                                   | Configuration & preferences |
-| `QueryWidget`    | `klocale.h`, `KAction`, `QPopupMenu`, `TabWidget`                  | Main window & actions       |
+| Class            | Remaining blockers                                | Milestone                   |
+|------------------|---------------------------------------------------|-----------------------------|
+| `OpenProjectDlg` | `kscopeconfig.h` (`KDockWidget`)                  | Configuration & preferences |
+| `PrefColor`      | `kscopeconfig.h` (`KDockWidget`)                  | Configuration & preferences |
+| `PrefFont`       | `kscopeconfig.h` (`KDockWidget`)                  | Configuration & preferences |
+| `PrefFrontend`   | `KStandardDirs`                                   | Configuration & preferences |
+| `PrefOpt`        | `kscopeconfig.h` (`KDockWidget`)                  | Configuration & preferences |
+| `QueryWidget`    | `klocale.h`, `KAction`, `QPopupMenu`, `TabWidget` | Main window & actions       |
 
 ## Conversion
 

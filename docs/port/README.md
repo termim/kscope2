@@ -16,6 +16,7 @@ behavior the port must preserve is recorded separately in
 | [Project & scanning → Qt 6](project-scanning.md)   | `cscope.proj` with KF6 KConfig checked against KDE 3; DirScanner |
 | [Designer forms → Qt 6](designer-forms.md)         | Form conversion, `UrlRequester`/`HistoryCombo`, `Ui::` dialogs   |
 | [Item views → Qt 6](item-views.md)                 | `QTreeWidget` lists, file tree model, settings passed in         |
+| [Call graph → Qt 6](call-graph.md)                 | QGraphicsView call graph, settings, behaviour changes            |
 | `tools/stack-probe/README.md`                      | Throwaway Qt 6 + KTextEditor probe: purpose, usage               |
 | `tools/stack-probe/RESULTS.md`                     | Probe results: libraries loaded, KConfig vs QSettings            |
 | `tools/stack-probe/run-probe.sh`                   | Configure, build, self-test and measure the probe                |

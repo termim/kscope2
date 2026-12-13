@@ -53,10 +53,10 @@ one has a static setter; the program name is the default until it is called:
 | `CtagsFrontend`  | `CtagsFrontend::setProgramPath(path)`  | `ctags`  |
 | `DotFrontend`    | `DotFrontend::setProgramPath(path)`    | `dot`    |
 
-`KScope::applyBackendSettings()` (`src/kscope.cpp`) calls the three setters from `Config()`
-when the main window is created and again in `slotApplyPref()` after the preferences
-change. `CscopeVerifier::verify(path)` takes the cscope path as an argument, and
-`ConfigFrontend::run()` already received all three paths.
+`KScope::applyBackendSettings()` (`src/kscope.cpp`) calls the three setters from
+`Config()` when the main window is created and again in `slotApplyPref()` after the
+preferences change. `CscopeVerifier::verify(path)` takes the cscope path as an argument,
+and `ConfigFrontend::run()` already received all three paths.
 
 ## Back-ends are UI-free
 
@@ -79,15 +79,16 @@ change. `CscopeVerifier::verify(path)` takes the cscope path as an argument, and
 
 ## Behavior changes
 
-| Area             | 1.6.2                                                     | Qt 6 port                                                                      |
-|------------------|-----------------------------------------------------------|--------------------------------------------------------------------------------|
-| Output decoding  | Latin-1 per read chunk                                    | Locale (UTF-8) per complete token                                              |
-| make directories | Only `` `dir' `` (make 3.81) matched "Entering directory" | `` `dir' `` and `'dir'` (make 4.x) both match                                  |
-| make path stack  | `last()` on an empty stack after unbalanced "Leaving"     | Guarded: the stack is not popped when empty; the file name stays relative      |
-| ctags extra args | `KShell::splitArgs()`                                     | `CtagsFrontend::splitShellArgs()` (POSIX quoting, same result for the default) |
-| kscope_config    | `KStandardDirs::findResource("data", ...)`                | `QStandardPaths::locate(GenericDataLocation, "kscope/kscope_config")`          |
-| Environment      | `KProcess::setEnvironment()`                              | `QProcessEnvironment` with `CSCOPE_PATH`, `CTAGS_PATH`, `DOT_PATH`             |
-| `CscopeVerifier` | `delete this` after `done()`                              | `deleteLater()` after `done()`                                                 |
+| Area             | 1.6.2                                                                | Qt 6 port                                                                                                                                                 |
+|------------------|----------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Output decoding  | Latin-1 per read chunk                                               | Locale (UTF-8) per complete token                                                                                                                         |
+| make directories | Only `` `dir' `` (make 3.81) matched "Entering directory"            | `` `dir' `` and `'dir'` (make 4.x) both match                                                                                                             |
+| make path stack  | `last()` on an empty stack after unbalanced "Leaving"                | Guarded: the stack is not popped when empty; the file name stays relative                                                                                 |
+| ctags extra args | `KShell::splitArgs()`                                                | `CtagsFrontend::splitShellArgs()` (POSIX quoting, same result for the default)                                                                            |
+| kscope_config    | `KStandardDirs::findResource("data", ...)`                           | `QStandardPaths::locate(GenericDataLocation, "kscope/kscope_config")`                                                                                     |
+| Environment      | `KProcess::setEnvironment()`                                         | `QProcessEnvironment` with `CSCOPE_PATH`, `CTAGS_PATH`, `DOT_PATH`                                                                                        |
+| `CscopeVerifier` | `delete this` after `done()`                                         | `deleteLater()` after `done()`                                                                                                                            |
+| Destruction      | `~Frontend` only freed pending tokens; `~KProcess` handled the child | `~Frontend` disconnects its own slots, then kills a running process and waits up to 1 s (added by the [Call graph port](call-graph.md#behaviour-changes)) |
 
 `splitShellArgs()` exists because `QProcess::splitCommand()` does not treat backslashes
 as escapes: it splits the default per-project ctags command (`DEF_CTAGS_COMMAND` in
