@@ -25,34 +25,46 @@
  *
  ***************************************************************************/
 
-#include <qtooltip.h>
-#include <klocale.h>
+#include <QAction>
+#include <QApplication>
+#include <QMenu>
+#include <QMouseEvent>
+#include <QTabBar>
+#include <QToolButton>
+#include <KLocalizedString>
 #include "tabwidget.h"
-#include "kscopepixmaps.h"
+
+Q_LOGGING_CATEGORY(lcTabWidget, "kscope.app.tabwidget", QtInfoMsg)
 
 /**
  * Class constructor.
  * @param	pParent	A pointer to the parent widget
- * @param	szName	Optional widget name
  */
-TabWidget::TabWidget(QWidget* pParent, const char* szName) :
-	KTabWidget(pParent, szName)
+TabWidget::TabWidget(QWidget* pParent) : QTabWidget(pParent)
 {
 	// Create a popup menu
-	m_pMenu = new QPopupMenu(this);
-	
+	m_pMenu = new QMenu(this);
+	m_pMenu->setObjectName("tab_list_menu");
+
 	// Set the current tab based on the menu selection
-	connect(m_pMenu, SIGNAL(activated(int)), this, SLOT(setCurrentPage(int)));
-	
+	connect(m_pMenu, &QMenu::triggered, this, [this](QAction* pAction) {
+		setCurrentIndex(pAction->data().toInt());
+	});
+
 	// Create a button at the top-right corner of the tab widget
 	m_pButton = new QToolButton(this);
-	m_pButton->setIconSet(Pixmaps().getPixmap(KScopePixmaps::TabList));
-	QToolTip::add(m_pButton, i18n("Shows a list of all open tabs"));
+	m_pButton->setObjectName("tab_list_button");
+	m_pButton->setIcon(listIcon());
+	m_pButton->setToolTip(i18n("Shows a list of all open tabs"));
 	m_pButton->adjustSize();
-	setCornerWidget(m_pButton, TopRight);
-	
+	setCornerWidget(m_pButton, Qt::TopRightCorner);
+
 	// Show the popup-menu when the button is clicked
-	connect(m_pButton, SIGNAL(clicked()), this, SLOT(slotShowTabList()));
+	connect(m_pButton, &QToolButton::clicked, this,
+		&TabWidget::slotShowTabList);
+
+	// Watch the tab bar for drags that start on a tab
+	tabBar()->installEventFilter(this);
 }
 
 /**
@@ -63,22 +75,96 @@ TabWidget::~TabWidget()
 }
 
 /**
+ * Sets the icon of the tab list button.
+ * Must be called before any TabWidget object is created.
+ * @param	icon	The icon to use
+ */
+void TabWidget::setListIcon(const QIcon& icon)
+{
+	listIcon() = icon;
+	qCDebug(lcTabWidget) << "list icon set" << !icon.isNull();
+}
+
+/**
+ * Provides storage for the icon of the tab list button.
+ * @return	A reference to the shared icon
+ */
+QIcon& TabWidget::listIcon()
+{
+	static QIcon icon;
+	return icon;
+}
+
+/**
  * Creates and displays a popup-menu containing all tab labels.
  * This slot is connected to the clicked() signal emitted by the list button.
  */
 void TabWidget::slotShowTabList()
 {
 	int i;
-	
+
 	// Delete the previous menu
 	m_pMenu->clear();
 
-	// Create and populate the menu	
-	for (i = 0; i < count(); i++)
-		m_pMenu->insertItem(label(i), i);
-		
+	// Create and populate the menu
+	for (i = 0; i < count(); i++) {
+		QAction* pAction = m_pMenu->addAction(tabText(i));
+		pAction->setData(i);
+	}
+
 	// Show the menu
+	qCDebug(lcTabWidget) << "tab list shown:" << count() << "tabs";
 	m_pMenu->popup(mapToGlobal(m_pButton->pos()));
 }
 
-#include "tabwidget.moc"
+/**
+ * Detects drags that start on a tab of the tab bar.
+ * A drag starts when the left button, pressed over a tab, moves at least the
+ * application's drag distance. The initiateDrag() signal is then emitted for
+ * the page of that tab.
+ * @param	pObj	The watched object
+ * @param	pEvent	The event to filter
+ * @return	true if the event was consumed, false otherwise
+ */
+bool TabWidget::eventFilter(QObject* pObj, QEvent* pEvent)
+{
+	if (pObj != tabBar())
+		return QTabWidget::eventFilter(pObj, pEvent);
+
+	switch (pEvent->type()) {
+	case QEvent::MouseButtonPress: {
+		QMouseEvent* pMouse = static_cast<QMouseEvent*>(pEvent);
+		if (pMouse->button() == Qt::LeftButton) {
+			m_ptDragStart = pMouse->position().toPoint();
+			m_nDragTab = tabBar()->tabAt(m_ptDragStart);
+		}
+		return false;
+	}
+
+	case QEvent::MouseMove: {
+		QMouseEvent* pMouse = static_cast<QMouseEvent*>(pEvent);
+		if (!(pMouse->buttons() & Qt::LeftButton) || m_nDragTab < 0)
+			return false;
+
+		if ((pMouse->position().toPoint() - m_ptDragStart).manhattanLength() <
+			QApplication::startDragDistance()) {
+			return false;
+		}
+
+		QWidget* pPage = widget(m_nDragTab);
+		m_nDragTab = -1;
+		qCDebug(lcTabWidget) << "drag started from tab" << indexOf(pPage);
+		emit initiateDrag(pPage);
+		return true;
+	}
+
+	case QEvent::MouseButtonRelease:
+		m_nDragTab = -1;
+		return false;
+
+	default:
+		break;
+	}
+
+	return QTabWidget::eventFilter(pObj, pEvent);
+}

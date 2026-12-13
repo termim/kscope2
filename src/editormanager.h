@@ -28,29 +28,42 @@
 #ifndef EDITORMANAGER_H
 #define EDITORMANAGER_H
 
-#include <qwidget.h>
-#include <kparts/partmanager.h>
-#include <klibloader.h>
-#include <ktexteditor/document.h>
+#include <QList>
+#include <QLoggingCategory>
+#include <QObject>
+#include <QPointer>
+
+namespace KTextEditor { class Document; }
+
+Q_DECLARE_LOGGING_CATEGORY(lcEditorManager)
 
 /**
- * Creates text editor parts, used to open source files.
- * The EditorManager is responsible for creating parts, and managing their
- * GUI integration.
+ * Creates text editor documents, used to open source files.
+ * Documents come from the KTextEditor 6 editor singleton. The manager keeps
+ * track of the documents it created, so that settings can be applied to all
+ * of them.
  * @author Elad Lahav
  */
-
-class EditorManager : public KParts::PartManager
+class EditorManager : public QObject
 {
-   Q_OBJECT
+	Q_OBJECT
 
-public: 
-	EditorManager(QWidget* pParent = 0, const char* szName = 0);
-	~EditorManager();
+public:
+	explicit EditorManager(QObject* pParent = nullptr);
+	~EditorManager() override;
 
 	KTextEditor::Document* add();
 	void remove(KTextEditor::Document*);
 	void applyPrefs();
+
+	static void setWarnModifiedOnDisk(bool bWarn);
+	static bool isWarnModifiedOnDisk();
+
+private:
+	/** Documents created by add() and not yet removed. */
+	QList<QPointer<KTextEditor::Document>> m_listDocs;
+
+	static bool& warnModifiedOnDisk();
 };
 
 #endif

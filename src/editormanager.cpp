@@ -25,65 +25,123 @@
  *
  ***************************************************************************/
 
-#include <ktexteditor/editorchooser.h>
-#include <kate/document.h>
+#include <KTextEditor/Document>
+#include <KTextEditor/Editor>
 #include "editormanager.h"
-#include "kscopeconfig.h"
+
+Q_LOGGING_CATEGORY(lcEditorManager, "kscope.editor.manager", QtInfoMsg)
 
 /**
  * Class constructor.
- * @param	pParent	The parent widget
- * @param	szName	The widget's name
+ * @param	pParent	The parent object
  */
-EditorManager::EditorManager(QWidget* pParent, const char* szName) :
-	KParts::PartManager(pParent, szName)
+EditorManager::EditorManager(QObject* pParent) : QObject(pParent)
 {
-	applyPrefs();
 }
 
 /**
  * Class destructor.
+ * The documents are children of the manager, and are deleted with it.
  */
 EditorManager::~EditorManager()
 {
 }
 
 /**
- * Creates a new document part.
- * @return	A pointer to the new document
+ * Creates a new document.
+ * The document is parented to the manager, and gets the current
+ * "warn when modified on disk" setting.
+ * @return	A pointer to the new document, or nullptr on failure
  */
 KTextEditor::Document* EditorManager::add()
 {
+	KTextEditor::Editor* pEditor;
 	KTextEditor::Document* pDoc;
-	
-	// Create the document
-	pDoc = KTextEditor::EditorChooser::createDocument(this);
-	addPart(pDoc);
 
+	// Get the editor implementation
+	pEditor = KTextEditor::Editor::instance();
+	if (!pEditor) {
+		qCWarning(lcEditorManager) << "no KTextEditor implementation available";
+		return nullptr;
+	}
+
+	// Create the document
+	pDoc = pEditor->createDocument(this);
+	if (!pDoc) {
+		qCWarning(lcEditorManager) << "KTextEditor failed to create a document";
+		return nullptr;
+	}
+
+	pDoc->setModifiedOnDiskWarning(warnModifiedOnDisk());
+	m_listDocs.append(pDoc);
+	qCDebug(lcEditorManager) << "document created; open documents:"
+		<< m_listDocs.count();
 	return pDoc;
 }
 
 /**
- * Deletes a document part.
+ * Deletes a document.
+ * Deleting the document also deletes its views.
  * @param	pDoc	The document to remove
  */
 void EditorManager::remove(KTextEditor::Document* pDoc)
 {
-	removePart(pDoc);
+	if (!pDoc)
+		return;
+
+	m_listDocs.removeAll(pDoc);
 	delete pDoc;
+	qCDebug(lcEditorManager) << "document removed; open documents:"
+		<< m_listDocs.count();
 }
 
 /**
  * Applies the user preferences.
- * Determines if Kate warnings are displayed in case the currently edited
- * file is modified outside KScope.
- * NOTE: This behaviour is determined by a static function, which is why this
- * code appears here, rather then for every EditorPage object.
+ * Determines if KTextEditor warns the user in case the currently edited
+ * file is modified outside KScope. The setting is applied to every open
+ * document.
  */
 void EditorManager::applyPrefs()
 {
-	Kate::Document::setFileChangedDialogsActivated(
-		Config().getWarnModifiedOnDisk());
+	int nDocs = 0;
+
+	for (const QPointer<KTextEditor::Document>& pDoc : std::as_const(m_listDocs)) {
+		if (!pDoc)
+			continue;
+
+		pDoc->setModifiedOnDiskWarning(warnModifiedOnDisk());
+		nDocs++;
+	}
+
+	qCDebug(lcEditorManager) << "modified-on-disk warning applied to"
+		<< nDocs << "documents";
 }
 
-#include "editormanager.moc"
+/**
+ * Sets the "warn when modified on disk" flag for new and existing documents.
+ * Existing documents are updated by applyPrefs().
+ * @param	bWarn	true to warn the user, false otherwise
+ */
+void EditorManager::setWarnModifiedOnDisk(bool bWarn)
+{
+	warnModifiedOnDisk() = bWarn;
+	qCDebug(lcEditorManager) << "warn modified on disk:" << bWarn;
+}
+
+/**
+ * @return	true if documents warn when their file is modified on disk
+ */
+bool EditorManager::isWarnModifiedOnDisk()
+{
+	return warnModifiedOnDisk();
+}
+
+/**
+ * Provides storage for the "warn when modified on disk" flag.
+ * @return	A reference to the shared flag (default true)
+ */
+bool& EditorManager::warnModifiedOnDisk()
+{
+	static bool bWarn = true;
+	return bWarn;
+}

@@ -28,30 +28,60 @@
 #ifndef TABWIDGET_H
 #define TABWIDGET_H
 
+#include <QIcon>
+#include <QLoggingCategory>
+#include <QPoint>
+#include <QTabWidget>
 
-#include <qtoolbutton.h>
-#include <qpopupmenu.h>
-#include <ktabwidget.h>
+class QMenu;
+class QToolButton;
+
+Q_DECLARE_LOGGING_CATEGORY(lcTabWidget)
 
 /**
- * An extension to the standard KDE tab widget that allows the user to select
+ * An extension to the standard Qt tab widget that allows the user to select
  * a tab from a list displayed as a popup menu.
+ * The widget also detects drags that start on a tab, and reports them through
+ * the initiateDrag() signal.
  * @author Elad Lahav
  */
-class TabWidget : public KTabWidget
+class TabWidget : public QTabWidget
 {
-Q_OBJECT
+	Q_OBJECT
+
 public:
-    TabWidget(QWidget* pParent = 0, const char* szName = 0);
-    ~TabWidget();
+	explicit TabWidget(QWidget* pParent = nullptr);
+	~TabWidget() override;
+
+	static void setListIcon(const QIcon& icon);
+
+signals:
+	/**
+	 * Emitted when the user drags a tab out of the tab bar.
+	 * @param	pPage	The page whose tab is dragged
+	 */
+	void initiateDrag(QWidget* pPage);
+
+protected:
+	bool eventFilter(QObject* pObj, QEvent* pEvent) override;
 
 private:
 	/** The list button. */
 	QToolButton* m_pButton;
-	
+
 	/** A popup-menu containing all tab labels. */
-	QPopupMenu* m_pMenu;
-	
+	QMenu* m_pMenu;
+
+	/** The position (in tab bar coordinates) where the last left-button
+		press occurred. */
+	QPoint m_ptDragStart;
+
+	/** The index of the tab under the last left-button press, or -1 if no
+		drag can start. */
+	int m_nDragTab = -1;
+
+	static QIcon& listIcon();
+
 private slots:
 	void slotShowTabList();
 };
