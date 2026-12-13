@@ -28,6 +28,7 @@
 #ifndef PROJECTMANAGER_H
 #define PROJECTMANAGER_H
 
+#include <QObject>
 #include "projectbase.h"
 
 /**
@@ -39,16 +40,19 @@ public:
 	ProjectManager();
 	virtual ~ProjectManager();
 	
-	bool create(const QString&, const QString&, const ProjectBase::Options&,
-		QString&);
-	bool open(const QString&);
-	bool openCscopeOut(const QString&);
+	bool create(const QString& sName, const QString& sPath,
+		const ProjectBase::Options& opt, QString& sProjDir,
+		QString* pError = nullptr);
+	bool open(const QString& sPath, QString* pError = nullptr);
+	bool openCscopeOut(const QString& sFilePath, QString* pError = nullptr);
 	void close();
 	QString getProjName() const;
 	
 	ProjectBase* curProject() const { return m_pCurProj; }
 	
 private:
+	static bool fail(const QString& sMsg, QString* pError);
+
 	/** The current project (NULL if no project is open). */
 	ProjectBase* m_pCurProj;
 };

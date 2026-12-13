@@ -25,9 +25,16 @@
  *
  ***************************************************************************/
 
+#include <QFileInfo>
+#include <QRegularExpression>
+#include <QTextStream>
 #include "projectbase.h"
-#include "kscopeconfig.h"
 #include "cscopefrontend.h"
+
+Q_LOGGING_CATEGORY(lcProject, "kscope.project", QtInfoMsg)
+
+/** The 1.6.2 default system profile is "Fast" (KScopeConfig::s_cpDef). */
+bool ProjectBase::s_bFastProfile = true;
 
 ProjectBase::ProjectBase()
 {
@@ -37,13 +44,25 @@ ProjectBase::~ProjectBase()
 {
 }
 
-bool ProjectBase::open(const QString& sPath)
+/**
+ * Opens a temporary project based on an existing cscope.out file.
+ * 1.6.2 showed no message when the file is not a cross-reference database, so
+ * pError is left untouched in that case.
+ * @param	sPath	The full path of the cscope.out file
+ * @param	pError	Unused (kept for the common interface with Project)
+ * @return	true if successful, false otherwise
+ */
+bool ProjectBase::open(const QString& sPath, QString* pError)
 {
 	QFileInfo fi(sPath);
+	
+	Q_UNUSED(pError);
 		
 	// Make sure the file exists, and that is is a cross-reference file
-	if (!fi.exists() || !isCscopeOut(fi.absoluteFilePath()))
+	if (!fi.exists() || !isCscopeOut(fi.absoluteFilePath())) {
+		qCWarning(lcProject) << "not a cscope.out file:" << sPath;
 		return false;
+	}
 		
 	// Set the project's directory
 	m_dir = fi.absolutePath();
@@ -56,6 +75,11 @@ bool ProjectBase::open(const QString& sPath)
 	getDefOptions(m_opt);
 	m_opt.sSrcRootPath = m_dir.absolutePath();
 	
+	// A temporary project passes no -k/-q/-c/-D flags to Cscope (the value was
+	// left uninitialised in 1.6.2)
+	m_nArgs = 0;
+	
+	qCDebug(lcProject) << "temporary project" << m_sName;
 	return true;
 }
 
@@ -104,7 +128,7 @@ void ProjectBase::getDefOptions(Options& opt)
 	opt.nTabWidth = DEF_TAB_WIDTH;
 	
 	// Set profile-dependant options
-	if (Config().getSysProfile() == KScopeConfig::Fast) {
+	if (s_bFastProfile) {
 		opt.nAutoRebuildTime = 10;
 		opt.bACEnabled = true;
 	}
@@ -114,6 +138,18 @@ void ProjectBase::getDefOptions(Options& opt)
 	}
 }
 	
+/**
+ * Selects the system-profile dependent defaults used by getDefOptions().
+ * Called by the application from its configuration (the project module does
+ * not read the global configuration itself).
+ * @param	bFast	true for the "Fast" profile, false for "Slow"
+ */
+void ProjectBase::setFastProfileDefaults(bool bFast)
+{
+	s_bFastProfile = bFast;
+	qCDebug(lcProject) << "default profile:" << (bFast ? "fast" : "slow");
+}
+
 void ProjectBase::initOptions()
 {
 	// Load the options
@@ -129,6 +165,8 @@ void ProjectBase::initOptions()
 		m_nArgs |= CscopeFrontend::NoCompression;
 	if (m_opt.bSlowPathDef)
 		m_nArgs |= CscopeFrontend::SlowPathDef;
+	
+	qCDebug(lcProject) << "cscope args" << m_nArgs;
 }
 
 /**
@@ -138,10 +176,14 @@ void ProjectBase::initOptions()
  */
 bool ProjectBase::isCscopeOut(const QString& sPath)
 {
+	// Accepts what sscanf("cscope %d %s") == 2 accepted in 1.6.2: the literal
+	// "cscope", an optionally signed number (leading whitespace allowed), then
+	// at least one non-space character after optional whitespace (possessive
+	// \d++ so "cscope 15" without a path is rejected, as in 1.6.2)
+	static const QRegularExpression reHeader(
+		QStringLiteral("^cscope\\s*[-+]?\\d++\\s*\\S"));
 	QFile file(sPath);
 	QString sLine;
-	int nVer;
-	char szDir[PATH_MAX];
 
 	// Try to open the file
 	if (!file.open(QIODevice::ReadOnly))
@@ -149,7 +191,7 @@ bool ProjectBase::isCscopeOut(const QString& sPath)
 		
 	// Check if the first line matches the expected format
 	sLine = QTextStream(&file).readLine();
-	return sscanf(sLine.toLatin1().constData(), "cscope %d %s", &nVer, szDir) == 2;
+	return reHeader.match(sLine).hasMatch();
 }
 
 /**

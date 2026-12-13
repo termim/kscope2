@@ -28,11 +28,14 @@
 #ifndef PROJECTBASE_H
 #define PROJECTBASE_H
 
-#include <qstringlist.h>
+#include <QDir>
+#include <QFile>
 #include <QList>
-#include <qdir.h>
-#include <qfile.h>
-#include <kconfig.h>
+#include <QLoggingCategory>
+#include <QString>
+#include <QStringList>
+
+Q_DECLARE_LOGGING_CATEGORY(lcProject)
 
 #define DEF_IS_KERNEL		false
 #define DEF_INV_INDEX		true
@@ -205,7 +208,7 @@ public:
 		QString sCtagsCmd;
 	};
 	
-	virtual bool open(const QString&);
+	virtual bool open(const QString& sPath, QString* pError = nullptr);
 	virtual bool loadFileList(FileListTarget*);
 	virtual bool storeFileList(FileListSource*) { return false; }
 	virtual bool isEmpty() { return false; }
@@ -256,6 +259,7 @@ public:
 	uint getTabWidth() const { return m_opt.nTabWidth; }
 	
 	static void getDefOptions(Options&);
+	static void setFastProfileDefaults(bool bFast);
 	
 protected:
 	/** The name of the project, as written in the configuration file */
@@ -269,7 +273,7 @@ protected:
 	
 	/** A list of Cscope command-line arguments based on the project's
 		options. */
-	uint m_nArgs;
+	uint m_nArgs = 0;
 	
 	/** A list of symbols previously queried. */
 	QStringList m_slSymHistory;
@@ -277,6 +281,11 @@ protected:
 	void initOptions();
 	
 	static bool isCscopeOut(const QString&);
+
+private:
+	/** true if new projects get the defaults of the "Fast" system profile
+		(set by the application, see setFastProfileDefaults()) */
+	static bool s_bFastProfile;
 };
 
 #endif

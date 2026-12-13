@@ -25,11 +25,10 @@
  *
  ***************************************************************************/
 
-#include <kmessagebox.h>
-#include <klocale.h>
+#include <QDir>
+#include <KLocalizedString>
 #include "projectmanager.h"
 #include "project.h"
-#include "kscopeconfig.h"
 
 /**
  * Class constructor.
@@ -56,10 +55,13 @@ ProjectManager::~ProjectManager()
  * @param	sPath		The parent directory under which to create the 
  *						project's directory
  * @param	opt			A structure containing project options
+ * @param	sProjDir	Receives the project's directory on success
+ * @param	pError		If not null, receives a message for the user on
+ *						failure
  * @return	true if successful, false otherwise
  */
 bool ProjectManager::create(const QString& sName, const QString& sPath, 
-	const ProjectBase::Options& opt, QString& sProjDir)
+	const ProjectBase::Options& opt, QString& sProjDir, QString* pError)
 {
 	QDir dir(sPath);
 	QString sParentPath;
@@ -74,43 +76,63 @@ bool ProjectManager::create(const QString& sName, const QString& sPath,
 		sDirName = ".cscope";
 	}
 	
-	// The parent directory must exist
+	// The parent directory must exist (1.6.2 printed an empty path here
+	// unless a .cscope directory was requested)
 	if (!dir.exists()) {
-		sMsg = i18n("The requested parent directory (%1) does not exist").
-			arg(sParentPath);
-		KMessageBox::error(0, sMsg);
-		return false;
+		if (sParentPath.isEmpty())
+			sParentPath = QDir::cleanPath(dir.absolutePath());
+		sMsg = i18n("The requested parent directory (%1) does not exist",
+			sParentPath);
+		return fail(sMsg, pError);
 	}
 	
 	// Make sure the directory doesn't exist
 	if (dir.exists(sDirName)) {
 		sMsg = i18n("Cannot create a project inside an existing directory "
-			"(%1/%2)").arg(dir.canonicalPath()).arg(sDirName);
-		KMessageBox::error(0, sMsg);
-		return false;
+			"(%1/%2)", dir.canonicalPath(), sDirName);
+		return fail(sMsg, pError);
 	}
 
 	// Try to create the projcet's directory
 	if (!dir.mkdir(sDirName) || !dir.cd(sDirName)) {
-		sMsg = i18n("Failed to create the project directory (%1/%2)").
-			arg(dir.canonicalPath()).arg(sDirName);
-		KMessageBox::error(0, sMsg);
-		return false;
+		sMsg = i18n("Failed to create the project directory (%1/%2)",
+			dir.canonicalPath(), sDirName);
+		return fail(sMsg, pError);
 	}
 	
-	if (!Project::create(sName, dir.absolutePath(), opt))
-		return false;
+	if (!Project::create(sName, dir.absolutePath(), opt)) {
+		sMsg = i18n("Failed to write the project file (%1)",
+			dir.absolutePath() + QStringLiteral("/cscope.proj"));
+		return fail(sMsg, pError);
+	}
 	
 	sProjDir = dir.path();
+	qCDebug(lcProject) << "created" << sProjDir;
 	return true;
 }
 
 /**
+ * Reports a failure: logs the message and passes it to the caller.
+ * @param	sMsg	The message for the user
+ * @param	pError	If not null, receives the message
+ * @return	false (for use in return statements)
+ */
+bool ProjectManager::fail(const QString& sMsg, QString* pError)
+{
+	qCWarning(lcProject) << sMsg;
+	if (pError)
+		*pError = sMsg;
+	return false;
+}
+
+/**
  * Opens a project and makes it the current one.
+ * The caller adds the project to the list of recently opened projects.
  * @param	sPath	The directory containing the project's files
+ * @param	pError	If not null, receives a message for the user on failure
  * @return	true if successful, false otherwise
  */
-bool ProjectManager::open(const QString& sPath)
+bool ProjectManager::open(const QString& sPath, QString* pError)
 {
 	Project* pProj;
 	
@@ -119,25 +141,27 @@ bool ProjectManager::open(const QString& sPath)
 	
 	// Try to open the new project
 	pProj = new Project();
-	if (!pProj->open(sPath)) {
+	if (!pProj->open(sPath, pError)) {
+		qCDebug(lcProject) << "failed to open project" << sPath;
 		delete pProj;
 		return false;
 	}
 	
-	// Add to the list of recently opened projects
-	Config().addRecentProject(sPath);
-	
 	// Project opened successfully
 	m_pCurProj = pProj;
+	qCDebug(lcProject) << "current project" << sPath;
 	return true;
 }
 
 /**
  * Opens a Cscope.out file as a temporary project.
+ * The caller adds the file to the list of recently opened projects.
  * @param	sFilePath	The full path of the Cscope.out file
+ * @param	pError		Left empty: 1.6.2 showed no message for a file that is
+ *						not a cross-reference database
  * @return	true if successful, false otherwise
  */
-bool ProjectManager::openCscopeOut(const QString& sFilePath)
+bool ProjectManager::openCscopeOut(const QString& sFilePath, QString* pError)
 {
 	ProjectBase* pProj;
 	
@@ -146,17 +170,16 @@ bool ProjectManager::openCscopeOut(const QString& sFilePath)
 	
 	// Try to open the new project
 	pProj = new ProjectBase();
-	if (!pProj->open(sFilePath)) {
+	if (!pProj->open(sFilePath, pError)) {
+		qCDebug(lcProject) << "failed to open cscope.out" << sFilePath;
 		delete pProj;
 		return false;
 	}
 	
-	// Add to the list of recently opened projects
-	Config().addRecentProject(sFilePath);
-	
 	// Project opened successfully
 	m_pCurProj = pProj;
-	return true;	
+	qCDebug(lcProject) << "current temporary project" << sFilePath;
+	return true;
 }
 
 /**

@@ -28,7 +28,9 @@
 #ifndef PROJECT_H
 #define PROJECT_H
 
-#include <projectbase.h>
+#include "projectbase.h"
+
+class KConfig;
 
 /**
  * @author Elad Lahav
@@ -60,7 +62,7 @@ public:
 		}
 	};
 	
-	virtual bool open(const QString&);
+	virtual bool open(const QString& sPath, QString* pError = nullptr);
 	virtual bool loadFileList(FileListTarget*);
 	virtual bool storeFileList(FileListSource*);
 	virtual bool addFile(const QString&);
