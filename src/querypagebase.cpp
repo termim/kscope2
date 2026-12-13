@@ -25,22 +25,33 @@
  *
  ***************************************************************************/
 
-#include <qfile.h>
+#include <QFile>
+#include <QHBoxLayout>
+#include <QTextStream>
+#include <QTreeWidgetItemIterator>
 #include "querypagebase.h"
 #include "queryview.h"
-#include "kscopeconfig.h"
+
+Q_LOGGING_CATEGORY(lcQueryPage, "kscope.query.page", QtInfoMsg)
 
 #define FILE_VERSION	"VERSION=2"
 
 /**
  * Class constructor.
+ * The page lays out its view (see setView()) as a QHBox did, without
+ * margins.
  * @param	pParent	The parent widget
- * @param	szName	The widget's name
  */
-QueryPageBase::QueryPageBase(QWidget* pParent, const char* szName) :
-	QHBox(pParent, szName),
+QueryPageBase::QueryPageBase(QWidget* pParent) :
+	QWidget(pParent),
+	m_pView(nullptr),
 	m_bLocked(false)
 {
+	QHBoxLayout* pLayout;
+
+	pLayout = new QHBoxLayout(this);
+	pLayout->setContentsMargins(0, 0, 0, 0);
+	pLayout->setSpacing(0);
 }
 
 /**
@@ -51,16 +62,52 @@ QueryPageBase::~QueryPageBase()
 }
 
 /**
+ * @return	The colours and font used by query and history pages (the query
+ *			window preferences, set by KScope)
+ */
+ListPrefs& QueryPageBase::defaultPrefs()
+{
+	static ListPrefs prefs;
+
+	return prefs;
+}
+
+/**
+ * Sets the colours and font of query and history pages.
+ * Pages created afterwards use them at once; existing pages use them after
+ * applyPrefs().
+ * @param	prefs	The query window colours and font
+ */
+void QueryPageBase::setDefaultPrefs(const ListPrefs& prefs)
+{
+	qCDebug(lcQueryPage) << "default prefs set: fore" << prefs.clrFore.name()
+		<< "back" << prefs.clrBack.name() << "font" << prefs.font.toString();
+	defaultPrefs() = prefs;
+}
+
+/**
  * Sets the list's colours and font, according the user's preferences.
  */
 void QueryPageBase::applyPrefs()
 {
-	// Apply colour settings
-	m_pView->setPaletteBackgroundColor(Config().getColor(
-		KScopeConfig::QueryWindowBack));
-	m_pView->setPaletteForegroundColor(Config().getColor(
-		KScopeConfig::QueryWindowFore));
-	m_pView->setFont(Config().getFont(KScopeConfig::QueryWindow));
+	if (m_pView == nullptr)
+		return;
+
+	qCDebug(lcQueryPage) << metaObject()->className() << "prefs applied";
+	applyListPrefs(m_pView, defaultPrefs());
+}
+
+/**
+ * Sets the view embedded in the page.
+ * Called once by the constructors of inheriting classes.
+ * @param	pView	The view (a child of this page)
+ */
+void QueryPageBase::setView(QueryView* pView)
+{
+	m_pView = pView;
+	layout()->addWidget(pView);
+	qCDebug(lcQueryPage) << "page created:" << metaObject()->className();
+	applyPrefs();
 }
 
 /**
@@ -73,12 +120,14 @@ void QueryPageBase::applyPrefs()
 bool QueryPageBase::load(const QString& sProjPath, const QString& sFileName)
 {
 	QString sTemp, sFile, sFunc, sLine, sText;
-	int nState;
-	
+	int nState, nRecords;
+
 	// Try to open the query file for reading
 	QFile file(sProjPath + "/" + sFileName);
-	if (!file.open(QIODevice::ReadOnly))
+	if (!file.open(QIODevice::ReadOnly)) {
+		qCDebug(lcQueryPage) << "load: cannot open" << file.fileName();
 		return false;
+	}
 	
 	{
 		// Use a new scope for the QTextStream object, to ensure its 
@@ -88,17 +137,22 @@ bool QueryPageBase::load(const QString& sProjPath, const QString& sFileName)
 		// Make sure the file's version is correct
 		sTemp = str.readLine();
 		if (sTemp != FILE_VERSION) {
+			qCWarning(lcQueryPage) << "load: version mismatch, file removed:"
+				<< file.fileName();
 			file.remove();
 			return false;
 		}
 
 		// Try to read the file header
-		if (!readHeader(str))
+		if (!readHeader(str)) {
+			qCWarning(lcQueryPage) << "load: bad header in" << file.fileName();
 			return false;
-		
+		}
+
 		// Read query records
 		sTemp = str.readLine();
 		nState = 0;
+		nRecords = 0;
 		while (!sTemp.isNull()) {
 			switch (nState) {
 			// File path
@@ -120,6 +174,7 @@ bool QueryPageBase::load(const QString& sProjPath, const QString& sFileName)
 			case 3:
 				sText = sTemp;
 				addRecord(sFile, sFunc, sLine, sText);
+				nRecords++;
 				break;
 			}
 			
@@ -130,7 +185,8 @@ bool QueryPageBase::load(const QString& sProjPath, const QString& sFileName)
 	
 	// Delete the query file
 	file.remove();
-	
+	qCDebug(lcQueryPage) << "loaded" << sFileName << "records:" << nRecords;
+
 	return true;
 }
 
@@ -145,18 +201,21 @@ bool QueryPageBase::load(const QString& sProjPath, const QString& sFileName)
  */
 bool QueryPageBase::save(const QString& sProjPath, QString& sFileName)
 {
-	QListViewItemIterator itr(m_pView);
+	int nRecords;
 
 	// Get the file name to use
 	sFileName = getFileName(sProjPath);
 	if (sFileName.isEmpty())
 		return false;
-		
+
 	// Open the query file for writing
 	QFile file(sProjPath + "/" + sFileName);
-	if (!file.open(QIODevice::WriteOnly))
+	if (!file.open(QIODevice::WriteOnly)) {
+		qCWarning(lcQueryPage) << "save: cannot open" << file.fileName()
+			<< file.errorString();
 		return false;
-	
+	}
+
 	QTextStream str(&file);
 	
 	// Write the version string
@@ -164,14 +223,17 @@ bool QueryPageBase::save(const QString& sProjPath, QString& sFileName)
 	
 	writeHeader(str);
 		
-	// Write all records
-	for(; itr.current(); ++itr) {
-		str << itr.current()->text(0) << "\n" 
-			<< itr.current()->text(1) << "\n"
-			<< itr.current()->text(2) << "\n"
-			<< itr.current()->text(3) << "\n";
+	// Write all records, hidden ones included, in display order
+	nRecords = 0;
+	for (QTreeWidgetItemIterator itr(m_pView); *itr; ++itr) {
+		str << (*itr)->text(0) << "\n"
+			<< (*itr)->text(1) << "\n"
+			<< (*itr)->text(2) << "\n"
+			<< (*itr)->text(3) << "\n";
+		nRecords++;
 	}
-	
+
+	qCDebug(lcQueryPage) << "saved" << sFileName << "records:" << nRecords;
 	return true;
 }
 
@@ -191,4 +253,3 @@ void QueryPageBase::selectPrev()
 	m_pView->selectPrev();
 }
 
-#include "querypagebase.moc"

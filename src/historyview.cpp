@@ -26,21 +26,22 @@
  ***************************************************************************/
 
 #include "historyview.h"
+#include "querypagebase.h"
 
 /**
  * Class constructor.
+ * The list keeps its insertion order (newest on top) and does not show the
+ * "Function" column.
  * @param	pParent	The parent widget
- * @param	szName	The widget's name
  */
-HistoryView::HistoryView(QWidget* pParent, const char* szName) :
-	QueryView(pParent, szName)
+HistoryView::HistoryView(QWidget* pParent) :
+	QueryView(pParent)
 {
 	// Disable sorting
-	setSortColumn(-1);
-	
+	setSortable(false);
+
 	// Don't show the "Function" column
-	setColumnWidthMode(0, QListView::Manual);
-	setColumnWidth(0, 0);
+	setColumnHidden(0, true);
 }
 
 /**
@@ -51,19 +52,27 @@ HistoryView::~HistoryView()
 }
 
 /**
- * Creates a new list item showing a history record.
- * @param	sFunc	The name of the function
+ * Creates a new list item showing a history record, at the top of the list,
+ * and makes it the current item.
+ * @param	sFunc	The name of the function (ignored)
  * @param	sFile	The file path
  * @param	sLine	The line number in the above file
  * @param	sText	The line's text
+ * @param	pParent	Ignored
+ * @return	The new item
  */
-void HistoryView::addRecord(const QString& /* sFunc */, const QString& sFile,
-	const QString& sLine, const QString& sText, QListViewItem*)
+QTreeWidgetItem* HistoryView::addRecord(const QString& /* sFunc */,
+	const QString& sFile, const QString& sLine, const QString& sText,
+	QTreeWidgetItem* /* pParent */)
 {
-	HistoryItem* pItem;
-	
-	pItem = new HistoryItem(this, sFile, sLine, sText);
-	setSelected(pItem, true);
+	QTreeWidgetItem* pItem;
+
+	pItem = newItem("", sFile, sLine, sText);
+	insertTopLevelItem(0, pItem);
+	setCurrentItem(pItem);
+	qCDebug(lcQueryPage) << "history record added:" << sFile << sLine;
+
+	return pItem;
 }
 
 /**
@@ -73,16 +82,18 @@ void HistoryView::addRecord(const QString& /* sFunc */, const QString& sFile,
  */
 void HistoryView::selectPrev()
 {
-	QListViewItem* pItem;
+	QTreeWidgetItem* pItem;
+	int nIndex;
 
 	// Get the current item
 	pItem = currentItem();
-	
+	if (pItem == nullptr)
+		return;
+
 	// Select the next item in the list
-	if (pItem != NULL && pItem->nextSibling() != NULL) {
-		pItem = pItem->nextSibling();
-		select(pItem);
-	}
+	nIndex = indexOfTopLevelItem(pItem);
+	if (nIndex + 1 < topLevelItemCount())
+		select(topLevelItem(nIndex + 1));
 }
 
 /**
@@ -92,16 +103,18 @@ void HistoryView::selectPrev()
  */
 void HistoryView::selectNext()
 {
-	HistoryItem* pItem;
+	QTreeWidgetItem* pItem;
+	int nIndex;
 
 	// Get the current item
-	pItem = (HistoryItem*)currentItem();
-	
+	pItem = currentItem();
+	if (pItem == nullptr)
+		return;
+
 	// Select the previous item in the list
-	if (pItem != NULL && pItem->m_pPrevSibling != NULL) {
-		pItem = pItem->m_pPrevSibling;
-		select(pItem);
-	}
+	nIndex = indexOfTopLevelItem(pItem);
+	if (nIndex - 1 >= 0)
+		select(topLevelItem(nIndex - 1));
 }
 
 /**
@@ -110,15 +123,7 @@ void HistoryView::selectNext()
  * object.
  * @param	pItem	The item to remove
  */
-void HistoryView::slotRemoveItem(QListViewItem* pItem)
+void HistoryView::slotRemoveItem(QTreeWidgetItem* pItem)
 {
-	HistoryItem* pCurItem, * pNextItem;
-	
-	pCurItem = (HistoryItem*)pItem;
-	if ((pNextItem = (HistoryItem*)pCurItem->nextSibling()) != NULL)
-		pNextItem->m_pPrevSibling = pCurItem->m_pPrevSibling;
-	
-	delete pCurItem;
+	delete pItem;
 }
-
-#include "historyview.moc"

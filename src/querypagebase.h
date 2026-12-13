@@ -28,9 +28,14 @@
 #ifndef QUERYPAGEBASE_H
 #define QUERYPAGEBASE_H
 
-#include <qhbox.h>
+#include <QLoggingCategory>
+#include <QWidget>
+#include "listprefs.h"
 
+class QTextStream;
 class QueryView;
+
+Q_DECLARE_LOGGING_CATEGORY(lcQueryPage)
 
 /**
  * Defines a page in a QueryWidget's tab widget.
@@ -42,12 +47,14 @@ class QueryView;
  * of widget is defined by the different page classes.
  * @author Elad Lahav
  */
-class QueryPageBase : public QHBox
+class QueryPageBase : public QWidget
 {
 Q_OBJECT
 public:
-    QueryPageBase(QWidget* pParent = 0, const char* szName = 0);
-    ~QueryPageBase();
+	explicit QueryPageBase(QWidget* pParent = nullptr);
+	~QueryPageBase();
+
+	static void setDefaultPrefs(const ListPrefs& prefs);
 
 	void applyPrefs();
 	bool load(const QString&, const QString&);
@@ -107,7 +114,9 @@ protected:
 		overriden by new data, and is also saved to a disc file when the
 		session is closed. */
 	bool m_bLocked;
-	
+
+	void setView(QueryView* pView);
+
 	/**
 	 * Creates a new list item and adds it to the embedded view.
 	 * This method is used to add records read from a stored file.
@@ -143,6 +152,9 @@ protected:
 	 * @param	str	A text stream initialised to the open page file
 	 */
 	virtual void writeHeader(QTextStream& str) = 0;
+
+private:
+	static ListPrefs& defaultPrefs();
 };
 
 #endif

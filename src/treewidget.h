@@ -28,10 +28,14 @@
 #ifndef TREEWIDGET_H
 #define TREEWIDGET_H
 
+#include <cstdio>
 #include "queryview.h"
 #include "encoder.h"
 
+class QTextStream;
 class QueryViewDriver;
+
+Q_DECLARE_LOGGING_CATEGORY(lcTreeWidget)
 
 /**
  * A tree-like widget displaying a hierarchical list of functions.
@@ -45,7 +49,7 @@ class TreeWidget : public QueryView
 	Q_OBJECT
 	
 public:
-	TreeWidget(QWidget* pParent = 0, const char* szName = 0);
+	explicit TreeWidget(QWidget* pParent = nullptr);
 	~TreeWidget();
 	
 	/**
@@ -58,13 +62,9 @@ public:
 	void queryRoot();
 	void save(FILE*);
 	
-	virtual void addRecord(const QString&, const QString&, const QString&,
-		const QString&, QListViewItem*);
-	virtual void queryFinished(uint, QListViewItem*);
-	
-protected slots:
-	virtual void slotSearch(QListViewItem*, const QRegularExpression&, int);
-	virtual void slotShowAll(QListViewItem*);
+	QTreeWidgetItem* addRecord(const QString&, const QString&, const QString&,
+		const QString&, QTreeWidgetItem* pParent = nullptr) override;
+	void queryFinished(uint, QTreeWidgetItem* pParent = nullptr) override;
 	
 private:
 	/** The CscopeFrontend query type to use (based on the current mode). */
@@ -73,10 +73,10 @@ private:
 	/** Runs queries and outputs the results as tree items. */
 	QueryViewDriver* m_pDriver;
 	
-	void saveItems(QListViewItem*, QTextStream&, Encoder&);
-	
+	void saveItems(QTreeWidgetItem*, QTextStream&, Encoder&);
+
 private slots:
-	void slotQueryItem(QListViewItem*);
+	void slotQueryItem(QTreeWidgetItem*);
 };
 
 #endif

@@ -25,15 +25,19 @@
  *
  ***************************************************************************/
 
+#include <QCloseEvent>
+#include <QLoggingCategory>
+#include <QMessageBox>
 #include <QStringDecoder>
 #include <QTextBrowser>
+#include <KLocalizedString>
 #include "historycombo.h"
 #include "urlrequester.h"
-#include <kmessagebox.h>
-#include <klocale.h>
 #include "makedlg.h"
 #include "makefrontend.h"
 #include "queryview.h"
+
+Q_LOGGING_CATEGORY(lcMake, "kscope.make", QtInfoMsg)
 
 /**
  * Class constructor.
@@ -53,18 +57,13 @@ MakeDlg::MakeDlg(QWidget* pParent) :
 		&MakeDlg::slotMake);
 
 	// Don't show the "Function" column
-	m_pErrorView->setColumnWidthMode(0, QListView::Manual);
-	m_pErrorView->setColumnWidth(0, 0);
+	m_pErrorView->setColumnHidden(0, true);
 	
 	// Create a new make front-end
 	m_pMake = new MakeFrontend();
-	connect(m_pMake, SIGNAL(dataReady(FrontendToken*)), this,
-		SLOT(slotShowOutput(FrontendToken*)));
-	connect(m_pMake, SIGNAL(finished(uint)), this, SLOT(slotFinished(uint)));
-	connect(m_pMake,
-		SIGNAL(error(const QString&, const QString&, const QString&)),
-		this,
-		SLOT(slotAddError(const QString&, const QString&, const QString&)));
+	connect(m_pMake, &Frontend::dataReady, this, &MakeDlg::slotShowOutput);
+	connect(m_pMake, &Frontend::finished, this, &MakeDlg::slotFinished);
+	connect(m_pMake, &MakeFrontend::error, this, &MakeDlg::slotAddError);
 	
 	// The Root URL control should browse directories
 	m_pRootURL->setMode(UrlRequester::Directory);
@@ -75,8 +74,8 @@ MakeDlg::MakeDlg(QWidget* pParent) :
 		[this](const QUrl& url) { slotBrowserClicked(url.toString()); });
 		
 	// Handle selections in the error view
-	connect(m_pErrorView, SIGNAL(lineRequested(const QString& , uint)), this,
-		SIGNAL(fileRequested(const QString&, uint)));
+	connect(m_pErrorView, &QueryView::lineRequested, this,
+		&MakeDlg::fileRequested);
 		
 	// Do not allow duplicates in the command history
 	m_pCommandHistory->setDuplicatesEnabled(false);
@@ -135,20 +134,24 @@ void MakeDlg::closeEvent(QCloseEvent* pEvent)
 	// Check if a process is currently running
 	if (m_pMake->isRunning()) {
 		// Prompt the user
-		switch (KMessageBox::questionYesNoCancel(this, 
+		switch (QMessageBox::question(this, i18n("Close Make Window"),
 			i18n("A make process is running. Would you like to stop it first?"),
-			i18n("Close Make Window"))) {
-		case KMessageBox::Yes:
+			QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel,
+			QMessageBox::Yes)) {
+		case QMessageBox::Yes:
 			// Stop the process first
+			qCDebug(lcMake) << "close prompt: stop the make process";
 			m_pMake->kill();
 			break;
-				
-		case KMessageBox::No:
+
+		case QMessageBox::No:
 			// Do nothing
+			qCDebug(lcMake) << "close prompt: keep the make process";
 			break;
-				
-		case KMessageBox::Cancel:
+
+		default:
 			// Abort closing
+			qCDebug(lcMake) << "close prompt: cancelled";
 			pEvent->ignore();
 			return;
 		}
@@ -171,9 +174,11 @@ void MakeDlg::slotMake()
 	
 	// Run the make command
 	sCommand = m_pCommandHistory->currentText();
+	qCDebug(lcMake) << "make started:" << sCommand << "in" << m_pRootURL->url();
 	if (!m_pMake->run("make", sCommand.split(" ", Qt::SkipEmptyParts),
 		m_pRootURL->url())) {
-		KMessageBox::error(this, m_pMake->getRunError());
+		qCWarning(lcMake) << "make failed to run:" << m_pMake->getRunError();
+		QMessageBox::critical(this, i18n("Error"), m_pMake->getRunError());
 		return;
 	}
 		
@@ -269,7 +274,7 @@ void MakeDlg::slotAddError(const QString& sFile, const QString& sLine,
 	
 	// Decode the Latin-1 bytes with the locale encoding (as in 1.6.2)
 	sUniText = decoder.decode(sText.toLatin1());
+	qCDebug(lcMake) << "error record added:" << sFile << sLine;
 	m_pErrorView->addRecord("", sFile, sLine, sUniText);
 }
-	
-#include "makedlg.moc"
+

@@ -25,26 +25,28 @@
  *
  ***************************************************************************/
 
+#include <QTextStream>
 #include "treewidget.h"
 #include "queryviewdriver.h"
+
+Q_LOGGING_CATEGORY(lcTreeWidget, "kscope.calltree.tree", QtInfoMsg)
 
 /**
  * Class constructor.
  * @param	pParent	Parent widget
- * @param	szName	The name of the widget
  */
-TreeWidget::TreeWidget(QWidget* pParent, const char* szName) :
-	QueryView(pParent, szName),
+TreeWidget::TreeWidget(QWidget* pParent) :
+	QueryView(pParent),
 	m_nQueryType(CscopeFrontend::Called)
 {
 	setRootIsDecorated(true);
-	
+
 	// Create a driver object
 	m_pDriver = new QueryViewDriver(this, this);
-	
+
 	// Query a tree item when it is expanded for the first time
-	connect(this, SIGNAL(expanded(QListViewItem*)), this,
-		SLOT(slotQueryItem(QListViewItem*)));
+	connect(this, &QTreeWidget::itemExpanded, this,
+		&TreeWidget::slotQueryItem);
 }
 
 /**
@@ -62,6 +64,7 @@ void TreeWidget::setMode(Mode mode)
 {
 	m_nQueryType = (mode == Called) ? CscopeFrontend::Called :
 		CscopeFrontend::Calling;
+	qCDebug(lcTreeWidget) << "mode" << (mode == Called ? "called" : "calling");
 }
 
 /**
@@ -70,15 +73,15 @@ void TreeWidget::setMode(Mode mode)
  */
 void TreeWidget::setRoot(const QString& sFunc)
 {
-	QListViewItem* pRoot;
-	
+	QTreeWidgetItem* pRoot;
+
 	// Remove the current root, if any
-	if ((pRoot = firstChild()) != NULL)
-		delete pRoot;
-	
+	delete topLevelItem(0);
+
 	// Create a new root item
-	pRoot = new QListViewItem(this, sFunc);
-	pRoot->setExpandable(true);
+	pRoot = QueryView::addRecord(sFunc, "", "", "", nullptr);
+	pRoot->setChildIndicatorPolicy(QTreeWidgetItem::ShowIndicator);
+	qCDebug(lcTreeWidget) << "root set:" << sFunc;
 }
 
 /**
@@ -86,9 +89,9 @@ void TreeWidget::setRoot(const QString& sFunc)
  */
 void TreeWidget::queryRoot()
 {
-	QListViewItem* pRoot;
-	
-	if ((pRoot = firstChild()) != NULL)
+	QTreeWidgetItem* pRoot;
+
+	if ((pRoot = topLevelItem(0)) != nullptr)
 		slotQueryItem(pRoot);
 }
 
@@ -99,162 +102,117 @@ void TreeWidget::queryRoot()
 void TreeWidget::save(FILE* pFile)
 {
 	QTextStream str(pFile, QIODevice::WriteOnly);
-	QListViewItem* pRoot;
+	QTreeWidgetItem* pRoot;
 	Encoder enc;
-	
+	int i;
+
+	// 1.6.2 dereferenced a missing root
+	pRoot = topLevelItem(0);
+	if (pRoot == nullptr) {
+		qCWarning(lcTreeWidget) << "save: the tree has no root, nothing written";
+		return;
+	}
+
 	if (m_nQueryType == CscopeFrontend::Called)
 		str << "calltree {" << Qt::endl;
 	else
 		str << "callingtree {" << Qt::endl;
 
 	// Write the tree to the file
-	pRoot = firstChild();
 	str << pRoot->text(0) << Qt::endl;
 	str << '{' << Qt::endl;
-	saveItems(pRoot->firstChild(), str, enc);
+	for (i = 0; i < pRoot->childCount(); i++)
+		saveItems(pRoot->child(i), str, enc);
 	str << '}' << Qt::endl;
 	str << '}' << Qt::endl;
+
+	qCDebug(lcTreeWidget) << "saved tree of" << pRoot->text(0) << "children:"
+		<< pRoot->childCount();
 }
 
 /**
- * Recursively writes tree items to a file.
- * Given an item, the method writes this item and all of its siblings.
- * Child items are written recursively.
- * @param	pItem	The first item to write
+ * Recursively writes a tree item and its descendants to a file.
+ * @param	pItem	The item to write
  * @param	str		An initialised text stream to use for writing
  * @param	enc		An encoder for free-text strings
  */
-void TreeWidget::saveItems(QListViewItem* pItem, QTextStream& str, Encoder& enc)
+void TreeWidget::saveItems(QTreeWidgetItem* pItem, QTextStream& str,
+	Encoder& enc)
 {
-	// Iterate over all items in this level
-	for (; pItem != NULL; pItem = pItem->nextSibling()) {
-		// Write function parameters
-		str << pItem->text(0) << " [ "
-			<< "kscope_file=\"" << pItem->text(1) << "\", "
-			<< "kscope_line=" << pItem->text(2) << ", "
-			<< "kscope_text=\"" << enc.encode(pItem->text(3)) << "\""
-			<< "]" << Qt::endl;
-		
-		// Write child items
-		str << "{" << Qt::endl;
-		saveItems(pItem->firstChild(), str, enc);
-		str << "}" << Qt::endl;
-	}
+	int i;
+
+	// Write function parameters
+	str << pItem->text(0) << " [ "
+		<< "kscope_file=\"" << pItem->text(1) << "\", "
+		<< "kscope_line=" << pItem->text(2) << ", "
+		<< "kscope_text=\"" << enc.encode(pItem->text(3)) << "\""
+		<< "]" << Qt::endl;
+
+	// Write child items
+	str << "{" << Qt::endl;
+	for (i = 0; i < pItem->childCount(); i++)
+		saveItems(pItem->child(i), str, enc);
+	str << "}" << Qt::endl;
 }
 
 /**
  * Creates a new tree item showing a query result record.
+ * The item shows an expand marker until it is queried.
  * @param	sFunc	The name of the function
  * @param	sFile	The file path
  * @param	sLine	The line number in the above file
  * @param	sText	The line's text
  * @param	pParent	The parent for the new item
+ * @return	The new item
  */
-void TreeWidget::addRecord(const QString& sFunc, const QString& sFile,
-	const QString& sLine, const QString& sText, QListViewItem* pParent)
+QTreeWidgetItem* TreeWidget::addRecord(const QString& sFunc,
+	const QString& sFile, const QString& sLine, const QString& sText,
+	QTreeWidgetItem* pParent)
 {
-	QListViewItem* pItem;
-	
-	pItem = new QueryViewItem(pParent, m_pLastItem, 2);
-	pItem->setText(0, sFunc);
-	pItem->setText(1, sFile);
-	pItem->setText(2, sLine);
-	pItem->setText(3, sText);
-	
-	pItem->setExpandable(true);
-	m_pLastItem = pItem;
+	QTreeWidgetItem* pItem;
+
+	pItem = QueryView::addRecord(sFunc, sFile, sLine, sText, pParent);
+	pItem->setChildIndicatorPolicy(QTreeWidgetItem::ShowIndicator);
+
+	return pItem;
 }
 
 /**
  * Called when a query running on the tree terminates.
- * If there were no results, the item becomes non-expandable.
+ * If there were no results, the item loses its expand marker.
  * NOTE: On top of its current behaviour, this function is required in order to
  * override the default behaviour, as specified by QueryView.
  * @param	nResults	Number of results
  * @param	pParent		The item for which the query was executed
  */
-void TreeWidget::queryFinished(uint nResults, QListViewItem* pParent)
+void TreeWidget::queryFinished(uint nResults, QTreeWidgetItem* pParent)
 {
+	if (pParent == nullptr)
+		return;
+
+	qCDebug(lcTreeWidget) << "node finished:" << pParent->text(0)
+		<< "records:" << nResults;
 	if (nResults == 0)
-		pParent->setExpandable(false);
+		pParent->setChildIndicatorPolicy(
+			QTreeWidgetItem::DontShowIndicator);
 	else
-		pParent->setOpen(true);
+		pParent->setExpanded(true);
 }
 
 /**
  * Runs a query on the given item, unless it was queried before.
- * This slot is connected to the expanded() signal of the list view.
+ * This slot is connected to the itemExpanded() signal of the tree.
  * @param	pItem	The item to query
  */
-void TreeWidget::slotQueryItem(QListViewItem* pItem)
+void TreeWidget::slotQueryItem(QTreeWidgetItem* pItem)
 {
 	// Do nothing if the item was already queried
-	// An item has been queried if it has children or marked as non-expandable
-	if (pItem->firstChild() != NULL || !pItem->isExpandable())
+	// An item has been queried if it has children or has no expand marker
+	if (pItem == nullptr || pItem->childCount() > 0 ||
+		pItem->childIndicatorPolicy() != QTreeWidgetItem::ShowIndicator)
 		return;
-		
+
 	// Run the query
+	qCDebug(lcTreeWidget) << "node queried:" << pItem->text(0);
 	m_pDriver->query(m_nQueryType, pItem->text(0), true, pItem);
 }
-
-/**
- * Hides all descendant that do not meet the given search criteria.
- * This slot is connected to the search() signal of the QueryResultsMenu
- * object.
- * The search is incremental: only visible items are checked, so that a new
- * search goes over the results of the previous one.
- * @param	pParent	The parent item whose child are searched
- * @param	re		The pattern to search
- * @param	nCol	The list column to search in
- */
-void TreeWidget::slotSearch(QListViewItem* pParent,
-	const QRegularExpression& re, int nCol)
-{
-	QListViewItem* pItem;
-	
-	// Get the first child
-	if (pParent != NULL)
-		pItem = pParent->firstChild();
-	else
-		pItem = firstChild();
-	
-	// Iterate over all child items
-	while (pItem != NULL) {
-		// Filter visible items only
-		if (pItem->isVisible() && !re.match(pItem->text(nCol)).hasMatch())
-			pItem->setVisible(false);
-		
-		// Search child items recursively
-		slotSearch(pItem, re, nCol);
-		
-		pItem = pItem->nextSibling();
-	}
-}
-
-/**
- * Makes all descendants of the given item visible.
- * This slot is connected to the showAll() signal of the QueryResultsMenu
- * object.
- */
-void TreeWidget::slotShowAll(QListViewItem* pParent)
-{
-	QListViewItem* pItem;
-	
-	// Get the first child
-	if (pParent != NULL)
-		pItem = pParent->firstChild();
-	else
-		pItem = firstChild();
-	
-	// Iterate over all child items
-	while (pItem != NULL) {
-		pItem->setVisible(true);
-		
-		// Show child items recursively
-		slotShowAll(pItem);
-			
-		pItem = pItem->nextSibling();
-	}
-}
-
-#include "treewidget.moc"

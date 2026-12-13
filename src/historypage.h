@@ -39,7 +39,7 @@ class HistoryPage : public QueryPageBase
 	Q_OBJECT
 
 public:
-	HistoryPage(QWidget* pParent = 0, const char* szName = 0);
+	explicit HistoryPage(QWidget* pParent = nullptr);
 	~HistoryPage();
 	
 	void addRecord(const QString&, uint, const QString&);

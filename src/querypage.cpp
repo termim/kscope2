@@ -25,8 +25,8 @@
  *
  ***************************************************************************/
 
-#include <qfile.h>
-#include <klocale.h>
+#include <QFile>
+#include <QTextStream>
 #include "querypage.h"
 #include "queryview.h"
 #include "queryviewdriver.h"
@@ -47,20 +47,18 @@ const char* QUERY_TYPES[][2] = {
 /**
  * Class constructor.
  * @param	pParent	The parent widget
- * @param	szName	The widget's name
  */
-QueryPage::QueryPage(QWidget* pParent, const char * szName) :
-	QueryPageBase(pParent, szName),
-	m_nType(CscopeFrontend::None)
+QueryPage::QueryPage(QWidget* pParent) :
+	QueryPageBase(pParent),
+	m_nType(CscopeFrontend::None),
+	m_bCase(true)
 {
-	m_pView = new QueryView(this);
+	// Create the view (also sets colours and font)
+	setView(new QueryView(this));
 	m_pDriver = new QueryViewDriver(m_pView, this);
-	
-	connect(m_pView, SIGNAL(lineRequested(const QString&, uint)), this,
-		SIGNAL(lineRequested(const QString&, uint)));
-	
-	// Set colours and font
-	applyPrefs();
+
+	connect(m_pView, &QueryView::lineRequested, this,
+		&QueryPageBase::lineRequested);
 }
 
 /**
@@ -78,6 +76,7 @@ QueryPage::~QueryPage()
  */
 void QueryPage::query(uint nType, const QString& sText, bool bCase)
 {
+	qCDebug(lcQueryPage) << "query type" << nType << "text" << sText;
 	m_nType = nType;
 	m_sText = sText;
 	m_bCase = bCase;
@@ -91,6 +90,7 @@ void QueryPage::query(uint nType, const QString& sText, bool bCase)
  */
 void QueryPage::refresh()
 {
+	qCDebug(lcQueryPage) << "refresh" << m_sName;
 	m_pView->clear();
 	if (!m_sText.isEmpty())
 		m_pDriver->query(m_nType, m_sText, m_bCase);
@@ -127,16 +127,18 @@ QString QueryPage::getCaption(bool bBrief) const
 }
 
 /**
- * Creates a new query result item.
- * @param	sFile	The file name
- * @param	sFunc	The function defining the scope of the result
- * @param	sLine	The line number
- * @param	sText	The contents of the line
+ * Creates a new query result item from a record read from a file.
+ * The fields are passed in column order (Function, File, Line, Text), as
+ * QueryPageBase::save() writes them.
+ * @param	sCol0	The text of column 0 (function)
+ * @param	sCol1	The text of column 1 (file)
+ * @param	sCol2	The text of column 2 (line number)
+ * @param	sCol3	The text of column 3 (line contents)
  */
-void QueryPage::addRecord(const QString& sFile, const QString& sFunc,
-	const QString& sLine, const QString& sText)
+void QueryPage::addRecord(const QString& sCol0, const QString& sCol1,
+	const QString& sCol2, const QString& sCol3)
 {
-	new QListViewItem(m_pView, sFile, sFunc, sLine, sText);
+	m_pView->addRecord(sCol0, sCol1, sCol2, sCol3);
 }
 
 /**
@@ -208,4 +210,3 @@ void QueryPage::writeHeader(QTextStream& str)
 	str << m_sName << "\n" << m_nType << "\n" << m_sText << "\n";
 }
 
-#include "querypage.moc"

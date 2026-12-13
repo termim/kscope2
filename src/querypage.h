@@ -28,8 +28,6 @@
 #ifndef QUERYPAGE_H
 #define QUERYPAGE_H
 
-#include <qwidget.h>
-#include <qlistview.h>
 #include "querypagebase.h"
 #include "cscopefrontend.h"
 
@@ -46,7 +44,7 @@ class QueryPage : public QueryPageBase
    Q_OBJECT
 
 public: 
-	QueryPage(QWidget* pParent = 0, const char* szName = 0);
+	explicit QueryPage(QWidget* pParent = nullptr);
 	~QueryPage();
 	
 	void query(uint, const QString&, bool);

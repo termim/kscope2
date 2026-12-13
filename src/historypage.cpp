@@ -25,7 +25,7 @@
  *
  ***************************************************************************/
 
-#include <klocale.h>
+#include <KLocalizedString>
 #include "historypage.h"
 #include "historyview.h"
 
@@ -34,19 +34,16 @@ int HistoryPage::s_nMaxPageID = 0;
 /**
  * Class constructor.
  * @param	pParent	The parent widget
- * @param	szName	The widget's name
  */
-HistoryPage::HistoryPage(QWidget* pParent, const char* szName) :
-	QueryPageBase(pParent, szName),
+HistoryPage::HistoryPage(QWidget* pParent) :
+	QueryPageBase(pParent),
 	m_nPageID(++s_nMaxPageID)
 {
-	m_pView = new HistoryView(this);
-	
-	connect(m_pView, SIGNAL(lineRequested(const QString&, uint)), this,
-		SIGNAL(lineRequested(const QString&, uint)));
-	
-	// Set colours and font
-	applyPrefs();
+	// Create the view (also sets colours and font)
+	setView(new HistoryView(this));
+
+	connect(m_pView, &QueryView::lineRequested, this,
+		&QueryPageBase::lineRequested);
 }
 
 /**
@@ -64,29 +61,33 @@ HistoryPage::~HistoryPage()
  * @param	nLine	The line number
  * @param	sText	The text of the file at the given line
  */
-void HistoryPage::addRecord(const QString& sFile, uint nLine, 
+void HistoryPage::addRecord(const QString& sFile, uint nLine,
 	const QString& sText)
 {
-	HistoryItem* pItem, * pNextItem;
-	
-	pItem = (HistoryItem*)m_pView->currentItem();
-	if (pItem != NULL) {
+	QTreeWidgetItem* pItem;
+	int i, nIndex;
+
+	pItem = m_pView->currentItem();
+	if (pItem != nullptr) {
 		// Do not add duplicate items
-		if ((pItem->text(1) == sFile) && (pItem->text(2).toUInt() == nLine))
+		if ((pItem->text(1) == sFile) && (pItem->text(2).toUInt() == nLine)) {
+			qCDebug(lcQueryPage) << "history record skipped as duplicate:"
+				<< sFile << nLine;
 			return;
-			
+		}
+
 		// Remove all items above the current one, so the new item is added to
 		// the top of the list
-		pItem = pItem->m_pPrevSibling;
-		while (pItem != NULL) {
-			pNextItem = pItem;
-			pItem = pItem->m_pPrevSibling;
-			delete pNextItem;
-		}
+		nIndex = m_pView->indexOfTopLevelItem(pItem);
+		for (i = nIndex - 1; i >= 0; i--)
+			delete m_pView->takeTopLevelItem(i);
+
+		if (nIndex > 0)
+			qCDebug(lcQueryPage) << "history records truncated:" << nIndex;
 	}
-	
+
 	// Create the new item at the top of the list
-	m_pView->addRecord("", sFile, QString::number(nLine), sText, NULL);
+	m_pView->addRecord("", sFile, QString::number(nLine), sText, nullptr);
 }
 
 /**
@@ -99,7 +100,7 @@ void HistoryPage::addRecord(const QString& sFile, uint nLine,
 void HistoryPage::addRecord(const QString&, const QString& sFile,
 	const QString& sLine, const QString& sText)
 {
-	m_pView->addRecord("", sFile, sLine, sText, NULL);
+	m_pView->addRecord("", sFile, sLine, sText, nullptr);
 }
 
 /**
@@ -121,4 +122,3 @@ QString HistoryPage::getFileName(const QString&) const
 	return QString("History_") + QString::number(m_nPageID);
 }
 
-#include "historypage.moc"

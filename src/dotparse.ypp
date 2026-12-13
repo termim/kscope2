@@ -2,7 +2,7 @@
 
 %{
 #include <QStack>
-#include <qlistview.h>
+#include <QTreeWidgetItem>
 #include "calltreedlg.h"
 #include "graphwidget.h"
 #include "treewidget.h"
@@ -16,18 +16,18 @@ void yyerror(const char*);
 static QMap<QString, QString> s_pMapAttr;
 // Qt 3's QStack<T> stored T* and returned 0 from pop()/top() when empty; Qt 6's
 // QStack stores values and asserts when empty, so keep pointers and guard access.
-static QStack<QListViewItem*> s_pParentStack;
+static QStack<QTreeWidgetItem*> s_pParentStack;
 
-static QListViewItem* parentStackPop()
+static QTreeWidgetItem* parentStackPop()
 {
 	return s_pParentStack.isEmpty() ? nullptr : s_pParentStack.pop();
 }
 
-static QListViewItem* parentStackTop()
+static QTreeWidgetItem* parentStackTop()
 {
 	return s_pParentStack.isEmpty() ? nullptr : s_pParentStack.top();
 }
-static QListView* s_pTree;
+static TreeWidget* s_pTree;
 
 static GraphWidget* s_pGraph;
 static TreeWidget* s_pCallTree;
@@ -170,20 +170,20 @@ calling_tree_prepare
 root_node
 	: root_tree_node '{' child_list '}'
 		{
-			QListViewItem* pItem;
+			QTreeWidgetItem* pItem;
 			
 			pItem = parentStackPop();
-			if (pItem->firstChild() != NULL)
-				pItem->setOpen(true);
+			if (pItem->childCount() > 0)
+				pItem->setExpanded(true);
 		}
 	;
 
 root_tree_node
 	: NAME
 		{
-			QListViewItem* pItem;
+			QTreeWidgetItem* pItem;
 			
-			pItem = new QListViewItem(s_pTree, *$1);
+			pItem = s_pTree->QueryView::addRecord(*$1, "", "", "", nullptr);
 			s_pParentStack.push(pItem);
 			delete $1;
 		}
@@ -197,20 +197,21 @@ child_list
 child_node
 	: tree_node tree_attributes '{' child_list '}'
 		{
-			QListViewItem* pItem;
+			QTreeWidgetItem* pItem;
 			
 			pItem = parentStackPop();
-			if (pItem->firstChild() != NULL)
-				pItem->setOpen(true);
+			if (pItem->childCount() > 0)
+				pItem->setExpanded(true);
 		}
 	;
 
 tree_node
 	: NAME
 		{
-			QListViewItem* pItem;
+			QTreeWidgetItem* pItem;
 			
-			pItem = new QListViewItem(parentStackTop(), *$1);
+			pItem = s_pTree->QueryView::addRecord(*$1, "", "", "",
+				parentStackTop());
 			s_pParentStack.push(pItem);
 			delete $1;
 		}
@@ -219,7 +220,7 @@ tree_node
 tree_attributes
 	: attributes
 		{
-			QListViewItem* pItem;
+			QTreeWidgetItem* pItem;
 			
 			pItem = parentStackTop();
 			pItem->setText(1, s_pMapAttr["kscope_file"]);
