@@ -90,7 +90,7 @@ KScope::KScope(QWidget* pParent, const char* szName) :
 	Config().load();
 	
 	// The tool back-ends no longer read the configuration themselves
-	applyToolPaths();
+	applyBackendSettings();
 	
 	// Create the main child widgets
 	m_pEditTabs = new EditorTabs(this, NULL);
@@ -286,6 +286,7 @@ void KScope::slotCreateProject()
 	NewProjectDlg dlg(true, this);
 	ProjectBase::Options opt;
 	QString sProjPath;
+	QString sError;
 	
 	// Prompt the user to close any active projects
 	if (m_pProjMgr->curProject()) {
@@ -307,8 +308,14 @@ void KScope::slotCreateProject()
 
 	// Create and open the new project
 	dlg.getOptions(opt);
-	if (m_pProjMgr->create(dlg.getName(), dlg.getPath(), opt, sProjPath))
-		openProject(sProjPath);
+	if (!m_pProjMgr->create(dlg.getName(), dlg.getPath(), opt, sProjPath,
+		&sError)) {
+		if (!sError.isEmpty())
+			KMessageBox::error(0, sError);
+		return;
+	}
+	
+	openProject(sProjPath);
 }
 
 /**
@@ -684,6 +691,7 @@ void KScope::slotQuery(uint nType, bool bPrompt)
 void KScope::openProject(const QString& sDir)
 {
 	QString sProjDir;
+	QString sError;
 	ProjectBase* pProj;
 	QStringList slQueryFiles;
 	QStringList slCallTreeFiles;
@@ -697,8 +705,14 @@ void KScope::openProject(const QString& sDir)
 
 	// Open the project in the project manager
 	sProjDir = QDir::cleanPath(sDir);
-	if (!m_pProjMgr->open(sProjDir))
+	if (!m_pProjMgr->open(sProjDir, &sError)) {
+		if (!sError.isEmpty())
+			KMessageBox::error(0, sError);
 		return;
+	}
+	
+	// Add to the list of recently opened projects
+	Config().addRecentProject(sProjDir);
 	
 	// Change main window title
 	pProj = m_pProjMgr->curProject();
@@ -758,15 +772,23 @@ void KScope::openProject(const QString& sDir)
 bool KScope::openCscopeOut(const QString& sFilePath)
 {
 	ProjectBase* pProj;
+	QString sError;
 	
 	// Close the current project (may return false if the user clicks on the
 	// "Cancel" button while prompted to save a file)
 	if (!slotCloseProject())
 		return false;
 
-	// Open a temporary project for this cscope.out file
-	if (!m_pProjMgr->openCscopeOut(sFilePath))
+	// Open a temporary project for this cscope.out file (no message on
+	// failure, as in 1.6.2)
+	if (!m_pProjMgr->openCscopeOut(sFilePath, &sError)) {
+		if (!sError.isEmpty())
+			KMessageBox::error(0, sError);
 		return false;
+	}
+	
+	// Add to the list of recently opened projects
+	Config().addRecentProject(sFilePath);
 	
 	// Change main window title
 	pProj = m_pProjMgr->curProject();
@@ -1629,20 +1651,23 @@ void KScope::slotBuildAborted()
  * the preferences dialog is clicked.
  */
 /**
- * Passes the configured program paths to the tool back-ends (Qt 6 port: the
- * back-ends are independent of the configuration module).
+ * Passes configuration values to modules that do not read the configuration
+ * themselves (Qt 6 port): program paths to the tool back-ends, and the system
+ * profile used for new-project defaults.
  */
-void KScope::applyToolPaths()
+void KScope::applyBackendSettings()
 {
 	CscopeFrontend::setProgramPath(Config().getCscopePath());
 	CtagsFrontend::setProgramPath(Config().getCtagsPath());
 	DotFrontend::setProgramPath(Config().getDotPath());
+	ProjectBase::setFastProfileDefaults(
+		Config().getSysProfile() == KScopeConfig::Fast);
 }
 
 void KScope::slotApplyPref()
 {
-	// Program paths may have changed
-	applyToolPaths();
+	// Program paths and the system profile may have changed
+	applyBackendSettings();
 	
 	m_pQueryWidget->applyPrefs();
 	m_pFileList->applyPrefs();

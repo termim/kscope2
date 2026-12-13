@@ -89,7 +89,7 @@ protected:
 	virtual bool queryClose();
 	
 private:
-	void applyToolPaths();
+	void applyBackendSettings();
 	
 	/** A project manager used to load projects and read their properties. */
 	ProjectManager* m_pProjMgr;
