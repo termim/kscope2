@@ -25,17 +25,19 @@
  *
  ***************************************************************************/
 
-#include <qlabel.h>
-#include <qlistview.h>
-#include <qpushbutton.h>
-#include <qradiobutton.h>
-#include <qcheckbox.h>
-#include <qgroupbox.h>
+#include <QCheckBox>
+#include <QGroupBox>
+#include <QLabel>
+#include <QLoggingCategory>
+#include <QPushButton>
+#include <QRadioButton>
+#include <QTreeWidget>
+#include <KLocalizedString>
 #include "historycombo.h"
-#include <klocale.h>
 #include "symboldlg.h"
 #include "cscopefrontend.h"
-#include "kscopeconfig.h"
+
+Q_LOGGING_CATEGORY(lcSymbolDlg, "kscope.query.symbol", QtInfoMsg)
 
 QStringList SymbolDlg::s_slHistory;
 
@@ -54,7 +56,9 @@ SymbolDlg::SymbolDlg(QWidget* pParent) : QDialog(pParent),
 	m_pCscope = new CscopeFrontend();
 	
 	// Initialise the hint list (hidden by default)
-	m_pHintList->addColumn(i18n("Suggested Symbols"));
+	m_pHintList->setColumnCount(1);
+	m_pHintList->setHeaderLabels(QStringList() << i18n("Suggested Symbols"));
+	m_pHintList->setRootIsDecorated(false);
 	m_pHintList->hide();
 	m_pHintGroup->hide();
 	m_pBeginWithRadio->toggle();
@@ -69,8 +73,8 @@ SymbolDlg::SymbolDlg(QWidget* pParent) : QDialog(pParent),
 		&SymbolDlg::slotHintClicked);
 	
 	// Add results to the hint list
-	connect(m_pCscope, SIGNAL(dataReady(FrontendToken*)), this,
-		SLOT(slotHintDataReady(FrontendToken*)));
+	connect(m_pCscope, &Frontend::dataReady, this,
+		&SymbolDlg::slotHintDataReady);
 
 	// Set hint button availability based on the type of query
 	connect(m_pTypeCombo, &QComboBox::activated, this,
@@ -93,10 +97,10 @@ SymbolDlg::SymbolDlg(QWidget* pParent) : QDialog(pParent),
 		&SymbolDlg::slotHintOptionChanged);
 		
 	// Show hint query progress information
-	connect(m_pCscope, SIGNAL(progress(int, int)), this,
-		SLOT(slotHintProgress(int, int)));
-	connect(m_pCscope, SIGNAL(finished(uint)), this,
-		SLOT(slotHintFinished(uint)));
+	connect(m_pCscope, &Frontend::progress, this,
+		&SymbolDlg::slotHintProgress);
+	connect(m_pCscope, &Frontend::finished, this,
+		&SymbolDlg::slotHintFinished);
 }
 
 /**
@@ -113,7 +117,7 @@ SymbolDlg::~SymbolDlg()
  */
 void SymbolDlg::setType(uint nType)
 {
-	m_pTypeCombo->setCurrentItem(nType);
+	m_pTypeCombo->setCurrentIndex(nType);
 	slotTypeChanged(nType);
 }
 
@@ -155,9 +159,13 @@ QString SymbolDlg::getSymbol() const
  */
 uint SymbolDlg::getType() const
 {
-	return m_pTypeCombo->currentItem();
+	return m_pTypeCombo->currentIndex();
 }
 
+/**
+ * @return	true for a case-sensitive query, false if the user checked the
+ *			"Case Insensitive" box
+ */
 bool SymbolDlg::getCase() const
 {
 	return !m_pCaseCheck->isChecked();
@@ -236,12 +244,14 @@ void SymbolDlg::slotHintClicked()
 		return;
 
 	// Create the regular expression
-	if (m_pBeginWithRadio->isOn())
+	if (m_pBeginWithRadio->isChecked())
 		sRegExp = sText + "[a-zA-Z0-9_]*";
 	else	
 		sRegExp = "[a-zA-Z0-9_]*" + sText + "[a-zA-Z0-9_]*";
 	
 	m_reHint.setPattern(sRegExp);
+	qCDebug(lcSymbolDlg) << "hint query started:" << sRegExp << "mode"
+		<< (m_pBeginWithRadio->isChecked() ? "begin-with" : "contains");
 
 	// Run a Cscope symbol definition query using a regular expression
 	m_pCscope->query(CscopeFrontend::Definition, sRegExp);
@@ -269,11 +279,16 @@ void SymbolDlg::slotHintDataReady(FrontendToken* pToken)
 		return;
 	
 	// Find the symbol within the list, if found - do not add
-	if (m_pHintList->findItem(match.captured(0), 0))
+	if (!m_pHintList->findItems(match.captured(0), Qt::MatchExactly |
+		Qt::MatchCaseSensitive, 0).isEmpty()) {
+		qCDebug(lcSymbolDlg) << "hint skipped as duplicate:" << match.captured(0);
 		return;
-	
+	}
+
 	// Add a list item
-	(void)new QListViewItem(m_pHintList, match.captured(0));
+	qCDebug(lcSymbolDlg) << "hint added:" << match.captured(0);
+	m_pHintList->addTopLevelItem(new QTreeWidgetItem(QStringList()
+		<< match.captured(0)));
 
 }
 
@@ -285,6 +300,10 @@ void SymbolDlg::slotHintDataReady(FrontendToken* pToken)
  */
 void SymbolDlg::slotHintItemSelected(QTreeWidgetItem* pItem)
 {
+	// Clearing the list makes no item current
+	if (pItem == nullptr)
+		return;
+
 	m_pSymbolHC->setCurrentText(pItem->text(0));
 }
 
@@ -297,8 +316,28 @@ void SymbolDlg::slotHintItemSelected(QTreeWidgetItem* pItem)
  */
 void SymbolDlg::slotHintOptionChanged(bool bOn)
 {
-	if (bOn && Config().getSysProfile() == KScopeConfig::Fast)
+	if (bOn && fastProfile())
 		slotHintClicked();
+}
+
+/**
+ * @return	The system profile flag (true for Fast, the default)
+ */
+bool& SymbolDlg::fastProfile()
+{
+	static bool bFast = true;
+
+	return bFast;
+}
+
+/**
+ * Sets the system profile used by symbol dialogues.
+ * With the Fast profile, changing the hint option re-runs the hint query.
+ * @param	bFast	true for the Fast profile, false for Slow
+ */
+void SymbolDlg::setFastProfile(bool bFast)
+{
+	fastProfile() = bFast;
 }
 
 /**
@@ -336,4 +375,3 @@ void SymbolDlg::slotTypeChanged(int nType)
 		m_pHintButton->setEnabled(true);
 }
 
-#include "symboldlg.moc"

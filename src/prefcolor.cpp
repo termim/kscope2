@@ -25,20 +25,18 @@
  *
  ***************************************************************************/
 
-#include <qlistview.h>
-#include <qpainter.h>
-#include <kcolordialog.h>
+#include <QColorDialog>
+#include <QTreeWidget>
 #include "prefcolor.h"
 #include "kscopeconfig.h"
 
 /**
  * A list view item that shows the name of a GUI element and the colour
  * associated with it.
- * The colour is presented in the form of a rectangle filled with that
- * colour.
+ * The colour fills the item's second column.
  * @author	Elad Lahav
  */
-class ColorListItem : public QListViewItem
+class ColorListItem : public QTreeWidgetItem
 {
 public:
 	/**
@@ -46,56 +44,39 @@ public:
 	 * @param	pList	The owner list view
 	 * @param	ce		The GUI element shown by this item
 	 */
-	ColorListItem(QListView* pList, KScopeConfig::ColorElement ce) : 
-		QListViewItem(pList, Config().getColorName(ce), ""),
+	ColorListItem(QTreeWidget* pList, KScopeConfig::ColorElement ce) :
+		QTreeWidgetItem(pList, QStringList() << Config().getColorName(ce)
+			<< ""),
 		m_ce(ce) {
 		setColor(Config().getColor(ce));
 	}
-	
+
 	/**
 	 * @return	The GUI element shown by this item
 	 */
 	KScopeConfig::ColorElement getElement() { return m_ce; }
-	
+
 	/**
 	 * Changes the colour associated with this item.
-	 * The function assigns a pixmap to the item which shows a rectangle
-	 * filled with the requested colour.
+	 * The colour fills the second column of the item.
 	 * The colour set by this function is returned by getColor().
 	 * @param	clr		The colour to set
 	 */
-	void setColor(QColor clr) {
-		QPixmap pix;
-		QPainter painter;
-		int nWidth, nHeight;
-		
+	void setColor(const QColor& clr) {
 		// Remember the colour
 		m_clr = clr;
-		
-		// Set the pixmap's size to fit into the list field
-		nWidth = listView()->columnWidth(1) - 1;
-		nHeight = height();
-		pix.resize(nWidth, nHeight);
-		
-		// Draw on the pixmap
-		painter.begin(&pix);
-		painter.setBrush(clr);
-		painter.drawRect(0, 0, nWidth, nHeight);
-		painter.end();
-		
-		// Set the pixmap to the item
-		setPixmap(1, pix);
+		setBackground(1, clr);
 	}
-	
+
 	/**
 	 * @return	The colour associated with this item
 	 */
 	QColor getColor() { return m_clr; }
-	
+
 private:
 	/** The GUI element shown by this item. */
 	KScopeConfig::ColorElement m_ce;
-	
+
 	/** The colour associated with this item. */
 	QColor m_clr;
 };
@@ -112,8 +93,6 @@ PrefColor::PrefColor(QWidget* pParent) : QWidget(pParent)
 	connect(m_pList, &QTreeWidget::itemActivated, this,
 		&PrefColor::slotItemSelected);
 
-	m_pList->setColumnWidthMode(1, QListView::Manual);
-	
 	// Set initial values
 	load();
 }
@@ -132,11 +111,10 @@ PrefColor::~PrefColor()
 void PrefColor::load()
 {
 	uint i;
-	ColorListItem* pItem;
-	
+
 	// Create a list item for every GUI element
 	for (i = 0; i <= KScopeConfig::LAST_COLOR; i++)
-		pItem = new ColorListItem(m_pList, (KScopeConfig::ColorElement)i);
+		new ColorListItem(m_pList, (KScopeConfig::ColorElement)i);
 }
 
 /**
@@ -145,10 +123,11 @@ void PrefColor::load()
 void PrefColor::apply()
 {
 	ColorListItem* pItem;
-	
-	// Create a list item for every GUI element
-	for (pItem = (ColorListItem*)m_pList->firstChild(); pItem != NULL; 
-		pItem = (ColorListItem*)pItem->nextSibling()) {
+	int i;
+
+	// Store the colour of every GUI element
+	for (i = 0; i < m_pList->topLevelItemCount(); i++) {
+		pItem = static_cast<ColorListItem*>(m_pList->topLevelItem(i));
 		Config().setColor(pItem->getElement(), pItem->getColor());
 	}
 }
@@ -164,13 +143,11 @@ void PrefColor::slotItemSelected(QTreeWidgetItem* pItem)
 {
 	ColorListItem* pClrItem;
 	QColor clr;
-	
-	pClrItem = (ColorListItem*)pItem;
-	if (KColorDialog::getColor(clr, pClrItem->getColor()) == 
-		QDialog::Accepted) {
+
+	pClrItem = static_cast<ColorListItem*>(pItem);
+	clr = QColorDialog::getColor(pClrItem->getColor(), this);
+	if (clr.isValid()) {
 		pClrItem->setColor(clr);
 		emit modified();
 	}
 }
-
-#include "prefcolor.moc"

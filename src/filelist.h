@@ -28,33 +28,41 @@
 #ifndef FILELIST_H
 #define FILELIST_H
 
-#include <qwidget.h>
+#include <QLoggingCategory>
 #include "searchlist.h"
 #include "projectmanager.h"
+#include "listprefs.h"
+
+Q_DECLARE_LOGGING_CATEGORY(lcFileList)
 
 /**
  * Implements a searchable list of files.
  * The file list is composed of a list view, and a search box, into which the
  * user can enter a file name. The name is matched against the contents of
  * the list, and matching items are selected.
+ * Colours, font and the auto-sort flag are set by KScope through the static
+ * setters, since the project module does not read the configuration.
  * @author Elad Lahav
  */
-
 class FileList : public SearchList, public FileListTarget
 {
 	Q_OBJECT
 
-public: 
-	FileList(QWidget* pParent = 0, const char* szName = 0);
+public:
+	explicit FileList(QWidget* pParent = nullptr);
 	~FileList();
-	
-	virtual void addItem(const QString&);
+
+	static void setDefaultPrefs(const ListPrefs& prefs);
+	static void setAutoSortFiles(bool bAutoSort);
+	static bool autoSortFiles();
+
+	void addItem(const QString&) override;
 	bool findFile(const QString&);
 	void clear();
 	void applyPrefs();
 	void setRoot(const QString&);
-	virtual bool getTip(QListViewItem*, QString&);
-	
+	bool getTip(QTreeWidgetItem*, QString&) override;
+
 signals:
 	/**
 	 * Emitted when a file is selected, by either double-clicking a list
@@ -65,11 +73,14 @@ signals:
 	void fileRequested(const QString& sPath, uint nLine);
 
 protected:
-	virtual void processItemSelected(QListViewItem*);
-	
+	void processItemSelected(QTreeWidgetItem*) override;
+
 private:
 	/** A common root path for all items in the list. */
 	QString m_sRoot;
+
+	static ListPrefs& defaultPrefs();
+	static bool& autoSortFlag();
 };
 
 #endif

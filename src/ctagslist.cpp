@@ -25,11 +25,11 @@
  *
  ***************************************************************************/
 
-#include <qheader.h>
-#include <klocale.h>
+#include <QHeaderView>
+#include <KLocalizedString>
 #include "ctagslist.h"
-#include "kscopeconfig.h"
-#include "kscopepixmaps.h"
+
+Q_LOGGING_CATEGORY(lcCtagsList, "kscope.editor.ctags", QtInfoMsg)
 
 /**
  * Defines a special list item for the tag list.
@@ -40,71 +40,49 @@
  * correct sorting.
  * @author Elad Lahav
  */
-class CtagsListItem : public QListViewItem
+class CtagsListItem : public QTreeWidgetItem
 {
 public:
 	/**
 	 * Class constructor.
-	 * @param	pParent	The owning list view widget
-	 * @param	sName	The name of the tag
-	 * @param	sLine	The line in which the tag is defined
-	 * @param	sType	The type of the tag
+	 * @param	slTexts	The name, line and type of the tag
+	 * @param	nLine	The line in which the tag is defined
 	 */
-	CtagsListItem(QListView* pParent, QString sName, QString sLine,
-		QString sType) : QListViewItem(pParent, sName, sLine, sType),
-		m_nPendLine (sLine.toUInt()) {}
+	CtagsListItem(const QStringList& slTexts, uint nLine) :
+		QTreeWidgetItem(slTexts), m_nLine(nLine) {}
 
 	/**
 	 * Compares two tag list items, and determines their order.
-	 * If comparison is based on a text-column, the default behaviour is
-	 * used. Otherwise, the text is converted to unsigned integers, and then
-	 * compared as numbers.
-	 * @param	pItem	The item to compare against the local object
-	 * @param	nCol	The column index by which to compare
-	 * @param	bAscend	true if sorting in ascending order, false otherwise
-	 * @return	0 if the items are equal, 1 if the local item is greater, -1
-	 * 			if the local item is lesser
+	 * The line column is compared numerically, other columns as text.
+	 * @param	other	The item to compare against the local object
+	 * @return	true if the local item sorts before the other one
 	 */
-	virtual int compare(QListViewItem* pItem, int nCol, bool bAscend) const {
-		if (nCol == 1) {
-			uint nLineCur, nLineOther;
-			int nResult;
+	bool operator<(const QTreeWidgetItem& other) const override {
+		int nCol;
 
-			// Get the line numbers of each item
-			nLineCur = text(1).toUInt();
-			nLineOther = pItem->text(1).toUInt();
+		nCol = treeWidget() ? treeWidget()->sortColumn() : 0;
+		if (nCol == 1)
+			return text(1).toUInt() < other.text(1).toUInt();
 
-			// Compare the line numbers
-			nResult = nLineCur - nLineOther;
-			if (nResult == 0)
-				return 0; // Items are equal
-			else if (nResult > 0)
-				return 1; // The first item is greater
-			else
-				return -1; // The second item is greater
-		}
-
-		// Use default comparison for text columns
-		return QListViewItem::compare(pItem, nCol, bAscend);
+		return QString::localeAwareCompare(text(nCol), other.text(nCol)) < 0;
 	}
 
 	/**
 	 * @return	The line number associated with this item
-	 */	
-	inline uint getLine() { return m_nPendLine; }
-	
+	 */
+	inline uint getLine() const { return m_nLine; }
+
 private:
 	/** The numeric value of the line number column of this item. */
-	uint m_nPendLine;		
+	uint m_nLine;
 };
 
 /**
  * Class constructor.
  * @param	pParent	The parent widget
- * @param	szName	The widget's name
  */
-CtagsList::CtagsList(QWidget* pParent, const char* szName) :
-	SearchList(0, pParent, szName),
+CtagsList::CtagsList(QWidget* pParent) :
+	SearchList(0, pParent),
 	m_arrLines(16, nullptr),
 	m_nItems(0),
 	m_nCurItem(0),
@@ -112,42 +90,19 @@ CtagsList::CtagsList(QWidget* pParent, const char* szName) :
 	m_nCurLine(0),
 	m_nPendLine(0)
 {
-	m_pList->setShowSortIndicator(true);
-	connect(m_pList->header(), SIGNAL(clicked(int)), this,
-		SLOT(slotSortChanged(int)));
-	
-	// Determine the default sorting order
-	switch (Config().getCtagSortOrder()) {
-	case KScopeConfig::NameAsc:
-		m_pList->setSorting(0, true);
-		break;
-		
-	case KScopeConfig::NameDes:
-		m_pList->setSorting(0, false);
-		break;
-		
-	case KScopeConfig::LineAsc:
-		m_pList->setSorting(1, true);
-		break;
-		
-	case KScopeConfig::LineDes:
-		m_pList->setSorting(1, false);
-		break;
-		
-	case KScopeConfig::TypeAsc:
-		m_pList->setSorting(2, true);
-		break;
-		
-	case KScopeConfig::TypeDes:
-		m_pList->setSorting(2, false);
-		break;
-	}
-				
 	// Add the list columns
-	m_pList->addColumn(i18n("Name"));
-	m_pList->addColumn(i18n("Line"));
-	m_pList->addColumn(i18n("Type"));
-	m_pList->setColumnAlignment(1, Qt::AlignRight);
+	m_pList->setColumnCount(3);
+	m_pList->setHeaderLabels(QStringList() << i18n("Name") << i18n("Line")
+		<< i18n("Type"));
+	m_pList->headerItem()->setTextAlignment(1, Qt::AlignRight |
+		Qt::AlignVCenter);
+
+	// Sort by the last order chosen by the user
+	m_pList->header()->setSortIndicatorShown(true);
+	m_pList->setSortingEnabled(true);
+	m_pList->sortByColumn(defaultSortColumn(), defaultSortOrder());
+	connect(m_pList->header(), &QHeaderView::sortIndicatorChanged, this,
+		&CtagsList::slotSortChanged);
 
 	// Set colours and font
 	applyPrefs();
@@ -161,6 +116,77 @@ CtagsList::~CtagsList()
 }
 
 /**
+ * @return	The colours and font of tag lists (set by KScope)
+ */
+ListPrefs& CtagsList::defaultPrefs()
+{
+	static ListPrefs prefs;
+
+	return prefs;
+}
+
+/**
+ * @return	The sort column of new tag lists (default: name)
+ */
+int& CtagsList::defaultSortColumn()
+{
+	static int nColumn = 0;
+
+	return nColumn;
+}
+
+/**
+ * @return	The sort order of new tag lists (default: ascending)
+ */
+Qt::SortOrder& CtagsList::defaultSortOrder()
+{
+	static Qt::SortOrder order = Qt::AscendingOrder;
+
+	return order;
+}
+
+/**
+ * @return	The tag type icons, indexed by TypeIcon
+ */
+QList<QIcon>& CtagsList::typeIcons()
+{
+	static QList<QIcon> icons;
+
+	return icons;
+}
+
+/**
+ * Sets the colours and font of tag lists.
+ * @param	prefs	The tag list colours and font
+ */
+void CtagsList::setDefaultPrefs(const ListPrefs& prefs)
+{
+	qCDebug(lcCtagsList) << "default prefs set: fore" << prefs.clrFore.name()
+		<< "back" << prefs.clrBack.name() << "font" << prefs.font.toString();
+	defaultPrefs() = prefs;
+}
+
+/**
+ * Sets the sort order of tag lists created afterwards.
+ * @param	nColumn	The sort column (0 name, 1 line, 2 type)
+ * @param	order	The sort order
+ */
+void CtagsList::setDefaultSortOrder(int nColumn, Qt::SortOrder order)
+{
+	defaultSortColumn() = nColumn;
+	defaultSortOrder() = order;
+}
+
+/**
+ * Sets the icons shown next to tag names.
+ * @param	icons	The icons, indexed by TypeIcon
+ */
+void CtagsList::setTypeIcons(const QList<QIcon>& icons)
+{
+	typeIcons() = icons;
+}
+
+/**
  * Adds a Ctags output entry to the list.
  * This slot is connected to the dataReady() signal of a CtagsFrontend object.
  * @param	pToken	The first token in the entry
@@ -169,8 +195,8 @@ void CtagsList::slotDataReady(FrontendToken* pToken)
 {
 	QString sName, sType, sLine;
 	CtagsListItem* pItem;
-	KScopePixmaps::PixName pix;
-	
+	TypeIcon icon;
+
 	// Get the name of the symbol
 	sName = pToken->getData();
 	pToken = pToken->getNext();
@@ -181,75 +207,77 @@ void CtagsList::slotDataReady(FrontendToken* pToken)
 
 	// Get the type of the symbol
 	sType = pToken->getData();
-	pToken = pToken->getNext();
 
 	// Set the appropriate pixmap
 	// 1.6.2 (Qt 3) returned a null char for an empty string here
 	switch (sType.isEmpty() ? '\0' : sType[0].toLatin1()) {
 	case 'f':
 		sType = i18n("Function");
-		pix = KScopePixmaps::SymFunc;
+		icon = Function;
 		break;
-		
+
 	case 'v':
 		sType = i18n("Variable");
-		pix = KScopePixmaps::SymVar;
+		icon = Variable;
 		break;
-	
+
 	case 's':
 		sType = i18n("Struct");
-		pix = KScopePixmaps::SymStruct;
+		icon = Struct;
 		break;
-	
+
 	case 'd':
 		sType = i18n("Macro");
-		pix = KScopePixmaps::SymMacro;
+		icon = Macro;
 		break;
-		
+
 	case 'm':
 		sType = i18n("Member");
-		pix = KScopePixmaps::SymMember;
+		icon = Member;
 		break;
-		
+
 	case 'g':
 		sType = i18n("Enum");
-		pix = KScopePixmaps::SymEnum;
+		icon = Enum;
 		break;
-		
+
 	case 'e':
 		sType = i18n("Enumerator");
-		pix = KScopePixmaps::SymEnumerator;
+		icon = Enumerator;
 		break;
-		
+
 	case 't':
 		sType = i18n("Typedef");
-		pix = KScopePixmaps::SymTypedef;
+		icon = Typedef;
 		break;
-		
+
 	case 'l':
 		sType = i18n("Label");
-		pix = KScopePixmaps::SymLabel;
+		icon = Label;
 		break;
 
 	case 'i':
 		sType = i18n("Include");
-		pix = KScopePixmaps::SymInclude;
+		icon = Include;
 		break;
-		
+
 	default:
 		sType = "Unknown";
-		pix = KScopePixmaps::SymUnknown;
+		icon = Unknown;
 	}
 
 	// Add a new item to the list
-	pItem = new CtagsListItem(m_pList, sName, sLine, sType);
-	pItem->setPixmap(0, Pixmaps().getPixmap(pix));
+	pItem = new CtagsListItem(QStringList() << sName << sLine << sType,
+		sLine.toUInt());
+	pItem->setTextAlignment(1, Qt::AlignRight | Qt::AlignVCenter);
+	pItem->setIcon(0, typeIcons().value(icon));
+	m_pList->addTopLevelItem(pItem);
 	m_nItems++;
-	
+
 	// Resize the line array, if required
-	if (m_arrLines.size() < m_nItems)
+	if ((uint)m_arrLines.size() < m_nItems)
 		m_arrLines.resize(m_nItems);
-	
+
 	// Add the new item to the line array
 	m_arrLines[m_nItems - 1] = pItem;
 }
@@ -271,7 +299,7 @@ void CtagsList::resizeEvent(QResizeEvent* pEvent)
  * highlighted and the ENTER key is pressed.
  * @param	pItem	The selected list item
  */
-void CtagsList::processItemSelected(QListViewItem* pItem)
+void CtagsList::processItemSelected(QTreeWidgetItem* pItem)
 {
 	QString sLine;
 
@@ -285,10 +313,10 @@ void CtagsList::processItemSelected(QListViewItem* pItem)
  * @param	sTip	The constructed tip string (on return)
  * @return	Always true
  */
-bool CtagsList::getTip(QListViewItem* pItem, QString& sTip)
+bool CtagsList::getTip(QTreeWidgetItem* pItem, QString& sTip)
 {
 	sTip = QString("Type: <b>%1</b><br>Name: <b>%2</b><br>Line: <b>%3</b>").
-		arg(pItem->text(2)).arg(pItem->text(0)).arg(pItem->text(1));
+		arg(pItem->text(2), pItem->text(0), pItem->text(1));
 	return true;
 }
 
@@ -297,12 +325,7 @@ bool CtagsList::getTip(QListViewItem* pItem, QString& sTip)
  */
 void CtagsList::applyPrefs()
 {
-	// Apply colour settings
-	m_pList->setPaletteBackgroundColor(Config().getColor(
-		KScopeConfig::TagListBack));
-	m_pList->setPaletteForegroundColor(Config().getColor(
-		KScopeConfig::TagListFore));
-	m_pList->setFont(Config().getFont(KScopeConfig::TagList));
+	applyListPrefs(m_pList, defaultPrefs());
 }
 
 /**
@@ -313,25 +336,26 @@ void CtagsList::gotoLine(uint nLine)
 {
 	CtagsListItem* pItem;
 	int nFrom, nTo, nItem, nDiff;
-	
+
 	// Wait until Ctags finishes
 	if (!m_bReady) {
+		qCDebug(lcCtagsList) << "goto line" << nLine << "pending";
 		m_nPendLine = nLine;
 		return;
-	}		
-	
+	}
+
 	// Do nothing if no tags are available
 	if (m_nItems == 0)
 		return;
-	
+
 	// Calculate the difference from the current line
 	nDiff = (int)(nLine - m_nCurLine);
 	m_nCurLine = nLine;
-		
+
 	// In most cases, all the user does is move to the next or prevuious lines
 	// Handle these simple cases first
 	if (nDiff == 1) {
-		if ((m_nCurItem < m_nItems - 1) && 
+		if ((m_nCurItem < m_nItems - 1) &&
 			(m_arrLines[m_nCurItem + 1]->getLine() == nLine)) {
 			m_nCurItem++;
 		}
@@ -340,7 +364,7 @@ void CtagsList::gotoLine(uint nLine)
 		}
 	}
 	else if (nDiff == -1) {
-		if ((m_nCurItem > 0) && 
+		if ((m_nCurItem > 0) &&
 			(m_arrLines[m_nCurItem]->getLine() > nLine)) {
 			m_nCurItem--;
 		}
@@ -353,14 +377,14 @@ void CtagsList::gotoLine(uint nLine)
 		nFrom = 0;
 		nTo = m_nItems - 1;
 		m_nCurItem = 0; // use the first item if nothing else works
-		
+
 		// Perform a binary search
 		// This algorithm finds the greatest line that is smaller or equal to
 		// the requested line
 		do {
 			nItem = (nFrom + nTo) / 2;
 			pItem = m_arrLines[nItem];
-			
+
 			if (pItem->getLine() == nLine) {
 				m_nCurItem = nItem;
 				break;
@@ -374,12 +398,14 @@ void CtagsList::gotoLine(uint nLine)
 			}
 		} while (nFrom <= nTo);
 	}
-		
+
 	// Mark the selected item
 	pItem = m_arrLines[m_nCurItem];
-	m_pList->setSelected(pItem, true);
-	m_pList->ensureItemVisible(pItem);
-	
+	qCDebug(lcCtagsList) << "goto line" << nLine << "tag row"
+		<< m_pList->indexOfTopLevelItem(pItem);
+	m_pList->setCurrentItem(pItem);
+	m_pList->scrollToItem(pItem);
+
 	m_nPendLine = 0;
 }
 
@@ -403,6 +429,7 @@ void CtagsList::clear()
  */
 void CtagsList::slotCtagsFinished(uint nRecords)
 {
+	qCDebug(lcCtagsList) << "tags loaded:" << nRecords;
 	if (nRecords) {
 		m_bReady = true;
 		if (m_nPendLine)
@@ -411,37 +438,18 @@ void CtagsList::slotCtagsFinished(uint nRecords)
 }
 
 /**
- * Determines the new sort order in the tags list.
- * This slot is connected to the clicked() signal of the tag list's header.
- * @param	nSection	Identifies the column whose header button was clicked.
+ * Remembers a new sort order chosen by the user.
+ * Lists created afterwards use it, and the sortOrderChanged() signal lets
+ * the owner store it in the configuration.
+ * This slot is connected to the sortIndicatorChanged() signal of the tag
+ * list's header.
+ * @param	nSection	The new sort column
+ * @param	order		The new sort order
  */
-void CtagsList::slotSortChanged(int nSection)
+void CtagsList::slotSortChanged(int nSection, Qt::SortOrder order)
 {
-	Qt::SortOrder order;
-	
-	// Determine whether the new order is ascending or descending
-	order = m_pList->sortOrder();
-	
-	// Translate the section number into the order constant
-	switch (nSection) {
-	case 0:
-		// Sort by name
-		Config().setCtagSortOrder(order == Qt::Ascending ?
-			KScopeConfig::NameAsc : KScopeConfig::NameDes);
-		break;
-		
-	case 1:
-		// Sort by line
-		Config().setCtagSortOrder(order == Qt::Ascending ?
-			KScopeConfig::LineAsc : KScopeConfig::LineDes);
-		break;
-		
-	case 2:
-		// Sort by type
-		Config().setCtagSortOrder(order == Qt::Ascending ?
-			KScopeConfig::TypeAsc : KScopeConfig::TypeDes);
-		break;
-	}
+	qCDebug(lcCtagsList) << "sort order changed: column" << nSection
+		<< (order == Qt::AscendingOrder ? "ascending" : "descending");
+	setDefaultSortOrder(nSection, order);
+	emit sortOrderChanged(nSection, order);
 }
-
-#include "ctagslist.moc"

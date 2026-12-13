@@ -25,10 +25,9 @@
  *
  ***************************************************************************/
 
-#include <qlistview.h>
-#include <qpainter.h>
-#include <kfontdialog.h>
-#include <klocale.h>
+#include <QFontDialog>
+#include <QTreeWidget>
+#include <KLocalizedString>
 #include "preffont.h"
 #include "kscopeconfig.h"
 
@@ -38,7 +37,7 @@
  * The font is presented in the form of a sample text drawn using this font.
  * @author	Elad Lahav
  */
-class FontListItem : public QListViewItem
+class FontListItem : public QTreeWidgetItem
 {
 public:
 	/**
@@ -46,60 +45,39 @@ public:
 	 * @param	pList	The owner list view
 	 * @param	fe		The GUI element shown by this item
 	 */
-	FontListItem(QListView* pList, KScopeConfig::FontElement fe) : 
-		QListViewItem(pList, Config().getFontName(fe), ""),
+	FontListItem(QTreeWidget* pList, KScopeConfig::FontElement fe) :
+		QTreeWidgetItem(pList, QStringList() << Config().getFontName(fe)
+			<< i18n("Sample")),
 		m_fe(fe) {
-		setFont(Config().getFont(fe));
+		setItemFont(Config().getFont(fe));
 	}
-	
+
 	/**
 	 * @return	The GUI element shown by this item
 	 */
 	KScopeConfig::FontElement getElement() { return m_fe; }
-	
+
 	/**
 	 * Changes the font associated with this item.
-	 * The function a sample text on a pixmap using this font, and then
-	 * assigns the pixmap to the list item.
+	 * The sample text in the second column is shown in this font.
 	 * The font set by this function is returned by getFont().
 	 * @param	font	The font to set
 	 */
-	void setFont(QFont font) {
-		QPixmap pix;
-		QFontMetrics fm(font);
-		QPainter painter;
-		QRect rc;
-		
+	void setItemFont(const QFont& font) {
 		// Remember the font
 		m_font = font;
-		
-		// Set the pixmap's size so it can contain the sample text
-		rc = fm.boundingRect(i18n("Sample"));
-		rc.moveTopLeft(QPoint(0, 0));
-		pix.resize(rc.width(), rc.height());
-		
-		// Draw on the pixmap
-		pix.fill();
-		painter.begin(&pix);
-		painter.setFont(font);
-		painter.setPen(black);
-		painter.drawText(rc, Qt::AlignHCenter | Qt::AlignVCenter,
-			i18n("Sample"));
-		painter.end();
-		
-		// Set the pixmap to the item
-		setPixmap(1, pix);
+		QTreeWidgetItem::setFont(1, font);
 	}
-	
+
 	/**
 	 * @return	The font associated with this item
 	 */
 	QFont getFont() { return m_font; }
-	
+
 private:
 	/** The GUI element shown by this item. */
 	KScopeConfig::FontElement m_fe;
-	
+
 	/** The font associated with this item. */
 	QFont m_font;
 };
@@ -134,11 +112,10 @@ PrefFont::~PrefFont()
 void PrefFont::load()
 {
 	uint i;
-	FontListItem* pItem;
-	
+
 	// Create a list item for every GUI element
 	for (i = 0; i <= KScopeConfig::LAST_FONT; i++)
-		pItem = new FontListItem(m_pList, (KScopeConfig::FontElement)i);
+		new FontListItem(m_pList, (KScopeConfig::FontElement)i);
 }
 
 /**
@@ -147,10 +124,11 @@ void PrefFont::load()
 void PrefFont::apply()
 {
 	FontListItem* pItem;
-	
-	// Create a list item for every GUI element
-	for (pItem = (FontListItem*)m_pList->firstChild(); pItem != NULL; 
-		pItem = (FontListItem*)pItem->nextSibling()) {
+	int i;
+
+	// Store the font of every GUI element
+	for (i = 0; i < m_pList->topLevelItemCount(); i++) {
+		pItem = static_cast<FontListItem*>(m_pList->topLevelItem(i));
 		Config().setFont(pItem->getElement(), pItem->getFont());
 	}
 }
@@ -166,13 +144,12 @@ void PrefFont::slotItemSelected(QTreeWidgetItem* pItem)
 {
 	FontListItem* pFontItem;
 	QFont font;
-	
-	pFontItem = (FontListItem*)pItem;
-	font = pFontItem->getFont();
-	if (KFontDialog::getFont(font) == QDialog::Accepted) {
-		pFontItem->setFont(font);
+	bool bOk;
+
+	pFontItem = static_cast<FontListItem*>(pItem);
+	font = QFontDialog::getFont(&bOk, pFontItem->getFont(), this);
+	if (bOk) {
+		pFontItem->setItemFont(font);
 		emit modified();
 	}
 }
-
-#include "preffont.moc"

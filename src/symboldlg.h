@@ -64,8 +64,11 @@ public:
 	static QString promptSymbol(QWidget*, uint&, const QString&, bool&);
 	static uint getQueryType(uint);
 	static void resetHistory() { s_slHistory.clear(); }
+	static void setFastProfile(bool bFast);
 	
 private:
+	static bool& fastProfile();
+
 	/** A cscope process used for symbol completion. */
 	CscopeFrontend* m_pCscope;
 	

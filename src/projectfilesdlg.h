@@ -60,9 +60,11 @@ public:
 	explicit ProjectFilesDlg(Project*, QWidget* pParent = nullptr);
 	~ProjectFilesDlg();
 
-	virtual void addItem(const QString&);
-	virtual bool firstItem(QString&);
-	virtual bool nextItem(QString&);
+	void addItem(const QString&) override;
+	bool firstItem(QString&) override;
+	bool nextItem(QString&) override;
+
+	void removeFilesIn(const QString& sDir, bool bTree);
 
 private:
 	/** The project to manipulate. */
@@ -70,7 +72,7 @@ private:
 
 	/** Holds all file paths in a quickly searchable format (for duplicate
 		entries lookup). */
-	QHash<QString, QListViewItem*> m_dicFiles;
+	QHash<QString, QTreeWidgetItem*> m_dicFiles;
 	
 	/** A thread object to a-synchronously scan directories for source files
 		to add to the project. */
@@ -79,13 +81,10 @@ private:
 	/** Displays the progress of a directory scan operation. */
 	ScanProgressDlg* m_pScanDlg;
 
-	/** A file list item that serves as an iterator. */
-	QListViewItem* m_pItrItem;
-
-	/** The last item added. */
-	QListViewItem* m_pLastItem;
+	/** The index of the next item returned by nextItem(). */
+	int m_nItrIndex;
 	
-	void removeItem(QListViewItem*);
+	void removeItem(QTreeWidgetItem*);
 	
 private slots:
 	void slotAddFiles();

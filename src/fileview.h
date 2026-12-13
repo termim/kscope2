@@ -28,19 +28,45 @@
 #ifndef FILEVIEW_H
 #define FILEVIEW_H
 
-#include <kfiletreeview.h>
+#include <QIcon>
+#include <QSortFilterProxyModel>
 #include <QWidget>
 #include "ui_fileviewlayout.h"
+
+class QFileSystemModel;
+
+/**
+ * Restricts a file system model to one directory tree.
+ * The root directory itself is the single top-level node, as in the KDE 3
+ * file tree branch, so the view's root index must be the root's parent.
+ */
+class FileTreeProxy : public QSortFilterProxyModel
+{
+	Q_OBJECT
+
+public:
+	explicit FileTreeProxy(QObject* pParent = nullptr);
+
+	void setRoot(const QString& sRoot);
+
+protected:
+	bool filterAcceptsRow(int nRow, const QModelIndex& srcParent) const override;
+
+private:
+	/** The clean path of the root directory, empty for no tree. */
+	QString m_sRoot;
+
+	/** The path of the root's parent directory, empty for the root "/". */
+	QString m_sParent;
+};
 
 /**
  * A tabbed widget that contains a file list and a file tree.
  * The list is an object of type FileList, which displays all files included
- * in the current project. The tree is a standard KFileTreeView, which can
- * browse through the entire file system. Optionally, the root of the tree
- * can be set per project.
+ * in the current project. The tree shows the file system below a root
+ * directory, set per project.
  * @author Elad Lahav
  */
-
 class FileView : public QWidget, public Ui::FileViewLayout
 {
 	Q_OBJECT
@@ -53,10 +79,11 @@ public:
 	 * @return	The file list widget which is a child of this widget.
 	 */
 	FileList* getFileList() { return m_pFileList; }
-	
+
+	void setTabIcons(const QIcon& iconList, const QIcon& iconTree);
 	void setRoot(const QString&);
 	void clear();
-	
+
 signals:
 	/**
 	 * Emitted when a file is selected, by either double-clicking a list
@@ -67,15 +94,17 @@ signals:
 	void fileRequested(const QString& sPath, uint nLine);
 
 private:
-	/** The current branch in the file tree. */
-	KFileTreeBranch* m_pCurBranch;
+	/** The file system model shown in the tree. */
+	QFileSystemModel* m_pModel;
+
+	/** Limits the tree to the root directory. */
+	FileTreeProxy* m_pProxy;
 
 	/** The current root of the file tree. */
 	QString m_sRoot;
-	
+
 private slots:
-	void slotTreeItemSelected(QListViewItem*);
+	void slotTreeItemSelected(const QModelIndex&);
 };
 
 #endif
-

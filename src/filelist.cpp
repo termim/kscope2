@@ -25,35 +25,36 @@
  *
  ***************************************************************************/
 
-#include <qlineedit.h>
-#include <qfileinfo.h>
-#include <klocale.h>
+#include <QLineEdit>
+#include <KLocalizedString>
 #include "filelist.h"
-#include "kscope.h"
-#include "kscopeconfig.h"
+
+Q_LOGGING_CATEGORY(lcFileList, "kscope.project.filelist", QtInfoMsg)
 
 /**
  * Class constructor.
+ * With auto-sort on, the list is sorted by file name; otherwise it keeps the
+ * order of the project's file list until a column header is clicked.
  * @param	pParent	The parent widget
- * @param	szName	The widget's name
  */
-FileList::FileList(QWidget* pParent, const char* szName) :
-	SearchList(1, pParent, szName),
+FileList::FileList(QWidget* pParent) :
+	SearchList(1, pParent),
 	m_sRoot("/")
 {
 	// Set the list's columns
-	m_pList->addColumn("");
-	m_pList->addColumn(i18n("File"));
-	m_pList->addColumn(i18n("Path"));
-	
+	m_pList->setColumnCount(3);
+	m_pList->setHeaderLabels(QStringList() << "" << i18n("File")
+		<< i18n("Path"));
+
 	// Sort only when asked to by the user
-	if (Config().getAutoSortFiles())
-		m_pList->setSortColumn(1);
-	else
-		m_pList->setSortColumn(m_pList->columns() + 1);
-	
-	m_pList->setAllColumnsShowFocus(true);
-	
+	if (autoSortFiles()) {
+		m_pList->setSortingEnabled(true);
+		m_pList->sortByColumn(1, Qt::AscendingOrder);
+	}
+	else {
+		enableSortOnHeaderClick(m_pList);
+	}
+
 	// Set colours and font
 	applyPrefs();
 }
@@ -63,6 +64,55 @@ FileList::FileList(QWidget* pParent, const char* szName) :
  */
 FileList::~FileList()
 {
+}
+
+/**
+ * @return	The colours and font of file lists (set by KScope)
+ */
+ListPrefs& FileList::defaultPrefs()
+{
+	static ListPrefs prefs;
+
+	return prefs;
+}
+
+/**
+ * @return	The auto-sort flag of file lists (default: on)
+ */
+bool& FileList::autoSortFlag()
+{
+	static bool bAutoSort = true;
+
+	return bAutoSort;
+}
+
+/**
+ * Sets the colours and font of file lists.
+ * @param	prefs	The file list colours and font
+ */
+void FileList::setDefaultPrefs(const ListPrefs& prefs)
+{
+	qCDebug(lcFileList) << "default prefs set: fore" << prefs.clrFore.name()
+		<< "back" << prefs.clrBack.name() << "font" << prefs.font.toString();
+	defaultPrefs() = prefs;
+}
+
+/**
+ * Determines whether file lists created afterwards are sorted by file name.
+ * @param	bAutoSort	true to sort, false to keep the project file order
+ */
+void FileList::setAutoSortFiles(bool bAutoSort)
+{
+	qCDebug(lcFileList) << "auto-sort files:" << bAutoSort;
+	autoSortFlag() = bAutoSort;
+}
+
+/**
+ * @return	true if file lists are sorted by file name, false otherwise
+ */
+bool FileList::autoSortFiles()
+{
+	return autoSortFlag();
 }
 
 /**
@@ -79,23 +129,24 @@ void FileList::addItem(const QString& sFilePath)
 	QString sFileType, sFileName, sPath;
 	int nTypePos;
 
-    // Extract the file name
-    sFileName = sFilePath.mid(sFilePath.lastIndexOf('/') + 1);
-		
+	// Extract the file name
+	sFileName = sFilePath.mid(sFilePath.lastIndexOf('/') + 1);
+
 	// Get the file's extension (empty string for file names without an
 	// extension)
 	nTypePos = sFileName.lastIndexOf('.');
 	if (nTypePos > -1)
 		sFileType = sFileName.mid(nTypePos + 1);
-	
+
 	// If a root path has been set, use a $ sign instead of that part of the
 	// path
 	sPath = sFilePath;
 	if (m_sRoot != "/")
 		sPath.replace(m_sRoot, "$");
-	
+
 	// Create the list item
-	new QListViewItem(m_pList, sFileType, sFileName, sPath);
+	m_pList->addTopLevelItem(new QTreeWidgetItem(QStringList() << sFileType
+		<< sFileName << sPath));
 }
 
 /**
@@ -106,11 +157,12 @@ void FileList::addItem(const QString& sFilePath)
 bool FileList::findFile(const QString& sPath)
 {
 	QString sFindPath(sPath);
-	
+
 	if (m_sRoot != "/")
 		sFindPath.replace(m_sRoot, "$");
-	
-	return (m_pList->findItem(sFindPath, 2) != NULL);
+
+	return !m_pList->findItems(sFindPath,
+		Qt::MatchExactly | Qt::MatchCaseSensitive, 2).isEmpty();
 }
 
 /**
@@ -119,14 +171,14 @@ bool FileList::findFile(const QString& sPath)
 void FileList::clear()
 {
 	m_pList->clear();
-	m_pEdit->setText("");
+	m_pEdit->clear();
 }
 
 /**
  * Opens a file for editing when its entry is clicked in the file list.
  * @param	pItem	The clicked list item
  */
-void FileList::processItemSelected(QListViewItem* pItem)
+void FileList::processItemSelected(QTreeWidgetItem* pItem)
 {
 	QString sPath;
 
@@ -134,8 +186,9 @@ void FileList::processItemSelected(QListViewItem* pItem)
 	sPath = pItem->text(2);
 	if (sPath.startsWith("$"))
 		sPath.replace("$", m_sRoot);
-		
+
 	// Submit a request to open the file for editing
+	qCDebug(lcFileList) << "file requested:" << sPath;
 	emit fileRequested(sPath, 0);
 }
 
@@ -144,12 +197,7 @@ void FileList::processItemSelected(QListViewItem* pItem)
  */
 void FileList::applyPrefs()
 {
-	// Apply colour settings
-	m_pList->setPaletteBackgroundColor(Config().getColor(
-		KScopeConfig::FileListBack));
-	m_pList->setPaletteForegroundColor(Config().getColor(
-		KScopeConfig::FileListFore));
-	m_pList->setFont(Config().getFont(KScopeConfig::FileList));
+	applyListPrefs(m_pList, defaultPrefs());
 }
 
 /**
@@ -160,25 +208,28 @@ void FileList::applyPrefs()
  */
 void FileList::setRoot(const QString& sRoot)
 {
-	QListViewItem* pItem;
+	QTreeWidgetItem* pItem;
 	QString sPath;
-	
+	int i;
+
 	// Update all items in the list
-	for (pItem = m_pList->firstChild(); pItem != NULL; 
-		pItem = pItem->nextSibling()) {
+	for (i = 0; i < m_pList->topLevelItemCount(); i++) {
+		pItem = m_pList->topLevelItem(i);
 		sPath = pItem->text(2);
-		
+
 		// Restore the full path
 		sPath.replace("$", m_sRoot);
-		
+
 		// Replace the root with a $ sign
 		if (sRoot != "/")
 			sPath.replace(sRoot, "$");
-		
+
 		pItem->setText(2, sPath);
 	}
-	
+
 	// Store the new root
+	qCDebug(lcFileList) << "root set:" << sRoot << "items:"
+		<< m_pList->topLevelItemCount();
 	m_sRoot = sRoot;
 }
 
@@ -188,10 +239,8 @@ void FileList::setRoot(const QString& sRoot)
  * @param	sTip	The constructed tip string (on return)
  * @return	Always true
  */
-bool FileList::getTip(QListViewItem* pItem, QString& sTip)
+bool FileList::getTip(QTreeWidgetItem* pItem, QString& sTip)
 {
 	sTip = pItem->text(2);
 	return true;
 }
-
-#include "filelist.moc"

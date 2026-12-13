@@ -25,35 +25,35 @@
  *
  ***************************************************************************/
 
-#include <qpushbutton.h>
-#include <qlistview.h>
-#include <qlineedit.h>
+#include <QFileDialog>
+#include <QLineEdit>
+#include <QMessageBox>
+#include <QPushButton>
 #include <QRegularExpression>
-#include <klocale.h>
-#include <kmessagebox.h>
-#include <kfiledialog.h>
+#include <QTreeWidget>
+#include <KLocalizedString>
 #include "projectfilesdlg.h"
 #include "dirscanner.h"
 #include "scanprogressdlg.h"
-#include "kscopeconfig.h"
+#include "filelist.h"
+#include "listprefs.h"
 
 /**
  * Class constructor.
- * @param	pProjMgr	Pointer the KScope's project manager object
- * @param	pParent		The parent widget
+ * @param	pProj	The project whose files are edited
+ * @param	pParent	The parent widget
  */
 ProjectFilesDlg::ProjectFilesDlg(Project* pProj, QWidget* pParent) :
 	QDialog(pParent),
 	m_pProj(pProj),
-	m_pScanDlg(NULL),
-	m_pItrItem(NULL),
-	m_pLastItem(NULL)
+	m_pScanDlg(nullptr),
+	m_nItrIndex(0)
 {
 	setupUi(this);
 
 	// Create the scanner object
 	m_pScanner = new DirScanner(this);
-	
+
 	// The scanner emits from its worker thread: queue the notifications to
 	// the GUI thread
 	connect(m_pScanner, &DirScanner::progress, this,
@@ -62,14 +62,19 @@ ProjectFilesDlg::ProjectFilesDlg(Project* pProj, QWidget* pParent) :
 		&ProjectFilesDlg::slotScanDone, Qt::QueuedConnection);
 
 	// Initialise the list view
-	m_pFileList->setSelectionMode(QListView::Extended);
-	m_pFileList->addColumn("File Path");
-	
+	m_pFileList->setColumnCount(1);
+	m_pFileList->setHeaderLabels(QStringList() << i18n("File Path"));
+	m_pFileList->setRootIsDecorated(false);
+	m_pFileList->setSelectionMode(QAbstractItemView::ExtendedSelection);
+
 	// Sort only when asked to by the user
-	if (Config().getAutoSortFiles())
-		m_pFileList->setSortColumn(0);
-	else
-		m_pFileList->setSortColumn(m_pFileList->columns() + 1);
+	if (FileList::autoSortFiles()) {
+		m_pFileList->setSortingEnabled(true);
+		m_pFileList->sortByColumn(0, Qt::AscendingOrder);
+	}
+	else {
+		enableSortOnHeaderClick(m_pFileList);
+	}
 
 	// Add file/directory/tree when the appropriate button is clicked
 	connect(m_pAddFilesButton, &QPushButton::clicked, this,
@@ -93,7 +98,7 @@ ProjectFilesDlg::ProjectFilesDlg(Project* pProj, QWidget* pParent) :
 		&ProjectFilesDlg::slotFilter);
 	connect(m_pShowAllButton, &QPushButton::clicked, this,
 		&ProjectFilesDlg::slotShowAll);
-	
+
 	// Close the dialog when OK/Cancel are clicked
 	connect(m_pOKButton, &QPushButton::clicked, this, &QDialog::accept);
 	connect(m_pCancelButton, &QPushButton::clicked, this, &QDialog::reject);
@@ -102,7 +107,8 @@ ProjectFilesDlg::ProjectFilesDlg(Project* pProj, QWidget* pParent) :
 	m_pFileList->setUpdatesEnabled(false);
 	m_pProj->loadFileList(this);
 	m_pFileList->setUpdatesEnabled(true);
-	m_pFileList->triggerUpdate();
+	qCDebug(lcProject) << "project files dialog loaded"
+		<< m_pFileList->topLevelItemCount() << "files";
 }
 
 /**
@@ -125,12 +131,11 @@ ProjectFilesDlg::~ProjectFilesDlg()
  */
 void ProjectFilesDlg::addItem(const QString& sFilePath)
 {
-	QListViewItem* pItem;
-	
-	pItem = new QListViewItem(m_pFileList, m_pLastItem);
-	pItem->setText(0, sFilePath);
-	m_pLastItem = pItem;
-	
+	QTreeWidgetItem* pItem;
+
+	pItem = new QTreeWidgetItem(QStringList() << sFilePath);
+	m_pFileList->addTopLevelItem(pItem);
+
 	// NOTE: The Qt 3 dictionary kept duplicate keys, QHash::insert()
 	// replaces the previous entry. Callers skip existing paths, except when
 	// the project's file list itself contains a path twice.
@@ -146,12 +151,12 @@ void ProjectFilesDlg::addItem(const QString& sFilePath)
  */
 bool ProjectFilesDlg::firstItem(QString& sFilePath)
 {
-	m_pItrItem = m_pFileList->firstChild();
+	m_nItrIndex = 0;
 	return nextItem(sFilePath);
 }
 
 /**
- * Retrieves the next file path in the list.
+ * Retrieves the next file path in the list, in display order.
  * Imlpements the nextItem() virtual method of the FileListSource base
  * class. The function requires that firstItem() will be called to begin an
  * iteration through the file paths.
@@ -161,11 +166,14 @@ bool ProjectFilesDlg::firstItem(QString& sFilePath)
  */
 bool ProjectFilesDlg::nextItem(QString& sFilePath)
 {
-	if (m_pItrItem == NULL)
+	QTreeWidgetItem* pItem;
+
+	pItem = m_pFileList->topLevelItem(m_nItrIndex);
+	if (pItem == nullptr)
 		return false;
 
-	sFilePath = m_pItrItem->text(0);
-	m_pItrItem = m_pItrItem->nextSibling();
+	sFilePath = pItem->text(0);
+	m_nItrIndex++;
 	return true;
 }
 
@@ -177,10 +185,10 @@ bool ProjectFilesDlg::nextItem(QString& sFilePath)
 void ProjectFilesDlg::slotScanProgress(int nFiles)
 {
 	// Create the scan progress dialog, if required
-	if (m_pScanDlg == NULL) {
+	if (m_pScanDlg == nullptr) {
 		m_pScanDlg = new ScanProgressDlg(this);
-		connect(m_pScanDlg, SIGNAL(cancelled()), this,
-			SLOT(slotCancelDirScan()));
+		connect(m_pScanDlg, &ScanProgressDlg::cancelled, this,
+			&ProjectFilesDlg::slotCancelDirScan);
 	}
 
 	// Set progress indication
@@ -198,7 +206,7 @@ void ProjectFilesDlg::slotScanDone(int nFiles)
 
 	// Destroy the scan progress dialog
 	delete m_pScanDlg;
-	m_pScanDlg = NULL;
+	m_pScanDlg = nullptr;
 
 	// The signal is the last action of the thread: wait for it to exit
 	m_pScanner->wait();
@@ -209,7 +217,8 @@ void ProjectFilesDlg::slotScanDone(int nFiles)
 
 	// Abort if no files were found
 	if (nFiles == 0) {
-		KMessageBox::sorry(0, "No files were found");
+		qCWarning(lcProject) << "directory scan found no files";
+		QMessageBox::warning(this, i18n("Sorry"), i18n("No files were found"));
 		return;
 	}
 
@@ -217,8 +226,11 @@ void ProjectFilesDlg::slotScanDone(int nFiles)
 	sMsg = QString::asprintf(
 		qUtf8Printable(i18n("Would you like to add %d files to your project?")),
 		nFiles);
-	if (KMessageBox::questionYesNo(0, sMsg) == KMessageBox::No)
+	if (QMessageBox::question(this, i18n("Question"), sMsg,
+		QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes) ==
+		QMessageBox::No) {
 		return;
+	}
 
 	// Add the files to the list
 	const QStringList& slFiles = m_pScanner->getFiles();
@@ -226,12 +238,15 @@ void ProjectFilesDlg::slotScanDone(int nFiles)
 
 	for (itr = slFiles.begin(); itr != slFiles.end(); ++itr)
 		addItem(*itr);
+
+	qCDebug(lcProject) << "files added from scan:" << slFiles.count();
 }
 
 /**
  * Removes a single item from the file list.
+ * @param	pItem	The item to remove
  */
-void ProjectFilesDlg::removeItem(QListViewItem* pItem)
+void ProjectFilesDlg::removeItem(QTreeWidgetItem* pItem)
 {
 	m_dicFiles.remove(pItem->text(0));
 	delete pItem;
@@ -246,16 +261,23 @@ void ProjectFilesDlg::slotAddFiles()
 {
 	QStringList slFiles;
 	QStringList::const_iterator itr;
+	int nAdded;
 
 	// Prompt the user
-	slFiles = KFileDialog::getOpenFileNames(m_pProj->getSourceRoot(),
-		m_pProj->getFileTypes());
+	slFiles = QFileDialog::getOpenFileNames(this, QString(),
+		m_pProj->getSourceRoot(), m_pProj->getFileTypes());
 
 	// Add the selected files, skipping existing entries
+	nAdded = 0;
 	for (itr = slFiles.begin(); itr != slFiles.end(); ++itr) {
-		if (m_dicFiles.value(*itr) == NULL)
+		if (m_dicFiles.value(*itr) == nullptr) {
 			addItem(*itr);
+			nAdded++;
+		}
 	}
+
+	qCDebug(lcProject) << "files added:" << nAdded << "duplicates skipped:"
+		<< (slFiles.count() - nAdded);
 }
 
 /**
@@ -268,15 +290,15 @@ void ProjectFilesDlg::slotAddFiles()
 void ProjectFilesDlg::slotAddDir()
 {
 	QString sDir;
-	QStringList slFiles;
-	QStringList::const_iterator itr;
 
 	// Prompt the user for a directory
-	sDir = KFileDialog::getExistingDirectory(m_pProj->getSourceRoot());
+	sDir = QFileDialog::getExistingDirectory(this, QString(),
+		m_pProj->getSourceRoot());
 	if (sDir.isEmpty())
 		return;
 
 	// Search for source files in this directory
+	qCDebug(lcProject) << "scan started:" << sDir << "recursive: false";
 	m_pScanner->start(sDir, m_pProj->getFileTypes(), false,
 		QSet<QString>(m_dicFiles.keyBegin(), m_dicFiles.keyEnd()));
 }
@@ -291,15 +313,15 @@ void ProjectFilesDlg::slotAddDir()
 void ProjectFilesDlg::slotAddTree()
 {
 	QString sDir;
-	QStringList slFiles;
-	QStringList::const_iterator itr;
 
 	// Prompt the user for a directory
-	sDir = KFileDialog::getExistingDirectory(m_pProj->getSourceRoot());
+	sDir = QFileDialog::getExistingDirectory(this, QString(),
+		m_pProj->getSourceRoot());
 	if (sDir.isEmpty())
 		return;
 
 	// Search for source files in this directory
+	qCDebug(lcProject) << "scan started:" << sDir << "recursive: true";
 	m_pScanner->start(sDir, m_pProj->getFileTypes(), true,
 		QSet<QString>(m_dicFiles.keyBegin(), m_dicFiles.keyEnd()));
 }
@@ -309,23 +331,62 @@ void ProjectFilesDlg::slotAddTree()
  */
 void ProjectFilesDlg::slotRemSel()
 {
-	QListViewItem* pItem, * pPrevItem;
-	
+	QTreeWidgetItem* pItem;
+	int i, nRemoved;
+
 	// Prompt the user before removing the files
-	if (KMessageBox::questionYesNo(0, i18n("Are you sure you want to remove "
-		"the selected files from the project?")) == KMessageBox::No) {
+	if (QMessageBox::question(this, i18n("Question"),
+		i18n("Are you sure you want to remove the selected files from the "
+		"project?"), QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes) ==
+		QMessageBox::No) {
 		return;
 	}
 
 	// Remove the selected files
-	pItem = m_pFileList->firstChild();
-	while (pItem != NULL) {
-		pPrevItem = pItem;
-		pItem = pItem->nextSibling();
-		
-		if (pPrevItem->isSelected())
-			removeItem(pPrevItem);
+	nRemoved = 0;
+	for (i = m_pFileList->topLevelItemCount() - 1; i >= 0; i--) {
+		pItem = m_pFileList->topLevelItem(i);
+		if (pItem->isSelected()) {
+			removeItem(pItem);
+			nRemoved++;
+		}
 	}
+
+	qCDebug(lcProject) << "items removed: mode selected, count" << nRemoved;
+}
+
+/**
+ * Removes the files in a directory from the list.
+ * @param	sDir	The directory (a trailing '/' is added when missing)
+ * @param	bTree	true to remove files in sub-directories too, false to
+ *					remove only the files directly in the directory
+ */
+void ProjectFilesDlg::removeFilesIn(const QString& sDir, bool bTree)
+{
+	QTreeWidgetItem* pItem;
+	QString sPrefix, sFilePath;
+	int i, nRemoved;
+
+	// QFileDialog returns the directory without the trailing '/' that the
+	// KDE 3 dialog added
+	sPrefix = sDir;
+	if (!sPrefix.endsWith('/'))
+		sPrefix += '/';
+
+	// Remove the files under the selected directory
+	nRemoved = 0;
+	for (i = m_pFileList->topLevelItemCount() - 1; i >= 0; i--) {
+		pItem = m_pFileList->topLevelItem(i);
+		sFilePath = pItem->text(0);
+		if (bTree ? sFilePath.startsWith(sPrefix) :
+			(sFilePath.left(sFilePath.lastIndexOf('/') + 1) == sPrefix)) {
+			removeItem(pItem);
+			nRemoved++;
+		}
+	}
+
+	qCDebug(lcProject) << "items removed: mode" << (bTree ? "tree" : "dir")
+		<< sPrefix << "count" << nRemoved;
 }
 
 /**
@@ -333,31 +394,23 @@ void ProjectFilesDlg::slotRemSel()
  */
 void ProjectFilesDlg::slotRemDir()
 {
-	QString sDir, sFilePath;
-	QListViewItem* pItem, * pPrevItem;
+	QString sDir;
 
 	// Prompt the user for a directory
-	sDir = KFileDialog::getExistingDirectory(m_pProj->getSourceRoot());
+	sDir = QFileDialog::getExistingDirectory(this, QString(),
+		m_pProj->getSourceRoot());
 	if (sDir.isEmpty())
 		return;
-		
+
 	// Confirm the directory removal
-	if (KMessageBox::questionYesNo(0, i18n("Are you sure you want to remove "
-		"the selected directory from the project?")) == KMessageBox::No) {
+	if (QMessageBox::question(this, i18n("Question"),
+		i18n("Are you sure you want to remove the selected directory from the "
+		"project?"), QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes) ==
+		QMessageBox::No) {
 		return;
 	}
 
-	// Remove the files under the selected directory
-	pItem = m_pFileList->firstChild();
-	while (pItem != NULL) {
-		pPrevItem = pItem;
-		pItem = pItem->nextSibling();
-
-		// Check if the file is under the selected directory
-		sFilePath = pPrevItem->text(0);
-		if (sFilePath.left(sFilePath.lastIndexOf('/') + 1) == sDir)
-			removeItem(pPrevItem);
-	}
+	removeFilesIn(sDir, false);
 }
 
 /**
@@ -366,44 +419,36 @@ void ProjectFilesDlg::slotRemDir()
  */
 void ProjectFilesDlg::slotRemTree()
 {
-	QString sDir, sFilePath;
-	QListViewItem* pItem, * pPrevItem;
+	QString sDir;
 
 	// Prompt the user for a directory
-	sDir = KFileDialog::getExistingDirectory(m_pProj->getSourceRoot());
+	sDir = QFileDialog::getExistingDirectory(this, QString(),
+		m_pProj->getSourceRoot());
 	if (sDir.isEmpty())
 		return;
 
 	// Confirm the directory removal
-	if (KMessageBox::questionYesNo(0, i18n("Are you sure you want to remove "
-		"all files in the selected tree from the project?")) ==
-		KMessageBox::No) {
+	if (QMessageBox::question(this, i18n("Question"),
+		i18n("Are you sure you want to remove all files in the selected tree "
+		"from the project?"), QMessageBox::Yes | QMessageBox::No,
+		QMessageBox::Yes) == QMessageBox::No) {
 		return;
 	}
 
-	// Remove the files under the selected directory
-	pItem = m_pFileList->firstChild();
-	while (pItem != NULL) {
-		pPrevItem = pItem;
-		pItem = pItem->nextSibling();
-
-		// Check if the file is under the selected directory
-		sFilePath = pPrevItem->text(0);
-		if (sFilePath.startsWith(sDir))
-			removeItem(pPrevItem);
-	}
+	removeFilesIn(sDir, true);
 }
 
 /**
  * Filter files according to a pattern.
  * Hides all entries in the file list, except for those that match a given
- * pattern.
+ * pattern. Hidden entries cannot be selected.
  */
 void ProjectFilesDlg::slotFilter()
 {
 	QString sFilter;
-	QListViewItem* pItem;
-	
+	QTreeWidgetItem* pItem;
+	int i, nHidden;
+
 	// Get the user's filter string
 	sFilter = m_pFilterEdit->text().trimmed();
 	if (sFilter.isEmpty())
@@ -415,18 +460,21 @@ void ProjectFilesDlg::slotFilter()
 		QRegularExpression::wildcardToRegularExpression(sFilter,
 			QRegularExpression::UnanchoredWildcardConversion |
 			QRegularExpression::NonPathWildcardConversion));
-		
+
 	// Iterate over the list entries, and hide all items not matching the
 	// filter string
-	pItem = m_pFileList->firstChild();
-	while (pItem != NULL) {
+	nHidden = 0;
+	for (i = 0; i < m_pFileList->topLevelItemCount(); i++) {
+		pItem = m_pFileList->topLevelItem(i);
 		if (!reFilter.match(pItem->text(0)).hasMatch()) {
-			pItem->setVisible(false);
-			pItem->setSelectable(false);
+			pItem->setHidden(true);
+			pItem->setSelected(false);
+			pItem->setFlags(pItem->flags() & ~Qt::ItemIsSelectable);
+			nHidden++;
 		}
-
-		pItem = pItem->nextSibling();
 	}
+
+	qCDebug(lcProject) << "filter applied:" << sFilter << "hidden" << nHidden;
 }
 
 /**
@@ -434,14 +482,14 @@ void ProjectFilesDlg::slotFilter()
  */
 void ProjectFilesDlg::slotShowAll()
 {
-	QListViewItem* pItem;
+	QTreeWidgetItem* pItem;
+	int i;
 
 	// Iterate over the list entries, and make all items visible
-	pItem = m_pFileList->firstChild();
-	while (pItem != NULL) {
-		pItem->setVisible(true);
-		pItem->setSelectable(true);
-		pItem = pItem->nextSibling();
+	for (i = 0; i < m_pFileList->topLevelItemCount(); i++) {
+		pItem = m_pFileList->topLevelItem(i);
+		pItem->setHidden(false);
+		pItem->setFlags(pItem->flags() | Qt::ItemIsSelectable);
 	}
 }
 
@@ -454,5 +502,3 @@ void ProjectFilesDlg::slotCancelDirScan()
 {
 	m_pScanner->cancel();
 }
-
-#include "projectfilesdlg.moc"
