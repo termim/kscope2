@@ -14,7 +14,8 @@ possibly KDE Frameworks). See `.ai-factory/DESCRIPTION.md` for details.
 
 - **Programming language:** C++ (C++98 style)
 - **Framework:** Qt 3.3 + KDE 3 kdelibs (KParts, KTextEditor/Kate), migrating to Qt 5/6
-- **Build system:** GNU autotools with KDE 3 `admin/` scripts; flex/bison; moc/uic
+- **Build system:** CMake + ECM (autotools removed; original build in tag `v1.6.2`);
+  flex/bison; moc. The `kscope` target does not compile yet (see `docs/port/building.md`)
 - **Database:** none
 - **External tools at runtime:** cscope, ctags, dot (Graphviz), make
 
@@ -35,10 +36,10 @@ kscope-1.6.2/
 ├── tools/stack-probe/   # Throwaway Qt 6 + KTextEditor probe (evidence for ADR-0001)
 ├── po/                  # gettext translations (kscope.pot, zh_CN.po)
 ├── templates/           # File header templates (cpp, h) for new sources
-├── admin/               # KDE 3 build infrastructure (acinclude.m4.in, am_edit, libtool)
 ├── libgraph/            # Empty placeholder directory
-├── configure.in(.in)    # autoconf input (Qt 3.3 / KDE checks, flex/bison checks)
-├── Makefile.am          # Top-level automake file
+├── CMakeLists.txt       # Top-level CMake + ECM build (Qt 6, KF6 allow-list, CTest)
+├── config.h.cmake       # Template for the generated config.h (VERSION)
+├── INSTALL              # Pointer to docs/port/building.md
 ├── Doxyfile             # Doxygen configuration
 ├── ChangeLog, TODO      # Release history and open feature ideas
 └── .ai-factory/         # AI Factory context (config, description, rules, architecture)
@@ -55,26 +56,28 @@ kscope-1.6.2/
 | src/projectmanager.h/.cpp | Project create/open/close                                      |
 | src/kscopeconfig.h/.cpp   | Global configuration (`Config()` accessor)                     |
 | src/graphwidget.h/.cpp    | Call-graph view on `QCanvas` (major porting hotspot)           |
-| src/Makefile.am           | Source list and link flags for the `kscope` binary             |
-| configure.in              | autoconf configuration                                         |
+| CMakeLists.txt            | Top-level build: ECM, Qt 6/KF6 packages, options, CTest        |
+| src/CMakeLists.txt        | Module source lists, flex/bison, moc, `kscope` target, install |
+| tests/CMakeLists.txt      | CTest tests: baseline fixtures, stack probe                    |
 
 ## Documentation
 
-| Document           | Path                               | Description                                 |
-|--------------------|------------------------------------|---------------------------------------------|
-| README             | README                             | Empty placeholder                           |
-| Baseline index     | docs/baseline/README.md            | Index of the 1.6.2 behavior baseline        |
-| Behavior checklist | docs/baseline/checklist.md         | 134 BL-NNN behavior checks for parity       |
-| Formats            | docs/baseline/formats.md           | File formats and external-tool contracts    |
-| Reference build    | docs/baseline/reference-build.md   | Running original 1.6.2 in a container       |
-| Port index         | docs/port/README.md                | Index of Qt 6 port decisions                |
-| ADR-0001           | docs/port/adr-0001-target-stack.md | Target stack: Qt 6 + minimal KF6            |
-| KDE API inventory  | docs/port/kde-api-inventory.md     | KDE 3 APIs and Qt 6/KF6 replacements        |
-| Stack probe        | tools/stack-probe/README.md        | Probe usage; results in RESULTS.md          |
-| INSTALL            | INSTALL                            | Generic autotools installation instructions |
-| ChangeLog          | ChangeLog                          | Release notes up to 1.6.2                   |
-| TODO               | TODO                               | Planned features list                       |
-| Handbook           | doc/en/index.docbook               | DocBook user manual                         |
+| Document           | Path                               | Description                              |
+|--------------------|------------------------------------|------------------------------------------|
+| README             | README                             | Empty placeholder                        |
+| Baseline index     | docs/baseline/README.md            | Index of the 1.6.2 behavior baseline     |
+| Behavior checklist | docs/baseline/checklist.md         | 134 BL-NNN behavior checks for parity    |
+| Formats            | docs/baseline/formats.md           | File formats and external-tool contracts |
+| Reference build    | docs/baseline/reference-build.md   | Running original 1.6.2 in a container    |
+| Port index         | docs/port/README.md                | Index of Qt 6 port decisions             |
+| ADR-0001           | docs/port/adr-0001-target-stack.md | Target stack: Qt 6 + minimal KF6         |
+| KDE API inventory  | docs/port/kde-api-inventory.md     | KDE 3 APIs and Qt 6/KF6 replacements     |
+| Stack probe        | tools/stack-probe/README.md        | Probe usage; results in RESULTS.md       |
+| Building           | docs/port/building.md              | CMake build, tests, current port state   |
+| INSTALL            | INSTALL                            | Pointer to the build documentation       |
+| ChangeLog          | ChangeLog                          | Release notes up to 1.6.2                |
+| TODO               | TODO                               | Planned features list                    |
+| Handbook           | doc/en/index.docbook               | DocBook user manual                      |
 
 ## AI Context Files
 
