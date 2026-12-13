@@ -1,0 +1,4 @@
+CONFIG_H	$SAMPLE/include/config.h	3;"	d
+MAX_ITEMS	$SAMPLE/include/config.h	5;"	d
+SQUARE	$SAMPLE/include/config.h	6;"	d
+BASELINE_MARKER	$SAMPLE/include/config.h	7;"	d

@@ -1,0 +1,12 @@
+make -C src/util broken CC="cc" CFLAGS=""
+make[1]: Entering directory `$SAMPLE/src/util'
+cc -Wall  -I../../include -c broken.c -o broken.o
+broken.c: In function 'broken_function':
+broken.c:8: error: 'undeclared_symbol' undeclared (first use in this function)
+broken.c:8: error: (Each undeclared identifier is reported only once
+broken.c:8: error: for each function it appears in.)
+broken.c:6: warning: unused variable 'unused_variable'
+broken.c:9: warning: control reaches end of non-void function
+make[1]: *** [broken] Error 1
+make[1]: Leaving directory `$SAMPLE/src/util'
+make: *** [broken] Error 2

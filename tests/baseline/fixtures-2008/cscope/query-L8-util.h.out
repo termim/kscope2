@@ -1,0 +1,5 @@
+cscope: 4 lines
+$SAMPLE/src/main.c <global> 5 #include "util.h"
+$SAMPLE/src/util/broken.c <global> 2 #include "util.h"
+$SAMPLE/src/util/log.c <global> 5 #include "util.h"
+$SAMPLE/src/util/strutil.c <global> 3 #include "util.h"

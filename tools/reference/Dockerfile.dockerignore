@@ -1,0 +1,24 @@
+# Build context is the repository root; send only what the build needs.
+*
+!acinclude.m4
+!aclocal.m4
+!admin
+!config.h.in
+!configure
+!configure.files
+!configure.in
+!configure.in.in
+!doc
+!Makefile.am
+!Makefile.in
+!po
+!src
+!stamp-h.in
+!subdirs
+!AUTHORS
+!COPYING
+!ChangeLog
+!INSTALL
+!NEWS
+!README
+!TODO

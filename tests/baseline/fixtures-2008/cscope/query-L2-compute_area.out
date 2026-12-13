@@ -1,0 +1,2 @@
+cscope: 1 lines
+$SAMPLE/src/shapes.c fn 20 return fn(s);

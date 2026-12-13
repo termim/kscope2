@@ -1,0 +1,8 @@
+shapes.h	$SAMPLE/src/shapes.c	2;"	i
+area_table	$SAMPLE/src/shapes.c	4;"	v	file:
+square_area	$SAMPLE/src/shapes.c	6;"	f
+rect_area	$SAMPLE/src/shapes.c	11;"	f
+compute_area	$SAMPLE/src/shapes.c	16;"	f
+factorial	$SAMPLE/src/shapes.c	24;"	f
+is_even	$SAMPLE/src/shapes.c	30;"	f
+is_odd	$SAMPLE/src/shapes.c	35;"	f
