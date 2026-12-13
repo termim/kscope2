@@ -28,21 +28,33 @@
 #ifndef SYMBOLCOMPLETION_H
 #define SYMBOLCOMPLETION_H
 
-#include <algorithm>
-#include <qobject.h>
+#include <QList>
+#include <QLoggingCategory>
 #include <QRegularExpression>
-#include <ktexteditor/codecompletioninterface.h>
-#include <ktexteditor/view.h>
+#include <QStringList>
+#include <KTextEditor/CodeCompletionModel>
+#include <KTextEditor/CodeCompletionModelControllerInterface>
 #include "cscopefrontend.h"
+
+class QTimer;
+namespace KTextEditor { class View; }
+
+Q_DECLARE_LOGGING_CATEGORY(lcCompletion)
 
 /**
  * This class executes symbol definition queries based on symbol prefixes.
- * The results can then be displayed as symbol completion lists.
+ * The results are displayed as symbol completion lists, using the
+ * KTextEditor completion widget.
+ * The model is not registered with the view: KTextEditor never starts it on
+ * its own. Instead, the list is shown with View::startCompletion() once the
+ * Cscope query finishes.
  * @author Albert Yosher
  */
-class SymbolCompletion : public QObject
+class SymbolCompletion : public KTextEditor::CodeCompletionModel,
+	public KTextEditor::CodeCompletionModelControllerInterface
 {
 	Q_OBJECT
+	Q_INTERFACES(KTextEditor::CodeCompletionModelControllerInterface)
 
 public:
 	/**
@@ -68,129 +80,128 @@ public:
 		 * 						which the cursor is positioned
 		 */
 		virtual QString getWordUnderCursor(uint* pPosInWord) = 0;
-		
+
 		/**
-		 * Returns a target object for displaying the completion list.
-		 * @return	A pointer to an object implementing
-		 *			KTextEditor::CodeCompletionInterface, or NULL if the
-		 *			implementation does not support this interface.
+		 * Returns the view in which the completion list is displayed.
+		 * @return	The view that shows the completion list, or nullptr
 		 */
-		virtual QObject* getCCObject() = 0;
+		virtual KTextEditor::View* getCompletionView() = 0;
 	};
-	
-    SymbolCompletion(SymbolCompletion::Interface*, QObject* pParent = 0, 
-		const char* szName = 0);
-    ~SymbolCompletion();
+
+	explicit SymbolCompletion(SymbolCompletion::Interface*,
+		QObject* pParent = nullptr);
+	~SymbolCompletion() override;
 
 	void abort();
-	
+	QStringList entryTexts() const;
+
+	/**
+	 * @return	true if the current list holds a single message instead of
+	 *			completion entries
+	 */
+	bool isMessage() const { return m_bMessage; }
+
 	static void initAutoCompletion(bool, uint, uint, uint);
-	
+
+	QVariant data(const QModelIndex& index, int nRole) const override;
+	void executeCompletionItem(KTextEditor::View* pView,
+		const KTextEditor::Range& word,
+		const QModelIndex& index) const override;
+	bool shouldStartCompletion(KTextEditor::View* pView,
+		const QString& sInserted, bool bUserInsertion,
+		const KTextEditor::Cursor& position) override;
+	QString filterString(KTextEditor::View* pView,
+		const KTextEditor::Range& range,
+		const KTextEditor::Cursor& position) override;
+	bool shouldHideItemsWithEqualNames() const override;
+
 public slots:
 	void slotComplete();
 	void slotAutoComplete();
-		
+
+signals:
+	/**
+	 * Emitted after the completion list was handed to the view.
+	 * @param	nEntries	The number of list entries (1 for a message)
+	 */
+	void completionShown(int nEntries);
+
 private:
 	/**
 	 * Symbol completion entry object, used in the completion list.
-	 * Implements operators required for sorting the completion list.
+	 * Implements the operator required for sorting the completion list.
 	 * @author Albert Yosher
 	 */
-	class Entry : public KTextEditor::CompletionEntry
+	struct Entry
 	{
-	public:
+		/** The symbol (or the message text). */
+		QString sText;
+
+		/** The Cscope line text in which the symbol was found. */
+		QString sComment;
+
 		/**
-		 * Determines whether a given entry is smaller than this one.
-		 * @param	entry	The entry to compare with
-		 * @return	true if the given entry is smaller, false otherwise
+		 * Determines whether a given entry is greater than this one.
+		 * @param	other	The entry to compare with
+		 * @return	true if this entry sorts before the given one
 		 */
-		bool operator < (const SymbolCompletion::Entry& entry) const {
-			return (text < entry.text);
-		}
-			
-		/**
-		 * Determines whether a given entry is equal to this one.
-		 * @param	entry	The entry to compare with
-		 * @return	true if the given entry equals this one, false otherwise
-		 */
-		bool operator == (const SymbolCompletion::Entry& entry) const {
-			return (text == entry.text);
+		bool operator<(const Entry& other) const {
+			return sText < other.sText;
 		}
 	};
-	
-	/**
-	 * A sortable version of the value list used by CodeCompletionInterface.
-	 * @author Albert Yosher
-	 */
-	class EntryList : public QList<Entry>
-	{
-	public:
-		/** 
-		 * Sorts completion list.
-		 */
-		void sort() { std::sort(begin(), end()); }
-		 
-		 /**
-		  * Type casting support required for calling showCompletionBox().
-		  * @return	A casted reference to this object
-		  */
-		 operator QList<KTextEditor::CompletionEntry>() 
-		 	{ return *(QList<KTextEditor::CompletionEntry>*)this; }
-	};
-	
+
 	/** Editor object for which symbol completion is provided. */
 	Interface* m_pEditor;
-	
-	/** An object that supports KTextEditor::CodeCompletionInterface, as
-		supplied by the editor. */
-	QObject* m_pCCObject;
-	
+
 	/** Cscope process used to run completion queries. */
 	CscopeFrontend* m_pCscope;
-	
+
 	/** The prefix used for the current query. */
 	QString m_sPrefix;
-	
+
 	/** A list of possible completions for the given prefix. */
-	EntryList m_elEntries;
-	
+	QList<Entry> m_listEntries;
+
+	/** true if the list holds a single, non-insertable message. */
+	bool m_bMessage = false;
+
 	/** The maximal number of completions to accept. */
-	uint m_nMaxEntries;
-	
+	uint m_nMaxEntries = 1000;
+
 	/** Regular expression for extracting a symbol out of Cscope's text field.
 		NOTE: This member is required due to a bug in Cscope that renders the
 		symbol field useless. */
 	QRegularExpression m_reSymbol;
-	
+
 	/** Auto-completion timer. */
 	QTimer* m_pAutoCompTimer;
-	
+
 	/** Auto-completion flag */
-	bool m_bAutoCompletion;
-	
+	bool m_bAutoCompletion = false;
+
 	void complete(const QString&, int nMaxEntries = 1000);
 	void filterEntries();
 	void makeErrMsg(const QString&);
-	
+	void showList();
+
 	/** true if auto-completion is enabled, false otherwise. */
 	static bool s_bACEnabled;
-	
+
 	/** The minimum number of characters a symbol must have for
 		auto-completion. */
 	static uint s_nACMinChars;
-	
+
 	/** The interval between the time slotAutoComplete() is called and the
 		time the completion process begins (in milliseconds). */
 	static uint s_nACDelay;
-	
+
 	/** The maximal number of entries for auto-completion. */
 	static uint s_nACMaxEntries;
-	
+
 private slots:
 	void slotAutoCompleteTimeout();
 	void slotAddEntry(FrontendToken*);
 	void slotQueryFinished(uint);
-	void slotFilterInsert(KTextEditor::CompletionEntry*, QString*);
 };
 
 #endif

@@ -25,42 +25,46 @@
  *
  ***************************************************************************/
 
-#include <qtimer.h> 
-#include <klocale.h>
+#include <algorithm>
+#include <QTimer>
+#include <KLocalizedString>
+#include <KTextEditor/Document>
+#include <KTextEditor/View>
 #include "symbolcompletion.h"
 
-bool SymbolCompletion::s_bACEnabled;
-uint SymbolCompletion::s_nACMinChars;
-uint SymbolCompletion::s_nACDelay;
-uint SymbolCompletion::s_nACMaxEntries;
+Q_LOGGING_CATEGORY(lcCompletion, "kscope.editor.completion", QtInfoMsg)
+
+bool SymbolCompletion::s_bACEnabled = false;
+uint SymbolCompletion::s_nACMinChars = 0;
+uint SymbolCompletion::s_nACDelay = 0;
+uint SymbolCompletion::s_nACMaxEntries = 0;
 
 /**
  * Class constructor.
  * @param	pEditor	The editor object for which symbol completion is required
  * @param	pParent	Parent object
- * @param	szName	Optional object name
  */
-SymbolCompletion::SymbolCompletion(SymbolCompletion::Interface* pEditor, 
-	QObject* pParent, const char* szName) :
- 	QObject(pParent, szName),
-	m_pEditor(pEditor),
-	m_pCCObject(NULL)
+SymbolCompletion::SymbolCompletion(SymbolCompletion::Interface* pEditor,
+	QObject* pParent) :
+	KTextEditor::CodeCompletionModel(pParent),
+	m_pEditor(pEditor)
 {
 	// Initialise member objects
 	m_pCscope = new CscopeFrontend();
 	m_pAutoCompTimer = new QTimer(this);
-	
+	m_pAutoCompTimer->setSingleShot(true);
+
 	// Add entries to the completion list when they are available
-	connect(m_pCscope, SIGNAL(dataReady(FrontendToken*)), this, 
-		SLOT(slotAddEntry(FrontendToken*)));
-	
+	connect(m_pCscope, &CscopeFrontend::dataReady, this,
+		&SymbolCompletion::slotAddEntry);
+
 	// Show the completion list when the query finishes
-	connect(m_pCscope, SIGNAL(finished(uint)), this, 
-		SLOT(slotQueryFinished(uint)));
-			
+	connect(m_pCscope, &CscopeFrontend::finished, this,
+		&SymbolCompletion::slotQueryFinished);
+
 	// Initiate automatic symbol completion when timer expires
-	connect(m_pAutoCompTimer, SIGNAL(timeout()), this,
-		SLOT(slotAutoCompleteTimeout()));
+	connect(m_pAutoCompTimer, &QTimer::timeout, this,
+		&SymbolCompletion::slotAutoCompleteTimeout);
 }
 
 /**
@@ -78,10 +82,29 @@ SymbolCompletion::~SymbolCompletion()
  */
 void SymbolCompletion::abort()
 {
-	if (m_pCscope->isRunning())
+	if (m_pCscope->isRunning()) {
 		m_pCscope->kill();
-		
-	m_pAutoCompTimer->stop();
+		qCDebug(lcCompletion) << "query aborted";
+	}
+
+	if (m_pAutoCompTimer->isActive()) {
+		m_pAutoCompTimer->stop();
+		qCDebug(lcCompletion) << "auto-completion cancelled";
+	}
+}
+
+/**
+ * Returns the texts of the current completion list.
+ * @return	The text of every entry, in list order
+ */
+QStringList SymbolCompletion::entryTexts() const
+{
+	QStringList slTexts;
+
+	for (const Entry& entry : m_listEntries)
+		slTexts.append(entry.sText);
+
+	return slTexts;
 }
 
 /**
@@ -92,13 +115,17 @@ void SymbolCompletion::abort()
  * @param	nDelay		Auto-completion time interval (in milliseconds)
  * @param	nMaxEntries	The maximal number of completion entries
  */
-void SymbolCompletion::initAutoCompletion(bool bEnabled, uint nMinChars, 
+void SymbolCompletion::initAutoCompletion(bool bEnabled, uint nMinChars,
 	uint nDelay, uint nMaxEntries)
 {
 	s_bACEnabled = bEnabled;
 	s_nACMinChars = nMinChars;
 	s_nACDelay = nDelay;
 	s_nACMaxEntries = nMaxEntries;
+
+	qCDebug(lcCompletion) << "auto-completion: enabled" << bEnabled
+		<< "min chars" << nMinChars << "delay" << nDelay
+		<< "max entries" << nMaxEntries;
 }
 
 /**
@@ -110,14 +137,14 @@ void SymbolCompletion::initAutoCompletion(bool bEnabled, uint nMinChars,
 void SymbolCompletion::slotComplete()
 {
 	QString sSymbol;
-	uint nPosInWord;
-	
+	uint nPosInWord = 0;
+
 	// Read the symbol currently under the cursor
 	sSymbol = m_pEditor->getWordUnderCursor(&nPosInWord);
-	
+
 	// The completion was triggered by user
 	m_bAutoCompletion = false;
-	
+
 	// start completion process, prefix is only on the left from the cursor
 	complete(sSymbol.left(nPosInWord));
 }
@@ -129,7 +156,7 @@ void SymbolCompletion::slotComplete()
 void SymbolCompletion::slotAutoComplete()
 {
 	if (s_bACEnabled)
-		m_pAutoCompTimer->start(s_nACDelay, true);
+		m_pAutoCompTimer->start((int)s_nACDelay);
 }
 
 /**
@@ -139,26 +166,31 @@ void SymbolCompletion::slotAutoComplete()
  * @param	nMaxEntries	The maximal number of entries to display
  */
 void SymbolCompletion::complete(const QString& sPrefix, int nMaxEntries)
-{	
+{
 	// Create a regular expression to extract symbol names from the query
 	// results
 	m_reSymbol.setPattern(sPrefix + "[a-zA-Z0-9_]*");
-	
+
 	// If the new prefix is itself a prefix of the old one, we only need to
 	// filter the current entries
 	if (!m_sPrefix.isEmpty() && sPrefix.startsWith(m_sPrefix)) {
+		qCDebug(lcCompletion) << "filtering: prefix" << sPrefix
+			<< "extends" << m_sPrefix;
 		filterEntries();
 		m_sPrefix = sPrefix;
 		slotQueryFinished(0);
 		return;
 	}
-	
+
 	// Prepare member variables
 	m_sPrefix = sPrefix;
 	m_nMaxEntries = nMaxEntries;
-	m_elEntries.clear();
-		
-	// Run the code-completion query 
+	m_listEntries.clear();
+	m_bMessage = false;
+
+	// Run the code-completion query
+	qCDebug(lcCompletion) << "query: prefix" << sPrefix << "max" << nMaxEntries
+		<< "auto" << m_bAutoCompletion;
 	m_pCscope->query(CscopeFrontend::Definition, sPrefix + ".*");
 }
 
@@ -170,15 +202,9 @@ void SymbolCompletion::complete(const QString& sPrefix, int nMaxEntries)
  */
 void SymbolCompletion::filterEntries()
 {
-	EntryList::Iterator itr;
-	
-	// Iterate over the list and check each entry against the current RE
-	for (itr = m_elEntries.begin(); itr != m_elEntries.end();) {
-		if (!m_reSymbol.match((*itr).text).hasMatch())
-			itr = m_elEntries.erase(itr);
-		else
-			++itr;
-	}
+	m_listEntries.removeIf([this](const Entry& entry) {
+		return !m_reSymbol.match(entry.sText).hasMatch();
+	});
 }
 
 /**
@@ -188,18 +214,13 @@ void SymbolCompletion::filterEntries()
  */
 void SymbolCompletion::makeErrMsg(const QString& sMsg)
 {
-	Entry entry;
-	
-	// Clear the current list
-	m_elEntries.clear();
-	
-	// Create the message item and add it to the list
-	entry.text = sMsg;
-	entry.userdata = "NO_INSERT"; // The message should not be insertable
-	m_elEntries.append(entry);
-	
+	// Replace the list with the message item, which is not insertable
+	m_listEntries.clear();
+	m_listEntries.append({sMsg, QString()});
+	m_bMessage = true;
+
 	// Make sure a new completion request will start a new query
-	m_sPrefix = "";
+	m_sPrefix.clear();
 }
 
 /**
@@ -210,14 +231,13 @@ void SymbolCompletion::makeErrMsg(const QString& sMsg)
  */
 void SymbolCompletion::slotAddEntry(FrontendToken* pToken)
 {
-	Entry entry;
 	QString sText;
 	QRegularExpressionMatch match;
-	
+
 	// Do not add entries beyond the requested limit
-	if (m_elEntries.count() > m_nMaxEntries)
+	if (m_listEntries.count() > (int)m_nMaxEntries)
 		return;
-	
+
 	// Get the line text
 	pToken = pToken->getNext()->getNext()->getNext();
 	sText = pToken->getData();
@@ -227,12 +247,8 @@ void SymbolCompletion::slotAddEntry(FrontendToken* pToken)
 	if (!match.hasMatch())
 		return;
 
-	// Add the new entry to the completion list	
-	entry.text = match.captured(0);
-	entry.userdata = "";
-	entry.comment = sText;
-	
-	m_elEntries.append(entry);
+	// Add the new entry to the completion list
+	m_listEntries.append({match.captured(0), sText});
 }
 
 /**
@@ -241,81 +257,158 @@ void SymbolCompletion::slotAddEntry(FrontendToken* pToken)
  */
 void SymbolCompletion::slotQueryFinished(uint /* nRecords */)
 {
-	KTextEditor::CodeCompletionInterface* pCCI;
-	uint nEntryCount;
-	EntryList::Iterator itr;
-	QString sPrevText;
-	
+	int nCount;
+
 	// Get the number of entries
-	nEntryCount = m_elEntries.count();
-	
+	nCount = m_listEntries.count();
+	qCDebug(lcCompletion) << "query finished:" << nCount << "entries";
+
 	// Do not show the box the only completion option is the prefix itself
-	if (m_bAutoCompletion && (nEntryCount == 1) &&
-		(m_elEntries.first().text == m_sPrefix)) {
+	if (m_bAutoCompletion && (nCount == 1) &&
+		(m_listEntries.first().sText == m_sPrefix)) {
+		qCDebug(lcCompletion) << "only the prefix itself: no list";
 		return;
 	}
-	
-	// Get a pointer to the CC interface
-	m_pCCObject = m_pEditor->getCCObject();
-	pCCI = dynamic_cast<KTextEditor::CodeCompletionInterface*>(m_pCCObject);
-	if (!pCCI)
-		return;
-		
-	// Insert the correct part of the completed symbol, when chosen by the
-	// user
-	connect(m_pCCObject, 
-		SIGNAL(filterInsertString(KTextEditor::CompletionEntry*, QString*)),
-		this, 
-		SLOT(slotFilterInsert(KTextEditor::CompletionEntry*, QString*)));
 
-	// Check the number of entries in the list	
-	if (nEntryCount == 0) {
+	// Check the number of entries in the list
+	if (nCount == 0) {
 		// No completion options, display an appropriate message
 		makeErrMsg(i18n("No matching completion found..."));
 	}
-	else if (nEntryCount > m_nMaxEntries) {
+	else if (nCount > (int)m_nMaxEntries) {
 		// The query has resulted in too many entries, display an
 		// appropriate message
 		makeErrMsg(i18n("Too many options..."));
 	}
 	else {
-		// Sort the entries
-		m_elEntries.sort();
-		
-		// Make sure entries are unique
-		for (itr = m_elEntries.begin(); itr != m_elEntries.end();) {
-			if ((*itr).text == sPrevText) {
-				itr = m_elEntries.erase(itr);
-			}
-			else {
-				sPrevText = (*itr).text;
-				++itr;
-			}
-		}
+		// Sort the entries, and make sure they are unique
+		std::sort(m_listEntries.begin(), m_listEntries.end());
+		auto itrEnd = std::unique(m_listEntries.begin(), m_listEntries.end(),
+			[](const Entry& a, const Entry& b) { return a.sText == b.sText; });
+		m_listEntries.erase(itrEnd, m_listEntries.end());
+		m_bMessage = false;
 	}
-	
+
 	// Display the completion list
-	pCCI->showCompletionBox(m_elEntries);
+	showList();
 }
 
 /**
- * Determines which part of the completion entry should be added to the code
- * when that entry is selected.
- * @param	pEntry			Points to the selected entry
- * @param	pTextToInsert	Contains the string to insert, upon return
+ * Hands the current list to the editor view's completion widget.
+ * The completion range covers the prefix to the left of the cursor (empty for
+ * a message).
  */
-void SymbolCompletion::slotFilterInsert(KTextEditor::CompletionEntry* pEntry, 
-	QString* pTextToInsert)
+void SymbolCompletion::showList()
 {
-	// Insert the completed entry, unless it contains an error message
-	if (pEntry->userdata.isEmpty())
-		*pTextToInsert = pEntry->text.mid(m_sPrefix.length());
-	else
-		*pTextToInsert = "";
-		
-	// Disconnect the CC object signals
-	disconnect(m_pCCObject, 0, this, 0);
-	m_pCCObject = NULL;
+	KTextEditor::View* pView = m_pEditor->getCompletionView();
+	if (!pView) {
+		qCWarning(lcCompletion) << "no view to show the completion list";
+		return;
+	}
+
+	if (pView->isCompletionActive())
+		pView->abortCompletion();
+
+	beginResetModel();
+	setRowCount(m_listEntries.count());
+	endResetModel();
+
+	const KTextEditor::Cursor cur = pView->cursorPosition();
+	const int nStart = qMax(0, cur.column() - (int)m_sPrefix.length());
+	pView->startCompletion(KTextEditor::Range(cur.line(), nStart, cur.line(),
+		cur.column()), this);
+
+	qCDebug(lcCompletion) << "list shown:" << m_listEntries.count()
+		<< "entries, message" << m_bMessage;
+	emit completionShown(m_listEntries.count());
+}
+
+/**
+ * Provides the data of a completion list entry.
+ * The symbol is shown in the Name column, the Cscope line text in the Postfix
+ * column. A message only has a Name.
+ * @param	index	The entry and column
+ * @param	nRole	The requested role
+ * @return	The data, or an invalid value
+ */
+QVariant SymbolCompletion::data(const QModelIndex& index, int nRole) const
+{
+	if (!index.isValid() || index.parent().isValid())
+		return QVariant();
+
+	if (index.row() < 0 || index.row() >= m_listEntries.count())
+		return QVariant();
+
+	if (nRole != Qt::DisplayRole)
+		return QVariant();
+
+	const Entry& entry = m_listEntries.at(index.row());
+	if (index.column() == Name)
+		return entry.sText;
+
+	if (index.column() == Postfix && !m_bMessage)
+		return entry.sComment;
+
+	return QVariant();
+}
+
+/**
+ * Inserts the selected symbol in place of the typed prefix.
+ * A message entry inserts nothing.
+ * @param	pView	The view showing the completion list
+ * @param	word	The range of the completed prefix
+ * @param	index	The selected entry
+ */
+void SymbolCompletion::executeCompletionItem(KTextEditor::View* pView,
+	const KTextEditor::Range& word, const QModelIndex& index) const
+{
+	if (m_bMessage || index.row() < 0 || index.row() >= m_listEntries.count()) {
+		qCDebug(lcCompletion) << "message entry: nothing inserted";
+		return;
+	}
+
+	const QString& sSymbol = m_listEntries.at(index.row()).sText;
+	pView->document()->replaceText(word, sSymbol);
+	qCDebug(lcCompletion) << "inserted" << sSymbol;
+}
+
+/**
+ * Prevents KTextEditor from starting this model on its own.
+ * @return	false, always
+ */
+bool SymbolCompletion::shouldStartCompletion(KTextEditor::View* /* pView */,
+	const QString& /* sInserted */, bool /* bUserInsertion */,
+	const KTextEditor::Cursor& /* position */)
+{
+	return false;
+}
+
+/**
+ * Returns the text used to filter the list while the user types.
+ * Messages are never filtered away.
+ * @param	pView		The view showing the completion list
+ * @param	range		The completion range
+ * @param	position	The cursor position
+ * @return	The filter text
+ */
+QString SymbolCompletion::filterString(KTextEditor::View* pView,
+	const KTextEditor::Range& range, const KTextEditor::Cursor& position)
+{
+	if (m_bMessage)
+		return QString();
+
+	return KTextEditor::CodeCompletionModelControllerInterface::filterString(
+		pView, range, position);
+}
+
+/**
+ * Keeps entries with equal names in the list (duplicates are removed when
+ * the query finishes).
+ * @return	false, always
+ */
+bool SymbolCompletion::shouldHideItemsWithEqualNames() const
+{
+	return false;
 }
 
 /**
@@ -327,20 +420,24 @@ void SymbolCompletion::slotFilterInsert(KTextEditor::CompletionEntry* pEntry,
  * timer.
  */
 void SymbolCompletion::slotAutoCompleteTimeout()
-{	
+{
 	QString sPrefix;
-	uint nPosInWord, nLength;
-	
+	uint nPosInWord = 0, nLength;
+
 	// Read the symbol currently under the cursor
 	sPrefix = m_pEditor->getWordUnderCursor(&nPosInWord);
 	nLength = sPrefix.length();
-	
+
 	// Check conditions, and start the completion process
 	if ((nLength >= s_nACMinChars) && (nPosInWord == nLength)) {
+		qCDebug(lcCompletion) << "auto-completion for" << sPrefix;
+
 		// The completion was triggered by auto-completion
 		m_bAutoCompletion = true;
 		complete(sPrefix, s_nACMaxEntries);
 	}
+	else {
+		qCDebug(lcCompletion) << "auto-completion skipped for" << sPrefix
+			<< "(length" << nLength << "position" << nPosInWord << ")";
+	}
 }
-
-#include "symbolcompletion.moc"

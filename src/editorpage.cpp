@@ -25,27 +25,57 @@
  *
  ***************************************************************************/
 
-#include <qfileinfo.h>
-#include <kdeversion.h>
-#include <ktexteditor/selectioninterface.h>
-#include <ktexteditor/viewcursorinterface.h>
-#include <ktexteditor/popupmenuinterface.h>
-#include <ktexteditor/editinterface.h>
-#include <kate/document.h>
-#include <kate/view.h>
+#include <algorithm>
+#include <QDropEvent>
+#include <QFileInfo>
+#include <QHBoxLayout>
+#include <QMenu>
+#include <QMetaMethod>
+#include <QSplitter>
+#include <QTabWidget>
+#include <QUrl>
+#include <KTextEditor/Document>
+#include <KTextEditor/View>
 #include "editorpage.h"
-#include "kscopeconfig.h"
+
+Q_LOGGING_CATEGORY(lcEditorPage, "kscope.editor.page", QtInfoMsg)
+
+namespace
+{
+
+/**
+ * Converts a display column (tabs expanded to tab stops) into a character
+ * column of the given line.
+ * @param	sLine		The text of the line
+ * @param	nDisplayCol	The 0-based display column
+ * @param	nTabWidth	The tab width, in columns
+ * @return	The 0-based character column
+ */
+int realColumn(const QString& sLine, int nDisplayCol, int nTabWidth)
+{
+	int nCol = 0, i = 0;
+
+	for (; i < sLine.length() && nCol < nDisplayCol; i++) {
+		if (sLine.at(i) == QLatin1Char('\t'))
+			nCol = (nCol / nTabWidth + 1) * nTabWidth;
+		else
+			nCol++;
+	}
+
+	return i;
+}
+
+}
 
 /**
  * Class constructor.
  * @param	pDoc	The document object associated with this page
- * @param	pMenu	A Cscope queries popup menu to use with the editor
+ * @param	pMenu	A Cscope queries popup menu to use with the editor, or
+ *					nullptr to keep the editor's own menu
  * @param	pParent	The parent widget
- * @param	szName	The widget's name
  */
-EditorPage::EditorPage(KTextEditor::Document* pDoc, QPopupMenu* pMenu,
-	QTabWidget* pParent, const char* szName) : QHBox(pParent, szName),
-	m_pParentTab(pParent),
+EditorPage::EditorPage(KTextEditor::Document* pDoc, QMenu* pMenu,
+	QTabWidget* pParent) : QWidget(pParent),
 	m_pDoc(pDoc),
 	m_bOpen(false),
 	m_bNewFile(false),
@@ -55,62 +85,83 @@ EditorPage::EditorPage(KTextEditor::Document* pDoc, QPopupMenu* pMenu,
 	m_nLine(0),
 	m_bSaveNewSizes(false)
 {
-	KTextEditor::PopupMenuInterface* pMenuIf;
-	KTextEditor::ViewCursorInterface* pCursorIf;
-	
+	QHBoxLayout* pLayout;
+
+	pLayout = new QHBoxLayout(this);
+	pLayout->setContentsMargins(0, 0, 0, 0);
+	pLayout->setSpacing(0);
+
 	// Create code-completion objects (will be deleted by QObject destructor)
 	m_pCompletion = new SymbolCompletion(this, this);
-	
+
 	// Set read-only mode, if required
-	if (Config().getReadOnlyMode())
+	if (defaultPrefs().bReadOnlyMode)
 		m_pDoc->setReadWrite(false);
-	
+
 	// Create the child widgets
 	m_pSplit = new QSplitter(this);
+	pLayout->addWidget(m_pSplit);
 	m_pCtagsList = new CtagsList(m_pSplit);
-
-	// Remember the tag list sort order chosen by the user
-	connect(m_pCtagsList, &CtagsList::sortOrderChanged, this,
-		[](int nColumn, Qt::SortOrder order) {
-			Config().setCtagSortOrder(
-				KScopeConfig::columnToCtagSort(nColumn, order));
-		});
 	m_pView = m_pDoc->createView(m_pSplit);
-	m_pSplit->setResizeMode(m_pCtagsList, QSplitter::KeepSize);
-	
+
+	// The tag list keeps its size when the page is resized
+	m_pSplit->setStretchFactor(0, 0);
+	m_pSplit->setStretchFactor(1, 1);
+
+	// Report the tag list sort order chosen by the user
+	connect(m_pCtagsList, &CtagsList::sortOrderChanged, this,
+		&EditorPage::tagSortOrderChanged);
+
 	// Perform tasks only when the document has been loaded completely
-	connect(m_pDoc, SIGNAL(completed()), this, SLOT(slotFileOpened()));
-	
+	connect(m_pDoc, &KTextEditor::Document::completed, this,
+		&EditorPage::slotFileOpened);
+	connect(m_pDoc, &KTextEditor::Document::canceled, this,
+		&EditorPage::slotCanceled);
+	connect(m_pDoc, &KTextEditor::Document::aboutToSave, this,
+		&EditorPage::slotAboutToSave);
+
 	// Be notified when the text in the editor changes
-	connect(m_pDoc, SIGNAL(textChanged()), this, SLOT(slotSetModified()));
-	connect(m_pDoc, SIGNAL(undoChanged()), this, SLOT(slotUndoChanged()));
-	
+	connect(m_pDoc, &KTextEditor::Document::textChanged, this,
+		&EditorPage::slotTextChanged);
+	connect(m_pDoc, &KTextEditor::Document::modifiedChanged, this,
+		&EditorPage::slotModifiedChanged);
+
 	// Store the sizes of the child windows when the tag list is resized
 	// (since it may imply a move of the splitter divider)
-	connect(m_pCtagsList, SIGNAL(resized()), this, SLOT(slotChildResized()));
+	connect(m_pCtagsList, &CtagsList::resized, this,
+		&EditorPage::slotChildResized);
 
 	// Go to a symbol's line if it is selected in the tag list
-	connect(m_pCtagsList, SIGNAL(lineRequested(uint)), this,
-		SLOT(slotGotoLine(uint)));
+	connect(m_pCtagsList, &CtagsList::lineRequested, this,
+		&EditorPage::slotGotoLine);
 
 	// Add Ctag records to the tag list
-	connect(&m_ctags, SIGNAL(dataReady(FrontendToken*)), m_pCtagsList,
-		SLOT(slotDataReady(FrontendToken*)));
-		
+	connect(&m_ctags, &Frontend::dataReady, m_pCtagsList,
+		&CtagsList::slotDataReady);
+
 	// Monitor Ctags' operation
-	connect(&m_ctags, SIGNAL(finished(uint)), m_pCtagsList, 
-		SLOT(slotCtagsFinished(uint)));
-		
-	// Set the context menu
-	pMenuIf = dynamic_cast<KTextEditor::PopupMenuInterface*>(m_pView);
-	if (pMenuIf)
-		pMenuIf->installPopup(pMenu);
+	connect(&m_ctags, &Frontend::finished, m_pCtagsList,
+		&CtagsList::slotCtagsFinished);
 
 	// Emit a signal whenever the cursor's position changes
-	pCursorIf = dynamic_cast<KTextEditor::ViewCursorInterface*>(m_pView);
-	if (pCursorIf) {
-		connect(m_pView, SIGNAL(cursorPositionChanged()), this,
-			SLOT(slotCursorPosChange()));
+	connect(m_pView, &KTextEditor::View::cursorPositionChanged, this,
+		&EditorPage::slotCursorPosChange);
+
+	// Set the context menu
+	if (pMenu)
+		m_pView->setContextMenu(pMenu);
+
+	// Report URL drops on the view. KTextEditor has no public signal for
+	// them; its view implementation emits dropEventPass()
+	const int nSig = m_pView->metaObject()->indexOfSignal(
+		QMetaObject::normalizedSignature("dropEventPass(QDropEvent*)"));
+	if (nSig >= 0) {
+		connect(m_pView, m_pView->metaObject()->method(nSig), this,
+			metaObject()->method(metaObject()->indexOfSignal(
+			"filesDropped(QDropEvent*)")));
+	}
+	else {
+		qCDebug(lcEditorPage) << "editor view has no dropEventPass signal";
 	}
 }
 
@@ -119,6 +170,80 @@ EditorPage::EditorPage(KTextEditor::Document* pDoc, QPopupMenu* pMenu,
  */
 EditorPage::~EditorPage()
 {
+}
+
+/**
+ * Sets the editor settings for all pages.
+ * Existing pages pick them up in applyPrefs().
+ * @param	prefs	The new settings
+ */
+void EditorPage::setDefaultPrefs(const EditorPrefs& prefs)
+{
+	defaultPrefs() = prefs;
+	qCDebug(lcEditorPage) << "prefs: read-only mode" << prefs.bReadOnlyMode
+		<< "auto tag highlighting" << prefs.bAutoTagHl;
+}
+
+/**
+ * Sets the layout used by applyDefaultLayout().
+ * @param	bShowTagList	true to show the tag list, false otherwise
+ * @param	listSizes		The sizes of the tag list and the editor
+ */
+void EditorPage::setDefaultLayout(bool bShowTagList,
+	const QList<int>& listSizes)
+{
+	defaultShowTagList() = bShowTagList;
+	defaultSizes() = listSizes;
+	qCDebug(lcEditorPage) << "default layout: tag list" << bShowTagList
+		<< "sizes" << listSizes;
+}
+
+/**
+ * Sets whether new and re-laid-out pages show their tag list.
+ * @param	bShow	true to show the tag list, false otherwise
+ */
+void EditorPage::setTagListShown(bool bShow)
+{
+	defaultShowTagList() = bShow;
+	qCDebug(lcEditorPage) << "tag list shown:" << bShow;
+}
+
+/**
+ * @return	true if pages show their tag list, false otherwise
+ */
+bool EditorPage::isTagListShown()
+{
+	return defaultShowTagList();
+}
+
+/**
+ * Provides storage for the editor settings.
+ * @return	A reference to the shared settings
+ */
+EditorPrefs& EditorPage::defaultPrefs()
+{
+	static EditorPrefs prefs;
+	return prefs;
+}
+
+/**
+ * Provides storage for the tag list visibility.
+ * @return	A reference to the shared flag (default true)
+ */
+bool& EditorPage::defaultShowTagList()
+{
+	static bool bShow = true;
+	return bShow;
+}
+
+/**
+ * Provides storage for the tag list and editor sizes.
+ * @return	A reference to the shared sizes (default empty)
+ */
+QList<int>& EditorPage::defaultSizes()
+{
+	static QList<int> listSizes;
+	return listSizes;
 }
 
 /**
@@ -139,19 +264,19 @@ KTextEditor::View* EditorPage::getView()
 	return m_pView;
 }
 
-/** 
+/**
  * Returns the full path of the file being edited.
- * @return	The path of the file associated with the Document object, empty 
+ * @return	The path of the file associated with the Document object, empty
  *			string if no file is currently open
  */
 QString EditorPage::getFilePath()
 {
-	return m_pDoc->url().path();
+	return m_pDoc->url().toLocalFile();
 }
 
-/** 
+/**
  * Returns the name of the file being edited.
- * @return	The name of the file associated with the Document object, empty 
+ * @return	The name of the file associated with the Document object, empty
  *			string if no file is currently open
  */
 QString EditorPage::getFileName()
@@ -167,9 +292,9 @@ QString EditorPage::getFileName()
 bool EditorPage::isWritable()
 {
 	// Check global settings first
-	if (Config().getReadOnlyMode())
+	if (defaultPrefs().bReadOnlyMode)
 		return false;
-	
+
 	// Return FS write permissions
 	return m_bWritable;
 }
@@ -192,7 +317,10 @@ void EditorPage::open(const QString& sFileName)
 {
 	// Open the given file
 	m_bOpen = false;
-	m_pDoc->openURL(sFileName);
+	m_bSaving = false;
+	qCDebug(lcEditorPage) << "opening" << sFileName;
+	if (!m_pDoc->openUrl(QUrl::fromLocalFile(sFileName)))
+		qCWarning(lcEditorPage) << "failed to open" << sFileName;
 }
 
 /**
@@ -209,30 +337,34 @@ void EditorPage::setNewFile()
  */
 void EditorPage::save()
 {
+	qCDebug(lcEditorPage) << "save requested for" << getFilePath()
+		<< "modified" << m_pDoc->isModified();
 	if (m_pDoc->isModified())
 		m_pDoc->save();
 }
 
 /**
  * Closes an edited file.
- * @param	bForce	true to close the file regardless of any modifications, 
- *					false to prompt the user in case of unsaved chnages 
+ * @param	bForce	true to close the file regardless of any modifications,
+ *					false to prompt the user in case of unsaved chnages
  * @return	true if the file has been closed, false if the user has aborted
  */
 bool EditorPage::close(bool bForce)
 {
 	QString sPath;
-	
+
 	// To override the prompt-on-close behaviour, we need to mark the file
 	// as unmodified
 	if (bForce)
 		m_pDoc->setModified(false);
-	
+
 	// Close the file, unless the user aborts the action
-	sPath = m_pDoc->url().path();
-	if (!m_pDoc->closeURL())
+	sPath = getFilePath();
+	if (!m_pDoc->closeUrl()) {
+		qCDebug(lcEditorPage) << "close aborted for" << sPath;
 		return false;
-		
+	}
+
 	emit fileClosed(sPath);
 	return true;
 }
@@ -244,10 +376,18 @@ void EditorPage::applyPrefs()
 {
 	// Determine whether the editor should work in a read-only mode
 	if (m_bWritable)
-		m_pDoc->setReadWrite(!Config().getReadOnlyMode());
-	
+		m_pDoc->setReadWrite(!defaultPrefs().bReadOnlyMode);
+
 	// Apply preferences to the tag list of this window
 	m_pCtagsList->applyPrefs();
+}
+
+/**
+ * Applies the layout set by setDefaultLayout() and setTagListShown().
+ */
+void EditorPage::applyDefaultLayout()
+{
+	setLayout(defaultShowTagList(), defaultSizes());
 }
 
 /**
@@ -272,36 +412,39 @@ void EditorPage::setTagListFocus()
 
 /**
  * Sets a bookmark at the given line.
- * @param	nLine	The line to mark
+ * @param	nLine	The line to mark (0-based)
  */
 void EditorPage::addBookmark(uint nLine)
 {
-	KTextEditor::MarkInterface* pMarkIf;
-	
-	pMarkIf = dynamic_cast<KTextEditor::MarkInterface*>(m_pDoc);
-	if (pMarkIf)
-		pMarkIf->setMark(nLine, KTextEditor::MarkInterface::markType01);
+	if ((int)nLine >= m_pDoc->lines()) {
+		qCDebug(lcEditorPage) << "bookmark beyond end of file:" << nLine;
+		return;
+	}
+
+	m_pDoc->addMark((int)nLine, KTextEditor::Document::markType01);
+	qCDebug(lcEditorPage) << "bookmark added at line" << nLine;
 }
 
 /**
- * Retrieves a list of all bookmarks in this page.
+ * Retrieves a list of all bookmarks in this page, in ascending line order.
+ * @param	fll	The list to which the bookmarks (0-based lines) are appended
  */
 void EditorPage::getBookmarks(FileLocationList& fll)
 {
-	KTextEditor::MarkInterface* pMarkIf;
-	QList<KTextEditor::Mark*> plMarks;
-	
-	// Get the marks interface
-	pMarkIf = dynamic_cast<KTextEditor::MarkInterface*>(m_pDoc);
-	if (!pMarkIf)
-		return;
-	
-	// Find all bookmarks
-	plMarks = pMarkIf->marks();
-	for (KTextEditor::Mark* pMark : std::as_const(plMarks)) {
-		if (pMark->type == KTextEditor::MarkInterface::markType01)
-			fll.append(new FileLocation(getFilePath(), pMark->line, 0));
+	QList<int> listLines;
+
+	// Find all bookmarks (a line may carry other marks as well)
+	const QHash<int, KTextEditor::Mark*>& marks = m_pDoc->marks();
+	for (const KTextEditor::Mark* pMark : marks) {
+		if (pMark->type & KTextEditor::Document::markType01)
+			listLines.append(pMark->line);
 	}
+
+	std::sort(listLines.begin(), listLines.end());
+	for (int nLine : std::as_const(listLines))
+		fll.append(new FileLocation(getFilePath(), nLine, 0));
+
+	qCDebug(lcEditorPage) << "bookmarks collected:" << listLines.count();
 }
 
 /**
@@ -311,75 +454,61 @@ void EditorPage::getBookmarks(FileLocationList& fll)
  */
 QString EditorPage::getSelection()
 {
-	KTextEditor::SelectionInterface* pSelect;
-
-	// Get the selected text
-	pSelect = dynamic_cast<KTextEditor::SelectionInterface*>(m_pDoc);
-	if (!pSelect || !pSelect->hasSelection())
+	if (!m_pView->selection())
 		return QString();
 
-	// Return the selected text
-	return pSelect->selection();
+	return m_pView->selectionText();
 }
+
 /**
  * Returns a the complete word defined by the current cursor position.
  * Attempts to extract a valid C symbol from the location of the cursor, by
  * starting at the current line and column, and looking forward and backward
  * for non-symbol characters.
+ * @param	pPosInWord	If not nullptr, set to the offset of the cursor in
+ *						the word
  * @return	A C symbol under the cursor, if any, or QString() otherwise
  */
 QString EditorPage::getWordUnderCursor(uint* pPosInWord)
 {
-	KTextEditor::ViewCursorInterface* pCursor;
-	KTextEditor::EditInterface* pEditIf;
 	QString sLine;
-	uint nLine, nCol, nFrom, nTo, nLast, nLength;
+	int nCol, nFrom, nTo, nLast;
 	QChar ch;
 
-	// Get a cursor object
-	pCursor = dynamic_cast<KTextEditor::ViewCursorInterface*>(m_pView);
-	if (pCursor == NULL)
-		return QString();
-
-	// Get a pointer to the edit interface	
-	pEditIf = dynamic_cast<KTextEditor::EditInterface*>(m_pDoc);
-	if (!pEditIf)
-		return QString();
-	
 	// Get the line on which the cursor is positioned
-	pCursor->cursorPositionReal(&nLine, &nCol);
-	sLine = pEditIf->textLine(nLine);
-	
+	const KTextEditor::Cursor cur = m_pView->cursorPosition();
+	sLine = m_pDoc->line(cur.line());
+	nCol = qMin(cur.column(), (int)sLine.length());
+
 	// Find the beginning of the current word
 	for (nFrom = nCol; nFrom > 0;) {
 		ch = sLine.at(nFrom - 1);
-		if (!ch.isLetter() && !ch.isDigit() && ch != '_')
+		if (!ch.isLetter() && !ch.isDigit() && ch != QLatin1Char('_'))
 			break;
-		
+
 		nFrom--;
 	}
-	
+
 	// Find the end of the current word
 	nLast = sLine.length();
 	for (nTo = nCol; nTo < nLast;) {
 		ch = sLine.at(nTo);
-		if (!ch.isLetter() && !ch.isDigit() && ch != '_')
+		if (!ch.isLetter() && !ch.isDigit() && ch != QLatin1Char('_'))
 			break;
-		
+
 		nTo++;
 	}
-	
+
 	// Mark empty words
-	nLength = nTo - nFrom;
-	if (nLength == 0)
+	if (nTo == nFrom)
 		return QString();
-	
+
 	// Return the in-word position, if required
-	if (pPosInWord != NULL)
+	if (pPosInWord != nullptr)
 		*pPosInWord = nCol - nFrom;
-	
+
 	// Extract the word under the cursor from the entire line
-	return sLine.mid(nFrom, nLength);
+	return sLine.mid(nFrom, nTo - nFrom);
 }
 
 /**
@@ -394,38 +523,28 @@ QString EditorPage::getWordUnderCursor(uint* pPosInWord)
 QString EditorPage::getSuggestedText()
 {
 	QString sText;
-	
+
 	sText = getSelection();
 	if (sText.isNull())
 		sText = getWordUnderCursor();
-	
-	return sText;	
+
+	return sText;
 }
 
 /**
  * Returns the contents of the requested line.
  * Truncates the leading and trailing white spaces.
- * @param	nLine	The line number
+ * @param	nLine	The line number (1-based)
  * @return	The text of the requested line, if successful, QString()
  *			otherwise
  */
 QString EditorPage::getLineContents(uint nLine)
 {
-	KTextEditor::EditInterface* pEditIf;
-	QString sLine;
-
 	// Cannot accept line 0
 	if (nLine == 0)
 		return QString();
-	
-	// Get a pointer to the edit interface
-	pEditIf = dynamic_cast<KTextEditor::EditInterface*>(m_pDoc);
-	if (!pEditIf)
-		return QString();
 
-	// Get the line on which the cursor is positioned
-	sLine = pEditIf->textLine(nLine - 1);
-	return sLine.trimmed();
+	return m_pDoc->line((int)nLine - 1).trimmed();
 }
 
 /**
@@ -437,7 +556,7 @@ void EditorPage::slotGotoLine(uint nLine)
 	// Ensure there is an open document
 	if (!m_bOpen)
 		return;
-	
+
 	// Set the cursor to the requested line
 	if (!setCursorPos(nLine))
 		return;
@@ -450,15 +569,6 @@ void EditorPage::slotGotoLine(uint nLine)
 }
 
 /**
- * Sets this editor as the current page, when the edited file's name is
- * selected in the "Window" menu.
- */
-void EditorPage::slotMenuSelect()
-{
-	m_pParentTab->setCurrentPage(m_pParentTab->indexOf(this));
-}
-
-/**
  * Displays a list of possible completions for the symbol currently under the
  * cursor.
  */
@@ -468,154 +578,106 @@ void EditorPage::slotCompleteSymbol()
 }
 
 /**
- * Stores the sizes of the child widgets whenever they are changed.
+ * Reports the sizes of the child widgets whenever they are changed.
  * This slot is connected to the resized() signal of the CtagsList child
  * widget.
  */
 void EditorPage::slotChildResized()
 {
-	SPLIT_SIZES si;
-
-	// Only store sizes when allowed to
+	// Only report sizes when allowed to
 	if (!m_bSaveNewSizes) {
 		m_bSaveNewSizes = true;
 		return;
 	}
-		
+
 	// Get the current widths of the child widgets
-	si = m_pSplit->sizes();
-	if (si.count() == 2)
-		Config().setEditorSizes(si);
+	const QList<int> listSizes = m_pSplit->sizes();
+	if (listSizes.count() == 2) {
+		defaultSizes() = listSizes;
+		qCDebug(lcEditorPage) << "layout sizes changed:" << listSizes;
+		emit layoutSizesChanged(listSizes);
+	}
 }
 
 /**
  * Sets the visibility status and sizes of the child widgets.
  * @param	bShowTagList	true to show the tag list, false otherwise
- * @param	si				The new sizes to use
+ * @param	listSizes		The new sizes to use
  */
-void EditorPage::setLayout(bool bShowTagList, const SPLIT_SIZES& si)
+void EditorPage::setLayout(bool bShowTagList, const QList<int>& listSizes)
 {
-	// Make sure sizes are not stored during this process
+	// Make sure sizes are not reported during this process
 	m_bSaveNewSizes = false;
-	
+
 	// Adjust the layout
-	m_pCtagsList->setShown(bShowTagList);
+	m_pCtagsList->setVisible(bShowTagList);
 	if (bShowTagList)
-		m_pSplit->setSizes(si);
+		m_pSplit->setSizes(listSizes);
 }
 
 /**
  * Returns the current position of the cursor.
+ * The column is a display column: tabs are expanded to tab stops.
  * @param	nLine	Holds the line on which the cursor is currently located
  * @param	nCol	Holds the column on which the cursor is currently located
- * @return	true if successful, false otherwise (cursor interface was not
- *			obtained)
+ * @return	true, always
  */
 bool EditorPage::getCursorPos(uint& nLine, uint& nCol)
 {
-	KTextEditor::ViewCursorInterface* pCursorIf;
-	
-	// Acquire the view cursor
-	pCursorIf = dynamic_cast<KTextEditor::ViewCursorInterface*>(m_pView);
-	if (pCursorIf == NULL)
-		return false;
-	
 	// Get the cursor position (adjusted to 1-based counting)
-	pCursorIf->cursorPosition(&nLine, &nCol);
-	nLine++;
-	nCol++;
-	
+	const KTextEditor::Cursor cur = m_pView->cursorPositionVirtual();
+	nLine = cur.line() + 1;
+	nCol = cur.column() + 1;
+
 	return true;
 }
 
 /**
  * Moves the cursor to a given position.
- * @param	nLine	The cursor's new line number
- * @param	nCol	The cursor's new column number
- * @return	true if successful, false otherwise (cursor interface was not
- *			obtained)
+ * A line beyond the end of the file moves the cursor to the start of the
+ * last line.
+ * @param	nLine	The cursor's new line number (1-based)
+ * @param	nCol	The cursor's new display column (1-based)
+ * @return	true if successful, false otherwise (line 0)
  */
 bool EditorPage::setCursorPos(uint nLine, uint nCol)
 {
-	Kate::View* pKateView;
-	KTextEditor::ViewCursorInterface* pCursorIf;
-	
 	// Cannot accept line 0
 	if (nLine == 0)
 		return false;
-	
+
 	// Adjust to 0-based counting
-	nLine--;
-	nCol--;
-		
-	// Acquire the view cursor
-	pCursorIf = dynamic_cast<KTextEditor::ViewCursorInterface*>(m_pView);
-	if (pCursorIf == NULL)
-		return false;
-	
-	// NOTE: The following code is a fix to a bug in Kate, which wrongly
-	// calculates the column number in setCursorPosition.
-	pKateView = dynamic_cast<Kate::View*>(m_pView);
-	if (pKateView != NULL) {
-		KTextEditor::EditInterface* pEditIf;
-		QByteArray baLine;
-		const char* szLine;
-		uint nRealCol;
-		uint nTabAdjust;
-		
-		// Get a pointer to the edit interface
-		pEditIf = dynamic_cast<KTextEditor::EditInterface*>(m_pDoc);
-		if (!pEditIf)
-			return false;
-		
-		nRealCol = 0;
-		
-		// Check for out of bound line numbers
-		if (nLine < pEditIf->numLines()) {
-			// Get the contents of the requested line
-			// Keep the Latin-1 copy alive while szLine is in use
-			baLine = pEditIf->textLine(nLine).toLatin1();
-			szLine = baLine.constData();
-			
-			// Check for empty line
-			if (szLine != NULL) {
-				// The number of columns which a tab character adds
-				nTabAdjust = pKateView->tabWidth() - 1;
-				
-				// Calculate the real column, based on the tab width
-				for (; nRealCol < nCol && szLine[nRealCol] != 0; nRealCol++) {
-					if (szLine[nRealCol] == '\t')
-						nCol -= nTabAdjust;
-				}
-			}
-		}
-		else {
-			// Marker set beyond end of file, move to the last line
-			nLine = pEditIf->numLines() - 1;
-		}
-		// Set the cursor position
-		pCursorIf->setCursorPositionReal(nLine, nRealCol);
+	int nDocLine = (int)nLine - 1;
+	const int nDisplayCol = (nCol > 0) ? (int)nCol - 1 : 0;
+	int nRealCol = 0;
+
+	if (nDocLine >= m_pDoc->lines()) {
+		// Beyond the end of the file: move to the start of the last line
+		nDocLine = qMax(m_pDoc->lines() - 1, 0);
 	}
 	else {
-		// Non-Kate editors: set the cursor position normally
-		pCursorIf->setCursorPosition(nLine, nCol);
+		// Convert the display column, based on the tab width
+		int nTabWidth = m_pDoc->configValue(QStringLiteral("tab-width")).toInt();
+		if (nTabWidth <= 0)
+			nTabWidth = 8;
+
+		nRealCol = realColumn(m_pDoc->line(nDocLine), nDisplayCol, nTabWidth);
 	}
-	
+
+	m_pView->setCursorPosition(KTextEditor::Cursor(nDocLine, nRealCol));
+	qCDebug(lcEditorPage) << "cursor set: line" << nDocLine + 1 << "column"
+		<< nRealCol + 1;
 	return true;
 }
 
+/**
+ * Sets the tab width of the document.
+ * @param	nTabWidth	The new tab width, in columns
+ */
 void EditorPage::setTabWidth(uint nTabWidth)
 {
-	Kate::Document* pKateDoc;
-	Kate::Command* pKateCmd;
-	QString sCmd, sResult;
-	
-	pKateDoc = dynamic_cast<Kate::Document*>(m_pDoc);
-	if ((pKateDoc) &&
-		(pKateCmd = pKateDoc->queryCommand("set-tab-width"))) {
-		sCmd = QString::asprintf("set-tab-width %u", nTabWidth);
-		pKateCmd->exec((Kate::View*)m_pView, sCmd, sResult);
-	}
+	m_pDoc->setConfigValue(QStringLiteral("tab-width"), (int)nTabWidth);
+	qCDebug(lcEditorPage) << "tab width set to" << nTabWidth;
 }
 
 /**
@@ -628,32 +690,37 @@ void EditorPage::setTabWidth(uint nTabWidth)
  */
 void EditorPage::slotFileOpened()
 {
-	QFileInfo fi(m_pDoc->url().path());
-	
+	const QString sPath = getFilePath();
+	const QFileInfo fi(sPath);
+
+	qCDebug(lcEditorPage) << "file opened:" << sPath << "writable"
+		<< fi.isWritable() << "after save" << m_bModified;
+
 	// Get file information
+	m_bSaving = false;
 	m_sName = fi.fileName();
 	m_bWritable = fi.isWritable();
-	
+
 	// Set read/write or read-only mode
-	m_pDoc->setReadWrite(!Config().getReadOnlyMode() && m_bWritable);
-	
+	m_pDoc->setReadWrite(!defaultPrefs().bReadOnlyMode && m_bWritable);
+
 	// Refresh the tag list
 	m_pCtagsList->clear();
-	m_ctags.run(m_pDoc->url().path());
+	m_ctags.run(sPath);
 
 	// Check if this is a modified file that has just been saved
 	if (m_bModified)
-		emit fileSaved(m_pDoc->url().path(), m_bNewFile);
-	
+		emit fileSaved(sPath, m_bNewFile);
+
 	// Notify that the document has loaded
 	m_bOpen = true;
 	m_bModified = false;
-	emit fileOpened(this, m_pDoc->url().path());
+	emit fileOpened(this, sPath);
 
 	// Set initial position of the cursor
 	m_nLine = 0;
 	slotCursorPosChange();
-	
+
 	// This is no longer a new file
 	m_bNewFile = false;
 }
@@ -664,41 +731,57 @@ void EditorPage::slotFileOpened()
  * In addition to marking the file, this method also emits the modified()
  * signal.
  */
-void EditorPage::slotSetModified()
+void EditorPage::slotTextChanged()
 {
+	m_cursorAfterEdit = m_pView->cursorPosition();
+
 	// Only perform tasks if the file is not already marked
 	if (!m_bModified && m_pDoc->isModified()) {
 		m_bModified = true;
 		emit modified(this, m_bModified);
-	
-#if KDE_IS_VERSION(3,3,0)
-		Kate::DocumentExt* pKateDoc;
-	
-		// If the editor is a Kate part, check whether it was modified on
-		// disk as well, and issue a warning if so
-		pKateDoc = dynamic_cast<Kate::DocumentExt*>(m_pDoc);
-		if (pKateDoc)
-			pKateDoc->slotModifiedOnDisk(dynamic_cast<Kate::View*>(m_pView));
-#endif
 	}
-	
+
 	// Start/restart the auto-completion timer
 	m_pCompletion->slotAutoComplete();
 }
 
 /**
- * Marks a file as not modified if all undo levels have been applied.
- * This slot is conncted to the undoChanged() signal of the Document object.
- * In addition to marking the file, this method also emits the modified()
- * signal.
+ * Marks a file as not modified when its contents are back to the saved
+ * state (e.g., all changes were undone).
+ * This slot is conncted to the modifiedChanged() signal of the Document
+ * object. A save also clears the modified flag; that case is handled by
+ * slotFileOpened(), which emits fileSaved().
  */
-void EditorPage::slotUndoChanged()
+void EditorPage::slotModifiedChanged()
 {
+	if (m_bSaving)
+		return;
+
 	// Check if the file contents have been fully restored
 	if (m_bModified && !m_pDoc->isModified()) {
 		m_bModified = false;
 		emit modified(this, m_bModified);
 	}
+}
+
+/**
+ * Marks the start of a save.
+ * This slot is connected to the aboutToSave() signal of the Document object.
+ */
+void EditorPage::slotAboutToSave()
+{
+	m_bSaving = true;
+	qCDebug(lcEditorPage) << "saving" << getFilePath();
+}
+
+/**
+ * Called when loading or saving the document fails.
+ * @param	sError	The error message
+ */
+void EditorPage::slotCanceled(const QString& sError)
+{
+	m_bSaving = false;
+	qCWarning(lcEditorPage) << "load or save cancelled:" << sError;
 }
 
 /**
@@ -708,22 +791,23 @@ void EditorPage::slotUndoChanged()
 void EditorPage::slotCursorPosChange()
 {
 	uint nLine, nCol;
-	
+
 	// Find the new line and column number, and emit the signal
 	if (!getCursorPos(nLine, nCol))
 		return;
-		
+
 	emit cursorPosChanged(nLine, nCol);
-	
+
 	// Select the relevant symbol in the tag list
-	if (Config().getAutoTagHl() && (m_nLine != nLine)) {
+	if (defaultPrefs().bAutoTagHl && (m_nLine != nLine)) {
 		m_pCtagsList->gotoLine(nLine);
 		m_nLine = nLine;
 	}
-	
-	// Abort code completion on cursor changes during the completion
-	// process
-	m_pCompletion->abort();
-}
 
-#include "editorpage.moc"
+	// Abort code completion on cursor changes during the completion
+	// process. KTextEditor emits the cursor signal before textChanged when
+	// text is typed: abort() then stops the timer and slotTextChanged()
+	// restarts it
+	if (m_pView->cursorPosition() != m_cursorAfterEdit)
+		m_pCompletion->abort();
+}

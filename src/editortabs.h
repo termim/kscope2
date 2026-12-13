@@ -28,14 +28,37 @@
 #ifndef EDITORTABS_H
 #define EDITORTABS_H
 
-#include <qwidget.h>
-#include <qpopupmenu.h>
+#include <QIcon>
+#include <QList>
+#include <QLoggingCategory>
+#include <QMap>
 #include "tabwidget.h"
 #include "editorpage.h"
-#include "projectmanager.h"
+#include "projectbase.h"
+
+class QAction;
+class QMenu;
+class QDropEvent;
+class QDragEnterEvent;
+class QDragMoveEvent;
+class QueryView;
+
+Q_DECLARE_LOGGING_CATEGORY(lcEditorTabs)
+
+/** Tab icons that KScope passes in (1.6.2 took them from the icon manager). */
+struct EditorTabIcons
+{
+	/** A writable file (file_rw). */
+	QIcon rw;
+
+	/** A read-only file or Read-Only Mode (file_ro). */
+	QIcon ro;
+
+	/** A modified file (file_save). */
+	QIcon save;
+};
 
 typedef QMap<QString, EditorPage*> EditorMap;
-class QueryView;
 
 /**
  * A tab widget that holds several editor windows.
@@ -43,16 +66,17 @@ class QueryView;
  * opened as pages of the tab widgets.
  * @author Elad Lahav
  */
-
 class EditorTabs : public TabWidget
 {
-   Q_OBJECT
-   
-public:
-	EditorTabs(QWidget* pParent = 0, const char* szName = 0);
-	~EditorTabs();
+	Q_OBJECT
 
-	void setWindowMenu(QPopupMenu*);
+public:
+	explicit EditorTabs(QWidget* pParent = nullptr);
+	~EditorTabs() override;
+
+	static void setIcons(const EditorTabIcons& icons);
+
+	void setWindowMenu(QMenu*);
 	void addEditorPage(EditorPage*);
 	EditorPage* findEditorPage(const QString&, bool bForceChange = false);
 	EditorPage* getCurrentPage();
@@ -63,14 +87,14 @@ public:
 	void getBookmarks(FileLocationList&);
 	void setBookmarks(FileLocationList&);
 	void showBookmarks(QueryView*);
-	
+
 public slots:
 	void slotRemovePage(QWidget*);
 	void slotToggleTagList();
 	void slotSaveAll();
 	void slotGoLeft();
 	void slotGoRight();
-	
+
 signals:
 	/**
 	 * Emitted when the current editor page changes.
@@ -78,23 +102,31 @@ signals:
 	 * @param	pNew	The new current page
 	 */
 	void editorChanged(EditorPage* pOld, EditorPage* pNew);
-	
+
 	/**
 	 * Emitted when an editor page is closed.
 	 * @param	pPage	The removed page
 	 */
 	void editorRemoved(EditorPage* pPage);
-	
+
 	/**
 	 * Indicates that files were dragged and dropped over the tab widget.
 	 * @param	pEvent	The drop event information
 	 */
 	void filesDropped(QDropEvent* pEvent);
-	
+
+	/**
+	 * Emitted when View > Toggle Tag List changes the default (KScope
+	 * stores it).
+	 * @param	bShown	true if tag lists are now shown
+	 */
+	void tagListShownChanged(bool bShown);
+
 protected:
-	virtual void dragMoveEvent(QDragMoveEvent*);
-	virtual void dropEvent(QDropEvent*);
-	
+	void dragEnterEvent(QDragEnterEvent*) override;
+	void dragMoveEvent(QDragMoveEvent*) override;
+	void dropEvent(QDropEvent*) override;
+
 private:
 	/** Links a file name with an editor page that has this file open. */
 	EditorMap m_mapEdit;
@@ -102,28 +134,32 @@ private:
 	/** We need to keep track of the current page in order to implement the
 		editorChanged() signal. */
 	EditorPage* m_pCurPage;
-	
-	/** A popup menu with Cscope operations for the editor windows. */
-	QPopupMenu* m_pWindowMenu;
-	
-	/** The number of items added to the window menu (used for removing old
-		items). */
-	int m_nWindowMenuItems;
-	
+
+	/** The main window's "Window" menu. */
+	QMenu* m_pWindowMenu = nullptr;
+
+	/** The file entries added to the window menu (deleted before the menu
+		is filled again). */
+	QList<QAction*> m_listWindowActions;
+
 	/** A counter for creating unique tab captions for new files. */
 	int m_nNewFiles;
-	
+
+	static EditorTabIcons& icons();
+
+	EditorPage* pageAt(int) const;
 	int getModifiedFilesCount();
 	bool removePage(QWidget*, bool);
-		
+
 private slots:
-	void slotCurrentChanged(QWidget*);
+	void slotCurrentChanged(int);
+	void slotCloseRequested(int);
 	void slotAttachFile(EditorPage*, const QString&);
 	void slotNewFile(EditorPage*);
 	void slotFileModified(EditorPage*, bool);
 	void slotInitiateDrag(QWidget*);
 	void slotFillWindowMenu();
-	void slotSetCurrentPage(int);
+	void slotWindowMenuTriggered(QAction*);
 };
 
 #endif
