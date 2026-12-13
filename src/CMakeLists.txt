@@ -66,6 +66,20 @@ if(_missing OR _unknown)
 endif()
 message(STATUS "kscope: ${_n_unique} sources in ${CMAKE_CURRENT_SOURCE_DIR}")
 
+# --- Ported sources (kscope_ported) ------------------------------------------------
+# Sources that no longer use Qt 3 / KDE 3 APIs and compile against Qt 6. They are
+# built by default as an OBJECT library so regressions are caught while the rest of
+# the application is still being ported; each porting milestone adds its files here.
+set(KSCOPE_PORTED_SRCS)
+
+foreach(_src IN LISTS KSCOPE_PORTED_SRCS)
+    if(NOT _src IN_LIST _listed)
+        message(FATAL_ERROR "kscope: ported source ${_src} is not in any module list")
+    endif()
+endforeach()
+list(LENGTH KSCOPE_PORTED_SRCS _n_ported_srcs)
+message(STATUS "kscope: ${_n_ported_srcs} of ${_n_unique} sources ported (kscope_ported)")
+
 # --- Generated parser for saved call-tree/graph files ---------------------------
 BISON_TARGET(dotparse dotparse.ypp ${CMAKE_CURRENT_BINARY_DIR}/dotparse.cpp
              DEFINES_FILE ${CMAKE_CURRENT_BINARY_DIR}/dotparse.h)
@@ -125,6 +139,23 @@ endif()
 add_custom_target(kscope_generators ALL
     DEPENDS ${BISON_dotparse_OUTPUTS} ${FLEX_dotscan_OUTPUTS})
 add_dependencies(kscope_generators kscope_autogen)
+
+# Ported sources, compiled in the default build (see KSCOPE_PORTED_SRCS above).
+if(KSCOPE_PORTED_SRCS)
+    add_library(kscope_ported OBJECT ${KSCOPE_PORTED_SRCS})
+    set_target_properties(kscope_ported PROPERTIES AUTOMOC ON AUTOUIC OFF)
+    target_include_directories(kscope_ported PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR} ${PROJECT_BINARY_DIR})
+    target_compile_definitions(kscope_ported PUBLIC HAVE_CONFIG_H)
+    # Same direct dependencies as the kscope target (ADR-0001 allow-list).
+    target_link_libraries(kscope_ported PUBLIC
+        Qt6::Widgets
+        KF6::TextEditor
+        KF6::ConfigCore
+        KF6::I18n
+        KF6::XmlGui
+        KF6::CoreAddons)
+endif()
 
 # --- Installation -------------------------------------------------------------------
 if(KSCOPE_BUILD_APP)
