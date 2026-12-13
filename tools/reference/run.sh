@@ -31,9 +31,30 @@ SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$SCRIPT_DIR/../.." && pwd)
 MODE=${1:-x11}
 
+# The image is built from the pristine 1.6.2 source (git tag v1.6.2), not from the
+# working tree: the port removes the autotools files that the 1.6.2 build needs.
+REF_TAG=v1.6.2
+
 build_image() {
-	log "building $IMAGE from $REPO"
-	docker build -f "$SCRIPT_DIR/Dockerfile" -t "$IMAGE" "$REPO"
+	if ! command -v git >/dev/null 2>&1; then
+		echo "[reference] ERROR: git not found" >&2
+		exit 2
+	fi
+	if ! commit=$(git -C "$REPO" rev-parse --verify --quiet "$REF_TAG^{commit}"); then
+		echo "[reference] ERROR: tag $REF_TAG missing; create it with: git tag $REF_TAG d18840c" >&2
+		exit 2
+	fi
+	context=$(mktemp -d "${TMPDIR:-/tmp}/kscope-reference.XXXXXX")
+	# shellcheck disable=SC2064
+	trap "rm -rf '$context'" EXIT INT TERM
+	log "archiving $REF_TAG ($commit) into $context"
+	git -C "$REPO" archive --format=tar "$REF_TAG" | tar -x -C "$context"
+	cp "$SCRIPT_DIR/Dockerfile" "$context/Dockerfile"
+	log "building $IMAGE"
+	docker build -t "$IMAGE" "$context"
+	rm -rf "$context"
+	trap - EXIT INT TERM
+	log "built $IMAGE ($(docker image inspect --format '{{.Id}}' "$IMAGE"))"
 }
 
 if [ "$MODE" = "--build" ]; then

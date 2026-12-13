@@ -39,11 +39,15 @@ From the repository root:
 
 ```sh
 tools/reference/run.sh --build
-# equivalent to:
-docker build -f tools/reference/Dockerfile -t kscope-reference:1.6.2 .
 ```
 
-`tools/reference/Dockerfile.dockerignore` limits the build context to the source tree.
+The image is built from the pristine 1.6.2 source, the local git tag `v1.6.2` (commit
+`d18840c`), not from the working tree: the port removed the autotools files that the
+1.6.2 build needs. `run.sh --build` extracts `git archive v1.6.2` into a temporary
+directory, copies the Dockerfile next to it and runs `docker build` there. The tag is not
+pushed; in a fresh clone create it first with `git tag v1.6.2 d18840c` (`run.sh` exits
+with code 2 and prints this command when the tag is missing).
+
 Inside the image the tree is configured with
 `./configure --prefix=/usr --with-qt-dir=/usr/share/qt3` and installed to `/usr`, so KDE
 finds `kscope_config`, `kscopeui.rc` and the icons under `/usr/share/apps/kscope/`.
@@ -73,7 +77,9 @@ volume `kscope-reference-home`. Remove the volume to start from default settings
 ## 2008-era tool fixtures
 
 `tests/baseline/fixtures-2008/` was produced by running the same capture script inside
-this image (the image ID is recorded in its `VERSIONS` file):
+this image (the image ID is recorded in its `VERSIONS` file). This step mounts the
+**working tree**, not the 1.6.2 tag; that still works after the port because it only uses
+`tests/` and `src/kscope_config`:
 
 ```sh
 docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":/repo \
