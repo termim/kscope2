@@ -24,7 +24,7 @@ include(KDEInstallDirs)
 include(ECMInstallIcons)
 
 # --- Dependencies (ADR-0001 allow-list) --------------------------------------
-find_package(Qt6 6.5 REQUIRED COMPONENTS Core Widgets)
+find_package(Qt6 6.6 REQUIRED COMPONENTS Core Widgets)  # 6.6: QRegularExpression::NonPathWildcardConversion
 find_package(KF6 REQUIRED COMPONENTS TextEditor Config I18n XmlGui CoreAddons)
 find_package(FLEX REQUIRED)
 find_package(BISON REQUIRED)

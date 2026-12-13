@@ -34,7 +34,7 @@
  * @param	bFinished	true if all files were scanned, false otherwise
  */
 DirScanEvent::DirScanEvent(int nFiles, bool bFinished)
-	: QCustomEvent(EventId),
+	: QEvent(EventId),
 	m_nFiles(nFiles),
 	m_bFinished(bFinished)
 {
@@ -48,7 +48,7 @@ DirScanEvent::DirScanEvent(int nFiles, bool bFinished)
  							avoid duplication)
  */
 DirScanner::DirScanner(QObject* pEventReceiver,
-	QDict<QListViewItem>* pDicFiles) : QThread(),
+	QHash<QString, QListViewItem*>* pDicFiles) : QThread(),
 	m_pEventReceiver(pEventReceiver),
 	m_pDicFiles(pDicFiles)
 {
@@ -127,10 +127,10 @@ int DirScanner::scanDir(QDir& dir)
 	// Add all files in this directory
 	slDirFiles = dir.entryList(m_sNameFilter, QDir::Files);
 	for (itr = slDirFiles.begin(); itr != slDirFiles.end(); ++itr) {
-		sFile = dir.absPath() + "/" + *itr;
+		sFile = dir.absolutePath() + "/" + *itr;
 
 		// Make sure an entry for this file does not exist
-		if (m_pDicFiles->find(sFile) == NULL) {
+		if (m_pDicFiles->value(sFile) == NULL) {
 			m_slFiles.append(sFile);
 			nFiles++;
 		}

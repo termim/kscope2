@@ -33,7 +33,7 @@
 #include <qthread.h>
 #include <qdir.h>
 #include <qstringlist.h>
-#include <qdict.h>
+#include <QHash>
 #include <qlistview.h>
 
 class DirScanner;
@@ -43,11 +43,11 @@ class DirScanner;
  * dir scanning thread to the main application thread.
  * @author Elad Lahav
  */
-class DirScanEvent : public QCustomEvent
+class DirScanEvent : public QEvent
 {
 public:
-	/** The event's unique ID. */
-	enum { EventId = 6924 };
+	/** The event's unique ID (the 1.6.2 value). */
+	static constexpr QEvent::Type EventId = QEvent::Type(6924);
 	
 	DirScanEvent(int, bool);
 
@@ -61,21 +61,21 @@ public:
 /**
  * A set of unique strings.
  * Qt3 does not have a set class, so this is a simple implementation based on
- * a QDict of dummy int pointers.
+ * a QHash of dummy int pointers.
  * @author	Elad Lahav
  */
-class StringSet : public QDict<int>
+class StringSet : public QHash<QString, int*>
 {
 public:
-	StringSet() : QDict<int>() {}
+	StringSet() : QHash<QString, int*>() {}
 	
 	void insert(const QString& sItem) {
 		static int nDummy = 0;
-		QDict<int>::insert(sItem, &nDummy);
+		QHash<QString, int*>::insert(sItem, &nDummy);
 	}
 	
 	bool exists(const QString& sItem) {
-		return find(sItem) != NULL;
+		return value(sItem) != NULL;
 	}
 };
 
@@ -86,7 +86,7 @@ public:
 class DirScanner : public QThread
 {
 public: 
-	DirScanner(QObject*, QDict<QListViewItem>*);
+	DirScanner(QObject*, QHash<QString, QListViewItem*>*);
 	~DirScanner();
 
 	void start(const QString&, const QString&, bool);
@@ -124,7 +124,7 @@ private:
 	
 	/** Pointer to a list of files indexed by the file path (used to identify
 		files that should not appear in the scan results.) */
-	QDict<QListViewItem>* m_pDicFiles;
+	QHash<QString, QListViewItem*>* m_pDicFiles;
 	
 	/** Regular expression for scanning source files. */
 	QString m_sNameFilter;

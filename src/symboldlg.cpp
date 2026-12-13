@@ -137,7 +137,7 @@ QString SymbolDlg::getSymbol() const
 {
 	QString sResult;
 	
-	sResult = m_pSymbolHC->currentText().stripWhiteSpace();
+	sResult = m_pSymbolHC->currentText().trimmed();
 	if (m_pSubStringCheck->isChecked())
 		sResult = ".*" + sResult + ".*";
 		
@@ -228,7 +228,7 @@ void SymbolDlg::slotHintClicked()
 	m_pHintList->clear();
 	
 	// Get the currently entered text (must have at least one character)
-	sText = m_pSymbolHC->currentText().stripWhiteSpace();
+	sText = m_pSymbolHC->currentText().trimmed();
 	if (sText.isEmpty())
 		return;
 
@@ -254,21 +254,23 @@ void SymbolDlg::slotHintClicked()
 void SymbolDlg::slotHintDataReady(FrontendToken* pToken)
 {
 	QString sText;
+	QRegularExpressionMatch match;
 
 	// Get the line text
 	pToken = pToken->getNext()->getNext()->getNext();
 	sText = pToken->getData();
 
 	// Find the symbol within the line
-	if (m_reHint.search(sText) == -1)
+	match = m_reHint.match(sText);
+	if (!match.hasMatch())
 		return;
 	
 	// Find the symbol within the list, if found - do not add
-	if (m_pHintList->findItem(m_reHint.capturedTexts().first(), 0))
+	if (m_pHintList->findItem(match.captured(0), 0))
 		return;
 	
 	// Add a list item
-	(void)new QListViewItem(m_pHintList, m_reHint.capturedTexts().first());
+	(void)new QListViewItem(m_pHintList, match.captured(0));
 
 }
 

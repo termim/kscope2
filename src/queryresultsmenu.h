@@ -30,7 +30,6 @@
 
 #include <qpopupmenu.h>
 #include <qlistview.h>
-#include <qregexp.h>
 
 /**
  * Provides a popup-menu for list views containing query results.

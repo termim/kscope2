@@ -43,15 +43,16 @@ GraphNode::GraphNode(QCanvas* pCanvas, const QString& sFunc, bool bMultiCall) :
 	m_bMultiCall(bMultiCall),
 	m_bDfsFlag(false)
 {
-	// Every node deletes its out-edges only
-	m_dictOutEdges.setAutoDelete(true);
+	// Every node deletes its out-edges only (see ~GraphNode())
 }
 
 /**
  * Class destructor.
+ * Deletes the outgoing edges, which are owned by this node.
  */
 GraphNode::~GraphNode()
 {
+	qDeleteAll(m_dictOutEdges);
 }
 
 /**
@@ -65,11 +66,11 @@ GraphEdge* GraphNode::addOutEdge(GraphNode* pTail)
 	GraphEdge* pEdge;
 	
 	// Look for the edge
-	if ((pEdge = m_dictOutEdges.find(pTail->getFunc())) == NULL) {
+	if ((pEdge = m_dictOutEdges.value(pTail->getFunc())) == NULL) {
 		// Create a new edge
 		pEdge = new GraphEdge(canvas(), this, pTail);
 		m_dictOutEdges.insert(pTail->getFunc(), pEdge);
-		pTail->m_dictInEdges.replace(m_sFunc, pEdge);
+		pTail->m_dictInEdges.insert(m_sFunc, pEdge);
 	}
 	
 	// Return the new/constructed edge
@@ -90,22 +91,21 @@ void GraphNode::dfs()
 	m_bDfsFlag = true;
 		
 	// Continue along outgoing edges
-	QDictIterator<GraphEdge> itrOut(m_dictOutEdges);
-	for (; itrOut.current(); ++itrOut)
-		(*itrOut)->getTail()->dfs();
+	for (GraphEdge* pEdge : std::as_const(m_dictOutEdges))
+		pEdge->getTail()->dfs();
 		
 	// Continue along incoming edges
-	QDictIterator<GraphEdge> itrIn(m_dictInEdges);
-	for (; itrIn.current(); ++itrIn)
-		(*itrIn)->getHead()->dfs();
+	for (GraphEdge* pEdge : std::as_const(m_dictInEdges))
+		pEdge->getHead()->dfs();
 }
 	
 /**
  * Deletes all outgoing edges.
- * Uses the auto-delete property of the dictionary.
+ * The edges are owned by the dictionary (was its auto-delete property).
  */
 void GraphNode::removeOutEdges()
 {
+	qDeleteAll(m_dictOutEdges);
 	m_dictOutEdges.clear();
 }
 
@@ -116,11 +116,9 @@ void GraphNode::removeOutEdges()
  */
 void GraphNode::removeInEdges()
 {
-	QDictIterator<GraphEdge> itr(m_dictInEdges);
-	
-	// Delete edges through their head nodes
-	for (; itr.current(); ++itr)
-		(*itr)->getHead()->m_dictOutEdges.remove(m_sFunc);
+	// Delete edges through their head nodes (which own them)
+	for (GraphEdge* pEdge : std::as_const(m_dictInEdges))
+		delete pEdge->getHead()->m_dictOutEdges.take(m_sFunc);
 	
 	// remove edges from the local dictionary (will not delete them)
 	m_dictInEdges.clear();
@@ -134,15 +132,12 @@ void GraphNode::removeInEdges()
  */
 void GraphNode::getFirstNeighbour(GraphNode*& pNode, bool& bCalled)
 {
-	QDictIterator<GraphEdge> itrIn(m_dictInEdges);
-	QDictIterator<GraphEdge> itrOut(m_dictOutEdges);
-	
-	if (itrIn.current()) {
-		pNode = itrIn.current()->getHead();
+	if (!m_dictInEdges.isEmpty()) {
+		pNode = m_dictInEdges.constBegin().value()->getHead();
 		bCalled = false;
 	}
-	else if (itrOut.current()) {
-		pNode = itrOut.current()->getTail();
+	else if (!m_dictOutEdges.isEmpty()) {
+		pNode = m_dictOutEdges.constBegin().value()->getTail();
 		bCalled = true;
 	}
 	else {

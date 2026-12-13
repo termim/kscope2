@@ -73,7 +73,7 @@ void ScanProgressDlg::addFiles(int nFiles)
 	// Update progress only if more than 100 files were scanned since the last
 	// update
 	if ((m_nFiles - m_nCurFiles) > 100) {
-		sText.sprintf(i18n("Scanned %d files..."), m_nFiles);
+		sText = QString::asprintf(qUtf8Printable(i18n("Scanned %d files...")), m_nFiles);
 		m_pText->setText(sText);
 		m_nCurFiles = m_nFiles;
 	}

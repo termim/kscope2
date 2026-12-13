@@ -30,10 +30,11 @@
 
 #include <qobject.h>
 #include <qstringlist.h>
+#include <QList>
 #include <qcolor.h>
 #include <kdockwidget.h>
 
-typedef QValueList<int> SPLIT_SIZES;
+typedef QList<int> SPLIT_SIZES;
 
 /**
  * Loads and stores global configuration parameters.

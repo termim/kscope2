@@ -25,7 +25,7 @@
  *
  ***************************************************************************/
 
-#include <qtextcodec.h>
+#include <QStringDecoder>
 #include <ktextbrowser.h>
 #include <kcombobox.h>
 #include <kurlrequester.h>
@@ -168,7 +168,7 @@ void MakeDlg::slotMake()
 	
 	// Run the make command
 	sCommand = m_pCommandHistory->currentText();
-	if (!m_pMake->run("make", QStringList::split(" ", sCommand),
+	if (!m_pMake->run("make", sCommand.split(" ", Qt::SkipEmptyParts),
 		m_pRootURL->url())) {
 		KMessageBox::error(this, m_pMake->getRunError());
 		return;
@@ -199,10 +199,12 @@ void MakeDlg::slotStop()
 void MakeDlg::slotShowOutput(FrontendToken* pToken)
 {
 	QString sData;
+	QStringDecoder decoder(QStringDecoder::System);
 	
 	// GCC uses unicode quote characters - this should ensure that they are
 	// treated correctly by the text browser widget
-	sData = QTextCodec::codecForLocale()->toUnicode(pToken->getData());
+	// (1.6.2 passed the Latin-1 bytes of the token to the locale codec)
+	sData = decoder.decode(pToken->getData().toLatin1());
 	m_pOutputBrowser->append(sData);
 }
 
@@ -259,8 +261,10 @@ void MakeDlg::slotAddError(const QString& sFile, const QString& sLine,
 	const QString& sText)
 {
 	QString sUniText;
+	QStringDecoder decoder(QStringDecoder::System);
 	
-	sUniText = QTextCodec::codecForLocale()->toUnicode(sText);
+	// Decode the Latin-1 bytes with the locale encoding (as in 1.6.2)
+	sUniText = decoder.decode(sText.toLatin1());
 	m_pErrorView->addRecord("", sFile, sLine, sUniText);
 }
 	

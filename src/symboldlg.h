@@ -28,7 +28,7 @@
 #ifndef SYMBOLDLG_H
 #define SYMBOLDLG_H
 
-#include <qregexp.h>
+#include <QRegularExpression>
 #include "symbollayout.h"
 #include "cscopefrontend.h"
 
@@ -70,7 +70,7 @@ private:
 	/** A regular expression for extracting the symbol name out of the text
 		token of a Cscope record. 
 		@see note in slotHintDataReady(). */
-	QRegExp m_reHint;
+	QRegularExpression m_reHint;
 	
 	/** Displays query progress information. */
 	CscopeProgress m_progress;

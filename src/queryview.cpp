@@ -320,7 +320,7 @@ void QueryView::slotCopy(QListViewItem* pItem, int nCol)
 void QueryView::slotFilter(int nCol)
 {
 	SearchResultsDlg dlg(this);
-	QRegExp re;
+	QRegularExpression re;
 	QListViewItem* pItem;
 	bool bNegate;
 	
@@ -343,7 +343,7 @@ void QueryView::slotFilter(int nCol)
 	while (pItem != NULL) {
 		// Filter visible items only
 		if (pItem->isVisible() &&
-			(re.search(pItem->text(nCol)) == -1) != bNegate) {
+			(!re.match(pItem->text(nCol)).hasMatch()) != bNegate) {
 			pItem->setVisible(false);
 		}
 		

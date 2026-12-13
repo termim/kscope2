@@ -29,7 +29,7 @@
 #define CALLTREEMANAGER_H
 
 #include <qwidget.h>
-#include <qptrlist.h>
+#include <QList>
 
 class CallTreeDlg;
 
@@ -62,7 +62,8 @@ signals:
 	 
 private:
 	/** The list of open call tree dialogues. */
-	QPtrList<CallTreeDlg> m_lstDialogs;
+	// owns its items (was auto-delete in 1.6.2)
+	QList<CallTreeDlg*> m_lstDialogs;
 	
 private slots:
 	void slotRemoveDialog(const CallTreeDlg*);

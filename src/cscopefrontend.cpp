@@ -228,7 +228,7 @@ Frontend::ParseResult CscopeFrontend::parseStdout(QString& sToken,
 
 	case Building:
 		// Try to get building progress
-		if (sscanf(sToken.latin1(), BUILD_STR, &nFiles, &nTotal) == 2) {
+		if (sscanf(sToken.toLatin1().constData(), BUILD_STR, &nFiles, &nTotal) == 2) {
 			emit progress(nFiles, nTotal);
 			
 			// Check for last progress message
@@ -276,9 +276,9 @@ Frontend::ParseResult CscopeFrontend::parseStdout(QString& sToken,
 
 	case Searching:
 		// Try to get the search progress value (ignore other messages)
-		if ((sscanf(sToken.latin1(), SEARCH_STR, &nFiles, &nTotal) == 2) ||
-			(sscanf(sToken.latin1(), INV_STR, &nFiles, &nTotal) == 2) ||
-			(sscanf(sToken.latin1(), REGEXP_STR, &nFiles, &nTotal) == 2)) {
+		if ((sscanf(sToken.toLatin1().constData(), SEARCH_STR, &nFiles, &nTotal) == 2) ||
+			(sscanf(sToken.toLatin1().constData(), INV_STR, &nFiles, &nTotal) == 2) ||
+			(sscanf(sToken.toLatin1().constData(), REGEXP_STR, &nFiles, &nTotal) == 2)) {
 			emit progress(nFiles, nTotal);
 		}
 
@@ -289,7 +289,7 @@ Frontend::ParseResult CscopeFrontend::parseStdout(QString& sToken,
 
 	case SearchEnd:
 		// Get the number of results found in this search
-		if ((sscanf(sToken.latin1(), SEARCHEND_STR, &nRecords) == 1) &&
+		if ((sscanf(sToken.toLatin1().constData(), SEARCHEND_STR, &nRecords) == 1) &&
 			(m_nMaxRecords > 0) &&
 			(nRecords > m_nMaxRecords)) {
 			result = Abort;

@@ -105,7 +105,7 @@ private:
  */
 CtagsList::CtagsList(QWidget* pParent, const char* szName) :
 	SearchList(0, pParent, szName),
-	m_arrLines(16),
+	m_arrLines(16, nullptr),
 	m_nItems(0),
 	m_nCurItem(0),
 	m_bReady(false),
@@ -184,7 +184,8 @@ void CtagsList::slotDataReady(FrontendToken* pToken)
 	pToken = pToken->getNext();
 
 	// Set the appropriate pixmap
-	switch (sType[0].latin1()) {
+	// 1.6.2 (Qt 3) returned a null char for an empty string here
+	switch (sType.isEmpty() ? '\0' : sType[0].toLatin1()) {
 	case 'f':
 		sType = i18n("Function");
 		pix = KScopePixmaps::SymFunc;
@@ -247,7 +248,7 @@ void CtagsList::slotDataReady(FrontendToken* pToken)
 	
 	// Resize the line array, if required
 	if (m_arrLines.size() < m_nItems)
-		m_arrLines.resize(m_nItems, QGArray::SpeedOptim);
+		m_arrLines.resize(m_nItems);
 	
 	// Add the new item to the line array
 	m_arrLines[m_nItems - 1] = pItem;

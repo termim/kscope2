@@ -28,7 +28,7 @@
 #ifndef SEARCHRESULTSDLG_H
 #define SEARCHRESULTSDLG_H
 
-#include <qregexp.h>
+#include <QRegularExpression>
 #include <qcheckbox.h>
 #include "searchresultslayout.h"
 
@@ -47,7 +47,7 @@ public:
 
 	void setColumn(int);
 	int getColumn();
-	void getPattern(QRegExp&);
+	void getPattern(QRegularExpression&);
 		
 	/**
 	 * @return	true if the search pattern should be negated, false otherwise

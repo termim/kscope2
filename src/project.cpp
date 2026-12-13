@@ -53,19 +53,15 @@ inline void flListFromStringList(FileLocationList& fll, const QStringList& sl)
 
 inline void stringListFromFlList(QStringList& sl, const FileLocationList& fll)
 {
-	FileLocationList* pList;
-	FileLocation* pLoc;
 	QString sLoc;
 
-	// Nasty...
-	pList = (FileLocationList*)&fll;
 	sl.clear();
 	
 	// Turn the object list into a string list, so that it can be written in
 	// the configuration file
-	for (pLoc = pList->first(); pLoc != NULL; pLoc = pList->next()) {
+	for (const FileLocation* pLoc : fll) {
 		sLoc = "";
-		QTextOStream(&sLoc) << pLoc->m_sPath << ":" << pLoc->m_nLine << ":" 
+		QTextStream(&sLoc) << pLoc->m_sPath << ":" << pLoc->m_nLine << ":" 
 				<< pLoc->m_nCol;
 		sl.append(sLoc);
 	}
@@ -100,7 +96,7 @@ bool Project::open(const QString& sPath)
 	}
 	
 	// Initialise the file-list file object
-	m_fiFileList.setName(sPath + "/cscope.files");
+	m_fiFileList.setFileName(sPath + "/cscope.files");
 
 	// Open the configuration files
 	m_pConf = new KConfig(sPath + "/cscope.proj");
@@ -116,7 +112,7 @@ bool Project::open(const QString& sPath)
 	// Get the project name
 	m_pConf->setGroup("Project");
 	m_sName = m_pConf->readEntry("Name");
-	if (m_sName == QString::null) {
+	if (m_sName.isNull()) {
 		KMessageBox::error(0, i18n("Cannot read project name"));
 		return false;
 	}
@@ -274,14 +270,14 @@ bool Project::loadFileList(FileListTarget* pList)
 	QString sFilePath;
 	
 	// Open the 'cscope.files' file
-	if (!m_fiFileList.open(IO_ReadOnly))
+	if (!m_fiFileList.open(QIODevice::ReadOnly))
 		return false;
 
 	// Read all file names from the file
 	QTextStream str(&m_fiFileList);
-	while ((sFilePath = str.readLine()) != QString::null) {
+	while (!(sFilePath = str.readLine()).isNull()) {
 		// Skip option lines
-		if (sFilePath.at(0) == '-')
+		if (sFilePath.startsWith('-'))
 			continue;
 
 		// Set the new list item
@@ -302,7 +298,7 @@ bool Project::storeFileList(FileListSource* pList)
 	QString sFilePath;
 	
 	// Open the 'cscope.files' file
-	if (!m_fiFileList.open(IO_WriteOnly | IO_Truncate))
+	if (!m_fiFileList.open(QIODevice::WriteOnly | QIODevice::Truncate))
 		return false;
 
 	QTextStream str(&m_fiFileList);
@@ -314,6 +310,8 @@ bool Project::storeFileList(FileListSource* pList)
 		} while (pList->nextItem(sFilePath));
 	}
 
+	// Qt 6 streams buffer their output: write it before closing the file
+	str.flush();
 	m_fiFileList.close();
 	return true;
 }
@@ -326,13 +324,15 @@ bool Project::storeFileList(FileListSource* pList)
 bool Project::addFile(const QString& sPath)
 {
 	// Open the 'cscope.files' file
-	if (!m_fiFileList.open(IO_WriteOnly | IO_Append))
+	if (!m_fiFileList.open(QIODevice::WriteOnly | QIODevice::Append))
 		return false;
 	
 	// Write the file path
 	QTextStream str(&m_fiFileList);
 	str << sPath << "\n";
 
+	// Qt 6 streams buffer their output: write it before closing the file
+	str.flush();
 	m_fiFileList.close();
 	return true;	
 }
@@ -351,13 +351,13 @@ bool Project::isEmpty()
 	bool bResult = true;
 	
 	// Open the 'cscope.files' file
-	if (!m_fiFileList.open(IO_ReadOnly))
+	if (!m_fiFileList.open(QIODevice::ReadOnly))
 		return true;
 
 	// Find at least one file name entry in the file
 	QTextStream str(&m_fiFileList);
-	while ((sPath = str.readLine()) != QString::null) {
-		if (sPath.at(0) != '-') {
+	while (!(sPath = str.readLine()).isNull()) {
+		if (!sPath.startsWith('-')) {
 			bResult = false;
 			break;
 		}

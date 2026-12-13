@@ -80,11 +80,11 @@ void FileList::addItem(const QString& sFilePath)
 	int nTypePos;
 
     // Extract the file name
-    sFileName = sFilePath.mid(sFilePath.findRev('/') + 1);
+    sFileName = sFilePath.mid(sFilePath.lastIndexOf('/') + 1);
 		
 	// Get the file's extension (empty string for file names without an
 	// extension)
-	nTypePos = sFileName.findRev('.');
+	nTypePos = sFileName.lastIndexOf('.');
 	if (nTypePos > -1)
 		sFileType = sFileName.mid(nTypePos + 1);
 	

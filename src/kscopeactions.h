@@ -28,11 +28,12 @@
 #ifndef KSCOPEACTIONS_H
 #define KSCOPEACTIONS_H
 
+#include <QList>
 #include <kaction.h>
 
 class KScope;
 
-typedef QPtrList<KAction> ActionList;
+typedef QList<KAction*> ActionList;
 
 /**
  * A helper class for managing KScope's menu commands.

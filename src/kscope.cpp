@@ -691,7 +691,7 @@ void KScope::openProject(const QString& sDir)
 		return;
 
 	// Open the project in the project manager
-	sProjDir = QDir::cleanDirPath(sDir);
+	sProjDir = QDir::cleanPath(sDir);
 	if (!m_pProjMgr->open(sProjDir))
 		return;
 	
@@ -821,7 +821,6 @@ void KScope::restoreSession()
 {
 	ProjectBase* pProj;
 	Project::Session sess;
-	FileLocation* pLoc;
 	EditorPage* pPage;
 	
 	// A session is available for persistent projects only
@@ -829,9 +828,7 @@ void KScope::restoreSession()
 	if (!pProj || pProj->isTemporary())
 		return;
 	
-	// Make sure all FileLocation objects are deleted
-	sess.fllOpenFiles.setAutoDelete(true);
-	sess.fllBookmarks.setAutoDelete(true);
+	// All FileLocation objects are deleted by ~Session()
 	
 	// Load the session
 	((Project*)pProj)->loadSession(sess);
@@ -840,8 +837,7 @@ void KScope::restoreSession()
 	// hidden windows
 	m_bUpdateGUI = false;
 	
-	for (pLoc = sess.fllOpenFiles.first(); pLoc != NULL;
-		pLoc = sess.fllOpenFiles.next()) {
+	for (FileLocation* pLoc : std::as_const(sess.fllOpenFiles)) {
 		if (QFile::exists(pLoc->m_sPath)) {
 			pPage = addEditor(pLoc->m_sPath);
 			pPage->setCursorPos(pLoc->m_nLine, pLoc->m_nCol);
@@ -913,7 +909,7 @@ void KScope::parseCmdLine(KCmdLineArgs* pArgs)
 		if (fi.isFile()) {
 			if (fi.fileName() == "cscope.proj") {
 				// Open a project file
-				openProject(fi.dirPath(true));
+				openProject(fi.absolutePath());
 				return;
 			} else if (openCscopeOut(sArg)) {
 				// Opened the file as a cross-reference database
@@ -924,7 +920,7 @@ void KScope::parseCmdLine(KCmdLineArgs* pArgs)
 			}
 		} else if (fi.isDir()) {
 			// Treat the given path as a project directory
-			openProject(fi.absFilePath());
+			openProject(fi.absoluteFilePath());
 			return;
 		}
 	}
@@ -997,9 +993,7 @@ bool KScope::slotCloseProject()
 	if (!pProj)
 		return true;
 	
-	// Make sure all FileLocation objects are deleted
-	sess.fllOpenFiles.setAutoDelete(true);
-	sess.fllBookmarks.setAutoDelete(true);
+	// All FileLocation objects are deleted by ~Session()
 	
 	// Close all open editor pages
 	if (m_pEditTabs->count() > 0) {
@@ -1048,7 +1042,7 @@ bool KScope::slotCloseProject()
 	m_pProjMgr->close();
 	delete m_pCscopeBuild;
 	m_pCscopeBuild = NULL;
-	setCaption(QString::null);
+	setCaption(QString());
 
 	// Clear the contents of the file list
 	m_pFileView->clear();
@@ -1279,11 +1273,11 @@ EditorPage* KScope::addEditor(const QString& sFilePath)
 	// TODO: Project needs a translatePath() method
 	pProj = m_pProjMgr->curProject();
 	if (sFilePath[0] != '/' && pProj) {
-		sAbsFilePath = QDir::cleanDirPath(pProj->getSourceRoot() + "/" +
+		sAbsFilePath = QDir::cleanPath(pProj->getSourceRoot() + "/" +
 			sFilePath);
 	}
 	else {
-		sAbsFilePath = QDir::cleanDirPath(sFilePath);
+		sAbsFilePath = QDir::cleanPath(sFilePath);
 	}
 	
 	// Do not open a new editor if one exists for this file
@@ -1498,7 +1492,7 @@ void KScope::slotOpenFile()
 	// Prompt the user for the file(s) to open.
 	pProj = m_pProjMgr->curProject();
 	slFiles = KFileDialog::getOpenFileNames(pProj ? pProj->getSourceRoot() : 
-		QString::null);
+		QString());
 	
 	// Open all selected files.
 	for (itr = slFiles.begin(); itr != slFiles.end(); ++itr) {
@@ -1653,7 +1647,7 @@ void KScope::slotShowCursorPos(uint nLine, uint nCol)
 	QString sText;
 	
 	/* Show the line and column numbers. */
-	QTextOStream(&sText) << " Line: " << nLine << " Col: " << nCol << " ";
+	QTextStream(&sText) << " Line: " << nLine << " Col: " << nCol << " ";
 	pStatus->changeItem(sText, 0);
 	
 	/* Store the current line. */
@@ -1729,7 +1723,8 @@ void KScope::slotFileSaved(const QString& sPath, bool bIsNew)
 	}
 
 	// Reset the rebuild timer
-	m_timerRebuild.start(nTime * 1000, true);
+	m_timerRebuild.setSingleShot(true);
+	m_timerRebuild.start(nTime * 1000);
 }
 
 /**

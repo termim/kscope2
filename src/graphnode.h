@@ -29,7 +29,7 @@
 #define GRAPHNODE_H
 
 #include <qcanvas.h>
-#include <qdict.h>
+#include <QHash>
 #include "graphedge.h"
 
 /**
@@ -72,7 +72,7 @@ public:
 	/**
 	 * @return	The set of outgoing edges
 	 */
-	QDict<GraphEdge>& getOutEdges() { return m_dictOutEdges; }
+	QHash<QString, GraphEdge*>& getOutEdges() { return m_dictOutEdges; }
 	
 	/**
 	 * @return	true if this node was already visited during the current DFS,
@@ -101,10 +101,11 @@ private:
 	QString m_sFunc;
 
 	/** A list of outgoing edges indexed by destination. */
-	QDict<GraphEdge> m_dictOutEdges;
+	// owns its items (was auto-delete in 1.6.2)
+	QHash<QString, GraphEdge*> m_dictOutEdges;
 
 	/** A list of incoming edges indexed by destination. */
-	QDict<GraphEdge> m_dictInEdges;
+	QHash<QString, GraphEdge*> m_dictInEdges;
 
 	/** The bounding rectangle for the node. */
 	QRect m_rect;

@@ -28,7 +28,7 @@
 #include <qpushbutton.h>
 #include <qlistview.h>
 #include <qlineedit.h>
-#include <qregexp.h>
+#include <QRegularExpression>
 #include <klocale.h>
 #include <kmessagebox.h>
 #include <kfiledialog.h>
@@ -115,6 +115,10 @@ void ProjectFilesDlg::addItem(const QString& sFilePath)
 	pItem = new QListViewItem(m_pFileList, m_pLastItem);
 	pItem->setText(0, sFilePath);
 	m_pLastItem = pItem;
+	
+	// NOTE: The Qt 3 dictionary kept duplicate keys, QHash::insert()
+	// replaces the previous entry. Callers skip existing paths, except when
+	// the project's file list itself contains a path twice.
 	m_dicFiles.insert(sFilePath, pItem);
 }
 
@@ -156,13 +160,13 @@ bool ProjectFilesDlg::nextItem(QString& sFilePath)
  * project.
  * @param	pEvent	The event object
  */
-void ProjectFilesDlg::customEvent(QCustomEvent* pEvent)
+void ProjectFilesDlg::customEvent(QEvent* pEvent)
 {
 	DirScanEvent* pDSE;
 	QString sMsg;
 
 	// Process only directory scan progress events
-	if (((uint)pEvent->type()) != DirScanEvent::EventId)
+	if (pEvent->type() != DirScanEvent::EventId)
 		return;
 
 	pDSE = (DirScanEvent*)pEvent;
@@ -201,7 +205,8 @@ void ProjectFilesDlg::customEvent(QCustomEvent* pEvent)
 	}
 
 	// Prompt the user for the files to add
-	sMsg.sprintf(i18n("Would you like to add %d files to your project?"),
+	sMsg = QString::asprintf(
+		qUtf8Printable(i18n("Would you like to add %d files to your project?")),
 		pDSE->m_nFiles);
 	if (KMessageBox::questionYesNo(0, sMsg) == KMessageBox::No)
 		return;
@@ -239,7 +244,7 @@ void ProjectFilesDlg::slotAddFiles()
 
 	// Add the selected files, skipping existing entries
 	for (itr = slFiles.begin(); itr != slFiles.end(); ++itr) {
-		if (m_dicFiles.find(*itr) == NULL)
+		if (m_dicFiles.value(*itr) == NULL)
 			addItem(*itr);
 	}
 }
@@ -339,7 +344,7 @@ void ProjectFilesDlg::slotRemDir()
 
 		// Check if the file is under the selected directory
 		sFilePath = pPrevItem->text(0);
-		if (sFilePath.left(sFilePath.findRev('/') + 1) == sDir)
+		if (sFilePath.left(sFilePath.lastIndexOf('/') + 1) == sDir)
 			removeItem(pPrevItem);
 	}
 }
@@ -389,19 +394,22 @@ void ProjectFilesDlg::slotFilter()
 	QListViewItem* pItem;
 	
 	// Get the user's filter string
-	sFilter = m_pFilterEdit->text().stripWhiteSpace();
+	sFilter = m_pFilterEdit->text().trimmed();
 	if (sFilter.isEmpty())
 		return;
 
-	// Create the regular expression
-	QRegExp reFilter(sFilter);
-	reFilter.setWildcard(true);	
+	// Create the regular expression (1.6.2: case-sensitive wildcard, matched
+	// anywhere in the path; '*' also matches '/')
+	const QRegularExpression reFilter(
+		QRegularExpression::wildcardToRegularExpression(sFilter,
+			QRegularExpression::UnanchoredWildcardConversion |
+			QRegularExpression::NonPathWildcardConversion));
 		
 	// Iterate over the list entries, and hide all items not matching the
 	// filter string
 	pItem = m_pFileList->firstChild();
 	while (pItem != NULL) {
-		if (reFilter.search(pItem->text(0)) == -1) {
+		if (!reFilter.match(pItem->text(0)).hasMatch()) {
 			pItem->setVisible(false);
 			pItem->setSelectable(false);
 		}

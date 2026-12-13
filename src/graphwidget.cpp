@@ -79,7 +79,7 @@ protected:
 		
 		// Display a tip, if required by the owner
 		sText = m_pGraphWidget->getTip(ptPos, rc);
-		if (sText != QString::null)
+		if (!sText.isNull())
 			tip(rc, sText);
 	}
 	
@@ -126,8 +126,7 @@ GraphWidget::GraphWidget(QWidget* pParent, const char* szName) :
 	m_nMultiCallNum(0),
 	m_pProgressDlg(NULL)					 
 {
-	// Automatically delete nodes when they are removed
-	m_dictNodes.setAutoDelete(true);
+	// Nodes are deleted when they are removed (see ~GraphWidget())
 	
 	// Create a canvas
 	setCanvas(new QCanvas(this));
@@ -202,6 +201,9 @@ GraphWidget::GraphWidget(QWidget* pParent, const char* szName) :
  */
 GraphWidget::~GraphWidget()
 {
+	// The dictionary owns its nodes (was its auto-delete property)
+	qDeleteAll(m_dictNodes);
+	m_dictNodes.clear();
 }
 
 /**
@@ -228,7 +230,7 @@ GraphNode* GraphWidget::addNode(const QString& sFunc, bool bMultiCall)
 	GraphNode* pNode;
 	
 	// Look for a node with the given name
-	if ((pNode = m_dictNodes.find(sFunc)) == NULL) {
+	if ((pNode = m_dictNodes.value(sFunc)) == NULL) {
 		// Node not found, create it
 		pNode = new GraphNode(canvas(), sFunc, bMultiCall);
 		m_dictNodes.insert(sFunc, pNode);
@@ -277,7 +279,7 @@ void GraphWidget::addMultiCall(const QString& sFunc, bool bCalled)
 	// The name is of the form 0XXX, where XXX is a hexadecimal number. 
 	// We assume that no function starts with a digit, and that there are no
 	// more than 0xfff multi-call nodes in the graph.
-	sMulti.sprintf("0%.3x", m_nMultiCallNum);
+	sMulti = QString::asprintf("0%.3x", m_nMultiCallNum);
 	m_nMultiCallNum = (m_nMultiCallNum + 1) & 0xfff;
 	
 	// Find the relevant nodes (create new nodes if necessary)
@@ -328,7 +330,7 @@ void GraphWidget::draw()
 	
 	// Write the graph contents to the temporary file
 	{
-		QTextStream str(pFile, IO_WriteOnly);
+		QTextStream str(pFile, QIODevice::WriteOnly);
 		write(str, "graph", "--", false);
 	}
 	
@@ -359,7 +361,7 @@ void GraphWidget::draw()
 void GraphWidget::save(FILE* pFile)
 {
 	// Write the graph using the dot language
-	QTextStream str(pFile, IO_WriteOnly);
+	QTextStream str(pFile, QIODevice::WriteOnly);
 	write(str, "digraph", "->", true);
 }
 
@@ -372,7 +374,7 @@ void GraphWidget::save(const QString& sFile)
 	QFile file(sFile);
 	
 	// Open/create the file
-	if (!file.open(IO_WriteOnly))
+	if (!file.open(QIODevice::WriteOnly))
 		return;
 		
 	QTextStream str(&file);
@@ -437,7 +439,7 @@ void GraphWidget::rotate()
  * NOTE: We currently return a tool tip for edges only
  * @param	ptPos	The position to query
  * @param	rc		Holds the tip's rectangle, upon return
- * @return	The tip's text, or QString::null if no tip is required
+ * @return	The tip's text, or QString() if no tip is required
  */
 QString GraphWidget::getTip(const QPoint& ptPos, QRect& rc)
 {
@@ -461,7 +463,7 @@ QString GraphWidget::getTip(const QPoint& ptPos, QRect& rc)
 	
 	// No tip if no edge was found
 	if (pEdge == NULL)
-		return QString::null;
+		return QString();
 	
 	// Set the rectangle for the tip (the tip is closed when the mouse leaves
 	// this area)
@@ -657,7 +659,7 @@ void GraphWidget::write(QTextStream& str, const QString& sType,
 	const QString& sEdge, bool bWriteCall)
 {
 	QFont font;
-	QDictIterator<GraphNode> itr(m_dictNodes);
+	QHash<QString, GraphNode*>::const_iterator itr;
 	GraphEdge* pEdge;
 	Encoder enc;
 	
@@ -682,14 +684,17 @@ void GraphWidget::write(QTextStream& str, const QString& sType,
 		<< "];\n";
 	
 	// Iterate over all nodes
-	for (; itr.current(); ++itr) {
+	for (itr = m_dictNodes.constBegin(); itr != m_dictNodes.constEnd();
+		++itr) {
 		// Write a node
-		str << "\t" << itr.current()->getFunc() << ";\n";
+		str << "\t" << (*itr)->getFunc() << ";\n";
 		
 		// Iterate over all edges leaving this node		
-		QDictIterator<GraphEdge> itrEdge(itr.current()->getOutEdges());
-		for (; itrEdge.current(); ++itrEdge) {
-			pEdge = itrEdge.current();
+		const QHash<QString, GraphEdge*>& dictEdges = (*itr)->getOutEdges();
+		QHash<QString, GraphEdge*>::const_iterator itrEdge;
+		for (itrEdge = dictEdges.constBegin(); itrEdge != dictEdges.constEnd();
+			++itrEdge) {
+			pEdge = *itrEdge;
 			str << "\t" << pEdge->getHead()->getFunc() << sEdge
 				<< pEdge->getTail()->getFunc();
 				
@@ -737,15 +742,18 @@ void GraphWidget::removeEdges(GraphNode* pNode, bool bOut)
  */
 void GraphWidget::removeDisconnected(GraphNode* pNode)
 {
-	QDictIterator<GraphNode> itr(m_dictNodes);
+	QHash<QString, GraphNode*>::iterator itr;
 	
 	// Find all weakly connected components attached to this node
 	pNode->dfs();
 	
 	// Delete all unmarked nodes, reset marked ones
-	while (itr.current()) {
+	itr = m_dictNodes.begin();
+	while (itr != m_dictNodes.end()) {
 		if (!(*itr)->dfsVisited()) {
-			m_dictNodes.remove((*itr)->getFunc());
+			// The dictionary owns its nodes
+			delete *itr;
+			itr = m_dictNodes.erase(itr);
 		}
 		else {
 			(*itr)->dfsReset();
@@ -1111,7 +1119,7 @@ void GraphWidget::slotRemoveNode()
 	pNode->removeInEdges();
 	
 	// Remove the node (also deletes the object and its outgoing edges)
-	m_dictNodes.remove(pNode->getFunc());
+	delete m_dictNodes.take(pNode->getFunc());
 	
 	// Redraw the graph
 	draw();

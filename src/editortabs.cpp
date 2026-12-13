@@ -366,12 +366,11 @@ void EditorTabs::getBookmarks(FileLocationList& fll)
  */
 void EditorTabs::setBookmarks(FileLocationList& fll)
 {
-	FileLocation* pLoc;
 	EditorMap::iterator itr;
 	EditorPage* pPage;
 	
 	// Iterate over the list of bookmarks
-	for (pLoc = fll.first(); pLoc; pLoc = fll.next()) {
+	for (FileLocation* pLoc : std::as_const(fll)) {
 		itr = m_mapEdit.find(pLoc->m_sPath);
 		// Get the relevant page, if any
 		if (itr != m_mapEdit.end()) {
@@ -389,10 +388,8 @@ void EditorTabs::showBookmarks(QueryView* pView)
 {
 	int i;
 	EditorPage* pPage;
+	// owns its items (was auto-delete in 1.6.2)
 	FileLocationList fll;
-	FileLocation* pLoc;
-	
-	fll.setAutoDelete(true);
 	
 	// Iterate over all editor pages
 	for (i = 0; i < count(); i++) {
@@ -401,12 +398,13 @@ void EditorTabs::showBookmarks(QueryView* pView)
 		pPage->getBookmarks(fll);
 		
 		// Populate the view
-		for (pLoc = fll.first(); pLoc; pLoc = fll.next()) {
+		for (FileLocation* pLoc : std::as_const(fll)) {
 			pView->addRecord("", pLoc->m_sPath,
 				QString::number(pLoc->m_nLine + 1),
 				pPage->getLineContents(pLoc->m_nLine + 1));
 		}
 		
+		qDeleteAll(fll);
 		fll.clear();
 	}
 }

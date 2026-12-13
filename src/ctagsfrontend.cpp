@@ -95,7 +95,7 @@ bool CtagsFrontend::verify(const QString& sPath)
 	QFileInfo fi(sPath);
 
 	if (!fi.exists() || !fi.isFile() || !fi.isExecutable() ||
-		fi.fileName().find("ctags", 0, false) == -1) {
+		fi.fileName().indexOf("ctags", 0, Qt::CaseInsensitive) == -1) {
 		KMessageBox::error(0, i18n("Ctags cannot be found in the given "
 			"path"));
 		return false;

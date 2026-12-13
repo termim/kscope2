@@ -36,15 +36,16 @@
  */
 CallTreeManager::CallTreeManager(QWidget* pParent) : QObject(pParent)
 {
-	// Delete dialogue objects when they are removed from the list
-	m_lstDialogs.setAutoDelete(true);
+	// Dialogue objects are deleted when they are removed from the list
 }
 
 /**
  * Class destructor.
+ * Deletes all dialogues in the list (the list owns its items).
  */
 CallTreeManager::~CallTreeManager()
 {
+	qDeleteAll(m_lstDialogs);
 }
 
 /** 
@@ -55,11 +56,8 @@ CallTreeManager::~CallTreeManager()
 void CallTreeManager::saveOpenDialogs(const QString& sProjPath,
 	QStringList& slFiles)
 {
-	CallTreeDlg *pDlg;
-	
 	// Iterate over the open dialogues
-	for (pDlg = m_lstDialogs.first(); pDlg != NULL; 
-		pDlg = m_lstDialogs.next()) {
+	for (CallTreeDlg* pDlg : std::as_const(m_lstDialogs)) {
 		pDlg->store(sProjPath);
 		slFiles += pDlg->getFileName();
 	}
@@ -82,7 +80,8 @@ void CallTreeManager::loadOpenDialogs(const QString& sProjPath,
 		
 		// Try to load the graph from the file
 		if (!pDlg->load(sProjPath, *itr)) {
-			m_lstDialogs.remove(pDlg);
+			if (m_lstDialogs.removeOne(pDlg))
+				delete pDlg;
 			continue;
 		}
 		
@@ -119,6 +118,7 @@ CallTreeDlg* CallTreeManager::addDialog()
  */
 void CallTreeManager::closeAll()
 {
+	qDeleteAll(m_lstDialogs);
 	m_lstDialogs.clear();
 }
 
@@ -129,7 +129,9 @@ void CallTreeManager::closeAll()
  */
 void CallTreeManager::slotRemoveDialog(const CallTreeDlg* pDlg) 
 {
-	m_lstDialogs.remove(pDlg);
+	// The list owns its items: delete the dialogue once removed
+	if (m_lstDialogs.removeOne(pDlg))
+		delete pDlg;
 }
 
 #include "calltreemanager.moc"

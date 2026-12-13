@@ -282,8 +282,7 @@ void EditorPage::addBookmark(uint nLine)
 void EditorPage::getBookmarks(FileLocationList& fll)
 {
 	KTextEditor::MarkInterface* pMarkIf;
-	QPtrList<KTextEditor::Mark> plMarks;
-	KTextEditor::Mark* pMark;
+	QList<KTextEditor::Mark*> plMarks;
 	
 	// Get the marks interface
 	pMarkIf = dynamic_cast<KTextEditor::MarkInterface*>(m_pDoc);
@@ -292,7 +291,7 @@ void EditorPage::getBookmarks(FileLocationList& fll)
 	
 	// Find all bookmarks
 	plMarks = pMarkIf->marks();
-	for (pMark = plMarks.first(); pMark; pMark = plMarks.next()) {
+	for (KTextEditor::Mark* pMark : std::as_const(plMarks)) {
 		if (pMark->type == KTextEditor::MarkInterface::markType01)
 			fll.append(new FileLocation(getFilePath(), pMark->line, 0));
 	}
@@ -310,7 +309,7 @@ QString EditorPage::getSelection()
 	// Get the selected text
 	pSelect = dynamic_cast<KTextEditor::SelectionInterface*>(m_pDoc);
 	if (!pSelect || !pSelect->hasSelection())
-		return QString::null;
+		return QString();
 
 	// Return the selected text
 	return pSelect->selection();
@@ -320,7 +319,7 @@ QString EditorPage::getSelection()
  * Attempts to extract a valid C symbol from the location of the cursor, by
  * starting at the current line and column, and looking forward and backward
  * for non-symbol characters.
- * @return	A C symbol under the cursor, if any, or QString::null otherwise
+ * @return	A C symbol under the cursor, if any, or QString() otherwise
  */
 QString EditorPage::getWordUnderCursor(uint* pPosInWord)
 {
@@ -333,12 +332,12 @@ QString EditorPage::getWordUnderCursor(uint* pPosInWord)
 	// Get a cursor object
 	pCursor = dynamic_cast<KTextEditor::ViewCursorInterface*>(m_pView);
 	if (pCursor == NULL)
-		return QString::null;
+		return QString();
 
 	// Get a pointer to the edit interface	
 	pEditIf = dynamic_cast<KTextEditor::EditInterface*>(m_pDoc);
 	if (!pEditIf)
-		return QString::null;
+		return QString();
 	
 	// Get the line on which the cursor is positioned
 	pCursor->cursorPositionReal(&nLine, &nCol);
@@ -366,7 +365,7 @@ QString EditorPage::getWordUnderCursor(uint* pPosInWord)
 	// Mark empty words
 	nLength = nTo - nFrom;
 	if (nLength == 0)
-		return QString::null;
+		return QString();
 	
 	// Return the in-word position, if required
 	if (pPosInWord != NULL)
@@ -383,14 +382,14 @@ QString EditorPage::getWordUnderCursor(uint* pPosInWord)
  * is returned. Otherwise, the word under the cursor location is returned, if
  * one exists.
  * @return	Either the currently selected text, or the word under the cursor,
- *			or QString::null if both options fail
+ *			or QString() if both options fail
  */
 QString EditorPage::getSuggestedText()
 {
 	QString sText;
 	
 	sText = getSelection();
-	if (sText == QString::null)
+	if (sText.isNull())
 		sText = getWordUnderCursor();
 	
 	return sText;	
@@ -400,7 +399,7 @@ QString EditorPage::getSuggestedText()
  * Returns the contents of the requested line.
  * Truncates the leading and trailing white spaces.
  * @param	nLine	The line number
- * @return	The text of the requested line, if successful, QString::null
+ * @return	The text of the requested line, if successful, QString()
  *			otherwise
  */
 QString EditorPage::getLineContents(uint nLine)
@@ -410,16 +409,16 @@ QString EditorPage::getLineContents(uint nLine)
 
 	// Cannot accept line 0
 	if (nLine == 0)
-		return QString::null;
+		return QString();
 	
 	// Get a pointer to the edit interface
 	pEditIf = dynamic_cast<KTextEditor::EditInterface*>(m_pDoc);
 	if (!pEditIf)
-		return QString::null;
+		return QString();
 
 	// Get the line on which the cursor is positioned
 	sLine = pEditIf->textLine(nLine - 1);
-	return sLine.stripWhiteSpace();
+	return sLine.trimmed();
 }
 
 /**
@@ -552,6 +551,7 @@ bool EditorPage::setCursorPos(uint nLine, uint nCol)
 	pKateView = dynamic_cast<Kate::View*>(m_pView);
 	if (pKateView != NULL) {
 		KTextEditor::EditInterface* pEditIf;
+		QByteArray baLine;
 		const char* szLine;
 		uint nRealCol;
 		uint nTabAdjust;
@@ -566,7 +566,9 @@ bool EditorPage::setCursorPos(uint nLine, uint nCol)
 		// Check for out of bound line numbers
 		if (nLine < pEditIf->numLines()) {
 			// Get the contents of the requested line
-			szLine = pEditIf->textLine(nLine).latin1();
+			// Keep the Latin-1 copy alive while szLine is in use
+			baLine = pEditIf->textLine(nLine).toLatin1();
+			szLine = baLine.constData();
 			
 			// Check for empty line
 			if (szLine != NULL) {
@@ -604,7 +606,7 @@ void EditorPage::setTabWidth(uint nTabWidth)
 	pKateDoc = dynamic_cast<Kate::Document*>(m_pDoc);
 	if ((pKateDoc) &&
 		(pKateCmd = pKateDoc->queryCommand("set-tab-width"))) {
-		sCmd.sprintf("set-tab-width %u", nTabWidth);
+		sCmd = QString::asprintf("set-tab-width %u", nTabWidth);
 		pKateCmd->exec((Kate::View*)m_pView, sCmd, sResult);
 	}
 }

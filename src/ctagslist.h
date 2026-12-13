@@ -30,7 +30,7 @@
 
 #include <qwidget.h>
 #include <qpixmap.h>
-#include <qmemarray.h>
+#include <QList>
 #include "searchlist.h"
 #include "frontend.h"
 
@@ -84,7 +84,7 @@ protected:
 private:
 	/** An array of pointers to the tag list items, sorted by the line
 		number. */
-	QMemArray<CtagsListItem*> m_arrLines;
+	QList<CtagsListItem*> m_arrLines;
 	
 	/** The number of items in the tag list. */
 	uint m_nItems;

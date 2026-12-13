@@ -174,7 +174,7 @@ void SymbolCompletion::filterEntries()
 	
 	// Iterate over the list and check each entry against the current RE
 	for (itr = m_elEntries.begin(); itr != m_elEntries.end();) {
-		if (m_reSymbol.search((*itr).text) == -1)
+		if (!m_reSymbol.match((*itr).text).hasMatch())
 			itr = m_elEntries.erase(itr);
 		else
 			++itr;
@@ -212,6 +212,7 @@ void SymbolCompletion::slotAddEntry(FrontendToken* pToken)
 {
 	Entry entry;
 	QString sText;
+	QRegularExpressionMatch match;
 	
 	// Do not add entries beyond the requested limit
 	if (m_elEntries.count() > m_nMaxEntries)
@@ -222,11 +223,12 @@ void SymbolCompletion::slotAddEntry(FrontendToken* pToken)
 	sText = pToken->getData();
 
 	// Find the symbol within the line
-	if (m_reSymbol.search(sText) == -1)
+	match = m_reSymbol.match(sText);
+	if (!match.hasMatch())
 		return;
 
 	// Add the new entry to the completion list	
-	entry.text = m_reSymbol.capturedTexts().first();
+	entry.text = match.captured(0);
 	entry.userdata = "";
 	entry.comment = sText;
 	

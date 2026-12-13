@@ -63,7 +63,7 @@ public:
 	virtual void queryFinished(uint, QListViewItem*);
 	
 protected slots:
-	virtual void slotSearch(QListViewItem*, const QRegExp&, int);
+	virtual void slotSearch(QListViewItem*, const QRegularExpression&, int);
 	virtual void slotShowAll(QListViewItem*);
 	
 private:

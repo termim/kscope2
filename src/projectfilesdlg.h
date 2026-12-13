@@ -30,7 +30,7 @@
 
 #include <qwidget.h>
 #include <projectfileslayout.h>
-#include <qdict.h>
+#include <QHash>
 #include "project.h"
 
 class DirScanner;
@@ -44,7 +44,7 @@ class ScanProgressDlg;
  * removed, this list view is updated. The project, however, is only modified
  * if the user closes the dialog using the "OK" button.
  * Since searches through a list view are very slow, the class also maintains
- * a QDict object, that connects file names with their respective list items.
+ * a QHash object, that connects file names with their respective list items.
  * This dictionary is used to ensure duplicated items are not added to the
  * list.
  * @author Elad Lahav
@@ -64,7 +64,7 @@ public:
 	virtual bool nextItem(QString&);
 
 protected:
-	virtual void customEvent(QCustomEvent*);
+	virtual void customEvent(QEvent*);
 
 private:
 	/** The project to manipulate. */
@@ -72,7 +72,7 @@ private:
 
 	/** Holds all file paths in a quickly searchable format (for duplicate
 		entries lookup). */
-	QDict<QListViewItem> m_dicFiles;
+	QHash<QString, QListViewItem*> m_dicFiles;
 	
 	/** A thread object to a-synchronously scan directories for source files
 		to add to the project. */

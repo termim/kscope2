@@ -30,7 +30,7 @@
 
 #include <qcanvas.h>
 #include <qpopupmenu.h>
-#include <qdict.h>
+#include <QHash>
 #include "cscopefrontend.h"
 #include "graphnode.h"
 #include "dotfrontend.h"
@@ -136,7 +136,8 @@ protected:
 private:
 	/** The graph is stored as a map of nodes indexed by their names. 
 		Each node holds a list of outgoing edges. */
-	QDict<GraphNode> m_dictNodes;
+	// owns its items (was auto-delete in 1.6.2)
+	QHash<QString, GraphNode*> m_dictNodes;
 	
 	/** A Cscope process to use for running queries. */
 	CscopeFrontend* m_pCscope;

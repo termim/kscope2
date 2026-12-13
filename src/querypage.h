@@ -30,7 +30,6 @@
 
 #include <qwidget.h>
 #include <qlistview.h>
-#include <qregexp.h>
 #include "querypagebase.h"
 #include "cscopefrontend.h"
 

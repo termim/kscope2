@@ -175,12 +175,12 @@ bool QueryPage::readHeader(QTextStream& str)
 	
 	// Read the query name
 	m_sName = str.readLine();
-	if (m_sName == QString::null || m_sName.isEmpty())
+	if (m_sName.isNull() || m_sName.isEmpty())
 		return false;
 		
 	// Read the query's type
 	sTemp = str.readLine();
-	if (sTemp == QString::null || sTemp.isEmpty())
+	if (sTemp.isNull() || sTemp.isEmpty())
 		return false;
 	
 	// Convert the type string to an integer
@@ -192,7 +192,7 @@ bool QueryPage::readHeader(QTextStream& str)
 				
 	// Read the query's text
 	m_sText = str.readLine();
-	if (m_sText == QString::null || m_sText.isEmpty())
+	if (m_sText.isNull() || m_sText.isEmpty())
 		return false;
 
 	return true;

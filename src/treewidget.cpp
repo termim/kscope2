@@ -98,22 +98,22 @@ void TreeWidget::queryRoot()
  */
 void TreeWidget::save(FILE* pFile)
 {
-	QTextStream str(pFile, IO_WriteOnly);
+	QTextStream str(pFile, QIODevice::WriteOnly);
 	QListViewItem* pRoot;
 	Encoder enc;
 	
 	if (m_nQueryType == CscopeFrontend::Called)
-		str << "calltree {" << endl;
+		str << "calltree {" << Qt::endl;
 	else
-		str << "callingtree {" << endl;
+		str << "callingtree {" << Qt::endl;
 
 	// Write the tree to the file
 	pRoot = firstChild();
-	str << pRoot->text(0) << endl;
-	str << '{' << endl;
+	str << pRoot->text(0) << Qt::endl;
+	str << '{' << Qt::endl;
 	saveItems(pRoot->firstChild(), str, enc);
-	str << '}' << endl;
-	str << '}' << endl;
+	str << '}' << Qt::endl;
+	str << '}' << Qt::endl;
 }
 
 /**
@@ -133,12 +133,12 @@ void TreeWidget::saveItems(QListViewItem* pItem, QTextStream& str, Encoder& enc)
 			<< "kscope_file=\"" << pItem->text(1) << "\", "
 			<< "kscope_line=" << pItem->text(2) << ", "
 			<< "kscope_text=\"" << enc.encode(pItem->text(3)) << "\""
-			<< "]" << endl;
+			<< "]" << Qt::endl;
 		
 		// Write child items
-		str << "{" << endl;
+		str << "{" << Qt::endl;
 		saveItems(pItem->firstChild(), str, enc);
-		str << "}" << endl;
+		str << "}" << Qt::endl;
 	}
 }
 
@@ -207,8 +207,8 @@ void TreeWidget::slotQueryItem(QListViewItem* pItem)
  * @param	re		The pattern to search
  * @param	nCol	The list column to search in
  */
-void TreeWidget::slotSearch(QListViewItem* pParent, const QRegExp& re, 
-	int nCol)
+void TreeWidget::slotSearch(QListViewItem* pParent,
+	const QRegularExpression& re, int nCol)
 {
 	QListViewItem* pItem;
 	
@@ -221,7 +221,7 @@ void TreeWidget::slotSearch(QListViewItem* pParent, const QRegExp& re,
 	// Iterate over all child items
 	while (pItem != NULL) {
 		// Filter visible items only
-		if (pItem->isVisible() && re.search(pItem->text(nCol)) == -1)
+		if (pItem->isVisible() && !re.match(pItem->text(nCol)).hasMatch())
 			pItem->setVisible(false);
 		
 		// Search child items recursively

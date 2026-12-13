@@ -29,7 +29,7 @@
 #define QUERYVIEW_H
 
 #include <qlistview.h>
-#include <qregexp.h>
+#include <QRegularExpression>
 
 class QueryResultsMenu;
 

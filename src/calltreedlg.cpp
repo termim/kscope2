@@ -159,7 +159,7 @@ bool CallTreeDlg::load(const QString& sProjPath, const QString& sFileName)
 	sPath = sProjPath + "/" + sFileName;
 	
 	// Open the file for reading
-	pFile = fopen(sPath.latin1(), "r");
+	pFile = fopen(sPath.toLatin1().constData(), "r");
 	if (pFile == NULL)
 		return false;
 		
@@ -213,7 +213,7 @@ void CallTreeDlg::store(const QString& sProjPath)
 	m_sFilePath = sPath;
 	
 	// Open a file for writing (create if necessary)
-	pFile = fopen(sPath.latin1(), "w+");
+	pFile = fopen(sPath.toLatin1().constData(), "w+");
 	if (pFile == NULL)
 		return;
 		

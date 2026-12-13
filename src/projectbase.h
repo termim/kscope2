@@ -29,6 +29,7 @@
 #define PROJECTBASE_H
 
 #include <qstringlist.h>
+#include <QList>
 #include <qdir.h>
 #include <qfile.h>
 #include <kconfig.h>
@@ -145,7 +146,7 @@ struct FileLocation
 /**
  * A list of file locations used for restoring a session.
  */
-typedef QPtrList<FileLocation> FileLocationList;
+typedef QList<FileLocation*> FileLocationList;
 
 class FileSemaphore;
 
@@ -211,7 +212,7 @@ public:
 	bool dbExists();
 	virtual void close() {}
 	
-	virtual QString getFileTypes() const { return QString::null; }
+	virtual QString getFileTypes() const { return QString(); }
 	virtual void getOptions(Options&) const;
 	virtual void setOptions(const Options&) {}
 	virtual void getSymHistory(QStringList&) const {}
@@ -233,7 +234,7 @@ public:
 	/**
 	 * @return	The full path of the project's directory
 	 */
-	QString getPath() const { return m_dir.absPath(); }
+	QString getPath() const { return m_dir.absolutePath(); }
 	
 	/**
 	 * @return	Command-line arguments to pass to a Cscope object, based on

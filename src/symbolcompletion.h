@@ -28,8 +28,9 @@
 #ifndef SYMBOLCOMPLETION_H
 #define SYMBOLCOMPLETION_H
 
+#include <algorithm>
 #include <qobject.h>
-#include <qregexp.h>
+#include <QRegularExpression>
 #include <ktexteditor/codecompletioninterface.h>
 #include <ktexteditor/view.h>
 #include "cscopefrontend.h"
@@ -121,20 +122,20 @@ private:
 	 * A sortable version of the value list used by CodeCompletionInterface.
 	 * @author Albert Yosher
 	 */
-	class EntryList : public QValueList<Entry>
+	class EntryList : public QList<Entry>
 	{
 	public:
 		/** 
 		 * Sorts completion list.
 		 */
-		void sort() { qHeapSort(*this); }
+		void sort() { std::sort(begin(), end()); }
 		 
 		 /**
 		  * Type casting support required for calling showCompletionBox().
 		  * @return	A casted reference to this object
 		  */
-		 operator QValueList<KTextEditor::CompletionEntry>() 
-		 	{ return *(QValueList<KTextEditor::CompletionEntry>*)this; }
+		 operator QList<KTextEditor::CompletionEntry>() 
+		 	{ return *(QList<KTextEditor::CompletionEntry>*)this; }
 	};
 	
 	/** Editor object for which symbol completion is provided. */
@@ -159,7 +160,7 @@ private:
 	/** Regular expression for extracting a symbol out of Cscope's text field.
 		NOTE: This member is required due to a bug in Cscope that renders the
 		symbol field useless. */
-	QRegExp m_reSymbol;
+	QRegularExpression m_reSymbol;
 	
 	/** Auto-completion timer. */
 	QTimer* m_pAutoCompTimer;

@@ -25,7 +25,7 @@
  *
  ***************************************************************************/
 
-#include <qregexp.h>
+#include <QRegularExpression>
 #include "makefrontend.h"
 
 // TODO:
@@ -33,10 +33,10 @@
 #define PATH_ELEM "[a-zA-Z0-9_\\.\\-]+"
 
 #define RE_FILE_LINE \
-	"((?:\\/)?(?:"PATH_ELEM"\\/)*"PATH_ELEM"):([0-9]+)(:[0-9]+)?: (.*)"
+	"((?:\\/)?(?:" PATH_ELEM "\\/)*" PATH_ELEM "):([0-9]+)(:[0-9]+)?: (.*)"
 #define RE_ENTER_DIR \
 	"Entering directory " \
-	"\\`((\\/)?("PATH_ELEM"\\/)*"PATH_ELEM")"
+	"\\`((\\/)?(" PATH_ELEM "\\/)*" PATH_ELEM ")"
 #define RE_EXIT_DIR "Leaving directory"
 
 /**
@@ -91,37 +91,39 @@ bool MakeFrontend::run(const QString& sName, const QStringList& slArgs,
  */
 Frontend::ParseResult MakeFrontend::parseStdout(QString& sToken, ParserDelim)
 {
-	static QRegExp reErrWarn(RE_FILE_LINE);
-	static QRegExp reEntDir(RE_ENTER_DIR);
-	static QRegExp reExtDir(RE_EXIT_DIR);
+	static const QRegularExpression reErrWarn(RE_FILE_LINE);
+	static const QRegularExpression reEntDir(RE_ENTER_DIR);
+	static const QRegularExpression reExtDir(RE_EXIT_DIR);
+	QRegularExpressionMatch match;
 	QString sRep;
 	int nPos;
 	QString sFile, sLine, sText;
 	
-	if ((nPos = reErrWarn.search(sToken)) >= 0) {
+	if ((match = reErrWarn.match(sToken)).hasMatch()) {
 		// An error/warning message
+		nPos = match.capturedStart(0);
 		if (sToken.at(nPos) == '/') {
-			sFile = reErrWarn.capturedTexts()[1];
+			sFile = match.captured(1);
 		}
 		else {
 			sFile = m_slPathStack.last() + "/" +
-				reErrWarn.capturedTexts()[1];
+				match.captured(1);
 		}
 		
-		sLine = reErrWarn.capturedTexts()[2];
-		sText = reErrWarn.capturedTexts()[4];
+		sLine = match.captured(2);
+		sText = match.captured(4);
 		emit error(sFile, sLine, sText);
 		
 		sRep = QString("<a href=\"") + sFile + "&\\2\">\\1:\\2</a>\\3: \\4";
 		sToken.replace(reErrWarn, sRep);
 	}
-	else if ((nPos = reEntDir.search(sToken)) >= 0) {
+	else if ((match = reEntDir.match(sToken)).hasMatch()) {
 		// Recursing into a directory
-		m_slPathStack.push_back(reEntDir.capturedTexts()[1]);
+		m_slPathStack.push_back(match.captured(1));
 		sToken = QString("<b>Entering directory</b> ") +
 			m_slPathStack.last();
 	}
-	else if ((nPos = reExtDir.search(sToken)) >= 0) {
+	else if (reExtDir.match(sToken).hasMatch()) {
 		// Leaving a directory
 		sToken = QString("<b>Leaving directory</b> ") +
 			m_slPathStack.last();

@@ -96,7 +96,7 @@ int SearchResultsDlg::getColumn()
  * Creates a regular expression based on the given pattern and type of search.
  * @param	re	A regular expression object to set
  */
-void SearchResultsDlg::getPattern(QRegExp& re)
+void SearchResultsDlg::getPattern(QRegularExpression& re)
 {
 	QString sPattern;
 	
@@ -105,23 +105,25 @@ void SearchResultsDlg::getPattern(QRegExp& re)
 	// Create the regular expression
 	switch (s_nType) {
 	case PlainText:
-		re.setPattern(QRegExp::escape(sPattern));
-		re.setWildcard(false);
+		re.setPattern(QRegularExpression::escape(sPattern));
 		break;
 		
 	case RegExp:
 		re.setPattern(sPattern);
-		re.setWildcard(false);
 		break;
 	
 	case SimpRegExp:
-		re.setPattern(sPattern);
-		re.setWildcard(true);
+		// 1.6.2: wildcard, matched anywhere in the text; '*' also matches '/'
+		re.setPattern(QRegularExpression::wildcardToRegularExpression(sPattern,
+			QRegularExpression::UnanchoredWildcardConversion |
+			QRegularExpression::NonPathWildcardConversion));
 		break;
 	}
 	
 	// Set the case-(in)sensitive parameter
-	re.setCaseSensitive(s_bCaseSensitive);
+	re.setPatternOptions(s_bCaseSensitive ?
+		QRegularExpression::NoPatternOption :
+		QRegularExpression::CaseInsensitiveOption);
 }
 
 /**
@@ -146,7 +148,7 @@ void SearchResultsDlg::accept()
 	
 	// Remove white space from the search text
 	sText = m_pSearchEdit->text();
-	sText.stripWhiteSpace();
+	// 1.6.2: result discarded (no-op); see docs/port/qt3-core-types.md
 	if (sText.isEmpty()) {
 		QDialog::reject();
 		return;

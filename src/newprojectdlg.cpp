@@ -25,7 +25,7 @@
  *
  ***************************************************************************/
 
-#include <qregexp.h>
+#include <QRegularExpression>
 #include <qpushbutton.h>
 #include <qspinbox.h>
 #include <qlabel.h>
@@ -203,8 +203,10 @@ void NewProjectDlg::accept()
 	
 	// Validate the name of a new project
 	if (m_bNewProj) {
-		QRegExp re("[^ \\t\\n]+");
-		if (!re.exactMatch(m_pNameEdit->text())) {
+		// 1.6.2 used an exact match: the whole name must match
+		QRegularExpression re(
+			QRegularExpression::anchoredPattern("[^ \\t\\n]+"));
+		if (!re.match(m_pNameEdit->text()).hasMatch()) {
 			KMessageBox::error(0, i18n("Project names must not contain "
 				"whitespace."));
 			return;
@@ -219,7 +221,7 @@ void NewProjectDlg::accept()
 	// Clean-up the source root
 	QDir dir(m_pSrcRootRequester->url());
 	if (dir.exists())
-		m_pSrcRootRequester->setURL(dir.absPath());
+		m_pSrcRootRequester->setURL(dir.absolutePath());
 	else
 		m_pSrcRootRequester->setURL("/");
 		
@@ -237,12 +239,12 @@ void NewProjectDlg::slotAddType()
 		
 	// Try the custom type edit-box first.
 	sType = m_pTypesEdit->text();
-	sType.stripWhiteSpace();
+	// 1.6.2: result discarded (no-op); see docs/port/qt3-core-types.md
 	if (sType.isEmpty())
 		return;
 
 	// Validate the type string
-	QRegExp reg("[ \\t\\n\\|\\\\\\/]");
+	QRegularExpression reg("[ \\t\\n\\|\\\\\\/]");
 	if (sType.contains(reg)) {
 		KMessageBox::error(0, i18n("This is not a valid file type!"));
 		return;

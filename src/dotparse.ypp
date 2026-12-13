@@ -1,8 +1,7 @@
 /* dot.y */
 
 %{
-#include <qdict.h>
-#include <qptrstack.h>
+#include <QStack>
 #include <qlistview.h>
 #include "calltreedlg.h"
 #include "graphwidget.h"
@@ -15,7 +14,19 @@ void yyinit(CallTreeDlg*, FILE*, Encoder*);
 void yyerror(const char*);
 
 static QMap<QString, QString> s_pMapAttr;
-static QStack<QListViewItem> s_pParentStack;
+// Qt 3's QStack<T> stored T* and returned 0 from pop()/top() when empty; Qt 6's
+// QStack stores values and asserts when empty, so keep pointers and guard access.
+static QStack<QListViewItem*> s_pParentStack;
+
+static QListViewItem* parentStackPop()
+{
+	return s_pParentStack.isEmpty() ? nullptr : s_pParentStack.pop();
+}
+
+static QListViewItem* parentStackTop()
+{
+	return s_pParentStack.isEmpty() ? nullptr : s_pParentStack.top();
+}
 static QListView* s_pTree;
 
 static GraphWidget* s_pGraph;
@@ -161,7 +172,7 @@ root_node
 		{
 			QListViewItem* pItem;
 			
-			pItem = s_pParentStack.pop();
+			pItem = parentStackPop();
 			if (pItem->firstChild() != NULL)
 				pItem->setOpen(true);
 		}
@@ -188,7 +199,7 @@ child_node
 		{
 			QListViewItem* pItem;
 			
-			pItem = s_pParentStack.pop();
+			pItem = parentStackPop();
 			if (pItem->firstChild() != NULL)
 				pItem->setOpen(true);
 		}
@@ -199,7 +210,7 @@ tree_node
 		{
 			QListViewItem* pItem;
 			
-			pItem = new QListViewItem(s_pParentStack.top(), *$1);
+			pItem = new QListViewItem(parentStackTop(), *$1);
 			s_pParentStack.push(pItem);
 			delete $1;
 		}
@@ -210,7 +221,7 @@ tree_attributes
 		{
 			QListViewItem* pItem;
 			
-			pItem = s_pParentStack.top();
+			pItem = parentStackTop();
 			pItem->setText(1, s_pMapAttr["kscope_file"]);
 			pItem->setText(2, s_pMapAttr["kscope_line"]);
 			pItem->setText(3, s_pEncoder->decode(s_pMapAttr["kscope_text"]));

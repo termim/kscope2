@@ -67,7 +67,7 @@ QString OpenProjectDlg::getPath() const
 void OpenProjectDlg::slotProjectSelected(const QString& sProjPath)
 {
 	QFileInfo fi(sProjPath);
-	m_pProjPathRequester->setURL(fi.dirPath(true));
+	m_pProjPathRequester->setURL(fi.absolutePath());
 }
 
 /**

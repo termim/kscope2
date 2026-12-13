@@ -239,7 +239,7 @@ bool Frontend::tokenize(char** ppBuf, int* pBufSize, QString& sResult,
 		sResult = QString::fromLatin1(*ppBuf, *pBufSize);
 	}
 	else {
-		sResult = QString::null;
+		sResult = QString();
 	}
 
 	return bFoundToken;
