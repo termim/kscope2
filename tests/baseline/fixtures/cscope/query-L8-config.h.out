@@ -1,0 +1,3 @@
+cscope: 2 lines
+$SAMPLE/include/shapes.h <global> 5 #include "config.h"
+$SAMPLE/src/main.c <global> 3 #include "config.h"

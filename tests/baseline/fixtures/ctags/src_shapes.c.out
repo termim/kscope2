@@ -1,0 +1,8 @@
+shapes.h	$SAMPLE/src/shapes.c	2;"	i
+area_table	$SAMPLE/src/shapes.c	4;"	v	typeref:typename:area_fn[]	file:
+square_area	$SAMPLE/src/shapes.c	6;"	f	typeref:typename:int
+rect_area	$SAMPLE/src/shapes.c	11;"	f	typeref:typename:int
+compute_area	$SAMPLE/src/shapes.c	16;"	f	typeref:typename:int
+factorial	$SAMPLE/src/shapes.c	24;"	f	typeref:typename:int
+is_even	$SAMPLE/src/shapes.c	30;"	f	typeref:typename:int
+is_odd	$SAMPLE/src/shapes.c	35;"	f	typeref:typename:int

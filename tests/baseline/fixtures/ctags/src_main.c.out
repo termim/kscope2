@@ -1,0 +1,7 @@
+stdio.h	$SAMPLE/src/main.c	2;"	i
+config.h	$SAMPLE/src/main.c	3;"	i
+shapes.h	$SAMPLE/src/main.c	4;"	i
+util.h	$SAMPLE/src/main.c	5;"	i
+process_items	$SAMPLE/src/main.c	7;"	f	typeref:typename:int	file:
+run_app	$SAMPLE/src/main.c	19;"	f	typeref:typename:int	file:
+main	$SAMPLE/src/main.c	34;"	f	typeref:typename:int

@@ -1,0 +1,22 @@
+# Cscope queries captured by capture-fixtures.sh.
+# Format: <type> <pattern> <case|nocase>
+# Types (src/cscopefrontend.h): 0 Reference, 1 Definition, 2 Called, 3 Calling,
+# 4 Text, 6 Pattern (egrep), 7 FileName, 8 Including.
+# Construct IDs (S01..S15) refer to sample/README.md.
+0 log_msg case
+0 is_even case
+1 log_msg case
+1 SQUARE case
+1 area_fn case
+2 run_app case
+2 compute_area case
+3 log_msg case
+3 factorial case
+3 is_odd case
+4 KSCOPE_BASELINE_MARKER case
+6 count_[a-z]+ case
+7 strutil.c case
+8 util.h case
+8 config.h case
+1 count_items nocase
+0 COUNT_ITEMS nocase

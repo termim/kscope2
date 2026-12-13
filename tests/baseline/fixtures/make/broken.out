@@ -1,0 +1,17 @@
+make -C src/util broken CC="cc" CFLAGS="-fdiagnostics-color=never"
+make[1]: Entering directory '$SAMPLE/src/util'
+cc -Wall -fdiagnostics-color=never -I../../include -c broken.c -o broken.o
+broken.c: In function 'broken_function':
+broken.c:8:20: error: 'undeclared_symbol' undeclared (first use in this function)
+    8 |         return x + undeclared_symbol;
+      |                    ^~~~~~~~~~~~~~~~~
+broken.c:8:20: note: each undeclared identifier is reported only once for each function it appears in
+broken.c:6:13: warning: unused variable 'unused_variable' [-Wunused-variable]
+    6 |         int unused_variable;
+      |             ^~~~~~~~~~~~~~~
+broken.c:9:1: warning: control reaches end of non-void function [-Wreturn-type]
+    9 | }
+      | ^
+make[1]: *** [Makefile:7: broken] Error 1
+make[1]: Leaving directory '$SAMPLE/src/util'
+make: *** [Makefile:15: broken] Error 2

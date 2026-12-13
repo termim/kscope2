@@ -1,0 +1,6 @@
+SHAPES_H	$SAMPLE/include/shapes.h	3;"	d
+config.h	$SAMPLE/include/shapes.h	5;"	i
+shape	$SAMPLE/include/shapes.h	7;"	s
+kind	$SAMPLE/include/shapes.h	8;"	m	struct:shape	typeref:typename:int
+size	$SAMPLE/include/shapes.h	9;"	m	struct:shape	typeref:typename:int
+area_fn	$SAMPLE/include/shapes.h	12;"	t	typeref:typename:int (*)(const struct shape * s)

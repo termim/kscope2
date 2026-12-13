@@ -1,0 +1,29 @@
+graph G {
+	graph [rankdir=TB, kscope_zoom=1];
+	node [shape=box, height="0.01", style=filled, fillcolor="#c0ff80", fontcolor="#000000", fontname="Sans Serif", fontsize=10];
+	main;
+	main--run_app;
+	run_app;
+	run_app--str_reverse;
+	run_app--log_msg;
+	run_app--count_items;
+	run_app--Count_Items;
+	run_app--factorial;
+	run_app--is_even;
+	run_app--process_items;
+	process_items;
+	process_items--log_msg;
+	process_items--compute_area;
+	compute_area;
+	factorial;
+	factorial--factorial;
+	is_even;
+	is_even--is_odd;
+	is_odd;
+	is_odd--is_even;
+	Count_Items;
+	Count_Items--count_items;
+	count_items;
+	str_reverse;
+	log_msg;
+}

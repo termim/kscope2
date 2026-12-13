@@ -1,0 +1,2 @@
+cscope: 1 lines
+$SAMPLE/include/config.h <unknown> 7 #define BASELINE_MARKER "KSCOPE_BASELINE_MARKER"
