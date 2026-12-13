@@ -22,3 +22,18 @@ set_tests_properties(stack-probe PROPERTIES
     LABELS probe
     TIMEOUT 300
     ENVIRONMENT "${_test_env}")
+
+# --- Port tests -------------------------------------------------------------------
+find_package(Qt6 REQUIRED COMPONENTS Test)
+
+# Encoder (src/encoder.cpp, compiled in kscope_ported).
+add_executable(tst_encoder port/tst_encoder.cpp)
+set_target_properties(tst_encoder PROPERTIES AUTOMOC ON)
+target_link_libraries(tst_encoder PRIVATE kscope_ported Qt6::Test)
+add_test(NAME encoder COMMAND tst_encoder)
+set_tests_properties(encoder PROPERTIES LABELS port ENVIRONMENT "${_test_env}")
+
+# No Qt 3 core-API uses may remain in src/ (patterns: tests/port/qt3-core-apis.txt).
+add_test(NAME qt3-core-apis
+         COMMAND ${PROJECT_SOURCE_DIR}/tests/port/check-qt3-core.sh --summary)
+set_tests_properties(qt3-core-apis PROPERTIES LABELS port ENVIRONMENT "${_test_env}")

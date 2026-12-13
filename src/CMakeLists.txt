@@ -70,7 +70,8 @@ message(STATUS "kscope: ${_n_unique} sources in ${CMAKE_CURRENT_SOURCE_DIR}")
 # Sources that no longer use Qt 3 / KDE 3 APIs and compile against Qt 6. They are
 # built by default as an OBJECT library so regressions are caught while the rest of
 # the application is still being ported; each porting milestone adds its files here.
-set(KSCOPE_PORTED_SRCS)
+set(KSCOPE_PORTED_SRCS
+    encoder.cpp)
 
 foreach(_src IN LISTS KSCOPE_PORTED_SRCS)
     if(NOT _src IN_LIST _listed)

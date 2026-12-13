@@ -25,11 +25,13 @@
  *
  ***************************************************************************/
 
-#include "qstring.h"
+#include <QByteArray>
+#include <QString>
 #include "encoder.h"
 
 #define CHAR_TO_HEX(c)		((c) < 0xA ? '0' + (c) : ('A' - 0xA) + (c))
-#define HEX_TO_CHAR(h)		((h) > 'A' ? (h) - ('A' - 0xA) : (h) - '0')
+// 1.6.2 used '(h) > 'A'', which decoded the digit 'A' as 17 (docs/baseline/formats.md).
+#define HEX_TO_CHAR(h)		((h) >= 'A' ? (h) - ('A' - 0xA) : (h) - '0')
 
 /**
  * Class constructor.
@@ -56,7 +58,10 @@ const char* Encoder::encode(const QString& str)
 	const char* szStr;
 	int nLen, i, j;
 		
-	szStr = str.latin1();
+	// Keep the Latin-1 bytes alive for the whole function (Qt 6 toLatin1()
+	// returns a temporary QByteArray)
+	const QByteArray baStr = str.toLatin1();
+	szStr = baStr.constData();
 	nLen = str.length();
 		
 	// Ensure the buffer is big enough to contain the result
@@ -82,7 +87,8 @@ const char* Encoder::decode(const QString& str)
 	const char* szStr;
 	int nLen, i, j;
 		
-	szStr = str.latin1();
+	const QByteArray baStr = str.toLatin1();
+	szStr = baStr.constData();
 	nLen = str.length();
 		
 	// Ensure the buffer is big enough to contain the result
