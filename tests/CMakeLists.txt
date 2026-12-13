@@ -100,6 +100,28 @@ set_tests_properties(forms PROPERTIES
     LABELS port
     ENVIRONMENT "${_test_env};QT_QPA_PLATFORM=offscreen")
 
+add_executable(tst_queryviews port/tst_queryviews.cpp)
+set_target_properties(tst_queryviews PROPERTIES AUTOMOC ON)
+target_include_directories(tst_queryviews PRIVATE ${PROJECT_SOURCE_DIR}/src)
+target_link_libraries(tst_queryviews PRIVATE kscope_ported Qt6::Test)
+target_compile_definitions(tst_queryviews PRIVATE
+    KSCOPE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+add_test(NAME queryviews COMMAND tst_queryviews)
+set_tests_properties(queryviews PROPERTIES
+    LABELS port
+    ENVIRONMENT "${_test_env};QT_QPA_PLATFORM=offscreen")
+
+add_executable(tst_lists port/tst_lists.cpp)
+set_target_properties(tst_lists PROPERTIES AUTOMOC ON)
+target_include_directories(tst_lists PRIVATE ${PROJECT_SOURCE_DIR}/src)
+target_link_libraries(tst_lists PRIVATE kscope_ported Qt6::Test)
+target_compile_definitions(tst_lists PRIVATE
+    KSCOPE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+add_test(NAME lists COMMAND tst_lists)
+set_tests_properties(lists PROPERTIES
+    LABELS port
+    ENVIRONMENT "${_test_env};QT_QPA_PLATFORM=offscreen")
+
 # KDE 3 KConfig (KScope 1.6.2, in the tools/reference image) reads the files the port
 # writes exactly as it reads its own. Exit 2 = Docker or the image is missing.
 add_test(NAME project-kde3
