@@ -26,6 +26,7 @@
  ***************************************************************************/
 
 #include <qfile.h>
+#include <QLoggingCategory>
 #include <QMenu>
 #include <kfiledialog.h>
 #include <kmenubar.h>
@@ -70,6 +71,8 @@
 #include "kscopeactions.h"
 #include "listprefs.h"
 #include "querypagebase.h"
+
+Q_LOGGING_CATEGORY(lcApp, "kscope.app", QtInfoMsg)
 
 /**
  * Class constructor.
@@ -200,7 +203,8 @@ KScope::KScope(QWidget* pParent, const char* szName) :
 		[this](GraphPrefDlg::Page nPage) {
 			PreferencesDlg dlg(nPage == GraphPrefDlg::Colors ?
 				PreferencesDlg::Colors : PreferencesDlg::Fonts);
-			connect(&dlg, SIGNAL(applyPref()), this, SLOT(slotApplyPref()));
+			connect(&dlg, &PreferencesDlg::applyPref, this,
+				&KScope::slotApplyPref);
 			dlg.exec();
 		});
 		
@@ -231,9 +235,9 @@ KScope::KScope(QWidget* pParent, const char* szName) :
  */
 KScope::~KScope()
 {
-	// Save configuration
+	// Save the dock layout, then the configuration
+	Config().setWorkspaceState(saveState());
 	Config().store();
-	Config().storeWorkspace(this);
 	
 	delete m_pCallTreeMgr;
 	delete m_pEditMgr;
@@ -292,8 +296,10 @@ void KScope::initMainWindow()
 	pPopup = (QPopupMenu*)factory()->container("query_popup", this);
 	m_pQueryWidget->setPageMenu(pPopup, m_pActions->getLockAction());
 	
-	// Restore dock configuration
-	Config().loadWorkspace(this);
+	// Restore the dock layout saved by a previous session, if any
+	const QByteArray baState = Config().getWorkspaceState();
+	if (!baState.isEmpty() && !restoreState(baState))
+		qCWarning(lcApp) << "cannot restore the saved window layout";
 	m_bHideQueryOnSelection = m_pQueryDock->isHidden();
 	m_pActions->initLayoutActions();
 }
@@ -648,7 +654,7 @@ void KScope::slotConfigure()
 
 	// Apply the preferences if either the "Apply" or the "OK" buttons are
 	// clicked
-	connect(&dlg, SIGNAL(applyPref()), this, SLOT(slotApplyPref()));
+	connect(&dlg, &PreferencesDlg::applyPref, this, &KScope::slotApplyPref);
 
 	// Show the dialog
 	if (dlg.exec() == QDialog::Accepted) {
