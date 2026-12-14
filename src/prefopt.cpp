@@ -25,10 +25,9 @@
  *
  ***************************************************************************/
 
-#include <qcheckbox.h>
-#include <qradiobutton.h>
-#include <qlineedit.h>
-#include <qlabel.h>
+#include <QCheckBox>
+#include <QComboBox>
+#include <QLineEdit>
 #include "prefopt.h"
 #include "kscopeconfig.h"
 
@@ -83,21 +82,21 @@ void PrefOpt::load()
 	
 	switch (Config().getSysProfile()) {
 	case KScopeConfig::Fast:
-		m_pSysProfileCB->setCurrentItem(0);
+		m_pSysProfileCB->setCurrentIndex(0);
 		break;
 		
 	case KScopeConfig::Slow:
-		m_pSysProfileCB->setCurrentItem(1);
+		m_pSysProfileCB->setCurrentIndex(1);
 		break;
 	}
 	
 	switch (Config().getEditorPopup()) {
 	case KScopeConfig::Embedded:
-		m_pEditorPopupCB->setCurrentItem(0);
+		m_pEditorPopupCB->setCurrentIndex(0);
 		break;
 		
 	case KScopeConfig::KScopeOnly:
-		m_pEditorPopupCB->setCurrentItem(1);
+		m_pEditorPopupCB->setCurrentIndex(1);
 		break;
 	}		
 }
@@ -115,7 +114,7 @@ void PrefOpt::apply()
 	Config().setAutoSortFiles(m_pAutoSortCheck->isChecked());
 	Config().setExtEditor(m_pExtEditorEdit->text());
 	
-	switch (m_pSysProfileCB->currentItem()) {
+	switch (m_pSysProfileCB->currentIndex()) {
 	case 0 :
 		Config().setSysProfile(KScopeConfig::Fast);
 		break;
@@ -125,7 +124,7 @@ void PrefOpt::apply()
 		break;
 	}
 	
-	switch (m_pEditorPopupCB->currentItem()) {
+	switch (m_pEditorPopupCB->currentIndex()) {
 	case 0:
 		Config().setEditorPopup(KScopeConfig::Embedded);
 		break;
@@ -136,4 +135,3 @@ void PrefOpt::apply()
 	}
 }
 
-#include "prefopt.moc"

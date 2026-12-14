@@ -25,82 +25,109 @@
  *
  ***************************************************************************/
 
-#include <qlayout.h>
-#include <klocale.h>
-#include <kiconloader.h>
-#include <kurlrequester.h>
-#include <klineedit.h>
-#include <qcheckbox.h>
-#include <kcolorbutton.h>
-#include <kmessagebox.h>
-#include <kfontrequester.h>
+#include <QBoxLayout>
+#include <QDialogButtonBox>
+#include <QFont>
+#include <QIcon>
+#include <QLabel>
+#include <QListWidget>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QStackedWidget>
+#include <KLocalizedString>
 #include "preferencesdlg.h"
 #include "preffrontend.h"
 #include "prefcolor.h"
 #include "preffont.h"
 #include "prefopt.h"
 #include "kscopeconfig.h"
-#include "cscopefrontend.h"
 #include "ctagsfrontend.h"
 #include "dotfrontend.h"
+#include "urlrequester.h"
 
+Q_LOGGING_CATEGORY(lcPrefs, "kscope.config.prefs", QtInfoMsg)
 
 /**
  * Class constructor.
  * @param	nPage	The initial page to show
  * @param	pParent	The parent widget
- * @param	szName	The widget's name
  */
-PreferencesDlg::PreferencesDlg(uint nPage, QWidget* pParent, 
-	const char* szName) :
-	KDialogBase(IconList, i18n("Preferences"), Default | Ok | Apply | Cancel,
-	Ok, pParent, szName, 0)
+PreferencesDlg::PreferencesDlg(Page nPage, QWidget* pParent) :
+	QDialog(pParent)
 {
-	QFrame* pFrame;
 	QVBoxLayout* pLayout;
-
-	// Create and add the "Frontend" page
-	pFrame = addPage(i18n("Programmes"),
-		i18n("Paths to back-end programmes"),
-		KGlobal::iconLoader()->loadIcon("run", KIcon::Panel, 0, false));
-	pLayout = new QVBoxLayout(pFrame, 0, 0);
-	m_pPrefFrontend = new PrefFrontend(pFrame);
-	pLayout->addWidget(m_pPrefFrontend);
+	QHBoxLayout* pPagesLayout;
+	QPushButton* pApply;
 	
-	// Create and add the "Colours" page
-	pFrame = addPage(i18n("Colours"), i18n("Window colours"),
-		KGlobal::iconLoader()->loadIcon("colors", KIcon::Panel, 0, false));
-	pLayout = new QVBoxLayout(pFrame, 0, 0);
-	m_pPrefColor = new PrefColor(pFrame);
-	pLayout->addWidget(m_pPrefColor);
+	setWindowTitle(i18n("Preferences"));
+	setModal(true);
 	
-	// Create and add the "Fonts" page
-	pFrame = addPage(i18n("Fonts"), i18n("Window fonts"),
-		KGlobal::iconLoader()->loadIcon("fonts", KIcon::Panel, 0, false));
-	pLayout = new QVBoxLayout(pFrame, 0, 0);
-	m_pPrefFont = new PrefFont(pFrame);
-	pLayout->addWidget(m_pPrefFont);
+	// The page list on the left, the pages on the right, the buttons below
+	m_pPageList = new QListWidget(this);
+	m_pPageList->setViewMode(QListView::ListMode);
+	m_pPageList->setIconSize(QSize(32, 32));
+	m_pPages = new QStackedWidget(this);
+	m_pButtons = new QDialogButtonBox(QDialogButtonBox::RestoreDefaults |
+		QDialogButtonBox::Ok | QDialogButtonBox::Apply |
+		QDialogButtonBox::Cancel, this);
 	
-	// Create and add the "Options" page
-	pFrame = addPage(i18n("Options"), i18n("Misc. Options"),
-		KGlobal::iconLoader()->loadIcon("package_settings", 
-		KIcon::Panel, 0, false));
-	pLayout = new QVBoxLayout(pFrame, 0, 0);
-	m_pPrefOpt = new PrefOpt(pFrame);
-	pLayout->addWidget(m_pPrefOpt);
-
-	// Make sure the "Apply" button is initially disabled
-	enableButtonApply(false);
-		
-	// Enable the "Apply" button when a parameter changes its value
-	connect(m_pPrefFrontend, SIGNAL(modified()), this, 
-		SLOT(slotModified()));
-	connect(m_pPrefColor, SIGNAL(modified()), this, SLOT(slotModified()));
-	connect(m_pPrefFont, SIGNAL(modified()), this, SLOT(slotModified()));
-	connect(m_pPrefOpt, SIGNAL(modified()), this, SLOT(slotModified()));
+	pPagesLayout = new QHBoxLayout();
+	pPagesLayout->addWidget(m_pPageList);
+	pPagesLayout->addWidget(m_pPages, 1);
+	pLayout = new QVBoxLayout(this);
+	pLayout->addLayout(pPagesLayout, 1);
+	pLayout->addWidget(m_pButtons);
+	
+	// Create the pages, in the order of the Page enumeration (KDE 3 icon
+	// names: run, colors, fonts, package_settings)
+	m_pPrefFrontend = new PrefFrontend();
+	addPage(m_pPrefFrontend, i18n("Programmes"),
+		i18n("Paths to back-end programmes"), QStringLiteral("system-run"));
+	m_pPrefColor = new PrefColor();
+	addPage(m_pPrefColor, i18n("Colours"), i18n("Window colours"),
+		QStringLiteral("preferences-desktop-color"));
+	m_pPrefFont = new PrefFont();
+	addPage(m_pPrefFont, i18n("Fonts"), i18n("Window fonts"),
+		QStringLiteral("preferences-desktop-font"));
+	m_pPrefOpt = new PrefOpt();
+	addPage(m_pPrefOpt, i18n("Options"), i18n("Misc. Options"),
+		QStringLiteral("configure"));
+	
+	// The list is as wide as its longest entry
+	m_pPageList->setFixedWidth(m_pPageList->sizeHintForColumn(0) +
+		2 * m_pPageList->frameWidth() + 8);
+	connect(m_pPageList, &QListWidget::currentRowChanged, m_pPages,
+		&QStackedWidget::setCurrentIndex);
+	
+	// Buttons; "Apply" is enabled when a parameter changes its value
+	connect(m_pButtons, &QDialogButtonBox::accepted, this,
+		&PreferencesDlg::accept);
+	connect(m_pButtons, &QDialogButtonBox::rejected, this,
+		&PreferencesDlg::reject);
+	pApply = m_pButtons->button(QDialogButtonBox::Apply);
+	connect(pApply, &QPushButton::clicked, this, &PreferencesDlg::slotApply);
+	connect(m_pButtons->button(QDialogButtonBox::RestoreDefaults),
+		&QPushButton::clicked, this, &PreferencesDlg::slotDefault);
+	m_pButtons->button(QDialogButtonBox::Ok)->setDefault(true);
+	pApply->setEnabled(false);
+	
+	connect(m_pPrefFrontend, &PrefFrontend::modified, this,
+		&PreferencesDlg::slotModified);
+	connect(m_pPrefColor, &PrefColor::modified, this,
+		&PreferencesDlg::slotModified);
+	connect(m_pPrefFont, &PrefFont::modified, this,
+		&PreferencesDlg::slotModified);
+	connect(m_pPrefOpt, &PrefOpt::modified, this,
+		&PreferencesDlg::slotModified);
 	
 	// Set the active page
-	showPage(nPage);
+	if (nPage < Frontend || nPage > Options) {
+		qCWarning(lcPrefs) << "invalid preferences page" << int(nPage)
+			<< "showing the programmes page";
+		nPage = Frontend;
+	}
+	m_pPageList->setCurrentRow(nPage);
+	qCDebug(lcPrefs) << "preferences dialogue opened on page" << int(nPage);
 }
 
 /**
@@ -108,6 +135,46 @@ PreferencesDlg::PreferencesDlg(uint nPage, QWidget* pParent,
  */
 PreferencesDlg::~PreferencesDlg()
 {
+}
+
+/**
+ * @return	The page currently shown
+ */
+PreferencesDlg::Page PreferencesDlg::currentPage() const
+{
+	return Page(m_pPages->currentIndex());
+}
+
+/**
+ * Adds a page: an entry in the page list, and the page with a bold header
+ * above it in the page stack.
+ * @param	pPage	The page widget (reparented to the dialogue)
+ * @param	sName	The name in the page list
+ * @param	sHeader	The title shown above the page
+ * @param	sIcon	A freedesktop icon name; an icon missing from the theme
+ *					leaves the entry without an icon
+ */
+void PreferencesDlg::addPage(QWidget* pPage, const QString& sName,
+	const QString& sHeader, const QString& sIcon)
+{
+	QWidget* pFrame;
+	QVBoxLayout* pLayout;
+	QLabel* pHeader;
+	QFont font;
+	
+	pFrame = new QWidget(m_pPages);
+	pHeader = new QLabel(sHeader, pFrame);
+	font = pHeader->font();
+	font.setBold(true);
+	pHeader->setFont(font);
+	
+	pLayout = new QVBoxLayout(pFrame);
+	pLayout->setContentsMargins(0, 0, 0, 0);
+	pLayout->addWidget(pHeader);
+	pLayout->addWidget(pPage, 1);
+	
+	m_pPages->addWidget(pFrame);
+	new QListWidgetItem(QIcon::fromTheme(sIcon), sName, m_pPageList);
 }
 
 /**
@@ -136,17 +203,25 @@ bool PreferencesDlg::updateConfig()
 
 	// Apply the changes
 	m_pPrefFrontend->apply();
+	qCDebug(lcPrefs) << "applied the programmes page";
 	m_pPrefColor->apply();
+	qCDebug(lcPrefs) << "applied the colours page";
 	m_pPrefFont->apply();
+	qCDebug(lcPrefs) << "applied the fonts page";
 	m_pPrefOpt->apply();
+	qCDebug(lcPrefs) << "applied the options page";
 	
 	emit applyPref();
+	qCDebug(lcPrefs) << "preferences applied";
 	return true;
 }
 
 /**
- * Tests whether the paths set for Cscope and Ctags lead to executables.
- * Cscope is verified by a different process.
+ * Tests whether the paths set for Ctags and Dot lead to executables.
+ * Cscope is verified by a different process (KScope, after the dialogue
+ * closes).
+ * @return	true if both paths are valid, false otherwise (the user was told,
+ *			and the programmes page is shown)
  */
 bool PreferencesDlg::verifyPaths()
 {
@@ -156,7 +231,9 @@ bool PreferencesDlg::verifyPaths()
 	// back-ends displayed the message box themselves)
 	if (!CtagsFrontend::verify(m_pPrefFrontend->m_pCtagsURL->url(), &sError) ||
 		!DotFrontend::verify(m_pPrefFrontend->m_pDotURL->url(), &sError)) {
-		KMessageBox::error(0, sError);
+		qCInfo(lcPrefs) << "path check failed:" << sError;
+		m_pPageList->setCurrentRow(Frontend);
+		QMessageBox::critical(this, i18n("Preferences"), sError);
 		return false;
 	}
 
@@ -167,11 +244,12 @@ bool PreferencesDlg::verifyPaths()
  * Updates the global configuration based on the values given in the 
  * preferences dialogue, and then closes the dialogue.
  * This function is called after the user clicks the dialogue's "OK" button.
+ * The dialogue stays open if a path is wrong.
  */
 void PreferencesDlg::accept()
 {
 	if (updateConfig())
-		KDialogBase::accept();
+		QDialog::accept();
 }
 
 /**
@@ -183,25 +261,29 @@ void PreferencesDlg::accept()
 void PreferencesDlg::slotApply()
 {
 	if (updateConfig())
-		enableButtonApply(false);
+		m_pButtons->button(QDialogButtonBox::Apply)->setEnabled(false);
 }
 
 /**
- * Resets all configuration parameters to their default values.
- * This slot is called when the user clicks the "Default" button.
+ * Resets all configuration parameters to their default values, and applies
+ * them at once (as 1.6.2 does).
+ * This slot is called when the user clicks the "Defaults" button.
  */
 void PreferencesDlg::slotDefault()
 {
 	// Prompt the user before applying default values
-	if (KMessageBox::questionYesNo(0, i18n("This would reset all your "
-		"configuration settings! Continue?")) == KMessageBox::Yes) {
-		// Load the default values
-		Config().loadDefault();
-		loadConfig();
+	if (QMessageBox::question(this, i18n("Preferences"), i18n("This would "
+		"reset all your configuration settings! Continue?")) !=
+		QMessageBox::Yes)
+		return;
+	
+	// Load the default values
+	Config().loadDefault();
+	loadConfig();
+	qCInfo(lcPrefs) << "defaults restored";
 
-		// Apply the default values
-		slotApply();
-	}
+	// Apply the default values
+	slotApply();
 }
 
 /**
@@ -209,7 +291,5 @@ void PreferencesDlg::slotDefault()
  */
 void PreferencesDlg::slotModified()
 {
-	enableButtonApply(true);
+	m_pButtons->button(QDialogButtonBox::Apply)->setEnabled(true);
 }
-
-#include "preferencesdlg.moc"

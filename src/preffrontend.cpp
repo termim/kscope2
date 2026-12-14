@@ -25,13 +25,12 @@
  *
  ***************************************************************************/
 
-#include <qcheckbox.h>
-#include <QTextEdit>
-#include "urlrequester.h"
 #include <QLineEdit>
-#include <kstandarddirs.h>
-#include <klocale.h>
+#include <QTextEdit>
+#include <KLocalizedString>
+#include "urlrequester.h"
 #include "preffrontend.h"
+#include "preferencesdlg.h"
 #include "kscopeconfig.h"
 #include "configfrontend.h"
 
@@ -88,18 +87,6 @@ void PrefFrontend::apply()
 }
 
 /**
- * Emits the modified() signal whenever any of the paths edit widgets changes
- * its contents.
- * This slot is connected to the textChanged() signal of each of the path
- * edit widgets. By emitting the modified() signal, the widget notifies the
- * parent dialog it should enable the "Apply" button.
- */
-void PrefFrontend::slotChanged(const QString&)
-{
-	emit modified();
-}
-
-/**
  * Checks the user's PATH environment variable for a Cscope and Ctags
  * executables.
  * This is done by running the kscope_config script.
@@ -115,14 +102,22 @@ void PrefFrontend::slotGuessPaths()
 	pConf = new ConfigFrontend(true);
 	
 	// Show tests and results in the text widget
-	connect(pConf, SIGNAL(test(uint)), this,
-		SLOT(slotAutoConfigTest(uint)));
-	connect(pConf, SIGNAL(result(uint, const QString&)), this,
-		SLOT(slotAutoConfigResult(uint, const QString&)));
+	connect(pConf, &ConfigFrontend::test, this,
+		&PrefFrontend::slotAutoConfigTest);
+	connect(pConf, &ConfigFrontend::result, this,
+		&PrefFrontend::slotAutoConfigResult);
 	
 	// Run the script
-	pConf->run(m_pCscopeURL->url(), m_pCtagsURL->url(),
-		m_pDotURL->url());
+	if (!pConf->run(m_pCscopeURL->url(), m_pCtagsURL->url(),
+		m_pDotURL->url())) {
+		m_pScriptText->insertPlainText(i18n("Cannot run the kscope_config "
+			"script. Check the installation.\n"));
+		qCWarning(lcPrefs) << "kscope_config could not be started";
+		
+		// An auto-delete front-end deletes itself only when its process
+		// finishes, and a process that did not start never finishes
+		delete pConf;
+	}
 }
 
 /**
@@ -235,4 +230,3 @@ void PrefFrontend::slotAutoConfigResult(uint nType, const QString& sResult)
 	}
 }
 
-#include "preffrontend.moc"

@@ -113,7 +113,9 @@ void PrefFont::load()
 {
 	uint i;
 
-	// Create a list item for every GUI element
+	// Create a list item for every GUI element (replacing any old ones, so
+	// that reloading after Defaults does not add a second set of rows)
+	m_pList->clear();
 	for (i = 0; i <= KScopeConfig::LAST_FONT; i++)
 		new FontListItem(m_pList, (KScopeConfig::FontElement)i);
 }

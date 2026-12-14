@@ -56,7 +56,6 @@ signals:
 	void modified();
 	
 private slots:
-	void slotChanged(const QString&);
 	void slotGuessPaths();
 	void slotAutoConfigTest(uint);
 	void slotAutoConfigResult(uint, const QString&);

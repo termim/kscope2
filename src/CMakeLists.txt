@@ -98,7 +98,8 @@ set(KSCOPE_PORTED_SRCS
     editortabs.cpp
     # Configuration & preferences port: KF6 KConfig settings, Qt 6 dialog
     kde3config.cpp
-    kscopeconfig.cpp)
+    kscopeconfig.cpp
+    preferencesdlg.cpp prefcolor.cpp preffont.cpp preffrontend.cpp prefopt.cpp)
 
 foreach(_src IN LISTS KSCOPE_PORTED_SRCS)
     if(NOT _src IN_LIST _listed)
