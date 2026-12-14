@@ -27,6 +27,7 @@
 
 #include <qpushbutton.h>
 #include <qlineedit.h>
+#include <QFileInfo>
 #include <QListWidget>
 #include "urlrequester.h"
 #include "openprojectdlg.h"

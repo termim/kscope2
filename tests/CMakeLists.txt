@@ -167,6 +167,37 @@ set_tests_properties(editortabs PROPERTIES
     LABELS port
     ENVIRONMENT "${_test_env};QT_QPA_PLATFORM=offscreen")
 
+# Configuration file (src/kscopeconfig.cpp): cfgtool writes/reads kscoperc through the
+# port's code in the case/dump format shared with tests/port/kde3/kde3cfgtool.cpp.
+add_executable(cfgtool port/cfgtool.cpp port/cfgcase.cpp)
+target_include_directories(cfgtool PRIVATE ${PROJECT_SOURCE_DIR}/src)
+target_link_libraries(cfgtool PRIVATE kscope_ported Qt6::Gui)
+
+# KScopeConfig and the KDE 3 value helpers, against the KDE 3 kscoperc fixtures
+add_executable(tst_kscopeconfig port/tst_kscopeconfig.cpp port/cfgcase.cpp)
+set_target_properties(tst_kscopeconfig PROPERTIES AUTOMOC ON)
+target_include_directories(tst_kscopeconfig PRIVATE ${PROJECT_SOURCE_DIR}/src
+    ${PROJECT_SOURCE_DIR}/tests/port)
+target_link_libraries(tst_kscopeconfig PRIVATE kscope_ported Qt6::Test)
+target_compile_definitions(tst_kscopeconfig PRIVATE
+    KSCOPE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+add_test(NAME kscopeconfig COMMAND tst_kscopeconfig)
+set_tests_properties(kscopeconfig PROPERTIES
+    LABELS port
+    ENVIRONMENT "${_test_env};QT_QPA_PLATFORM=offscreen")
+
+# The preferences dialogue and its pages, on the offscreen platform
+add_executable(tst_preferences port/tst_preferences.cpp)
+set_target_properties(tst_preferences PROPERTIES AUTOMOC ON)
+target_include_directories(tst_preferences PRIVATE ${PROJECT_SOURCE_DIR}/src)
+target_link_libraries(tst_preferences PRIVATE kscope_ported Qt6::Test)
+target_compile_definitions(tst_preferences PRIVATE
+    KSCOPE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+add_test(NAME preferences COMMAND tst_preferences)
+set_tests_properties(preferences PROPERTIES
+    LABELS port
+    ENVIRONMENT "${_test_env};QT_QPA_PLATFORM=offscreen")
+
 # KDE 3 KConfig (KScope 1.6.2, in the tools/reference image) reads the files the port
 # writes exactly as it reads its own. Exit 2 = Docker or the image is missing.
 add_test(NAME project-kde3
@@ -177,6 +208,16 @@ set_tests_properties(project-kde3 PROPERTIES
     SKIP_RETURN_CODE 2
     TIMEOUT 600
     ENVIRONMENT "${_test_env}")
+
+# The same for kscoperc: KDE 3 reads the port's configuration files like its own.
+add_test(NAME kscoperc-kde3
+         COMMAND ${PROJECT_SOURCE_DIR}/tests/port/kde3/check-kscoperc-roundtrip.sh
+                 $<TARGET_FILE:cfgtool>)
+set_tests_properties(kscoperc-kde3 PROPERTIES
+    LABELS reference
+    SKIP_RETURN_CODE 2
+    TIMEOUT 600
+    ENVIRONMENT "${_test_env};QT_QPA_PLATFORM=offscreen")
 
 # No Qt 3 core-API uses may remain in src/ (patterns: tests/port/qt3-core-apis.txt).
 add_test(NAME qt3-core-apis
