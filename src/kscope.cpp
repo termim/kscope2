@@ -37,6 +37,7 @@
 #include <QMessageBox>
 #include <QMimeData>
 #include <QProcess>
+#include <QStandardPaths>
 #include <QStatusBar>
 #include <QTextStream>
 #include <QUrl>
@@ -74,6 +75,7 @@
 #include "graphwidget.h"
 #include "makedlg.h"
 #include "welcomedlg.h"
+#include "handbookdlg.h"
 #include "bookmarksdlg.h"
 #include "kscopeactions.h"
 #include "listprefs.h"
@@ -138,6 +140,17 @@ KScope::KScope(QWidget* pParent) : KXmlGuiWindow(pParent)
 	// Create the initial GUI (no active part)
 	createGUI(QStringLiteral("kscopeui.rc"));
 	qCDebug(lcApp) << "GUI created; actions:" << actionCollection()->count();
+	
+	// Help > KScope Handbook: show the Markdown handbook (there is no DocTools
+	// handbook, so KF6's help:/kscope would fail)
+	QAction* pHelp = actionCollection()->action(QStringLiteral("help_contents"));
+	if (pHelp) {
+		disconnect(pHelp, &QAction::triggered, nullptr, nullptr);
+		connect(pHelp, &QAction::triggered, this, &KScope::slotHelpContents);
+	}
+	else {
+		qCWarning(lcApp) << "help_contents action not found";
+	}
 	
 	// Store main window settings when closed. A new group: the KDE 3 window
 	// and toolbar groups of a migrated kscoperc are not used. Applied before
@@ -1240,6 +1253,36 @@ void KScope::slotShowWelcome()
 {
 	WelcomeDlg dlg;
 	dlg.exec();
+}
+
+/**
+ * Handles the "Help->KScope Handbook" menu command.
+ * Shows the installed Markdown handbook in a HandbookDlg window; an open window
+ * is raised instead of creating a second one. If the handbook is not installed,
+ * a message box names the directories that were searched.
+ */
+void KScope::slotHelpContents()
+{
+	if (m_pHandbookDlg) {
+		m_pHandbookDlg->show();
+		m_pHandbookDlg->raise();
+		m_pHandbookDlg->activateWindow();
+		return;
+	}
+
+	QString sIndex = HandbookDlg::locateIndex();
+	if (sIndex.isEmpty()) {
+		QMessageBox::warning(this, i18n("KScope Handbook"),
+			i18n("The KScope handbook is not installed.\nIt is searched for as "
+				"doc/kscope/handbook/index.md in:\n%1",
+				QStandardPaths::standardLocations(
+					QStandardPaths::GenericDataLocation).join(QLatin1Char('\n'))));
+		return;
+	}
+
+	m_pHandbookDlg = new HandbookDlg(sIndex, this);
+	m_pHandbookDlg->show();
+	qCInfo(lcApp) << "handbook opened:" << sIndex;
 }
 
 /**

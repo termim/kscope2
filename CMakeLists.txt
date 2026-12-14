@@ -46,6 +46,10 @@ add_subdirectory(src)
 # tools/i18n/messages.sh (see docs/port/i18n-packaging.md).
 ki18n_install(po)
 
+# The handbook (Markdown + screenshots), shown by Help > KScope Handbook.
+install(DIRECTORY doc/en/ DESTINATION ${KDE_INSTALL_DATAROOTDIR}/doc/kscope/handbook
+        FILES_MATCHING PATTERN "*.md" PATTERN "*.png")
+
 # --- Tests ---------------------------------------------------------------------
 include(CTest)
 if(BUILD_TESTING)

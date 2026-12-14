@@ -28,6 +28,7 @@
 #ifndef KSCOPE_H
 #define KSCOPE_H
 
+#include <QPointer>
 #include <QStringList>
 #include <QTimer>
 #include <KXmlGuiWindow>
@@ -48,6 +49,7 @@ class CscopeMsgDlg;
 class MakeDlg;
 class CallTreeManager;
 class KScopeActions;
+class HandbookDlg;
 
 /**
  * Defines the main window of KScope.
@@ -177,6 +179,11 @@ private:
 	 */
 	KScopeActions* m_pActions = nullptr;
 	
+	/**
+	 * The handbook window, if open (one per main window).
+	 */
+	QPointer<HandbookDlg> m_pHandbookDlg;
+	
 	void initMainWindow();
 	void initCscope();
 	bool getSymbol(uint&, QString&, bool&, bool bPrompt = true);
@@ -216,6 +223,7 @@ private slots:
 	void slotExtEdit();
 	void slotCompleteSymbol();
 	void slotShowWelcome();
+	void slotHelpContents();
 	void slotGotoTag();
 	void slotProjectMake();
 	void slotProjectRemake();

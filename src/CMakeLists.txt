@@ -13,7 +13,7 @@
 set(kscope_app_SRCS
     main.cpp kscope.cpp kscopeactions.cpp kscopepixmaps.cpp tabwidget.cpp
     searchlist.cpp progressdlg.cpp
-    historycombo.cpp urlrequester.cpp welcomedlg.cpp)
+    historycombo.cpp urlrequester.cpp welcomedlg.cpp handbookdlg.cpp)
 set(kscope_config_SRCS
     kscopeconfig.cpp kde3config.cpp preferencesdlg.cpp prefcolor.cpp preffont.cpp
     preffrontend.cpp prefopt.cpp)
@@ -105,6 +105,7 @@ set(KSCOPE_PORTED_SRCS
     querywidget.cpp
     kscopeactions.cpp
     kscope.cpp
+    handbookdlg.cpp
     openprojectdlg.cpp)
 
 foreach(_src IN LISTS KSCOPE_PORTED_SRCS)
