@@ -1,0 +1,48 @@
+[Colors]
+FileListBack=240,240,224
+FileListFore=16,32,48
+GraphBack=64,80,96
+GraphMultiCall=192,176,160
+GraphNode=160,176,192
+GraphText=80,96,112
+QueryListBack=240,224,240
+QueryListFore=48,64,80
+TagListBack=224,240,240
+TagListFore=32,48,64
+
+[Fonts]
+FileList=Monospace,11,-1,5,50,0,0,0,0,0
+Graph=Monospace,8,-1,5,75,1,0,0,0,0
+QueryList=Serif,12,-1,5,50,1,0,0,0,0
+TagList=Sans Serif,9,-1,5,75,0,0,0,0,0
+
+[General]
+FirstTime=false
+ShowWelcomeDlg=false
+
+[Geometry]
+Editor=150,650
+ShowTagList=false
+
+[Options]
+AutoSortFiles=false
+AutoTagHl=false
+BriefQueryCaptions=true
+CtagSortOrder=3
+DefGraphView=2
+EditorPopup=1
+ExternalEditor=gvim +%L %F
+GraphMaxNodeDegree=4
+GraphOrientation=LR
+LoadLastProj=false
+ReadOnlyMode=true
+SystemProfile=1
+WarnModifiedOnDisk=false
+
+[Programs]
+CScope=/opt/my tools,x/cscope
+CTags=/opt/my tools,x/ctags
+Dot=/opt/my tools,x/dot
+
+[Projects]
+Recent=/home/user/proj\\,one,/home/user/back\\\\slash,/home/user/plain

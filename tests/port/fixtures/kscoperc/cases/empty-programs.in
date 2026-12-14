@@ -1,0 +1,4 @@
+# Empty programme paths over the /usr/bin defaults: no fallback on read.
+raw.Programs/CScope=
+raw.Programs/CTags=
+raw.Programs/Dot=

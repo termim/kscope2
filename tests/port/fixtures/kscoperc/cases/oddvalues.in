@@ -1,0 +1,19 @@
+# Hand-edited values: how KDE 3 KConfig parses booleans, numbers, int lists,
+# string lists and colours. Each colour probe is on a key whose default is not
+# black, so "default" and "parsed as 0,0,0" give different results; the
+# out-of-range probe is on a black key (an invalid colour prints "invalid").
+raw.Options/ReadOnlyMode=yes
+raw.Options/AutoTagHl=0
+raw.Options/CtagSortOrder=-1
+raw.Options/GraphMaxNodeDegree=on
+raw.Geometry/Editor=abc,300
+raw.Projects/Recent=a\\,b,,c,
+raw.Colors/GraphBack=#102030
+raw.Colors/TagListBack=invalid
+raw.Colors/FileListBack=red
+raw.Colors/GraphMultiCall=#zzzzzz
+raw.Colors/GraphNode=1,2
+raw.Colors/QueryListBack=a,b,c
+raw.Colors/FileListFore=300,0,0
+# An invalid colour set through the setter: shows how store() writes it
+color.TagListFore=#zzzzzz

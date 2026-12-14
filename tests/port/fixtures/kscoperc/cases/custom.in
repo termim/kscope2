@@ -1,0 +1,37 @@
+# Every setting changed through the setters: paths with a space and a comma,
+# list entries with ',' and '\', all colours, all fonts and all options.
+cscope=/opt/my tools,x/cscope
+ctags=/opt/my tools,x/ctags
+dot=/opt/my tools,x/dot
+showtaglist=0
+editor=150,650
+recent[]=/home/user/proj,one
+recent[]=/home/user/back\\slash
+recent[]=/home/user/plain
+color.FileListFore=#102030
+color.FileListBack=#f0f0e0
+color.TagListFore=#203040
+color.TagListBack=#e0f0f0
+color.QueryListFore=#304050
+color.QueryListBack=#f0e0f0
+color.GraphBack=#405060
+color.GraphNode=#a0b0c0
+color.GraphText=#506070
+color.GraphMultiCall=#c0b0a0
+font.FileList=Monospace|11|0|0
+font.TagList=Sans Serif|9|1|0
+font.QueryList=Serif|12|0|1
+font.Graph=Monospace|8|1|1
+opt.CtagSortOrder=3
+opt.ReadOnlyMode=1
+opt.LoadLastProj=0
+opt.AutoTagHl=0
+opt.BriefQueryCaptions=1
+opt.WarnModifiedOnDisk=0
+opt.AutoSortFiles=0
+opt.ExternalEditor=gvim +%L %F
+opt.SystemProfile=1
+opt.EditorPopup=1
+opt.GraphOrientation=LR
+opt.GraphMaxNodeDegree=4
+opt.DefGraphView=2
