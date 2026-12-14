@@ -4,10 +4,10 @@
 # stay in this flat directory; the grouping only drives source_group() and the
 # completeness check below.
 #
-# Port state (CMake build milestone): the default target runs flex, bison and moc but
-# does not compile the application, because the sources still use Qt 3 / KDE 3 APIs and
-# the Designer forms are in Qt 3 format. Set -DKSCOPE_BUILD_APP=ON (or build the
-# "kscope" target explicitly) to compile it once the porting milestones are done.
+# Port state (Main window & actions milestone): every source except main.cpp is
+# compiled into the kscope_ported object library, which the tests link; the kscope
+# executable is main.cpp linked with kscope_ported. Set -DKSCOPE_BUILD_APP=OFF to keep
+# the executable out of the default build.
 
 # --- Module source lists --------------------------------------------------------
 set(kscope_app_SRCS
@@ -104,7 +104,8 @@ set(KSCOPE_PORTED_SRCS
     kscopepixmaps.cpp
     querywidget.cpp
     kscopeactions.cpp
-    kscope.cpp)
+    kscope.cpp
+    openprojectdlg.cpp)
 
 foreach(_src IN LISTS KSCOPE_PORTED_SRCS)
     if(NOT _src IN_LIST _listed)
@@ -136,18 +137,33 @@ set(KSCOPE_RESOURCES kscope.qrc)
 list(LENGTH KSCOPE_UI_FORMS _n_forms)
 message(STATUS "kscope: ${_n_forms} Designer forms")
 
+# --- Ported sources ---------------------------------------------------------------
+# Every source except main.cpp (see KSCOPE_PORTED_SRCS above), with the generated
+# parser for saved call-tree files, the forms and the resources. The tests link it.
+add_library(kscope_ported OBJECT ${KSCOPE_PORTED_SRCS} ${BISON_dotparse_OUTPUTS}
+    ${FLEX_dotscan_OUTPUTS} ${kscope_UI_HDRS} ${KSCOPE_RESOURCES})
+set_target_properties(kscope_ported PROPERTIES AUTOMOC ON AUTOUIC OFF AUTORCC ON)
+target_include_directories(kscope_ported PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR} ${PROJECT_BINARY_DIR})
+target_compile_definitions(kscope_ported PUBLIC HAVE_CONFIG_H)
+# Direct dependencies: the ADR-0001 allow-list only.
+target_link_libraries(kscope_ported PUBLIC
+    Qt6::Widgets
+    KF6::TextEditor
+    KF6::ConfigCore
+    KF6::I18n
+    KF6::XmlGui
+    KF6::CoreAddons)
+
 # --- Application target -------------------------------------------------------------
-add_executable(kscope
-    ${kscope_SRCS}
-    ${BISON_dotparse_OUTPUTS}
-    ${FLEX_dotscan_OUTPUTS}
-    ${kscope_UI_HDRS})
+add_executable(kscope main.cpp)
 set_target_properties(kscope PROPERTIES AUTOMOC ON AUTOUIC OFF)
 target_include_directories(kscope PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR} ${PROJECT_BINARY_DIR})
 target_compile_definitions(kscope PRIVATE HAVE_CONFIG_H)
-# Direct dependencies: the ADR-0001 allow-list only.
+# Same direct dependencies as kscope_ported (ADR-0001 allow-list).
 target_link_libraries(kscope PRIVATE
+    kscope_ported
     Qt6::Widgets
     KF6::TextEditor
     KF6::ConfigCore
@@ -158,30 +174,6 @@ target_link_libraries(kscope PRIVATE
 if(NOT KSCOPE_BUILD_APP)
     set_target_properties(kscope PROPERTIES EXCLUDE_FROM_ALL TRUE)
     message(STATUS "kscope: kscope target excluded from ALL (KSCOPE_BUILD_APP=OFF)")
-endif()
-
-# Runs flex, bison and moc in the default build without compiling the application.
-add_custom_target(kscope_generators ALL
-    DEPENDS ${BISON_dotparse_OUTPUTS} ${FLEX_dotscan_OUTPUTS})
-add_dependencies(kscope_generators kscope_autogen)
-
-# Ported sources, compiled in the default build (see KSCOPE_PORTED_SRCS above).
-if(KSCOPE_PORTED_SRCS)
-    # The generated parser for saved call-tree files is part of the ported code.
-    add_library(kscope_ported OBJECT ${KSCOPE_PORTED_SRCS} ${BISON_dotparse_OUTPUTS}
-        ${FLEX_dotscan_OUTPUTS} ${kscope_UI_HDRS} ${KSCOPE_RESOURCES})
-    set_target_properties(kscope_ported PROPERTIES AUTOMOC ON AUTOUIC OFF AUTORCC ON)
-    target_include_directories(kscope_ported PUBLIC
-        ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR} ${PROJECT_BINARY_DIR})
-    target_compile_definitions(kscope_ported PUBLIC HAVE_CONFIG_H)
-    # Same direct dependencies as the kscope target (ADR-0001 allow-list).
-    target_link_libraries(kscope_ported PUBLIC
-        Qt6::Widgets
-        KF6::TextEditor
-        KF6::ConfigCore
-        KF6::I18n
-        KF6::XmlGui
-        KF6::CoreAddons)
 endif()
 
 # --- Installation -------------------------------------------------------------------

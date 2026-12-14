@@ -25,65 +25,67 @@
  *
  ***************************************************************************/
 
-#include <kcmdlineargs.h>
-#include <kaboutdata.h>
-#include <klocale.h>
+#include <QApplication>
+#include <QCommandLineParser>
+#include <QLoggingCategory>
+#include <KAboutData>
+#include <KLocalizedString>
 
+#include "config.h"
 #include "kscope.h"
 #include "kscopeconfig.h"
 
-static const char *description =
-	I18N_NOOP("KScope\nA source-editing environment for KDE, based on "
-	"Cscope");
-
-static KCmdLineOptions options[] =
-{
-	{ "+[CSCOPE.OUT path]", 
-		I18N_NOOP("Opens a cscope.out file in a temporary project"), 0 },
-	{ "+[CSCOPE.PROJ path | KScope project directory path]", 
-		I18N_NOOP("Opens a KScope project"), 0 },
-	KCmdLineLastOption
-};
+Q_LOGGING_CATEGORY(lcMain, "kscope.app.main", QtInfoMsg)
 
 /**
  * Defines the programme's entry point.
- * Creates KScope's main window, and starts the event loop.
+ * Sets up the application data and the command line, creates KScope's main
+ * window, and starts the event loop.
  * @param	argc	Number of command line arguments
- * @param	argv	Command line arguments
+ * @param	argv	Command line arguments: options and the paths to open
  * @return	Programme's exit value
  */
 int main(int argc, char *argv[])
 {
-	// Create the "About" dialogue
-	KAboutData aboutData( "kscope", I18N_NOOP("KScope"),
-		VERSION, description, KAboutData::License_BSD,
-		"(c) 2003-2007, Elad Lahav", 0, "http://kscope.sourceforge.net",
-		"elad_lahav@users.sf.net");
-	aboutData.addAuthor("Elad Lahav", "Developer",
-		"elad_lahav@users.sf.net");
-	aboutData.addCredit("Albert Yosher", 
-		"Code completion, patches and bug fixes", "ayosher@users.sf.net");
-	aboutData.addCredit("Gabor Fekete", "Bug fixes and patches",		
-		"feketgai@index.hu");
+	QApplication app(argc, argv);
+	KLocalizedString::setApplicationDomain("kscope");
 	
-	// Initialise command-line argument parsing
-	KCmdLineArgs::init(argc, argv, &aboutData);
-	KCmdLineArgs::addCmdLineOptions(options);
-
+	// Create the "About" data
+	KAboutData about(QStringLiteral("kscope"), i18n("KScope"),
+		QStringLiteral(VERSION),
+		i18n("KScope\nA source-editing environment for KDE, based on Cscope"),
+		KAboutLicense::BSD_2_Clause, i18n("(c) 2003-2007, Elad Lahav"),
+		QString(), QStringLiteral("https://kscope.sourceforge.net"),
+		QStringLiteral("elad_lahav@users.sf.net"));
+	about.addAuthor(i18n("Elad Lahav"), i18n("Developer"),
+		QStringLiteral("elad_lahav@users.sf.net"));
+	about.addCredit(i18n("Albert Yosher"),
+		i18n("Code completion, patches and bug fixes"),
+		QStringLiteral("ayosher@users.sf.net"));
+	about.addCredit(i18n("Gabor Fekete"), i18n("Bug fixes and patches"),
+		QStringLiteral("feketgai@index.hu"));
+	KAboutData::setApplicationData(about);
+	
 	// Parse command line arguments
-	KCmdLineArgs* pArgs = KCmdLineArgs::parsedArgs();
+	QCommandLineParser parser;
+	about.setupCommandLine(&parser);
+	parser.addPositionalArgument(QStringLiteral("path"),
+		i18n("A cscope.out file to open in a temporary project, or a KScope "
+			"project (a cscope.proj file or a project directory)"),
+		QStringLiteral("[path...]"));
+	parser.process(app);
+	about.processCommandLine(&parser);
 
-	// Create the main window
-	KApplication a;
+	// Create and display the main window (it deletes itself when closed)
 	KScope* pKScope = new KScope();
-	a.setMainWidget(pKScope);
-	
-	// Display the main window
 	pKScope->show();  
 
 	// Handle command-line arguments
-	if (pArgs->count() > 0) {
-		pKScope->parseCmdLine(pArgs);
+	const QStringList slArgs = parser.positionalArguments();
+	qCDebug(lcMain) << "arguments:" << slArgs;
+	qCDebug(lcMain) << "load last project:" << Config().getLoadLastProj();
+	if (!slArgs.isEmpty()) {
+		pKScope->parseCmdLine(slArgs);
 	} else if (Config().getLoadLastProj()) {
 		// No arguments given, load the most recent project
 		pKScope->openLastProject();
@@ -93,5 +95,10 @@ int main(int argc, char *argv[])
 	pKScope->verifyCscope();
 	
 	// Start the event loop
-	return a.exec();
+	const int nResult = app.exec();
+	
+	// Release the shared icons while the application object still exists
+	KScope::releaseSharedIcons();
+	qCDebug(lcMain) << "exit code" << nResult;
+	return nResult;
 }

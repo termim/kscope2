@@ -43,10 +43,18 @@ class OpenProjectDlg : public QDialog, public Ui::OpenProjectLayout
 	Q_OBJECT
 
 public: 
-	explicit OpenProjectDlg(QWidget* pParent = nullptr);
+	explicit OpenProjectDlg(const QStringList& slRecent,
+		QWidget* pParent = nullptr);
 	~OpenProjectDlg();
 
 	QString getPath() const;
+
+signals:
+	/**
+	 * Emitted when the user removes a project from the recent list.
+	 * @param	sPath	The removed project path
+	 */
+	void recentProjectRemoved(const QString& sPath);
 
 protected slots:
 	void slotProjectSelected(const QString&);
@@ -55,7 +63,7 @@ protected slots:
 	void slotOpenRecent(QListWidgetItem*);
 
 private:
-	void loadRecent();
+	void loadRecent(const QStringList&);
 };
 
 #endif

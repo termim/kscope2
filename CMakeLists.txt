@@ -30,8 +30,7 @@ find_package(FLEX REQUIRED)
 find_package(BISON REQUIRED)
 
 # --- Options -------------------------------------------------------------------
-option(KSCOPE_BUILD_APP
-       "Build the kscope executable in the default target (needs ported sources)" OFF)
+option(KSCOPE_BUILD_APP "Build the kscope executable in the default target" ON)
 
 configure_file(config.h.cmake ${PROJECT_BINARY_DIR}/config.h)
 

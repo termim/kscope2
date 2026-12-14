@@ -402,8 +402,12 @@ void KScope::slotCreateProject()
  */
 void KScope::slotOpenProject()
 {
-	OpenProjectDlg dlg;
+	OpenProjectDlg dlg(Config().getRecentProjects(), this);
 	QString sPath;
+	
+	// The dialogue no longer writes the configuration itself
+	connect(&dlg, &OpenProjectDlg::recentProjectRemoved, this,
+		[](const QString& sRemoved) { Config().removeRecentProject(sRemoved); });
 	
 	if (dlg.exec() == QDialog::Rejected)
 		return;

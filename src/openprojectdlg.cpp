@@ -25,19 +25,23 @@
  *
  ***************************************************************************/
 
-#include <qpushbutton.h>
-#include <qlineedit.h>
 #include <QFileInfo>
+#include <QLineEdit>
 #include <QListWidget>
+#include <QLoggingCategory>
+#include <QPushButton>
 #include "urlrequester.h"
 #include "openprojectdlg.h"
-#include "kscopeconfig.h"
+
+Q_LOGGING_CATEGORY(lcOpenProject, "kscope.project.open", QtInfoMsg)
 
 /**
  * Class constructor.
- * @param	pParent	The parent widget
+ * @param	slRecent	The recently opened projects, most recent first
+ * @param	pParent		The parent widget
  */
-OpenProjectDlg::OpenProjectDlg(QWidget* pParent) : QDialog(pParent)
+OpenProjectDlg::OpenProjectDlg(const QStringList& slRecent, QWidget* pParent) :
+	QDialog(pParent)
 {
 	setupUi(this);
 
@@ -50,7 +54,7 @@ OpenProjectDlg::OpenProjectDlg(QWidget* pParent) : QDialog(pParent)
 	connect(m_pProjPathRequester, &UrlRequester::urlSelected, this,
 		&OpenProjectDlg::slotProjectSelected);
 
-	loadRecent();
+	loadRecent(slRecent);
 	m_pProjPathRequester->setFilter("cscope.proj");
 }
 
@@ -90,9 +94,12 @@ void OpenProjectDlg::slotRemoveRecent()
 
 	// Remove the selected item, if any
 	pItem = m_pRecentList->currentItem();
-	if (pItem != NULL) {
-		Config().removeRecentProject(pItem->text());
+	if (pItem != nullptr) {
+		const QString sPath = pItem->text();
+		
 		delete m_pRecentList->takeItem(m_pRecentList->currentRow());
+		qCDebug(lcOpenProject) << "recent project removed:" << sPath;
+		emit recentProjectRemoved(sPath);
 	}
 }
 
@@ -105,7 +112,7 @@ void OpenProjectDlg::slotRemoveRecent()
  */
 void OpenProjectDlg::slotSelectRecent(QListWidgetItem* pItem)
 {
-	if (pItem != NULL)
+	if (pItem != nullptr)
 		m_pProjPathRequester->setUrl(pItem->text());
 }
 
@@ -118,24 +125,19 @@ void OpenProjectDlg::slotSelectRecent(QListWidgetItem* pItem)
  */
 void OpenProjectDlg::slotOpenRecent(QListWidgetItem* pItem)
 {
-	if (pItem != NULL) {
+	if (pItem != nullptr) {
 		m_pProjPathRequester->setUrl(pItem->text());
 		accept();
 	}
 }
 
 /**
- * Fills the recent projects list box with the project paths read from the 
- * configuration file.
+ * Fills the recent projects list box with the given project paths.
+ * @param	slRecent	The recently opened projects
  */
-void OpenProjectDlg::loadRecent()
+void OpenProjectDlg::loadRecent(const QStringList& slRecent)
 {
-	const QStringList& slProjects = Config().getRecentProjects();
-	QStringList::const_iterator itr;
-
 	// Create a list item for each project in the list
-	for (itr = slProjects.begin(); itr != slProjects.end(); ++itr)
-		m_pRecentList->addItem(*itr);
+	m_pRecentList->addItems(slRecent);
+	qCDebug(lcOpenProject) << "recent projects listed:" << slRecent.size();
 }
-
-#include "openprojectdlg.moc"
