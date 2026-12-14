@@ -37,11 +37,12 @@ The first five rows are in `kscope_ported`: 60 of the 61 `src/*.cpp` files are p
   The toggles are the docks' own `toggleViewAction()`s, registered in the action
   collection under the 1.6.2 names by `KScopeActions::addDockToggle()`.
 - `createGUI("kscopeui.rc")` builds the menus and toolbar. The rc file is embedded at
-  `:/kxmlgui5/kscope/kscopeui.rc`, where KF6 looks first, and installed to
-  `share/kxmlgui5/kscope/`. It now uses `<!DOCTYPE gui>` and `<gui name="kscope"
-  version="2" translationDomain="kscope">` (1.6.2 had `<kpartgui>` without a version).
-  KXmlGui compares this version with the user's local copy, which holds changed
-  shortcuts; a later change to the menus or toolbar must raise it.
+  `:/kxmlgui5/kscope/kscopeui.rc`, where KF6 looks first, and not installed (the
+  install rule was removed, see [i18n-packaging.md](i18n-packaging.md#packaging)). It
+  now uses `<!DOCTYPE gui>` and `<gui name="kscope" version="2"
+  translationDomain="kscope">` (1.6.2 had `<kpartgui>` without a version). KXmlGui
+  compares this version with the user's local copy, which holds changed shortcuts; a
+  later change to the menus or toolbar must raise it.
 - The XMLGUI containers `window` (Window menu) and `query_popup` (query page menu) are
   found with `qobject_cast<QMenu*>`; a missing container logs a warning and the
   feature is left out instead of crashing. The editor popup works the same way.
@@ -131,6 +132,8 @@ KDE 3 groups in `kscoperc` because it is a separate file.
 - **Saved session without open files.** 1.6.2 called `last()` on the empty open-file
   list of such a session. `KScope::restoreSession()` now checks the list (and a
   failed `addEditor()`) first, so the session restores without a crash.
+- **Help > KScope Handbook** opens `HandbookDlg`, the built-in Markdown viewer, instead
+  of KF6's `help:/kscope` (details in [i18n-packaging.md](i18n-packaging.md#viewer)).
 
 ## Start-up and command line
 

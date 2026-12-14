@@ -303,8 +303,10 @@ by the Item views port ([item-views.md](item-views.md)). See also the core-type 
 
 `src/CMakeLists.txt` generates the forms with `ki18n_wrap_ui` (KF6 I18n), so every
 form string in the generated `ui_*.h` goes through `tr2i18n()` and the gettext domain,
-not `QCoreApplication::translate`. The strings are those of 1.6.2, so they still match
-`po/kscope.pot`. `forms-format` fails if a generated header lacks `tr2i18n`.
+not `QCoreApplication::translate`. `tools/i18n/messages.sh` extracts the form strings
+into `po/kscope.pot` (through `tools/i18n/extract_ui_rc.py`; see
+[i18n-packaging.md](i18n-packaging.md#translations)). `forms-format` fails if a
+generated header lacks `tr2i18n`.
 
 ## Behaviour changes
 
