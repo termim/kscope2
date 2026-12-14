@@ -99,7 +99,9 @@ set(KSCOPE_PORTED_SRCS
     # Configuration & preferences port: KF6 KConfig settings, Qt 6 dialog
     kde3config.cpp
     kscopeconfig.cpp
-    preferencesdlg.cpp prefcolor.cpp preffont.cpp preffrontend.cpp prefopt.cpp)
+    preferencesdlg.cpp prefcolor.cpp preffont.cpp preffrontend.cpp prefopt.cpp
+    # Main window & actions port: KF6 XMLGUI main window, Qt 6 docks and actions
+    kscopepixmaps.cpp)
 
 foreach(_src IN LISTS KSCOPE_PORTED_SRCS)
     if(NOT _src IN_LIST _listed)
@@ -125,6 +127,9 @@ set(KSCOPE_UI_FORMS
     prefoptlayout.ui projectfileslayout.ui queryviewlayout.ui querywidgetlayout.ui
     scanprogresslayout.ui searchresultslayout.ui symbollayout.ui welcomelayout.ui)
 ki18n_wrap_ui(kscope_UI_HDRS ${KSCOPE_UI_FORMS})
+# Qt resources: the XMLGUI file (found by KXmlGui at :/kxmlgui5/kscope/) and the
+# application's own pictures (:/kscope/pics/), so the GUI works uninstalled.
+set(KSCOPE_RESOURCES kscope.qrc)
 list(LENGTH KSCOPE_UI_FORMS _n_forms)
 message(STATUS "kscope: ${_n_forms} Designer forms")
 
@@ -161,8 +166,8 @@ add_dependencies(kscope_generators kscope_autogen)
 if(KSCOPE_PORTED_SRCS)
     # The generated parser for saved call-tree files is part of the ported code.
     add_library(kscope_ported OBJECT ${KSCOPE_PORTED_SRCS} ${BISON_dotparse_OUTPUTS}
-        ${FLEX_dotscan_OUTPUTS} ${kscope_UI_HDRS})
-    set_target_properties(kscope_ported PROPERTIES AUTOMOC ON AUTOUIC OFF)
+        ${FLEX_dotscan_OUTPUTS} ${kscope_UI_HDRS} ${KSCOPE_RESOURCES})
+    set_target_properties(kscope_ported PROPERTIES AUTOMOC ON AUTOUIC OFF AUTORCC ON)
     target_include_directories(kscope_ported PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR} ${PROJECT_BINARY_DIR})
     target_compile_definitions(kscope_ported PUBLIC HAVE_CONFIG_H)

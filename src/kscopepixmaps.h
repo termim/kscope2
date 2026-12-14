@@ -28,8 +28,8 @@
 #ifndef KSCOPEPIXMAPS_H
 #define KSCOPEPIXMAPS_H
 
-#include <qpixmap.h>
-#include <kiconloader.h>
+#include <QPixmap>
+#include <QString>
 
 #define GET_PIXMAP(_pix) \
 	Pixmaps().getPixmap(KScopePixmaps::_pix)
@@ -37,8 +37,9 @@
 /**
  * Handles all pixmaps required by KScope.
  * There are two types of pixmaps: embedded, i.e., pixmaps whose pixels are
- * given by static two-dimensional arrays, and loadable, which are retrieved
- * through the KIconLoader mechanism.
+ * given by static two-dimensional arrays, and loadable, which are read from
+ * KScope's own pictures (Qt resources under :/kscope/pics/) or, for the
+ * others, from the icon theme (QIcon::fromTheme()).
  * The application uses a single global instance of this class.
  * @author Elad Lahav
  */
@@ -61,15 +62,15 @@ public:
 		CallingTree, CallGraph };
 	
 	void init();
+	void release();
 	const QPixmap& getPixmap(PixName name) const;
 	QPixmap getPixmap(LoadPixName name);
 	
 private:
-	/** An array of pointers to the embedded pixmaps. */
-	QPixmap** m_pPixArray;
-	
-	/** An icon loader used to retrieve pixmaps through the KDE mechanism. */
-	KIconLoader m_loader;
+	/** An array of pointers to the embedded pixmaps (null before init()). */
+	QPixmap** m_pPixArray = nullptr;
+
+	QPixmap load(const QString& sName, int nSize) const;
 };
 
 extern KScopePixmaps& Pixmaps();

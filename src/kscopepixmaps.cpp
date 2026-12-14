@@ -25,9 +25,21 @@
  *
  ***************************************************************************/
 
-#include <kglobal.h>
-#include <kiconloader.h>
+#include <QFile>
+#include <QIcon>
+#include <QLoggingCategory>
 #include "kscopepixmaps.h"
+
+Q_LOGGING_CATEGORY(lcPixmaps, "kscope.app.pixmaps", QtInfoMsg)
+
+namespace
+{
+/** Size of the former KDE 3 "Small" icon group. */
+const int SMALL_SIZE = 16;
+
+/** Size of the former KDE 3 "Toolbar" icon group. */
+const int TOOLBAR_SIZE = 22;
+}
 
 static const char* XPM_FUNC[] = {
 	"12 12 2 1",
@@ -232,9 +244,7 @@ static const char* XPM_UNKNOWN[] = {
 /**
  * Class constructor.
  */
-KScopePixmaps::KScopePixmaps() :
-	m_pPixArray(NULL),
-	m_loader()
+KScopePixmaps::KScopePixmaps()
 {
 }
 
@@ -243,22 +253,43 @@ KScopePixmaps::KScopePixmaps() :
  */
 KScopePixmaps::~KScopePixmaps()
 {
+	release();
+}
+
+/**
+ * Deletes the embedded pixmaps.
+ * Call before the application object is destroyed: the global instance
+ * outlives it, and Qt does not support destroying pixmap data without a
+ * QGuiApplication. init() creates the pixmaps again.
+ */
+void KScopePixmaps::release()
+{
 	int i;
+	
+	if (m_pPixArray == nullptr)
+		return;
 	
 	for (i = 0; i < PIX_ARRAY_SIZE; i++)
 		delete m_pPixArray[i];
 		
 	delete [] m_pPixArray;
+	m_pPixArray = nullptr;
+	qCDebug(lcPixmaps) << "embedded pixmaps released";
 }
 
 /**
  * Creates the array of embedded pixmaps.
  * This function is separated from the constructor since QPixmap objects 
  * cannot be created at the time the static KScopePixmaps object is 
- * allocated.
+ * allocated. Calling it again has no effect.
  */
 void KScopePixmaps::init()
 {
+	if (m_pPixArray != nullptr) {
+		qCDebug(lcPixmaps) << "already initialised";
+		return;
+	}
+	
 	// Create the pixmap array
 	m_pPixArray = new QPixmap * [PIX_ARRAY_SIZE];
 
@@ -274,10 +305,13 @@ void KScopePixmaps::init()
 	m_pPixArray[SymLabel] = new QPixmap(XPM_LABEL);
 	m_pPixArray[SymInclude] = new QPixmap(XPM_INCLUDE);
 	m_pPixArray[SymUnknown] = new QPixmap(XPM_UNKNOWN);
+	
+	qCDebug(lcPixmaps) << "embedded pixmaps created:" << PIX_ARRAY_SIZE;
 }
 
 /**
  * Returns a reference to an embedded pixmap.
+ * init() must have been called before.
  * @param	name	The pixmap's identifier
  * @return	A reference to the requested pixmap
  */
@@ -287,83 +321,93 @@ const QPixmap& KScopePixmaps::getPixmap(PixName name) const
 }
 
 /**
- * Loads a pixmap with the KIconLoader mechanism.
+ * Loads a pixmap: one of KScope's own pictures, or an icon of the theme.
  * @param	name	The pixmap's identifier
- * @return	The requested pixmap
+ * @return	The requested pixmap (null if it cannot be found)
  */
 QPixmap KScopePixmaps::getPixmap(LoadPixName name)
 {
 	switch (name) {
 	case TabUnlocked:
-		return m_loader.loadIcon("query_unlocked", KIcon::Small, 0,
-			false);
+		return load(QStringLiteral("query_unlocked"), SMALL_SIZE);
 
 	case TabLocked:
-		return m_loader.loadIcon("query_locked", KIcon::Small, 0,
-			false);
+		return load(QStringLiteral("query_locked"), SMALL_SIZE);
 
 	case TabBookmark:
-		return m_loader.loadIcon("bookmark", KIcon::Small, 0,
-			false);
+		return load(QStringLiteral("bookmark"), SMALL_SIZE);
 
 	case TabRW:
-		return m_loader.loadIcon("file_rw", KIcon::Small, 0,
-			false);
+		return load(QStringLiteral("file_rw"), SMALL_SIZE);
 
 	case TabRO:
-		return m_loader.loadIcon("file_ro", KIcon::Small, 0,
-			false);
+		return load(QStringLiteral("file_ro"), SMALL_SIZE);
 
 	case TabSave:
-		return m_loader.loadIcon("file_save", KIcon::Small, 0,
-			false);
+		return load(QStringLiteral("file_save"), SMALL_SIZE);
 	
 	case TabFileList:
-		return m_loader.loadIcon("view_detailed", KIcon::Small, 0,
-			false);
+		return load(QStringLiteral("view-list-details"), SMALL_SIZE);
 
 	case TabFileTree:
-		return m_loader.loadIcon("view_tree", KIcon::Small, 0,
-			false);
+		return load(QStringLiteral("view-list-tree"), SMALL_SIZE);
 			
 	case TabList:
-		return m_loader.loadIcon("tab_list", KIcon::Small, 0,
-			false);
+		return load(QStringLiteral("tab_list"), SMALL_SIZE);
 		
 	case ButtonSaveAs:
-		return m_loader.loadIcon("filesaveas", KIcon::Toolbar, 
-			0, false);
+		return load(QStringLiteral("document-save-as"), TOOLBAR_SIZE);
 		
 	case ButtonZoomIn:
-		return m_loader.loadIcon("viewmag+", KIcon::Toolbar, 
-			0, false);
+		return load(QStringLiteral("zoom-in"), TOOLBAR_SIZE);
 		
 	case ButtonZoomOut:
-		return m_loader.loadIcon("viewmag-", KIcon::Toolbar, 
-			0, false);
+		return load(QStringLiteral("zoom-out"), TOOLBAR_SIZE);
 		
 	case ButtonRotate:
-		return m_loader.loadIcon("rotate", KIcon::Toolbar, 
-			0, false);
+		return load(QStringLiteral("object-rotate-right"), TOOLBAR_SIZE);
 		
 	case ButtonPref:
-		return m_loader.loadIcon("configure", KIcon::Toolbar, 
-			0, false);
+		return load(QStringLiteral("configure"), TOOLBAR_SIZE);
 	
 	case CalledTree:
-		return m_loader.loadIcon("called_tree", KIcon::Toolbar, 
-			0, false);
+		return load(QStringLiteral("called_tree"), TOOLBAR_SIZE);
 	
 	case CallingTree:
-		return m_loader.loadIcon("calling_tree", KIcon::Toolbar, 
-			0, false);
+		return load(QStringLiteral("calling_tree"), TOOLBAR_SIZE);
 			
 	case CallGraph:
-		return m_loader.loadIcon("call_graph", KIcon::Toolbar, 
-			0, false);
+		return load(QStringLiteral("call_graph"), TOOLBAR_SIZE);
 	}
 
 	return QPixmap();
+}
+
+/**
+ * Loads a pixmap by name.
+ * KScope's own pictures are embedded as Qt resources (:/kscope/pics/); any
+ * other name is looked up in the icon theme.
+ * @param	sName	The picture or theme icon name
+ * @param	nSize	The size to use for a theme icon
+ * @return	The pixmap, or a null pixmap if neither source has it
+ */
+QPixmap KScopePixmaps::load(const QString& sName, int nSize) const
+{
+	QString sPath = QStringLiteral(":/kscope/pics/") + sName +
+		QStringLiteral(".png");
+	QPixmap pix;
+	
+	if (QFile::exists(sPath))
+		pix = QPixmap(sPath);
+	else
+		pix = QIcon::fromTheme(sName).pixmap(nSize);
+	
+	if (pix.isNull())
+		qCWarning(lcPixmaps) << "icon not found:" << sName;
+	else
+		qCDebug(lcPixmaps) << "icon loaded:" << sName << pix.size();
+	
+	return pix;
 }
 
 /**

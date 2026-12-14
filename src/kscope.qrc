@@ -1,0 +1,18 @@
+<!DOCTYPE RCC>
+<RCC version="1.0">
+  <qresource prefix="/kxmlgui5/kscope">
+    <file>kscopeui.rc</file>
+  </qresource>
+  <qresource prefix="/kscope/pics">
+    <file>bookmark.png</file>
+    <file>call_graph.png</file>
+    <file>called_tree.png</file>
+    <file>calling_tree.png</file>
+    <file>file_ro.png</file>
+    <file>file_rw.png</file>
+    <file>file_save.png</file>
+    <file>query_locked.png</file>
+    <file>query_unlocked.png</file>
+    <file>tab_list.png</file>
+  </qresource>
+</RCC>
