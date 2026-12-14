@@ -111,6 +111,30 @@ set_tests_properties(queryviews PROPERTIES
     LABELS port
     ENVIRONMENT "${_test_env};QT_QPA_PLATFORM=offscreen")
 
+add_executable(tst_querywidget port/tst_querywidget.cpp)
+set_target_properties(tst_querywidget PROPERTIES AUTOMOC ON)
+target_include_directories(tst_querywidget PRIVATE ${PROJECT_SOURCE_DIR}/src)
+target_link_libraries(tst_querywidget PRIVATE kscope_ported Qt6::Test)
+target_compile_definitions(tst_querywidget PRIVATE
+    KSCOPE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+add_test(NAME querywidget COMMAND tst_querywidget)
+set_tests_properties(querywidget PROPERTIES
+    LABELS port
+    ENVIRONMENT "${_test_env};QT_QPA_PLATFORM=offscreen")
+
+add_executable(tst_mainwindow port/tst_mainwindow.cpp)
+set_target_properties(tst_mainwindow PROPERTIES AUTOMOC ON)
+target_include_directories(tst_mainwindow PRIVATE ${PROJECT_SOURCE_DIR}/src)
+target_link_libraries(tst_mainwindow PRIVATE
+    kscope_ported Qt6::Test KF6::TextEditor KF6::XmlGui)
+target_compile_definitions(tst_mainwindow PRIVATE
+    KSCOPE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+add_test(NAME mainwindow COMMAND tst_mainwindow)
+set_tests_properties(mainwindow PROPERTIES
+    LABELS port
+    TIMEOUT 120
+    ENVIRONMENT "${_test_env};QT_QPA_PLATFORM=offscreen")
+
 add_executable(tst_lists port/tst_lists.cpp)
 set_target_properties(tst_lists PROPERTIES AUTOMOC ON)
 target_include_directories(tst_lists PRIVATE ${PROJECT_SOURCE_DIR}/src)
