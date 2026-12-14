@@ -25,43 +25,67 @@
  *
  ***************************************************************************/
 
-#include <qtoolbutton.h>
-#include <qtooltip.h>
-#include <klocale.h>
-#include <kmessagebox.h>
+#include <QAction>
+#include <QList>
+#include <QLoggingCategory>
+#include <QMenu>
+#include <QMessageBox>
+#include <QTabBar>
+#include <KLocalizedString>
 #include "querywidget.h"
-#include "kscopepixmaps.h"
-#include "kscopeconfig.h"
+
+Q_LOGGING_CATEGORY(lcQueryWidget, "kscope.query.widget", QtInfoMsg)
+
+namespace
+{
+/**
+ * Settings shared by all query widgets, passed in by the application.
+ */
+struct QueryTabSettings
+{
+	/** Tab icon of an unlocked page. */
+	QIcon iconUnlocked;
+	
+	/** Tab icon of a locked page. */
+	QIcon iconLocked;
+	
+	/** true to show brief captions on the tabs. */
+	bool bBrief = false;
+};
+
+/**
+ * @return	The shared query tab settings
+ */
+QueryTabSettings& settings()
+{
+	static QueryTabSettings s;
+	return s;
+}
+}
 
 /**
  * Class constructor.
  * @param	pParent	The parent widget
  */
-QueryWidget::QueryWidget(QWidget* pParent) : QWidget(pParent),
-	m_pPageMenu(NULL),
-	m_pLockAction(NULL),
-	m_pHistPage(NULL),
-	m_bHistEnabled(true),
-	m_nQueryPages(0)
+QueryWidget::QueryWidget(QWidget* pParent) : QWidget(pParent)
 {
 	setupUi(this);
 
 	// Pages can be closed by clicking their tabs
-	m_pQueryTabs->setHoverCloseButton(true);
+	m_pQueryTabs->setTabsClosable(true);
 	
 	// Change the lock action state according to the current page
-	connect(m_pQueryTabs, SIGNAL(currentChanged(QWidget*)), this,
-		SLOT(slotCurrentChanged(QWidget*)));
+	connect(m_pQueryTabs, &QTabWidget::currentChanged, this,
+		&QueryWidget::slotCurrentChanged);
 	
 	// Close a query when its tab button is clicked
-	connect(m_pQueryTabs, SIGNAL(closeRequest(QWidget*)), this,
-		SLOT(slotClosePage(QWidget*)));
+	connect(m_pQueryTabs, &QTabWidget::tabCloseRequested, this,
+		&QueryWidget::slotClosePage);
 
-	// Show the menu when requested
-	connect(m_pQueryTabs, SIGNAL(contextMenu(const QPoint&)), this,
-		SLOT(slotContextMenu(const QPoint&)));
-	connect(m_pQueryTabs, SIGNAL(contextMenu(QWidget*, const QPoint&)), this,
-		SLOT(slotContextMenu(QWidget*, const QPoint&)));
+	// Show the page menu when requested over the tab bar
+	m_pQueryTabs->tabBar()->setContextMenuPolicy(Qt::CustomContextMenu);
+	connect(m_pQueryTabs->tabBar(), &QWidget::customContextMenuRequested, this,
+		&QueryWidget::slotTabBarMenu);
 }
 
 /**
@@ -85,12 +109,17 @@ void QueryWidget::initQuery(uint nType, const QString& sText, bool bCase)
 	
 	// Make sure we have a query page
 	findQueryPage();
-	pPage = (QueryPage*)currentPage();
+	pPage = qobject_cast<QueryPage*>(currentPage());
 			
 	// Use the current page, or a new page if the current one is locked
-	if (pPage->isLocked()) {
+	if (pPage == nullptr || pPage->isLocked()) {
 		addQueryPage();
-		pPage = (QueryPage*)currentPage();
+		pPage = qobject_cast<QueryPage*>(currentPage());
+	}
+	
+	if (pPage == nullptr) {
+		qCWarning(lcQueryWidget) << "no query page for a query of type" << nType;
+		return;
 	}
 
 	// Reset the page's results list
@@ -106,16 +135,23 @@ void QueryWidget::initQuery(uint nType, const QString& sText, bool bCase)
  */
 void QueryWidget::applyPrefs()
 {
-	QueryPage* pPage;
+	QueryPageBase* pPage;
 	int nPages, i;
 
 	// Iterate query pages
 	nPages = m_pQueryTabs->count();
 	for (i = 0; i < nPages; i++) {
-		pPage = (QueryPage*)m_pQueryTabs->page(i);
+		pPage = qobject_cast<QueryPageBase*>(m_pQueryTabs->widget(i));
+		if (pPage == nullptr) {
+			qCWarning(lcQueryWidget) << "unexpected page type at" << i;
+			continue;
+		}
+		
 		pPage->applyPrefs();
 		setPageCaption(pPage);
 	}
+	
+	qCDebug(lcQueryWidget) << "preferences applied to" << nPages << "pages";
 }
 
 /**
@@ -139,7 +175,12 @@ void QueryWidget::loadPages(const QString& sProjPath,
 		}
 		else {
 			findQueryPage();
-			pPage = (QueryPage*)currentPage();
+			pPage = currentPage();
+		}
+		
+		if (pPage == nullptr) {
+			qCWarning(lcQueryWidget) << "no page to load" << *itr;
+			continue;
 		}
 
 		// Load a query file to this page, and lock the page
@@ -158,13 +199,18 @@ void QueryWidget::loadPages(const QString& sProjPath,
 void QueryWidget::savePages(const QString& sProjPath, QStringList& slFiles)
 {
 	int nPageCount, i;
-	QueryPage* pPage;
+	QueryPageBase* pPage;
 	QString sFileName;
 	
 	// Iterate pages
 	nPageCount = m_pQueryTabs->count();
 	for (i = 0; i < nPageCount; i++) {
-		pPage = (QueryPage*)m_pQueryTabs->page(i);
+		pPage = qobject_cast<QueryPageBase*>(m_pQueryTabs->widget(i));
+		if (pPage == nullptr) {
+			qCWarning(lcQueryWidget) << "unexpected page type at" << i;
+			continue;
+		}
+		
 		if (pPage->shouldSave()) {
 			// Store this query page
 			if (pPage->save(sProjPath, sFileName) && !sFileName.isEmpty())
@@ -204,9 +250,39 @@ void QueryWidget::addHistoryRecord(const QString& sFile, uint nLine,
  */
 void QueryWidget::setPageCaption(QueryPageBase* pPage)
 {
-	m_pQueryTabs->changeTab(pPage, 
-		pPage->getCaption(Config().getUseBriefQueryCaptions()));
-	m_pQueryTabs->setTabToolTip(pPage, pPage->getCaption());
+	int nIndex = m_pQueryTabs->indexOf(pPage);
+	
+	if (nIndex < 0)
+		return;
+	
+	m_pQueryTabs->setTabText(nIndex, pPage->getCaption(settings().bBrief));
+	m_pQueryTabs->setTabToolTip(nIndex, pPage->getCaption());
+}
+
+/**
+ * Sets the tab icons of unlocked and locked pages.
+ * Called by the application before any query widget is created.
+ * @param	iconUnlocked	The icon of an unlocked page
+ * @param	iconLocked		The icon of a locked page
+ */
+void QueryWidget::setTabIcons(const QIcon& iconUnlocked, const QIcon& iconLocked)
+{
+	settings().iconUnlocked = iconUnlocked;
+	settings().iconLocked = iconLocked;
+	qCDebug(lcQueryWidget) << "tab icons set; null:" << iconUnlocked.isNull()
+		<< iconLocked.isNull();
+}
+
+/**
+ * Selects brief or full captions for the page tabs.
+ * The full caption is always shown as the tab's tool tip. Takes effect for
+ * existing pages on the next applyPrefs().
+ * @param	bBrief	true for brief captions, false for full ones
+ */
+void QueryWidget::setBriefCaptions(bool bBrief)
+{
+	settings().bBrief = bBrief;
+	qCDebug(lcQueryWidget) << "brief captions:" << bBrief;
 }
 
 /**
@@ -222,14 +298,17 @@ void QueryWidget::addQueryPage()
 	pPage = new QueryPage(this);
 
 	// Add the page, and set it as the current one
-	m_pQueryTabs->insertTab(pPage, GET_PIXMAP(TabUnlocked), "Query",
-		m_nQueryPages++);
+	m_pQueryTabs->insertTab(m_nQueryPages++, pPage, settings().iconUnlocked,
+		"Query");
 	setCurrentPage(pPage);
 	
 	// Emit the lineRequested() signal when a query record is selected on 
 	// this page
-	connect(pPage, SIGNAL(lineRequested(const QString&, uint)), this, 
-		SLOT(slotRequestLine(const QString&, uint)));
+	connect(pPage, &QueryPageBase::lineRequested, this,
+		&QueryWidget::slotRequestLine);
+	
+	qCDebug(lcQueryWidget) << "query page added; query pages:" << m_nQueryPages
+		<< "tabs:" << m_pQueryTabs->count();
 }
 
 /**
@@ -253,8 +332,8 @@ void QueryWidget::slotLockCurrent(bool bOn)
 	
 	pPage = currentPage();
 	
-	if (pPage != NULL)
-		setPageLocked(currentPage(), bOn);
+	if (pPage != nullptr)
+		setPageLocked(pPage, bOn);
 }
 
 /**
@@ -265,7 +344,7 @@ void QueryWidget::slotLockCurrent()
 	QueryPageBase* pPage;
 	
 	pPage = currentPage();
-	if (pPage != NULL)
+	if (pPage != nullptr)
 		setPageLocked(pPage, !pPage->isLocked());
 }
 
@@ -277,8 +356,8 @@ void QueryWidget::slotRefreshCurrent()
 	QueryPage* pPage;
 	
 	// Make sure the current page is a valid, non-empty one
-	pPage = dynamic_cast<QueryPage*>(currentPage());
-	if (pPage == NULL)
+	pPage = qobject_cast<QueryPage*>(currentPage());
+	if (pPage == nullptr)
 		return;
 	
 	// Clear the current page contents
@@ -293,8 +372,8 @@ void QueryWidget::slotNextResult()
 	QueryPage* pPage;
 
 	// Select the next record in the current page
-	pPage = dynamic_cast<QueryPage*>(currentPage());
-	if (pPage != NULL)
+	pPage = qobject_cast<QueryPage*>(currentPage());
+	if (pPage != nullptr)
 		pPage->selectNext();
 }
 
@@ -306,8 +385,8 @@ void QueryWidget::slotPrevResult()
 	QueryPage* pPage;
 
 	// Select the next record in the current page
-	pPage = dynamic_cast<QueryPage*>(currentPage());
-	if (pPage != NULL)
+	pPage = qobject_cast<QueryPage*>(currentPage());
+	if (pPage != nullptr)
 		pPage->selectPrev();
 }
 
@@ -316,12 +395,8 @@ void QueryWidget::slotPrevResult()
  */
 void QueryWidget::slotCloseCurrent()
 {
-	QWidget* pPage;
-
 	// Close the current page
-	pPage = currentPage();
-	if (pPage != NULL)
-		slotClosePage(pPage);
+	closePage(currentPage());
 }
 
 /**
@@ -330,17 +405,20 @@ void QueryWidget::slotCloseCurrent()
 void QueryWidget::slotCloseAll()
 {
 	int nPageCount, i;
-	QueryPage* pPage;
+	QWidget* pPage;
 	
 	// Close all pages
 	nPageCount = m_pQueryTabs->count();
 	for (i = 0; i < nPageCount; i++) {
-		pPage = (QueryPage*)m_pQueryTabs->page(0);
-		m_pQueryTabs->removePage(pPage);
+		pPage = m_pQueryTabs->widget(0);
+		m_pQueryTabs->removeTab(0);
 		delete pPage;
 	}
 	
-	m_pHistPage = NULL;
+	// No pages left: new query pages are inserted from the first position
+	m_pHistPage = nullptr;
+	m_nQueryPages = 0;
+	qCDebug(lcQueryWidget) << "all pages closed:" << nPageCount;
 }
 
 /**
@@ -349,7 +427,7 @@ void QueryWidget::slotCloseAll()
  */
 void QueryWidget::slotHistoryPrev()
 {
-	if (m_pHistPage != NULL) {
+	if (m_pHistPage != nullptr) {
 		m_bHistEnabled = false;
 		m_pHistPage->selectPrev();
 		m_bHistEnabled = true;
@@ -362,7 +440,7 @@ void QueryWidget::slotHistoryPrev()
  */
 void QueryWidget::slotHistoryNext()
 {
-	if (m_pHistPage != NULL) {
+	if (m_pHistPage != nullptr) {
 		m_bHistEnabled = false;
 		m_pHistPage->selectNext();
 		m_bHistEnabled = true;
@@ -382,13 +460,15 @@ void QueryWidget::selectActiveHistory()
  * Attaches the page operations menu to this widget.
  * The page menu is a popup menu that handles such operations as opening a
  * new page, closing a page, locking a page, etc.
- * @param	pMenu	Pointer to the popup menu
- * @param	pAction Pointer to the "Lock/Unlock" toggle action
+ * @param	pMenu		Pointer to the popup menu
+ * @param	pLockAction	Pointer to the "Lock/Unlock" toggle action
  */
-void QueryWidget::setPageMenu(QPopupMenu* pMenu, KToggleAction* pAction)
+void QueryWidget::setPageMenu(QMenu* pMenu, QAction* pLockAction)
 { 
 	m_pPageMenu = pMenu;
-	m_pLockAction = pAction;
+	m_pLockAction = pLockAction;
+	qCDebug(lcQueryWidget) << "page menu set:" << (pMenu != nullptr)
+		<< "lock action set:" << (pLockAction != nullptr);
 }
 
 /**
@@ -416,85 +496,131 @@ void QueryWidget::slotRequestLine(const QString& sFileName, uint nLine)
 
 /**
  * Update the lock button when the current query page changes.
- * @param	pWidget	The new current page
+ * This slot is connected to the currentChanged() signal of the tab widget.
+ * @param	nIndex	The index of the new current page (-1 if none)
  */
-void QueryWidget::slotCurrentChanged(QWidget* pWidget)
+void QueryWidget::slotCurrentChanged(int nIndex)
 {
-	QueryPage* pPage;
+	QueryPageBase* pPage;
 	
-	pPage = (QueryPage*)pWidget;
-	m_pLockAction->setChecked(pPage->isLocked());
+	if (nIndex < 0 || m_pLockAction == nullptr)
+		return;
+	
+	pPage = qobject_cast<QueryPageBase*>(m_pQueryTabs->widget(nIndex));
+	if (pPage != nullptr)
+		m_pLockAction->setChecked(pPage->isLocked());
 }
 
 /**
- * Removes the given page from the tab widget.
- * This slot is connected to the closeRequest() signal of the KTabBar object.
- * @param	pPage	The page to close
+ * Closes the page whose close button was clicked.
+ * This slot is connected to the tabCloseRequested() signal of the tab widget.
+ * @param	nIndex	The index of the page to close
  */
-void QueryWidget::slotClosePage(QWidget* pPage)
+void QueryWidget::slotClosePage(int nIndex)
 {
+	closePage(m_pQueryTabs->widget(nIndex));
+}
+
+/**
+ * Removes the given page from the tab widget and deletes it.
+ * The user is asked to confirm closing a locked page.
+ * @param	pPage	The page to close (nothing happens if null)
+ */
+void QueryWidget::closePage(QWidget* pPage)
+{
+	QueryPageBase* pBase;
+	
+	if (pPage == nullptr)
+		return;
+	
 	// Prompt the user before closing a locked query
-	if (((QueryPage*)pPage)->isLocked()) {
-		if (KMessageBox::questionYesNo(NULL, i18n("You about about to close"
-			" a locked page.\nAre you sure?")) == KMessageBox::No) {
+	pBase = qobject_cast<QueryPageBase*>(pPage);
+	if (pBase != nullptr && pBase->isLocked()) {
+		if (QMessageBox::question(this, i18n("Close Query"),
+			i18n("You about about to close a locked page.\nAre you sure?")) !=
+			QMessageBox::Yes) {
+			qCDebug(lcQueryWidget) << "closing a locked page cancelled";
 			return;
 		}
 	}
 
 	// Check if the closed page is the active history page
 	if (pPage == m_pHistPage)
-		m_pHistPage = NULL;
-	// Update the number of open history pages
-	else if (dynamic_cast<HistoryPage*>(pPage) == NULL)
+		m_pHistPage = nullptr;
+	// Update the number of open query pages
+	else if (!isHistoryPage(pPage))
 		m_nQueryPages--;
 	
 	// Remove the page and delete the object
-	m_pQueryTabs->removePage(pPage);
+	m_pQueryTabs->removeTab(m_pQueryTabs->indexOf(pPage));
 	delete pPage;
+	
+	qCDebug(lcQueryWidget) << "page closed; query pages:" << m_nQueryPages
+		<< "tabs:" << m_pQueryTabs->count();
 }
 
 /**
- * Displays a context menu for page operations.
- * This slot is connected to the contextMenu() signal, emitted by 
- * m_pQueryTabs.
- * NOTE: We assume that the first item in the menu is "New".
- * @param	pt	The point over which the mouse was clicked in request for the
- *				context menu
+ * Shows the page menu for a right click on the tab bar.
+ * This slot is connected to the customContextMenuRequested() signal of the
+ * tab bar.
+ * @param	ptLocal	The clicked point, in tab bar coordinates
  */
-void QueryWidget::slotContextMenu(const QPoint& pt)
+void QueryWidget::slotTabBarMenu(const QPoint& ptLocal)
 {
-	uint i;
+	int nIndex = m_pQueryTabs->tabBar()->tabAt(ptLocal);
 	
-	// Disable everything but the "new" action (clicked outside any widget)
-	for (i = 1; i < m_pPageMenu->count(); i++)
-		m_pPageMenu->setItemEnabled(m_pPageMenu->idAt(i), false);
-	
-	// Show the menu
-	m_pPageMenu->popup(pt);
+	showPageMenu(nIndex < 0 ? nullptr : m_pQueryTabs->widget(nIndex),
+		m_pQueryTabs->tabBar()->mapToGlobal(ptLocal));
 }
 
 /**
- * Displays a context menu for page operations.
- * This slot is connected to the contextMenu() signal, emitted by 
- * m_pQueryTabs.
- * @param	pWidget	The page under the mouse
- * @param	pt		The point over which the mouse was clicked in request for 
- *					the	context menu
+ * Displays the context menu for page operations.
+ * Without a page under the mouse, only the "New" action (query_new) is
+ * enabled while the menu is shown; the actions are shared with the toolbar,
+ * so their previous states are restored afterwards.
+ * @param	pPage		The page under the mouse, or nullptr
+ * @param	ptGlobal	The point at which to show the menu
  */
-void QueryWidget::slotContextMenu(QWidget* pWidget, const QPoint& pt)
+void QueryWidget::showPageMenu(QWidget* pPage, const QPoint& ptGlobal)
 {
-	uint i;
+	QList<QAction*> listActions;
+	QList<bool> listEnabled;
+	int i;
+	
+	if (m_pPageMenu == nullptr) {
+		qCWarning(lcQueryWidget) << "no page menu set";
+		return;
+	}
 	
 	// Operations are on the current page, so we must ensure the clicked
 	// tab becomes the current one
-	setCurrentPage(pWidget);
+	if (pPage != nullptr) {
+		setCurrentPage(pPage);
+		qCDebug(lcQueryWidget) << "page menu for page"
+			<< m_pQueryTabs->indexOf(pPage);
+		m_pPageMenu->exec(ptGlobal);
+		return;
+	}
 	
-	// Enable all operations
-	for (i = 1; i < m_pPageMenu->count(); i++)
-		m_pPageMenu->setItemEnabled(m_pPageMenu->idAt(i), true);
+	// Clicked outside any page: disable everything but "New"
+	for (QAction* pAction : m_pPageMenu->actions()) {
+		if (pAction->isSeparator() ||
+			pAction->objectName() == QLatin1String("query_new")) {
+			continue;
+		}
+		
+		listActions.append(pAction);
+		listEnabled.append(pAction->isEnabled());
+		pAction->setEnabled(false);
+	}
 	
-	// Show the menu
-	m_pPageMenu->popup(pt);
+	qCDebug(lcQueryWidget) << "page menu without a page; disabled:"
+		<< listActions.size();
+	m_pPageMenu->exec(ptGlobal);
+	
+	// Restore the actions' states
+	for (i = 0; i < listActions.size(); i++)
+		listActions[i]->setEnabled(listEnabled[i]);
 }
 
 /**
@@ -509,18 +635,20 @@ void QueryWidget::setPageLocked(QueryPageBase* pPage, bool bLock)
 		
 	// Set the locking state of the current page
 	pPage->setLocked(bLock);
-	m_pQueryTabs->setTabIconSet(pPage, bLock ? GET_PIXMAP(TabLocked) : 
-		GET_PIXMAP(TabUnlocked));
+	m_pQueryTabs->setTabIcon(m_pQueryTabs->indexOf(pPage),
+		bLock ? settings().iconLocked : settings().iconUnlocked);
+	qCDebug(lcQueryWidget) << "page" << pPage->getCaption() << "locked:"
+		<< bLock;
 		
 	// There can only be one unlocked history page. Check if a non-active
 	// query page is being unlocked
 	if (isHistoryPage(pPage) && (pPage != m_pHistPage)	&& !bLock) {
-		// Lock the active history page (may be NULL)
-		if (m_pHistPage != NULL)
+		// Lock the active history page (may be null)
+		if (m_pHistPage != nullptr)
 			setPageLocked(m_pHistPage, true);
 		
 		// Set the unlock page as the new active history page
-		m_pHistPage = (HistoryPage*)pPage;
+		m_pHistPage = static_cast<HistoryPage*>(pPage);
 	}
 }
 
@@ -538,8 +666,8 @@ void QueryWidget::findQueryPage()
 	int nPages, i;
 	
 	// First check if the current page is an unlocked query page
-	pPage = dynamic_cast<QueryPage*>(currentPage());
-	if (pPage != NULL) {
+	pPage = qobject_cast<QueryPage*>(currentPage());
+	if (pPage != nullptr) {
 		if (!pPage->isLocked() && !pPage->isRunning())
 			return;
 	}
@@ -547,8 +675,8 @@ void QueryWidget::findQueryPage()
 	// Look for the first unlocked query page
 	nPages = m_pQueryTabs->count();
 	for (i = 0; i < nPages; i++) {
-		pPage = dynamic_cast<QueryPage*>(m_pQueryTabs->page(i));
-		if (pPage != NULL) {
+		pPage = qobject_cast<QueryPage*>(m_pQueryTabs->widget(i));
+		if (pPage != nullptr) {
 			if (!pPage->isLocked() && !pPage->isRunning()) {
 				setCurrentPage(pPage);
 				return;
@@ -572,14 +700,14 @@ void QueryWidget::findHistoryPage()
 	QString sTitle;
 	
 	// First check if the active history page is unlocked
-	if (m_pHistPage != NULL && !m_pHistPage->isLocked())
+	if (m_pHistPage != nullptr && !m_pHistPage->isLocked())
 		return;
 	
 	// Look for the first unlocked history page
 	nPages = m_pQueryTabs->count();
 	for (i = 0; i < nPages; i++) {
-		pPage = dynamic_cast<HistoryPage*>(m_pQueryTabs->page(i));
-		if (pPage != NULL && !pPage->isLocked()) {
+		pPage = qobject_cast<HistoryPage*>(m_pQueryTabs->widget(i));
+		if (pPage != nullptr && !pPage->isLocked()) {
 			m_pHistPage = pPage;
 			return;
 		}
@@ -589,13 +717,14 @@ void QueryWidget::findHistoryPage()
 	m_pHistPage = new HistoryPage(this);
 
 	// Add the page, and set it as the current one
-	m_pQueryTabs->insertTab(m_pHistPage, GET_PIXMAP(TabUnlocked), "");
+	m_pQueryTabs->addTab(m_pHistPage, settings().iconUnlocked, QString());
 	setPageCaption(m_pHistPage);
 
 	// Emit the lineRequested() signal when a query record is selected on 
 	// this page
-	connect(m_pHistPage, SIGNAL(lineRequested(const QString&, uint)), this, 
-		SLOT(slotRequestLine(const QString&, uint)));
+	connect(m_pHistPage, &QueryPageBase::lineRequested, this,
+		&QueryWidget::slotRequestLine);
+	
+	qCDebug(lcQueryWidget) << "history page added; tabs:"
+		<< m_pQueryTabs->count();
 }
-
-#include "querywidget.moc"

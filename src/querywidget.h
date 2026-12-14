@@ -28,18 +28,22 @@
 #ifndef QUERYWIDGET_H
 #define QUERYWIDGET_H
 
-#include <qlistview.h>
-#include <qpopupmenu.h>
-#include <kaction.h>
+#include <QIcon>
+#include <QPoint>
 #include <QWidget>
 #include "ui_querywidgetlayout.h"
 #include "tabwidget.h"
 #include "querypage.h"
 #include "historypage.h"
-#include "projectmanager.h"
+
+class QMenu;
+class QAction;
 
 /**
  * A tabbed-window holding Cscope query results pages.
+ * The tab icons and the brief-captions option are passed in through static
+ * setters (setTabIcons(), setBriefCaptions()); the widget reads no global
+ * configuration.
  * @author Elad Lahav
  */
 
@@ -58,8 +62,11 @@ public:
 	void savePages(const QString&, QStringList&);
 	void addHistoryRecord(const QString&, uint, const QString&);
 	void selectActiveHistory();
-	void setPageMenu(QPopupMenu*, KToggleAction*);
-	void getBookmarks(FileLocationList&);
+	void setPageMenu(QMenu* pMenu, QAction* pLockAction);
+	
+	static void setTabIcons(const QIcon& iconUnlocked,
+		const QIcon& iconLocked);
+	static void setBriefCaptions(bool bBrief);
 	
 	/**
 	 * Enables/disables new history items.
@@ -97,20 +104,20 @@ signals:
 private:
 	/** A popup menu with query page commands (new query, lock/unlock, close
 		query, etc.). */
-	QPopupMenu* m_pPageMenu;
+	QMenu* m_pPageMenu = nullptr;
 	
 	/** A toggle-like action for changing the locked state of a query. */
-	KToggleAction* m_pLockAction;
+	QAction* m_pLockAction = nullptr;
 	
 	/** The active history page. */
-	HistoryPage* m_pHistPage;
+	HistoryPage* m_pHistPage = nullptr;
 	
 	/** Determines whether history items should be added to the active
 		history page. */
-	bool m_bHistEnabled;
+	bool m_bHistEnabled = true;
 	
 	/** The number of query pages currently open. */
-	int m_nQueryPages;
+	int m_nQueryPages = 0;
 	
 	void setPageCaption(QueryPageBase*);
 	
@@ -118,7 +125,7 @@ private:
 	 * @return	The active page in the tab widget
 	 */
 	inline QueryPageBase* currentPage()	{ 
-		return (QueryPageBase*)m_pQueryTabs->currentPage();
+		return qobject_cast<QueryPageBase*>(m_pQueryTabs->currentWidget());
 	}
 	
 	/**
@@ -126,7 +133,7 @@ private:
 	 */
 	inline void setCurrentPage(QWidget* pWidget) {
 		if (pWidget)
-			m_pQueryTabs->setCurrentPage(m_pQueryTabs->indexOf(pWidget));
+			m_pQueryTabs->setCurrentWidget(pWidget);
 	}
 		
 	/**
@@ -135,19 +142,20 @@ private:
 	 * @return	true if the given page is a history page
 	 */
 	inline bool isHistoryPage(QWidget* pPage) {
-		return (dynamic_cast<HistoryPage*>(pPage) != NULL);
+		return qobject_cast<HistoryPage*>(pPage) != nullptr;
 	}
 	
 	void setPageLocked(QueryPageBase*, bool);
 	void findQueryPage();
 	void findHistoryPage();
+	void closePage(QWidget*);
+	void showPageMenu(QWidget*, const QPoint&);
 		
 private slots:
 	void slotRequestLine(const QString&, uint);
-	void slotCurrentChanged(QWidget*);
-	void slotClosePage(QWidget*);
-	void slotContextMenu(const QPoint&);
-	void slotContextMenu(QWidget*, const QPoint&);
+	void slotCurrentChanged(int);
+	void slotClosePage(int);
+	void slotTabBarMenu(const QPoint&);
 };
 
 #endif
