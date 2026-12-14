@@ -25,16 +25,28 @@
  *
  ***************************************************************************/
 
-#include <kconfig.h>
-#include <kapplication.h>
-#include <kglobalsettings.h>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QFontDatabase>
+#include <QLoggingCategory>
+#include <QStandardPaths>
+#include <KConfig>
+#include <KConfigGroup>
 #include "kscopeconfig.h"
+#include "kde3config.h"
+
+Q_LOGGING_CATEGORY(lcConfig, "kscope.config", QtInfoMsg)
 
 // NOTE:
 // This configuration file entry controls whether the welcome dialogue is
 // displayed. Normally it only needs to be shown once, but the entry's name
 // can be changed across versions to force the display of new information.
 #define SHOW_WELCOME_ENTRY "ShowWelcomeDlg"
+
+// The main window layout (QMainWindow::saveState()), group Workspace. The name
+// avoids every KDE 3 dock layout key, so 1.6.2 ignores it.
+#define WORKSPACE_STATE_ENTRY "Qt6State"
 
 /**
  * Stores the display name and the configuration file entry for a configurable
@@ -88,15 +100,15 @@ KScopeConfig::ConfParams KScopeConfig::s_cpDef = {
 	true, // Show the tag list
 	SPLIT_SIZES(), // Tag list width
 	{
-		QColor(black), // File list foreground
-		QColor(white), // File list background
-		QColor(black), // Tag list foreground
-		QColor(white), // Tag list background
-		QColor(black), // Query page foreground
-		QColor(white), // Query page background
+		QColor(Qt::black), // File list foreground
+		QColor(Qt::white), // File list background
+		QColor(Qt::black), // Tag list foreground
+		QColor(Qt::white), // Tag list background
+		QColor(Qt::black), // Query page foreground
+		QColor(Qt::white), // Query page background
 		QColor("#c0c0c0"), // Call graph background
 		QColor("#c0ff80"), // Call graph nodes
-		QColor(black), // Call graph text
+		QColor(Qt::black), // Call graph text
 		QColor("#ff8000")
 	},
 	{
@@ -122,6 +134,8 @@ KScopeConfig::ConfParams KScopeConfig::s_cpDef = {
 
 /**
  * Class constructor.
+ * The configuration file is opened on first use: call setFilePath() before
+ * load() to use a file other than defaultFilePath().
  */
 KScopeConfig::KScopeConfig() : m_bFontsChanged(false)
 {
@@ -135,81 +149,201 @@ KScopeConfig::~KScopeConfig()
 }
 
 /**
- * Reads KScope's parameters from the standard configuration file.
+ * Selects the configuration file.
+ * Any open file is closed (without writing it): call store() first to keep
+ * changes. An explicit path is never filled from the KDE 3 file (no
+ * migration). Used by tests and tools; the application uses the default.
+ * @param	sPath	The file path; empty selects defaultFilePath()
+ */
+void KScopeConfig::setFilePath(const QString& sPath)
+{
+	m_pConf.reset();
+	m_sFilePath = sPath;
+	qCDebug(lcConfig) << "configuration file set to" << getFilePath();
+}
+
+/**
+ * @return	The path of the configuration file in use
+ */
+QString KScopeConfig::getFilePath() const
+{
+	return m_sFilePath.isEmpty() ? defaultFilePath() : m_sFilePath;
+}
+
+/**
+ * @return	The default configuration file, kscoperc in the user's
+ *			configuration directory (~/.config/kscoperc, the file KF6 uses for
+ *			an application named "kscope")
+ */
+QString KScopeConfig::defaultFilePath()
+{
+	return QStandardPaths::writableLocation(
+		QStandardPaths::GenericConfigLocation) + QLatin1String("/kscoperc");
+}
+
+/**
+ * @return	The configuration file of KScope 1.6.2:
+ *			$KDEHOME/share/config/kscoperc, where KDEHOME defaults to ~/.kde
+ */
+QString KScopeConfig::legacyFilePath()
+{
+	QString sKdeHome = qEnvironmentVariable("KDEHOME");
+	
+	if (sKdeHome.isEmpty())
+		sKdeHome = QDir::homePath() + QLatin1String("/.kde");
+	
+	return sKdeHome + QLatin1String("/share/config/kscoperc");
+}
+
+/**
+ * Opens the configuration file on first use.
+ * When the default file is used and does not exist yet, an existing KDE 3
+ * file (legacyFilePath()) is copied to it first. The KDE 3 file is not
+ * changed.
+ * @return	The configuration object
+ */
+KConfig* KScopeConfig::conf()
+{
+	QString sPath, sLegacy;
+	
+	if (m_pConf)
+		return m_pConf.get();
+	
+	sPath = getFilePath();
+	sLegacy = legacyFilePath();
+	if (m_sFilePath.isEmpty() && !QFile::exists(sPath) &&
+		QFile::exists(sLegacy)) {
+		QDir().mkpath(QFileInfo(sPath).absolutePath());
+		if (QFile::copy(sLegacy, sPath)) {
+			qCInfo(lcConfig) << "migrated settings from" << sLegacy << "to"
+				<< sPath;
+		}
+		else {
+			qCWarning(lcConfig) << "cannot copy the settings from" << sLegacy
+				<< "to" << sPath << "- starting with default settings";
+		}
+	}
+	
+	m_pConf.reset(new KConfig(sPath, KConfig::SimpleConfig));
+	qCDebug(lcConfig) << "opened" << sPath;
+	return m_pConf.get();
+}
+
+/**
+ * Sets the default fonts to the desktop's general font.
+ * Needs a QGuiApplication, so it cannot be done in the static initialisation
+ * of s_cpDef.
+ */
+void KScopeConfig::fillDefaultFonts()
+{
+	for (uint i = 0; i <= LAST_FONT; i++)
+		s_cpDef.fonts[i] =
+			QFontDatabase::systemFont(QFontDatabase::GeneralFont);
+}
+
+namespace
+{
+
+/**
+ * Reads an enumeration value stored as an unsigned number.
+ * A value above the last enumerator is replaced by the default (1.6.2 kept
+ * it, which left the setting with no valid meaning).
+ * @param	g			The group to read from
+ * @param	pKey		The entry key
+ * @param	nDefault	The value of a missing, unparsable or invalid entry
+ * @param	nMax		The value of the last enumerator
+ * @return	The value
+ */
+uint readEnum(const KConfigGroup& g, const char* pKey, uint nDefault, uint nMax)
+{
+	uint nValue = Kde3Config::readUInt(g, pKey, nDefault);
+	
+	if (nValue <= nMax)
+		return nValue;
+	
+	qCWarning(lcConfig) << "invalid value" << nValue << "for" << pKey
+		<< "using the default" << nDefault;
+	return nDefault;
+}
+
+} // namespace
+
+/**
+ * Reads KScope's parameters from the configuration file.
  */
 void KScopeConfig::load()
 {
 	uint i;
 	
-	KConfig* pConf = kapp->config();
-
-	// Need a working instance to get the system's default font (cannot be
-	// initialised statically)
-	s_cpDef.fonts[FileList] = KGlobalSettings::generalFont();
-	s_cpDef.fonts[TagList] = KGlobalSettings::generalFont();
-	s_cpDef.fonts[QueryWindow] = KGlobalSettings::generalFont();
-	s_cpDef.fonts[Graph] = KGlobalSettings::generalFont();
+	// The default fonts depend on the desktop
+	fillDefaultFonts();
 	
-	// Read the paths to required executables
-	pConf->setGroup("Programs");
-	m_cp.sCscopePath = pConf->readEntry("CScope");
-	m_cp.sCtagsPath = pConf->readEntry("CTags");
-	m_cp.sDotPath = pConf->readEntry("Dot");
+	// Read the paths to required executables (no default, as in 1.6.2)
+	KConfigGroup grp = conf()->group(QStringLiteral("Programs"));
+	m_cp.sCscopePath = grp.readEntry("CScope", QString());
+	m_cp.sCtagsPath = grp.readEntry("CTags", QString());
+	m_cp.sDotPath = grp.readEntry("Dot", QString());
 
 	// Read size and position parameters
-	pConf->setGroup("Geometry");
-	m_cp.bShowTagList = pConf->readBoolEntry("ShowTagList", 
+	grp = conf()->group(QStringLiteral("Geometry"));
+	m_cp.bShowTagList = Kde3Config::readBool(grp, "ShowTagList",
 		s_cpDef.bShowTagList);
-	m_cp.siEditor = pConf->readIntListEntry("Editor");
-	if (m_cp.siEditor.empty())
+	m_cp.siEditor = Kde3Config::readIntList(grp, "Editor");
+	if (m_cp.siEditor.isEmpty())
 		m_cp.siEditor << 200 << 800;
 
 	// Read the recent projects list
-	pConf->setGroup("Projects");
-	m_slProjects = pConf->readListEntry("Recent");
+	grp = conf()->group(QStringLiteral("Projects"));
+	m_slProjects = Kde3Config::readList(grp, "Recent");
 
 	// Read colour settings
-	pConf->setGroup("Colors");
+	grp = conf()->group(QStringLiteral("Colors"));
 	for (i = 0; i <= LAST_COLOR; i++) {
-		m_cp.clrs[i] = pConf->readColorEntry(COLOR_ENTRY(i),
-			&s_cpDef.clrs[i]);
+		m_cp.clrs[i] = Kde3Config::readColor(grp, COLOR_ENTRY(i),
+			s_cpDef.clrs[i]);
 	}
 
 	// Read font settings
-	pConf->setGroup("Fonts");
+	grp = conf()->group(QStringLiteral("Fonts"));
 	for (i = 0; i <= LAST_FONT; i++) {
-		m_cp.fonts[i] = pConf->readFontEntry(FONT_ENTRY(i),
-			&s_cpDef.fonts[i]);
+		m_cp.fonts[i] = Kde3Config::readFont(grp, FONT_ENTRY(i),
+			s_cpDef.fonts[i]);
 	}
 	
 	// Other options
-	pConf->setGroup("Options");
-	m_cp.ctagSortOrder = 
-		(CtagSort)pConf->readUnsignedNumEntry("CtagSortOrder",
-		s_cpDef.ctagSortOrder);
-	m_cp.bReadOnlyMode = pConf->readBoolEntry("ReadOnlyMode", 
+	grp = conf()->group(QStringLiteral("Options"));
+	m_cp.ctagSortOrder = (CtagSort)readEnum(grp, "CtagSortOrder",
+		s_cpDef.ctagSortOrder, TypeDes);
+	m_cp.bReadOnlyMode = Kde3Config::readBool(grp, "ReadOnlyMode",
 		s_cpDef.bReadOnlyMode);
-	m_cp.bLoadLastProj = pConf->readBoolEntry("LoadLastProj", 
+	m_cp.bLoadLastProj = Kde3Config::readBool(grp, "LoadLastProj",
 		s_cpDef.bLoadLastProj);
-	m_cp.bAutoTagHl = pConf->readBoolEntry("AutoTagHl", 
+	m_cp.bAutoTagHl = Kde3Config::readBool(grp, "AutoTagHl",
 		s_cpDef.bAutoTagHl);
-	m_cp.bBriefQueryCaptions = pConf->readBoolEntry("BriefQueryCaptions", 
+	m_cp.bBriefQueryCaptions = Kde3Config::readBool(grp, "BriefQueryCaptions",
 		s_cpDef.bBriefQueryCaptions);
-	m_cp.bWarnModifiedOnDisk = pConf->readBoolEntry("WarnModifiedOnDisk", 
+	m_cp.bWarnModifiedOnDisk = Kde3Config::readBool(grp, "WarnModifiedOnDisk",
 		s_cpDef.bWarnModifiedOnDisk);
-	m_cp.bAutoSortFiles = pConf->readBoolEntry("AutoSortFiles",
+	m_cp.bAutoSortFiles = Kde3Config::readBool(grp, "AutoSortFiles",
 		s_cpDef.bAutoSortFiles);
-	m_cp.sExtEditor = pConf->readEntry("ExternalEditor", s_cpDef.sExtEditor);
-	m_cp.profile = (SysProfile)pConf->readUnsignedNumEntry("SystemProfile",
-		s_cpDef.profile);
-	m_cp.popup = (EditorPopup)pConf->readUnsignedNumEntry("EditorPopup",
-		s_cpDef.popup);
-	m_cp.sGraphOrient = pConf->readEntry("GraphOrientation",
-		s_cpDef.sGraphOrient);
-	m_cp.nGraphMaxNodeDegree = pConf->readNumEntry("GraphMaxNodeDegree",
+	m_cp.sExtEditor = grp.readEntry("ExternalEditor", s_cpDef.sExtEditor);
+	m_cp.profile = (SysProfile)readEnum(grp, "SystemProfile", s_cpDef.profile,
+		Slow);
+	m_cp.popup = (EditorPopup)readEnum(grp, "EditorPopup", s_cpDef.popup,
+		KScopeOnly);
+	m_cp.sGraphOrient = grp.readEntry("GraphOrientation", s_cpDef.sGraphOrient);
+	m_cp.nGraphMaxNodeDegree = Kde3Config::readInt(grp, "GraphMaxNodeDegree",
 		s_cpDef.nGraphMaxNodeDegree);
-	m_cp.nDefGraphView = pConf->readNumEntry("DefGraphView",
+	m_cp.nDefGraphView = Kde3Config::readInt(grp, "DefGraphView",
 		s_cpDef.nDefGraphView);
+	
+	// Main window layout; the KDE 3 dock keys of this group are not portable
+	// and stay untouched
+	loadWorkspaceState();
+	
+	qCDebug(lcConfig) << "loaded" << getFilePath() << "recent projects"
+		<< m_slProjects.count() << "cscope" << m_cp.sCscopePath << "ctags"
+		<< m_cp.sCtagsPath << "dot" << m_cp.sDotPath;
 }
 
 /**
@@ -218,85 +352,84 @@ void KScopeConfig::load()
  */
 void KScopeConfig::loadDefault()
 {
+	fillDefaultFonts();
 	m_cp = s_cpDef;
+	qCDebug(lcConfig) << "default settings loaded";
 }
 
 /**
- * Loads the layout of the main window.
- * @param	pMainWindow	Pointer to the main docking window
- */
-void KScopeConfig::loadWorkspace(KDockMainWindow* pMainWindow)
-{
-	pMainWindow->readDockConfig(kapp->config(), "Workspace");
-}
- 
-/**
- * Writes KScope's parameters from the standard configuration file.
+ * Writes KScope's parameters to the configuration file.
  */
 void KScopeConfig::store()
 {
 	uint i;
 	
-	KConfig* pConf = kapp->config();
-
 	// Write the paths to required executables
-	pConf->setGroup("Programs");
-	pConf->writeEntry("CScope", m_cp.sCscopePath);
-	pConf->writeEntry("CTags", m_cp.sCtagsPath);
-	pConf->writeEntry("Dot", m_cp.sDotPath);
+	KConfigGroup grp = conf()->group(QStringLiteral("Programs"));
+	grp.writeEntry("CScope", m_cp.sCscopePath);
+	grp.writeEntry("CTags", m_cp.sCtagsPath);
+	grp.writeEntry("Dot", m_cp.sDotPath);
 
 	// Write size and position parameters
-	pConf->setGroup("Geometry");
-	pConf->writeEntry("ShowTagList", m_cp.bShowTagList);
-	pConf->writeEntry("Editor", m_cp.siEditor);
+	grp = conf()->group(QStringLiteral("Geometry"));
+	grp.writeEntry("ShowTagList", m_cp.bShowTagList);
+	Kde3Config::writeIntList(grp, "Editor", m_cp.siEditor);
 
 	// Write the recent projects list
-	pConf->setGroup("Projects");
-	pConf->writeEntry("Recent", m_slProjects);
+	grp = conf()->group(QStringLiteral("Projects"));
+	Kde3Config::writeList(grp, "Recent", m_slProjects);
 
 	// Write colour settings
-	pConf->setGroup("Colors");
+	grp = conf()->group(QStringLiteral("Colors"));
 	for (i = 0; i <= LAST_COLOR; i++)
-		pConf->writeEntry(COLOR_ENTRY(i), m_cp.clrs[i]);
+		Kde3Config::writeColor(grp, COLOR_ENTRY(i), m_cp.clrs[i]);
 
 	// Write font settings
 	if (m_bFontsChanged) {
-		pConf->setGroup("Fonts");
+		grp = conf()->group(QStringLiteral("Fonts"));
 		for (i = 0; i <= LAST_FONT; i++)
-			pConf->writeEntry(FONT_ENTRY(i), m_cp.fonts[i]);
+			Kde3Config::writeFont(grp, FONT_ENTRY(i), m_cp.fonts[i]);
 		
 		m_bFontsChanged = false;
 	}
 		
 	// Other options
-	pConf->setGroup("Options");
-	pConf->writeEntry("CtagSortOrder", (uint)m_cp.ctagSortOrder);
-	pConf->writeEntry("ReadOnlyMode", m_cp.bReadOnlyMode);
-	pConf->writeEntry("LoadLastProj", m_cp.bLoadLastProj);
-	pConf->writeEntry("AutoTagHl", m_cp.bAutoTagHl);
-	pConf->writeEntry("BriefQueryCaptions", m_cp.bBriefQueryCaptions);
-	pConf->writeEntry("WarnModifiedOnDisk", m_cp.bWarnModifiedOnDisk);
-	pConf->writeEntry("AutoSortFiles", m_cp.bAutoSortFiles);
-	pConf->writeEntry("ExternalEditor", m_cp.sExtEditor);
-	pConf->writeEntry("SystemProfile", (uint)m_cp.profile);
-	pConf->writeEntry("EditorPopup", (uint)m_cp.popup);
-	pConf->writeEntry("GraphOrientation", m_cp.sGraphOrient);
-	pConf->writeEntry("GraphMaxNodeDegree", m_cp.nGraphMaxNodeDegree);
-	pConf->writeEntry("DefGraphView", m_cp.nDefGraphView);
+	grp = conf()->group(QStringLiteral("Options"));
+	grp.writeEntry("CtagSortOrder", (uint)m_cp.ctagSortOrder);
+	grp.writeEntry("ReadOnlyMode", m_cp.bReadOnlyMode);
+	grp.writeEntry("LoadLastProj", m_cp.bLoadLastProj);
+	grp.writeEntry("AutoTagHl", m_cp.bAutoTagHl);
+	grp.writeEntry("BriefQueryCaptions", m_cp.bBriefQueryCaptions);
+	grp.writeEntry("WarnModifiedOnDisk", m_cp.bWarnModifiedOnDisk);
+	grp.writeEntry("AutoSortFiles", m_cp.bAutoSortFiles);
+	grp.writeEntry("ExternalEditor", m_cp.sExtEditor);
+	grp.writeEntry("SystemProfile", (uint)m_cp.profile);
+	grp.writeEntry("EditorPopup", (uint)m_cp.popup);
+	grp.writeEntry("GraphOrientation", m_cp.sGraphOrient);
+	grp.writeEntry("GraphMaxNodeDegree", m_cp.nGraphMaxNodeDegree);
+	grp.writeEntry("DefGraphView", m_cp.nDefGraphView);
 	
 	// Do not report it's the first time on the next run
-	pConf->setGroup("General");
-	pConf->writeEntry("FirstTime", false);
-	pConf->writeEntry(SHOW_WELCOME_ENTRY, false);
-}
-
-/**
- * Stores the layout of the main window.
- * @param	pMainWindow	Pointer to the main docking window
- */
-void KScopeConfig::storeWorkspace(KDockMainWindow* pMainWindow)
-{
-	pMainWindow->writeDockConfig(kapp->config(), "Workspace");
+	grp = conf()->group(QStringLiteral("General"));
+	grp.writeEntry("FirstTime", false);
+	grp.writeEntry(SHOW_WELCOME_ENTRY, false);
+	
+	// Main window layout (only once the window has saved one)
+	if (!m_baWorkspace.isEmpty()) {
+		grp = conf()->group(QStringLiteral("Workspace"));
+		grp.writeEntry(WORKSPACE_STATE_ENTRY,
+			QString::fromLatin1(m_baWorkspace.toBase64()));
+		qCDebug(lcConfig) << "workspace state stored:" << m_baWorkspace.size()
+			<< "bytes";
+	}
+	
+	// 1.6.2 relied on KApplication writing the file at exit
+	if (!Kde3Config::syncConfig(conf())) {
+		qCWarning(lcConfig) << "cannot write" << getFilePath();
+		return;
+	}
+	
+	qCDebug(lcConfig) << "stored" << getFilePath();
 }
 
 /**
@@ -306,10 +439,8 @@ void KScopeConfig::storeWorkspace(KDockMainWindow* pMainWindow)
  */
 bool KScopeConfig::isFirstTime()
 {
-	KConfig* pConf = kapp->config();
-
-	pConf->setGroup("General");
-	return pConf->readBoolEntry("FirstTime", true);
+	return Kde3Config::readBool(conf()->group(QStringLiteral("General")),
+		"FirstTime", true);
 }
 
 /**
@@ -321,10 +452,54 @@ bool KScopeConfig::isFirstTime()
  */
 bool KScopeConfig::showWelcomeDlg()
 {
-	KConfig* pConf = kapp->config();
+	return Kde3Config::readBool(conf()->group(QStringLiteral("General")),
+		SHOW_WELCOME_ENTRY, true);
+}
 
-	pConf->setGroup("General");
-	return pConf->readBoolEntry(SHOW_WELCOME_ENTRY, true);
+/**
+ * Reads the main window layout from [Workspace] Qt6State.
+ * An entry that is not valid base64 is ignored (empty state, default layout).
+ */
+void KScopeConfig::loadWorkspaceState()
+{
+	KConfigGroup grp = conf()->group(QStringLiteral("Workspace"));
+	QByteArray baValue = grp.readEntry(WORKSPACE_STATE_ENTRY, QString())
+		.toLatin1();
+	auto result = QByteArray::fromBase64Encoding(baValue,
+		QByteArray::AbortOnBase64DecodingErrors);
+	
+	m_baWorkspace.clear();
+	if (!result) {
+		qCWarning(lcConfig) << "ignoring invalid workspace state in"
+			<< getFilePath();
+		return;
+	}
+	
+	m_baWorkspace = *result;
+	qCDebug(lcConfig) << "workspace state loaded:" << m_baWorkspace.size()
+		<< "bytes";
+}
+
+/**
+ * The main window layout is opaque QMainWindow::saveState() data, stored
+ * base64-encoded in [Workspace] Qt6State. The KDE 3 dock layout keys of the
+ * same group are not portable (KDE 3 dock widgets) and are ignored.
+ * @return	The saved layout; empty if there is none (use the default
+ *			layout, do not call QMainWindow::restoreState())
+ */
+QByteArray KScopeConfig::getWorkspaceState() const
+{
+	return m_baWorkspace;
+}
+
+/**
+ * Sets the main window layout written by the next store() (see
+ * getWorkspaceState()).
+ * @param	baState	The QMainWindow::saveState() data
+ */
+void KScopeConfig::setWorkspaceState(const QByteArray& baState)
+{
+	m_baWorkspace = baState;
 }
 
 /**
@@ -390,12 +565,7 @@ const QStringList& KScopeConfig::getRecentProjects() const
  */
 void KScopeConfig::addRecentProject(const QString& sProjPath)
 {
-	QStringList::Iterator itr;
-	
-	itr = m_slProjects.find(sProjPath);
-	if (itr != m_slProjects.end())
-		m_slProjects.remove(itr);
-			
+	m_slProjects.removeAll(sProjPath);
 	m_slProjects.prepend(sProjPath);
 }
 
@@ -405,7 +575,7 @@ void KScopeConfig::addRecentProject(const QString& sProjPath)
  */
 void KScopeConfig::removeRecentProject(const QString& sProjPath)
 {
-	m_slProjects.remove(sProjPath);
+	m_slProjects.removeAll(sProjPath);
 }
 
 /**
@@ -506,7 +676,7 @@ void KScopeConfig::setFont(FontElement fe, const QFont& font)
 /**
  * @return	The column and direction by which the tags should be sorted
  */
-KScopeConfig::CtagSort KScopeConfig::getCtagSortOrder()
+KScopeConfig::CtagSort KScopeConfig::getCtagSortOrder() const
 {
 	return m_cp.ctagSortOrder;
 }
@@ -577,7 +747,7 @@ KScopeConfig::CtagSort KScopeConfig::columnToCtagSort(int nColumn,
 /**
  * @return	true to work in Read-Only mode, false otherwise
  */
-bool KScopeConfig::getReadOnlyMode()
+bool KScopeConfig::getReadOnlyMode() const
 {
 	return m_cp.bReadOnlyMode;
 }
@@ -593,7 +763,7 @@ void KScopeConfig::setReadOnlyMode(bool bReadOnlyMode)
 /**
  * @return	true to load the last project on start-up, false otherwise
  */
-bool KScopeConfig::getLoadLastProj()
+bool KScopeConfig::getLoadLastProj() const
 {
 	return m_cp.bLoadLastProj;
 }
@@ -611,7 +781,7 @@ void KScopeConfig::setLoadLastProj(bool bLoadLastProj)
  * @return	true to enable tag highlighting based on cursor position, false
  *			to disable this feature
  */
-bool KScopeConfig::getAutoTagHl()
+bool KScopeConfig::getAutoTagHl() const
 {
 	return m_cp.bAutoTagHl;
 }
@@ -629,7 +799,7 @@ void KScopeConfig::setAutoTagHl(bool bAutoTagHl)
  * @return	true to use the short version of the query captions, false to use
  *			the long version
  */
-bool KScopeConfig::getUseBriefQueryCaptions()
+bool KScopeConfig::getUseBriefQueryCaptions() const
 {
 	return m_cp.bBriefQueryCaptions;
 }
@@ -647,7 +817,7 @@ void KScopeConfig::setUseBriefQueryCaptions(bool bBrief)
  * @return	true to warn user when file is modified on disk, false
  *			otherwise
  */
-bool KScopeConfig::getWarnModifiedOnDisk()
+bool KScopeConfig::getWarnModifiedOnDisk() const
 {
 	return m_cp.bWarnModifiedOnDisk;
 }
@@ -664,7 +834,7 @@ void KScopeConfig::setWarnModifiedOnDisk(bool bWarn)
 /**
  * @return	true to sort files when a project is loaded, false otherwise
  */
-bool KScopeConfig::getAutoSortFiles()
+bool KScopeConfig::getAutoSortFiles() const
 {
 	return m_cp.bAutoSortFiles;
 }
@@ -681,7 +851,7 @@ void KScopeConfig::setAutoSortFiles(bool bSort)
 /**
  * @return	A command line for launching an external editor
  */
-const QString& KScopeConfig::getExtEditor()
+const QString& KScopeConfig::getExtEditor() const
 {
 	return m_cp.sExtEditor;
 }
@@ -700,7 +870,7 @@ void KScopeConfig::setExtEditor(const QString& sExtEditor)
  * line for the editor was specified.
  * @return	true to use an external editor, false otherwise
  */
-bool KScopeConfig::useExtEditor()
+bool KScopeConfig::useExtEditor() const
 {
 	return !m_cp.sExtEditor.isEmpty();
 }
@@ -819,4 +989,3 @@ KScopeConfig& Config()
 	return conf;
 }
 
-#include "kscopeconfig.moc"

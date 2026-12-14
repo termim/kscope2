@@ -28,23 +28,29 @@
 #ifndef KSCOPECONFIG_H
 #define KSCOPECONFIG_H
 
-#include <qobject.h>
-#include <qstringlist.h>
+#include <memory>
+#include <QByteArray>
+#include <QColor>
+#include <QFont>
 #include <QList>
-#include <qcolor.h>
-#include <kdockwidget.h>
+#include <QString>
+#include <QStringList>
+
+class KConfig;
 
 typedef QList<int> SPLIT_SIZES;
 
 /**
  * Loads and stores global configuration parameters.
+ * The parameters live in the file kscoperc (KF6 KConfig, read and written with
+ * the KDE 3 value rules of kde3config.h, so that 1.6.2 and the port share the
+ * file). By default the file is ~/.config/kscoperc; on first use, a KDE 3
+ * ~/.kde/share/config/kscoperc is copied there (the KDE 3 file is never
+ * changed).
  * @author Elad Lahav
  */
-
-class KScopeConfig : public QObject
+class KScopeConfig
 {
-	Q_OBJECT
-	
 public:
 	KScopeConfig();
 	~KScopeConfig();
@@ -74,13 +80,17 @@ public:
 		parts. */
 	enum EditorPopup { Embedded, KScopeOnly };	
 	
+	void setFilePath(const QString&);
+	QString getFilePath() const;
+	static QString defaultFilePath();
+	static QString legacyFilePath();
 	void load();
 	void loadDefault();
-	void loadWorkspace(KDockMainWindow*);
 	void store();
-	void storeWorkspace(KDockMainWindow*);
 	bool isFirstTime();
 	bool showWelcomeDlg();
+	QByteArray getWorkspaceState() const;
+	void setWorkspaceState(const QByteArray&);
 	
 	const QString& getCscopePath() const;
 	void setCscopePath(const QString&);
@@ -101,26 +111,26 @@ public:
 	const QFont& getFont(FontElement) const;
 	QString getFontName(FontElement) const;
 	void setFont(FontElement, const QFont&);
-	CtagSort getCtagSortOrder();
+	CtagSort getCtagSortOrder() const;
 	void setCtagSortOrder(CtagSort);
 	static void ctagSortToColumn(CtagSort sort, int& nColumn,
 		Qt::SortOrder& order);
 	static CtagSort columnToCtagSort(int nColumn, Qt::SortOrder order);
-	bool getReadOnlyMode();
+	bool getReadOnlyMode() const;
 	void setReadOnlyMode(bool);
-	bool getLoadLastProj();
+	bool getLoadLastProj() const;
 	void setLoadLastProj(bool);
-	bool getAutoTagHl();
+	bool getAutoTagHl() const;
 	void setAutoTagHl(bool);
-	bool getUseBriefQueryCaptions();
+	bool getUseBriefQueryCaptions() const;
 	void setUseBriefQueryCaptions(bool);
-	bool getWarnModifiedOnDisk();
+	bool getWarnModifiedOnDisk() const;
 	void setWarnModifiedOnDisk(bool);
-	bool getAutoSortFiles();
+	bool getAutoSortFiles() const;
 	void setAutoSortFiles(bool);
-	const QString& getExtEditor();
+	const QString& getExtEditor() const;
 	void setExtEditor(const QString&);
-	bool useExtEditor();
+	bool useExtEditor() const;
 	SysProfile getSysProfile() const;
 	void setSysProfile(SysProfile);
 	EditorPopup getEditorPopup() const;
@@ -134,8 +144,19 @@ public:
 	void setDefGraphView(int);
 	
 private:
+	/** The configuration file, opened on first use (@see conf()). */
+	std::unique_ptr<KConfig> m_pConf;
+
+	/** The configuration file path set by setFilePath(); empty for
+		defaultFilePath(). */
+	QString m_sFilePath;
+
 	/** A list of previously loaded projects. */
 	QStringList m_slProjects;
+
+	/** The main window layout (QMainWindow::saveState() data); outside
+		ConfParams, so loadDefault() keeps it. */
+	QByteArray m_baWorkspace;
 
 	/** Defines the list of all configurable parameters in KScope.
 		The use of a structure helps define default values (@see s_cpDef) */
@@ -215,6 +236,10 @@ private:
 	/** Write font preferences only if modified by the user (keep default
 		setting otherwise) */
 	bool m_bFontsChanged;
+
+	KConfig* conf();
+	void loadWorkspaceState();
+	static void fillDefaultFonts();
 };
 
 extern KScopeConfig& Config();

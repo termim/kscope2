@@ -97,7 +97,8 @@ set(KSCOPE_PORTED_SRCS
     tabwidget.cpp editormanager.cpp symbolcompletion.cpp editorpage.cpp
     editortabs.cpp
     # Configuration & preferences port: KF6 KConfig settings, Qt 6 dialog
-    kde3config.cpp)
+    kde3config.cpp
+    kscopeconfig.cpp)
 
 foreach(_src IN LISTS KSCOPE_PORTED_SRCS)
     if(NOT _src IN_LIST _listed)
