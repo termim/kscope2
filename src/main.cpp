@@ -64,7 +64,12 @@ int main(int argc, char *argv[])
 		QStringLiteral("ayosher@users.sf.net"));
 	about.addCredit(i18n("Gabor Fekete"), i18n("Bug fixes and patches"),
 		QStringLiteral("feketgai@index.hu"));
+	about.setTranslator(i18nc("NAME OF TRANSLATORS", "Your names"),
+		i18nc("EMAIL OF TRANSLATORS", "Your emails"));
 	KAboutData::setApplicationData(about);
+	qCDebug(lcMain) << "UI languages:" << KLocalizedString::languages()
+		<< "translations:"
+		<< KLocalizedString::availableDomainTranslations("kscope");
 	
 	// Parse command line arguments
 	QCommandLineParser parser;

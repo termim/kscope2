@@ -145,7 +145,9 @@ add_library(kscope_ported OBJECT ${KSCOPE_PORTED_SRCS} ${BISON_dotparse_OUTPUTS}
 set_target_properties(kscope_ported PROPERTIES AUTOMOC ON AUTOUIC OFF AUTORCC ON)
 target_include_directories(kscope_ported PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR} ${PROJECT_BINARY_DIR})
-target_compile_definitions(kscope_ported PUBLIC HAVE_CONFIG_H)
+# TRANSLATION_DOMAIN: i18n() and the forms' tr2i18n() use the "kscope" catalogue, also
+# in the tests (which do not call setApplicationDomain()).
+target_compile_definitions(kscope_ported PUBLIC HAVE_CONFIG_H TRANSLATION_DOMAIN="kscope")
 # Direct dependencies: the ADR-0001 allow-list only.
 target_link_libraries(kscope_ported PUBLIC
     Qt6::Widgets

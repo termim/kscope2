@@ -41,6 +41,11 @@ message(STATUS "kscope: KSCOPE_BUILD_APP=${KSCOPE_BUILD_APP}")
 
 add_subdirectory(src)
 
+# Translations: compiles po/<lang>/kscope.po into <build>/locale/<lang>/LC_MESSAGES/
+# kscope.mo and installs it under KDE_INSTALL_LOCALEDIR. Update the catalogues with
+# tools/i18n/messages.sh (see docs/port/i18n-packaging.md).
+ki18n_install(po)
+
 # --- Tests ---------------------------------------------------------------------
 include(CTest)
 if(BUILD_TESTING)
