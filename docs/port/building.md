@@ -7,12 +7,13 @@ container uses (`tools/reference/`).
 **Current state:** the build system is complete, but the application does not compile
 yet. The Qt 3 core types ([details](qt3-core-types.md)), the external-tool back-ends
 ([details](backends.md)), the project module with the source scanner
-([details](project-scanning.md)), the Designer forms ([details](designer-forms.md)),
-the item views ([details](item-views.md)) and the call graph ([details](call-graph.md))
-are ported; the other sources still use KDE 3 APIs and Qt 3 widgets, which the
-remaining milestones in `.ai-factory/ROADMAP.md` port.
-The default build runs the code generators, generates all 20 forms and compiles the
-already ported files (`kscope_ported`).
+([details](project-scanning.md)), the Designer forms ([details](designer-forms.md)), the
+item views ([details](item-views.md)), the call graph ([details](call-graph.md)), the
+editor ([details](editor.md)) and the configuration with the preferences dialogue
+([details](configuration.md)) are ported; the other sources still use KDE 3 APIs and
+Qt 3 widgets, which the remaining milestones in `.ai-factory/ROADMAP.md` port. The
+default build runs the code generators, generates all 20 forms and compiles the already
+ported files (`kscope_ported`).
 
 ## Prerequisites
 
@@ -46,22 +47,25 @@ What the default build does:
   so the generated `ui_*.h` headers use `tr2i18n()` (gettext); the headers are sources
   of `kscope_ported`, so a broken form fails the default build. `AUTOUIC` stays off on
   both targets
-- compiles the **ported sources** as the OBJECT library `kscope_ported` (currently 43
-  files: `encoder.cpp`, the six `*frontend.cpp` back-ends, `cscopeprogress.cpp`,
-  `projectbase.cpp`, `project.cpp`, `projectmanager.cpp`, `dirscanner.cpp`,
-  `historycombo.cpp`, `urlrequester.cpp`, `cscopemsgdlg.cpp`, `newprojectdlg.cpp`,
-  `scanprogressdlg.cpp`, `searchresultsdlg.cpp`, `welcomedlg.cpp`, the 17 item-view
-  sources listed in [item-views.md](item-views.md#scope) and the 7 call-graph sources
-  listed in [call-graph.md](call-graph.md#scope), plus the generated parser
-  `dotparse.cpp` and `dotscan.cpp`; each milestone
-  adds files to `KSCOPE_PORTED_SRCS` in `src/CMakeLists.txt`), the Qt Test
-  executables and the `projtool` test helper
+- compiles the **ported sources** as the OBJECT library `kscope_ported` (currently 55 of
+  the 61 `src/*.cpp` files: `encoder.cpp`, the six `*frontend.cpp` back-ends,
+  `cscopeprogress.cpp`, `projectbase.cpp`, `project.cpp`, `projectmanager.cpp`,
+  `dirscanner.cpp`, `historycombo.cpp`, `urlrequester.cpp`, `cscopemsgdlg.cpp`,
+  `newprojectdlg.cpp`, `scanprogressdlg.cpp`, `searchresultsdlg.cpp`, `welcomedlg.cpp`,
+  the 17 item-view sources listed in [item-views.md](item-views.md#scope), the 7
+  call-graph sources listed in [call-graph.md](call-graph.md#scope), the editor sources
+  listed in [editor.md](editor.md#scope) and the 7 configuration sources listed in
+  [configuration.md](configuration.md#scope), plus the generated parser `dotparse.cpp`
+  and `dotscan.cpp`; each milestone adds files to `KSCOPE_PORTED_SRCS` in
+  `src/CMakeLists.txt`), the Qt Test executables and the `projtool` and `cfgtool` test
+  helpers
 - does **not** compile the `kscope` executable
 
 AutoMoc prints an `AutoMoc warning` ("includes the moc file `<name>.moc`, but does not
 contain a Q_OBJECT ... macro") for the 1.6.2 sources that end with `#include
 "<name>.moc"` while their `Q_OBJECT` class is in the header (the KDE 3
-`METASOURCES = AUTO` pattern). These warnings are harmless.
+`METASOURCES = AUTO` pattern). These warnings are harmless; 4 remain, all in sources
+that are not ported yet.
 
 ## Options
 
@@ -70,7 +74,7 @@ contain a Q_OBJECT ... macro") for the 1.6.2 sources that end with `#include
 | `KSCOPE_BUILD_APP`   | `OFF`      | Build the `kscope` executable as part of the default target and install it              |
 | `BUILD_TESTING`      | `ON`       | Register the CTest tests (standard CTest option)                                        |
 | `KSCOPE_UI_FORMS`    | 20 forms   | In `src/CMakeLists.txt`: the Qt 6 Designer forms, all passed to `uic` (`ki18n_wrap_ui`) |
-| `KSCOPE_PORTED_SRCS` | 48 sources | In `src/CMakeLists.txt`: sources compiled in the default build as `kscope_ported`       |
+| `KSCOPE_PORTED_SRCS` | 55 sources | In `src/CMakeLists.txt`: sources compiled in the default build as `kscope_ported`       |
 
 The `kscope` target can also be built explicitly: `cmake --build build --target kscope`.
 
@@ -93,7 +97,10 @@ The `kscope` target can also be built explicitly: `cmake --build build --target 
 | `calltree`          | `port`      | Qt Test for the call tree dialog, saved files and parser, manager, graph preferences, progress dialog (`tests/port/tst_calltree.cpp`, offscreen)                         |
 | `editor`            | `port`      | Qt Test for the editor manager, editor pages and symbol completion on a real KTextEditor 6 document (`tests/port/tst_editor.cpp`, offscreen, [details](editor.md#tests)) |
 | `editortabs`        | `port`      | Qt Test for the tab widget and the editor tabs (`tests/port/tst_editortabs.cpp`, offscreen)                                                                              |
+| `kscopeconfig`      | `port`      | Qt Test for `KScopeConfig` and the KDE 3 value helpers on the KDE 3 `kscoperc` fixtures (`tests/port/tst_kscopeconfig.cpp`, [details](configuration.md#tests))           |
+| `preferences`       | `port`      | Qt Test for the preferences dialogue and its pages: start page, Apply, path check, Defaults, options (`tests/port/tst_preferences.cpp`, offscreen)                       |
 | `project-kde3`      | `reference` | KDE 3 `KConfig` reads files written by the port (`tests/port/kde3/check-project-roundtrip.sh`); **skipped** without Docker or the `kscope-reference:1.6.2` image         |
+| `kscoperc-kde3`     | `reference` | KDE 3 `KConfig` reads `kscoperc` files written by the port (`tests/port/kde3/check-kscoperc-roundtrip.sh`); **skipped** without Docker or the reference image            |
 | `qt3-core-apis`     | `port`      | `tests/port/check-qt3-core.sh`: fails if any Qt 3 core API is left in `src/`                                                                                             |
 
 To check the skip path, point a tool at a missing program:
@@ -125,26 +132,35 @@ list or in more than one.
 
 ## Why the `kscope` target fails today
 
-Recorded 2026-12-13 with `cmake --build build --target kscope -- -k`, after the Editor
-integration port: 13 of 63 compile units fail (18 after the Call graph port, 26 after
-the Item views port, 43 after the Designer forms port, 47 of 60 after the Project &
-scanning port, 51 after the Tool backends port, 57 of 58 after the Qt core types port;
-the count of units grew with the generated parser sources and the new form widgets).
-The 50 units that compile are the 48 ported sources and the generated `dotparse.cpp`
-and `dotscan.cpp`. The 13 failing units are the 12 unported sources and
-`mocs_compilation.cpp`; all stop at their first missing header:
+Recorded 2026-12-13 with `cmake --build build --target kscope -- -k`, after the
+Configuration & preferences port: 6 of 64 compile units fail (13 of 63 after the Editor
+integration port, 18 after the Call graph port, 26 after the Item views port, 43 after
+the Designer forms port, 47 of 60 after the Project & scanning port, 51 after the Tool
+backends port, 57 of 58 after the Qt core types port; the count of units grew with the
+generated parser sources, the new form widgets and `kde3config.cpp`). The 58 units that
+compile are the 55 ported sources, the generated `dotparse.cpp` and `dotscan.cpp`, and
+`openprojectdlg.cpp` (not ported yet, but it no longer reaches a KDE 3 header). The 6
+failing units stop at their first missing header, always a KDE 3 one:
 
-| First missing header per file                                                                        | Files | Fixed by milestone                                                          |
-|------------------------------------------------------------------------------------------------------|-------|-----------------------------------------------------------------------------|
-| KDE 3 header (`klocale.h` ×3, `kdockwidget.h` ×4 through `kscopeconfig.h`, `kcmdlineargs.h` ×2, ...) | 13    | Several (see `docs/port/kde-api-inventory.md`)                              |
-| Editor header (`editormanager.h`, `editorpage.h`, ...)                                               | 0     | Editor integration (done; `mocs_compilation.cpp` stopped at `klibloader.h`) |
-| Qt 3 widget header (`qcanvas.h`)                                                                     | 0     | Call graph port (done; was 5)                                               |
-| Qt 3 item-view header (`qheader.h`, `qhbox.h`)                                                       | 0     | Item views port (done; was 3)                                               |
-| Qt 3 Designer form header (`*layout.h`)                                                              | 0     | Designer forms port (done; was 9)                                           |
+| Unit                   | First missing header                  |
+|------------------------|---------------------------------------|
+| `mocs_compilation.cpp` | `kcmdlineargs.h` (through `kscope.h`) |
+| `main.cpp`             | `kcmdlineargs.h`                      |
+| `kscope.cpp`           | `kfiledialog.h`                       |
+| `kscopeactions.cpp`    | `klocale.h`                           |
+| `kscopepixmaps.cpp`    | `kglobal.h`                           |
+| `querywidget.cpp`      | `klocale.h`                           |
 
-No unit stops at a Qt 3 header or an editor header any more. `mocs_compilation.cpp`
-stops at `kcmdlineargs.h` through `kscope.h`. Only the first missing header per file is
-reported, so these counts are a lower bound.
+| Cause of the first failure                     | Files | Fixed by milestone                                                          |
+|------------------------------------------------|-------|-----------------------------------------------------------------------------|
+| KDE 3 header                                   | 6     | Main window & actions (see `docs/port/kde-api-inventory.md`)                |
+| `kdockwidget.h` through `kscopeconfig.h`       | 0     | Configuration & preferences (done; was 4)                                   |
+| Editor header (`editormanager.h`, ...)         | 0     | Editor integration (done; `mocs_compilation.cpp` stopped at `klibloader.h`) |
+| Qt 3 widget header (`qcanvas.h`)               | 0     | Call graph port (done; was 5)                                               |
+| Qt 3 item-view header (`qheader.h`, `qhbox.h`) | 0     | Item views port (done; was 3)                                               |
+| Qt 3 Designer form header (`*layout.h`)        | 0     | Designer forms port (done; was 9)                                           |
+
+Only the first missing header per file is reported, so these counts are a lower bound.
 
 ## Deliberate choices
 

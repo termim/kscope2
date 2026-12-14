@@ -63,8 +63,9 @@ match. Up and Down in the edit box move between rows that start with the typed t
 
 ## Settings without `Config()`
 
-`kscopeconfig.h` stays uncompiled until "Configuration & preferences", so the ported
-views read their settings from static defaults. `applyPrefs()` keeps its zero
+The ported views never read `Config()` (feature modules do not; see
+[configuration.md](configuration.md#settings-flow)), so they read their settings from
+static defaults. `applyPrefs()` keeps its zero
 arguments, so callers that are not ported yet stay unchanged.
 
 | Setter                                               | Sets                                             |
@@ -153,3 +154,4 @@ ctest --test-dir build -R "queryviews|lists" --output-on-failure
 - [Designer forms → Qt 6](designer-forms.md): the forms these views are placed on
 - [Building the Qt 6 port](building.md): the ported library, the `kscope` blockers
 - [Qt 3 core types → Qt 6](qt3-core-types.md): the core-type rules the code follows
+- [Configuration & preferences → Qt 6](configuration.md): where the settings come from

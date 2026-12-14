@@ -191,8 +191,10 @@ For such a project no `cscope.proj` is read or written, and `isTemporary()` retu
 The global configuration is the application `KConfig` (`kapp->config()`), read in
 `KScopeConfig::load()` (`src/kscopeconfig.cpp:140-212`) and written in
 `KScopeConfig::store()` (`src/kscopeconfig.cpp:238-291`). By KDE 3 convention this is the
-file `kscoperc` in the user's KDE config directory. The file name is not in the KScope
-source.
+file `kscoperc` in the user's KDE config directory (`$KDEHOME/share/config/kscoperc`,
+`KDEHOME` defaulting to `~/.kde`). The file name is not in the KScope source. The Qt 6
+port uses `~/.config/kscoperc` and copies the KDE 3 file there once
+([configuration.md](../port/configuration.md#file-location-and-migration)).
 
 Built-in defaults are in `KScopeConfig::s_cpDef` (`src/kscopeconfig.cpp:84-121`).
 `load()` uses them as fallbacks for most keys, but not for the `Programs` group (see the
@@ -226,6 +228,7 @@ notes below). `loadDefault()` copies `s_cpDef` wholesale (`src/kscopeconfig.cpp:
 | `General`   | `FirstTime`          | bool                        | `true`                           | First run: maximise the window and open preferences      | `src/kscopeconfig.cpp:311-312` / `:289`     |
 | `General`   | `ShowWelcomeDlg`     | bool                        | `true`                           | Show the welcome dialogue (`SHOW_WELCOME_ENTRY`)         | `src/kscopeconfig.cpp:326-327` / `:290`     |
 | `Workspace` | (KDE-managed)        | KDockMainWindow layout      | n/a                              | Dock layout, via `readDockConfig` / `writeDockConfig`    | `src/kscopeconfig.cpp:230` / `:299`         |
+| `Workspace` | `Qt6State`           | base64 string (port only)   | empty (default layout)           | Qt 6 port: `QMainWindow::saveState()`; 1.6.2 ignores it  | port `src/kscopeconfig.cpp`                 |
 
 ### Enumerations (`src/kscopeconfig.h`)
 
@@ -240,8 +243,10 @@ notes below). `loadDefault()` copies `s_cpDef` wholesale (`src/kscopeconfig.cpp:
 
 The `ColorElement` index is the position in `eiColors[]` (`src/kscopeconfig.cpp:56-67`,
 enum at `src/kscopeconfig.h:52-54`). The values are written with
-`writeEntry(key, QColor)`. In KDE 3 that gives the `R,G,B` form, but this format comes
-from kdelibs.
+`writeEntry(key, QColor)`. KDE 3 writes the `R,G,B` form (`16,32,48`). It reads
+`#rrggbb` as a colour name too; an unreadable name or a part outside 0-255 gives an
+invalid colour, while a value without two commas gives the default (KDE 3 fixtures,
+[configuration.md](../port/configuration.md#value-rules)).
 
 | Index | `ColorElement`    | Key              | Default   |
 | ----- | ----------------- | ---------------- | --------- |
@@ -273,7 +278,11 @@ Keys are at `src/kscopeconfig.cpp:72-77`, and the enum at `src/kscopeconfig.h:57
 default for every font is `KGlobalSettings::generalFont()`
 (`src/kscopeconfig.cpp:148-151`). Fonts are written only if one was changed in this
 session (`m_bFontsChanged`) (`src/kscopeconfig.cpp:263-269`), using
-`writeEntry(key, QFont)`. The serialised form is KDE 3 / Qt 3 `QFont::toString()`.
+`writeEntry(key, QFont)`. The serialised form is the Qt 3 `QFont::toString()` with 10
+fields, for example `Sans Serif,9,-1,5,75,0,0,0,0,0` (family, point size, pixel size,
+style hint, weight 50 normal / 75 bold, italic, underline, strike-out, fixed pitch, raw
+mode), confirmed by the KDE 3 fixtures. Int lists (`Geometry/Editor`) are written as
+`150,650`, an empty list as `Editor=`; a non-number item reads as 0.
 
 ### Notes
 
@@ -1036,12 +1045,16 @@ the shipped script with `sh` on the build host.
    escaped. A compatibility test needs real `cscope.proj` and `kscoperc` files produced
    by KDE 3.
    **Answered for `cscope.proj`** by KDE 3 fixtures and value rules
-   ([project-scanning.md](../port/project-scanning.md#the-cscopeproj-contract));
-   `kscoperc` is still open.
+   ([project-scanning.md](../port/project-scanning.md#the-cscopeproj-contract)).
+   **Answered for `kscoperc`** the same way
+   ([configuration.md](../port/configuration.md#value-rules)).
 2. The global config file name `kscoperc` and its directory are KDE conventions
-   (`kapp->config()`); they are not named in the source. The groups written by
-   `setAutoSaveSettings()` and `writeDockConfig(..., "Workspace")` are KDE-defined, and
-   their keys are not listed here.
+   (`kapp->config()`); they are not named in the source. **Answered for the file:**
+   KDE 3 uses `~/.kde/share/config/kscoperc` (`$KDEHOME`), the port
+   `~/.config/kscoperc` ([configuration.md](../port/configuration.md#file-location-and-migration)).
+   Still open: the groups written by `setAutoSaveSettings()` and
+   `writeDockConfig(..., "Workspace")` are KDE-defined, and their keys are not listed
+   here (Main window & actions).
 3. For temporary `cscope.out` projects, `ProjectBase::open()` never calls
    `initOptions()` (`src/projectbase.cpp:40-60`), and the constructor does not
    initialise `m_nArgs` (`src/projectbase.cpp:32-34`). `getArgs()` therefore returns an

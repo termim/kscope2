@@ -1518,8 +1518,8 @@ KTextEditor part (Kate).
 - Steps: In the configuration dialog click Defaults and answer Yes.
 - Expected: KScope asks "This would reset all your configuration settings! Continue?".
   Yes reloads all pages with the built-in defaults (programme paths `/usr/bin/cscope`,
-  `/usr/bin/ctags` and `/usr/bin/dot`, plus the colours and options above). The values
-  are applied only on OK or Apply.
+  `/usr/bin/ctags` and `/usr/bin/dot`, plus the colours and options above) and applies
+  them at once, as Apply does; Cancel afterwards does not undo them.
 - Source: `src/preferencesdlg.cpp:184`, `src/kscopeconfig.cpp:219`,
   `src/kscopeconfig.cpp:84`
 - Reference result:

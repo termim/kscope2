@@ -21,17 +21,15 @@ The [Item views port](item-views.md) compiled `BookmarksDlg`, `FileView`, `MakeD
 `ProjectFilesDlg`, `QueryViewDlg` and `SymbolDlg`. The [Call graph port](call-graph.md)
 compiled `CallTreeDlg` and `GraphPrefDlg`; `GraphPrefDlg` no longer opens
 `PreferencesDlg` itself but emits `preferencesRequested`, which `KScope` handles. The
-other 6 converted but uncompiled classes and what still blocks them (first blockers
-from the recount in [building.md](building.md); later errors are not counted):
+[Configuration & preferences port](configuration.md) compiled `PrefColor`, `PrefFont`,
+`PrefFrontend` and `PrefOpt` with `PreferencesDlg`. `OpenProjectDlg` now compiles in
+the `kscope` target but is not in `kscope_ported` yet. The other converted but
+uncompiled class and what still blocks it (first blockers from the recount in
+[building.md](building.md); later errors are not counted):
 
-| Class            | Remaining blockers                                | Milestone                   |
-|------------------|---------------------------------------------------|-----------------------------|
-| `OpenProjectDlg` | `kscopeconfig.h` (`KDockWidget`)                  | Configuration & preferences |
-| `PrefColor`      | `kscopeconfig.h` (`KDockWidget`)                  | Configuration & preferences |
-| `PrefFont`       | `kscopeconfig.h` (`KDockWidget`)                  | Configuration & preferences |
-| `PrefFrontend`   | `KStandardDirs`                                   | Configuration & preferences |
-| `PrefOpt`        | `kscopeconfig.h` (`KDockWidget`)                  | Configuration & preferences |
-| `QueryWidget`    | `klocale.h`, `KAction`, `QPopupMenu`, `TabWidget` | Main window & actions       |
+| Class         | Remaining blockers                                | Milestone             |
+|---------------|---------------------------------------------------|-----------------------|
+| `QueryWidget` | `klocale.h`, `KAction`, `QPopupMenu`, `TabWidget` | Main window & actions |
 
 ## Conversion
 

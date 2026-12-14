@@ -28,9 +28,11 @@ port opens the file with `KConfig(path, KConfig::SimpleConfig)` (no cascading, n
 global defaults) and writes `Version` into the group without a name.
 
 KF6 `KConfig` reads some values differently from KDE 3 (for example lists, booleans and
-numbers). `src/project.cpp` therefore reads raw strings and applies the KDE 3 rules in
-small helpers (`readKde3List()`, `readKde3Bool()`, `readKde3Int()`,
-`readKde3UInt()`). These are the rules, all confirmed by the KDE 3 fixtures:
+numbers). `src/project.cpp` therefore reads raw strings and applies the KDE 3 rules
+through the `Kde3Config` helpers in `src/kde3config.h` (`readList()`, `readBool()`,
+`readInt()`, `readUInt()`; shared with `kscoperc` since the
+[Configuration port](configuration.md)). These are the rules, all confirmed by the KDE 3
+fixtures:
 
 | Input (file)                                 | KDE 3 read result (and the port's)                             |
 |----------------------------------------------|----------------------------------------------------------------|

@@ -55,10 +55,10 @@ Menu object names:
 
 ## Settings without `Config()`
 
-`kscopeconfig.h` stays uncompiled until "Configuration & preferences", so the graph
-classes read static defaults. `KScope::applyViewSettings()` fills them from `Config()`
-at start-up and after preferences change, as in the
-[Item views port](item-views.md#settings-without-config).
+The graph classes never read `Config()` (feature modules do not; see
+[configuration.md](configuration.md#settings-flow)), so they read static defaults.
+`KScope::applyViewSettings()` fills them from `Config()` at start-up and after
+preferences change, as in the [Item views port](item-views.md#settings-without-config).
 
 | Setter                                     | `KScopeConfig` source                                                         | Default                                                    |
 |--------------------------------------------|-------------------------------------------------------------------------------|------------------------------------------------------------|
@@ -196,3 +196,4 @@ ctest --test-dir build -R "callgraph|calltree" --output-on-failure
 - [Tool backends → Qt 6](backends.md): `DotFrontend` and `CscopeFrontend`
 - [Formats](../baseline/formats.md): the saved call-tree format and the dot contract
 - [Editor integration → Qt 6](editor.md): the next milestone, same settings pattern
+- [Configuration & preferences → Qt 6](configuration.md): where the settings come from

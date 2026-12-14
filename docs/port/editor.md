@@ -85,10 +85,10 @@ that gives the model its view is now `getCompletionView()`.
 
 ## Settings without `Config()`
 
-`kscopeconfig.h` stays uncompiled until "Configuration & preferences", so the editor
-classes read static defaults. `KScope::applyViewSettings()` fills them from `Config()`
-at start-up and after preferences change, as in the
-[Item views port](item-views.md#settings-without-config).
+The editor classes never read `Config()` (feature modules do not; see
+[configuration.md](configuration.md#settings-flow)), so they read static defaults.
+`KScope::applyViewSettings()` fills them from `Config()` at start-up and after
+preferences change, as in the [Item views port](item-views.md#settings-without-config).
 
 | Setter                                           | `KScopeConfig` source (key)                                            | Default                  |
 |--------------------------------------------------|------------------------------------------------------------------------|--------------------------|
@@ -235,3 +235,5 @@ ctest --test-dir build -R "^editor" --output-on-failure
 - [Tool backends → Qt 6](backends.md): `CtagsFrontend` and `CscopeFrontend`
 - [Building the Qt 6 port](building.md): tests and the `kscope` target state
 - [KDE 3 API inventory](kde-api-inventory.md): the resolved KDE 3 editor APIs
+- [Configuration & preferences → Qt 6](configuration.md): the next milestone; where the
+  settings come from

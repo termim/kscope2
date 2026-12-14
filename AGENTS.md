@@ -34,10 +34,11 @@ kscope-1.6.2/
 │                        #   (check-forms.sh), Qt Tests of ported code (encoder,
 │                        #   front-ends, project, scanner, form widgets, dialogs,
 │                        #   query views, lists, call graph, call tree dialog,
-│                        #   editor pages and tabs),
+│                        #   editor pages and tabs, configuration, preferences),
 │                        #   fixtures/ (incl. fake-cscope.sh, fake-dot.sh,
 │                        #   fake-ctags.sh, fixtures/editor/: completion output,
 │                        #   fixtures/project/: KDE 3 cscope.proj cases and dumps,
+│                        #   fixtures/kscoperc/: KDE 3 kscoperc cases and dumps,
 │                        #   fixtures/calltree/: saved call-tree example),
 │                        #   kde3/ (KDE 3 KConfig helper scripts)
 ├── tests/baseline/      # Sample C project, tool-output fixtures (current + 2008 tools),
@@ -69,7 +70,9 @@ kscope-1.6.2/
 | src/projectmanager.h/.cpp | Project create/open/close                                       |
 | src/project.h/.cpp        | `cscope.proj` read/write with KF6 KConfig (KDE 3 value rules)   |
 | src/dirscanner.h/.cpp     | Source tree scanning on a `QThread`, progress via signals       |
-| src/kscopeconfig.h/.cpp   | Global configuration (`Config()` accessor)                      |
+| src/kscopeconfig.h/.cpp   | Global configuration on KF6 KConfig (`Config()` accessor)       |
+| src/kde3config.h/.cpp     | KDE 3 KConfig value rules for `cscope.proj` and `kscoperc`      |
+| src/preferencesdlg.h/.cpp | Preferences dialogue (`QDialog`) with four pages                |
 | src/urlrequester.h/.cpp   | Qt-only replacement for KURLRequester in the forms              |
 | src/historycombo.h/.cpp   | Qt-only replacement for KHistoryCombo in the forms              |
 | src/listprefs.h           | List colours/font (`ListPrefs`), sort-on-header-click helper    |
@@ -80,7 +83,7 @@ kscope-1.6.2/
 | src/CMakeLists.txt        | Module source lists, flex/bison, moc, `kscope` target, install  |
 | tests/CMakeLists.txt      | CTest tests: baseline fixtures, stack probe, port tests         |
 | tests/port/               | Qt 3 core-API scanner and Qt Tests of ported code               |
-| tests/port/kde3/          | KDE 3 `cscope.proj` helper, fixture generator, round-trip check |
+| tests/port/kde3/          | KDE 3 project/kscoperc helpers, fixture generators, round trips |
 
 ## Documentation
 
@@ -103,6 +106,7 @@ kscope-1.6.2/
 | Item views         | docs/port/item-views.md            | Qt 6 item views, settings, behaviour changes     |
 | Call graph         | docs/port/call-graph.md            | QGraphicsView call graph, settings, changes      |
 | Editor             | docs/port/editor.md                | KTextEditor 6 editor, tabs, completion           |
+| Configuration      | docs/port/configuration.md         | kscoperc on KF6 KConfig, preferences dialogue    |
 | INSTALL            | INSTALL                            | Pointer to the build documentation               |
 | ChangeLog          | ChangeLog                          | Release notes up to 1.6.2                        |
 | TODO               | TODO                               | Planned features list                            |
