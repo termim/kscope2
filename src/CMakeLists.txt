@@ -15,8 +15,8 @@ set(kscope_app_SRCS
     searchlist.cpp progressdlg.cpp
     historycombo.cpp urlrequester.cpp welcomedlg.cpp)
 set(kscope_config_SRCS
-    kscopeconfig.cpp preferencesdlg.cpp prefcolor.cpp preffont.cpp preffrontend.cpp
-    prefopt.cpp)
+    kscopeconfig.cpp kde3config.cpp preferencesdlg.cpp prefcolor.cpp preffont.cpp
+    preffrontend.cpp prefopt.cpp)
 set(kscope_frontends_SRCS
     frontend.cpp cscopefrontend.cpp ctagsfrontend.cpp dotfrontend.cpp makefrontend.cpp
     configfrontend.cpp encoder.cpp)
@@ -95,7 +95,9 @@ set(KSCOPE_PORTED_SRCS
     calltreedlg.cpp calltreemanager.cpp graphprefdlg.cpp
     # Editor integration port: KTextEditor 6 documents and views, settings passed in
     tabwidget.cpp editormanager.cpp symbolcompletion.cpp editorpage.cpp
-    editortabs.cpp)
+    editortabs.cpp
+    # Configuration & preferences port: KF6 KConfig settings, Qt 6 dialog
+    kde3config.cpp)
 
 foreach(_src IN LISTS KSCOPE_PORTED_SRCS)
     if(NOT _src IN_LIST _listed)

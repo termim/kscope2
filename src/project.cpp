@@ -31,6 +31,7 @@
 #include <KLocalizedString>
 #include <kconfig_version.h>
 #include "project.h"
+#include "kde3config.h"
 #include "cscopefrontend.h"
 
 #define PROJECT_CONFIG_VER 2
@@ -40,10 +41,10 @@ namespace
 
 /*
  * cscope.proj is written and read with the value semantics of KDE 3 KConfig
- * (kdelibs 3.5), which 1.6.2 used: the helpers below reproduce its list, bool
- * and number parsing on top of the plain string entries of KF6 KConfig, so that
- * files move between 1.6.2 and this port without a change in meaning. The
- * string-level escaping (\\, \n, \t, \s) is the same in both versions.
+ * (kdelibs 3.5), which 1.6.2 used: the Kde3Config helpers (kde3config.h)
+ * reproduce its list, bool and number parsing on top of the plain string
+ * entries of KF6 KConfig, so that files move between 1.6.2 and this port
+ * without a change in meaning.
  */
 
 /**
@@ -54,159 +55,6 @@ namespace
 KConfigGroup versionGroup(KConfig* pConf)
 {
 	return KConfigGroup(pConf, QString());
-}
-
-/**
- * Writes pending changes to disk.
- * @param	pConf	The configuration object
- * @return	true if successful, false otherwise
- */
-bool syncConfig(KConfig* pConf)
-{
-#if KCONFIG_VERSION >= QT_VERSION_CHECK(6, 33, 0)
-	return pConf->syncNow();
-#else
-	return pConf->sync();
-#endif
-}
-
-/**
- * Splits a string list entry like KDE 3 KConfigBase::readListEntry(): a
- * backslash escapes the next character, a separator ends an item, and a
- * trailing unescaped separator does not start an empty last item.
- * @param	g		The group to read from
- * @param	pKey	The entry key
- * @param	cSep	The list separator (',' by default, ' ' for FileTypes)
- * @return	The list (empty if the key is missing or empty)
- */
-QStringList readKde3List(const KConfigGroup& g, const char* pKey,
-	QChar cSep = QLatin1Char(','))
-{
-	QString sValue = g.readEntry(pKey, QString());
-	QStringList slResult;
-	QString sItem;
-	int nLen = sValue.length();
-
-	if (nLen == 0)
-		return slResult;
-	
-	for (int i = 0; i < nLen; i++) {
-		if (sValue[i] == QLatin1Char('\\')) {
-			if (++i < nLen)
-				sItem += sValue[i];
-			continue;
-		}
-		
-		if (sValue[i] != cSep) {
-			sItem += sValue[i];
-			continue;
-		}
-		
-		slResult.append(sItem);
-		sItem.clear();
-	}
-	
-	if (sValue[nLen - 1] != cSep ||
-		(nLen > 1 && sValue[nLen - 2] == QLatin1Char('\\')))
-		slResult.append(sItem);
-	
-	return slResult;
-}
-
-/**
- * Writes a string list entry like KDE 3 KConfigBase::writeEntry(QStringList):
- * separators and backslashes inside items are escaped with a backslash.
- * @param	g		The group to write to
- * @param	pKey	The entry key
- * @param	sl		The list to write
- */
-void writeKde3List(KConfigGroup& g, const char* pKey, const QStringList& sl)
-{
-	QString sValue;
-	bool bFirst = true;
-	
-	for (const QString& sItem : sl) {
-		if (!bFirst)
-			sValue += QLatin1Char(',');
-		bFirst = false;
-		
-		for (QChar c : sItem) {
-			if (c == QLatin1Char(',') || c == QLatin1Char('\\'))
-				sValue += QLatin1Char('\\');
-			sValue += c;
-		}
-	}
-	
-	g.writeEntry(pKey, sValue);
-}
-
-/**
- * @param	sValue	An entry value
- * @return	true if KDE 3 KConfig reads the value as the boolean true word
- */
-bool isKde3True(const QString& sValue)
-{
-	return sValue == QLatin1String("true") || sValue == QLatin1String("on") ||
-		sValue == QLatin1String("yes");
-}
-
-/**
- * Reads a boolean entry like KDE 3 KConfigBase::readBoolEntry().
- * @param	g		The group to read from
- * @param	pKey	The entry key
- * @param	bDefault	The value of a missing entry
- * @return	true for "true", "on", "yes" (case-sensitive) or a non-zero number,
- *			false for anything else, including an empty value
- */
-bool readKde3Bool(const KConfigGroup& g, const char* pKey, bool bDefault)
-{
-	QString sValue;
-	bool bOk;
-	
-	if (!g.hasKey(pKey))
-		return bDefault;
-	
-	sValue = g.readEntry(pKey, QString());
-	if (isKde3True(sValue))
-		return true;
-	
-	return sValue.toInt(&bOk) != 0 && bOk;
-}
-
-/**
- * Reads a signed number like KDE 3 KConfigBase::readNumEntry().
- * @param	g		The group to read from
- * @param	pKey	The entry key
- * @param	nDefault	The value of a missing or unparsable entry
- * @return	The number (1 for a boolean true word)
- */
-int readKde3Int(const KConfigGroup& g, const char* pKey, int nDefault)
-{
-	QString sValue = g.readEntry(pKey, QString());
-	bool bOk;
-	int nValue;
-	
-	if (isKde3True(sValue))
-		return 1;
-	
-	nValue = sValue.toInt(&bOk);
-	return bOk ? nValue : nDefault;
-}
-
-/**
- * Reads an unsigned number like KDE 3 KConfigBase::readUnsignedNumEntry().
- * @param	g		The group to read from
- * @param	pKey	The entry key
- * @param	nDefault	The value of a missing or unparsable entry
- * @return	The number (unlike readKde3Int(), a boolean true word is not
- *			read as 1)
- */
-uint readKde3UInt(const KConfigGroup& g, const char* pKey, uint nDefault)
-{
-	bool bOk;
-	uint nValue = g.readEntry(pKey, QString()).toUInt(&bOk);
-	
-	return bOk ? nValue : nDefault;
 }
 
 } // namespace
@@ -279,7 +127,7 @@ bool Project::open(const QString& sPath, QString* pError)
 	m_pConf = new KConfig(sPath + "/cscope.proj", KConfig::SimpleConfig);
 
 	// Verify the configuration file's version is compatible
-	if (readKde3UInt(versionGroup(m_pConf), "Version", 0) !=
+	if (Kde3Config::readUInt(versionGroup(m_pConf), "Version", 0) !=
 		PROJECT_CONFIG_VER) {
 		qCWarning(lcProject) << "incompatible project version:" << sPath;
 		if (pError) {
@@ -317,7 +165,7 @@ bool Project::open(const QString& sPath, QString* pError)
 void Project::close()
 {
 	if (m_pConf) {
-		if (!syncConfig(m_pConf))
+		if (!Kde3Config::syncConfig(m_pConf))
 			qCWarning(lcProject) << "failed to write" << m_pConf->name();
 		delete m_pConf;
 		m_pConf = nullptr;
@@ -346,13 +194,14 @@ void Project::getOptions(Options& opt) const
 	// Get project properties
 	KConfigGroup grp(m_pConf, QStringLiteral("Project"));
 	opt.sSrcRootPath = grp.readEntry("RootPath", QStringLiteral("/"));
-	opt.slFileTypes = readKde3List(grp, "FileTypes", QLatin1Char(' '));
-	opt.bKernel = readKde3Bool(grp, "Kernel", DEF_IS_KERNEL);
-	opt.bInvIndex = readKde3Bool(grp, "InvIndex", DEF_INV_INDEX);
-	opt.bNoCompress = readKde3Bool(grp, "NoCompress", DEF_NO_COMPRESS);
-	opt.bSlowPathDef = readKde3Bool(grp, "SlowPathDef", DEF_SLOW_PATH);
-	opt.nAutoRebuildTime = readKde3Int(grp, "AutoRebuildTime", 0);
-	opt.nTabWidth = readKde3UInt(grp, "TabWidth", 0);
+	opt.slFileTypes = Kde3Config::readList(grp, "FileTypes",
+		QLatin1Char(' '));
+	opt.bKernel = Kde3Config::readBool(grp, "Kernel", DEF_IS_KERNEL);
+	opt.bInvIndex = Kde3Config::readBool(grp, "InvIndex", DEF_INV_INDEX);
+	opt.bNoCompress = Kde3Config::readBool(grp, "NoCompress", DEF_NO_COMPRESS);
+	opt.bSlowPathDef = Kde3Config::readBool(grp, "SlowPathDef", DEF_SLOW_PATH);
+	opt.nAutoRebuildTime = Kde3Config::readInt(grp, "AutoRebuildTime", 0);
+	opt.nTabWidth = Kde3Config::readUInt(grp, "TabWidth", 0);
 	
 	// A present but empty value reads as empty (no extra ctags arguments),
 	// as with KDE 3; only a missing key gives the default command
@@ -361,10 +210,11 @@ void Project::getOptions(Options& opt) const
 			
 	// Get auto-completion options
 	KConfigGroup grpAC(m_pConf, QStringLiteral("AutoCompletion"));
-	opt.bACEnabled = readKde3Bool(grpAC, "Enabled", false);
-	opt.nACMinChars = readKde3UInt(grpAC, "MinChars", DEF_AC_MIN_CHARS);
-	opt.nACDelay = readKde3UInt(grpAC, "Delay", DEF_AC_DELAY);
-	opt.nACMaxEntries = readKde3UInt(grpAC, "MaxEntries", DEF_AC_MAX_ENTRIES);
+	opt.bACEnabled = Kde3Config::readBool(grpAC, "Enabled", false);
+	opt.nACMinChars = Kde3Config::readUInt(grpAC, "MinChars", DEF_AC_MIN_CHARS);
+	opt.nACDelay = Kde3Config::readUInt(grpAC, "Delay", DEF_AC_DELAY);
+	opt.nACMaxEntries = Kde3Config::readUInt(grpAC, "MaxEntries",
+		DEF_AC_MAX_ENTRIES);
 }
 
 /**
@@ -388,17 +238,19 @@ void Project::loadSession(Session& sess)
 	KConfigGroup grp(m_pConf, QStringLiteral("Session"));
 	
 	// Read the list of open file locations
-	flListFromStringList(sess.fllOpenFiles, readKde3List(grp, "OpenFiles"));
+	flListFromStringList(sess.fllOpenFiles,
+		Kde3Config::readList(grp, "OpenFiles"));
 	
 	// Get the path of the last viewed file
 	sess.sLastFile = grp.readEntry("LastOpenFile", QString());
 	
 	// Read the lists of locked query files and call-tree/graph files
-	sess.slQueryFiles = readKde3List(grp, "QueryFiles");
-	sess.slCallTreeFiles = readKde3List(grp, "CallTreeFiles");
+	sess.slQueryFiles = Kde3Config::readList(grp, "QueryFiles");
+	sess.slCallTreeFiles = Kde3Config::readList(grp, "CallTreeFiles");
 	
 	// Read the list of bookmarks
-	flListFromStringList(sess.fllBookmarks, readKde3List(grp, "Bookmarks"));
+	flListFromStringList(sess.fllBookmarks,
+		Kde3Config::readList(grp, "Bookmarks"));
 	
 	// Read make-related information
 	sess.sMakeCmd = grp.readEntry("MakeCommand", QStringLiteral("make"));
@@ -425,18 +277,18 @@ void Project::storeSession(const Session& sess)
 	
 	// Write the list of open file locations
 	stringListFromFlList(slEntry, sess.fllOpenFiles);
-	writeKde3List(grp, "OpenFiles", slEntry);
+	Kde3Config::writeList(grp, "OpenFiles", slEntry);
 	
 	// Write the path of the last viewed file
 	grp.writeEntry("LastOpenFile", sess.sLastFile);
 	
 	// Write the lists of locked query files and call-tree/graph files
-	writeKde3List(grp, "QueryFiles", sess.slQueryFiles);
-	writeKde3List(grp, "CallTreeFiles", sess.slCallTreeFiles);
+	Kde3Config::writeList(grp, "QueryFiles", sess.slQueryFiles);
+	Kde3Config::writeList(grp, "CallTreeFiles", sess.slCallTreeFiles);
 	
 	// Write the list of bookmarks
 	stringListFromFlList(slEntry, sess.fllBookmarks);
-	writeKde3List(grp, "Bookmarks", slEntry);
+	Kde3Config::writeList(grp, "Bookmarks", slEntry);
 	
 	// Write make-related information
 	// Be careful not to write empty strings, as they may occur if the make
@@ -624,7 +476,7 @@ bool Project::create(const QString& sName, const QString& sPath,
 	
 	// Flush the config file data, so the project is created even if KScope
 	// crashes...
-	if (!syncConfig(&conf)) {
+	if (!Kde3Config::syncConfig(&conf)) {
 		qCWarning(lcProject) << "failed to write" << conf.name();
 		return false;
 	}
