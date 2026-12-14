@@ -1,0 +1,217 @@
+# KScope's Main Menu
+
+This section describes the menu entries declared by KScope only. Additional entries may be added to the main menu by the embedded editor (e.g., **Edit**, **View** or **Tools**.) Please refer to the editor's manual for a description of the commands under these sub-menus.
+
+## The File Menu
+
+- **File → New** (Ctrl+N)
+
+  Opens an empty editor window.
+
+- **File → Open...** (Ctrl+O)
+
+  Opens a file for editing.
+
+- **File → Close** (Ctrl+W)
+
+  Closes the active editor window
+
+- **File → Quit** (Ctrl+Q)
+
+  Quits KScope
+
+Other file operations such as **Save** and **Print** are not integral KScope actions, but are rather defined by the type of editor used.
+
+## The Edit Menu
+
+- **Edit → Edit in External Editor** (Ctrl+E)
+
+  Launches an editor application for the current file and line number
+
+- **Edit → Go To Tag** (Ctrl+Shift+T)
+
+  Moves the cursor to the tag list, used for browsing through the file's tags
+
+- **Edit → Complete Symbol** (Ctrl+Space)
+
+  Generates a list of possible symbol completions for the text to the left of the cursor. Note that this option is available even if automatic completion is disabled.
+
+## The View Menu
+
+- **View → Toggle File List** (Ctrl+/)
+
+  Shows or hides the project's file list window.
+
+- **View → Toggle Query Window** (Ctrl+.)
+
+  Shows or hides the query window.
+
+- **View → Toggle Tag List** (Ctrl+.)
+
+  Shows or hides the tag lists attached to the editor windows.
+
+## The Project Menu
+
+- **Project → New...**
+
+  Displays the New Project dialogue box.Use this dialogue to create a new project.
+
+- **Project → Open...**
+
+  Displays the Open Project dialogue box, which lets you search for an existing project to open.
+
+- **Project → Open Cscope.out...**
+
+  Prompts for an existing Cscope.out, which can be opened as a temporary project.
+
+- **Project → Add/Remove Files...**
+
+  Displays the Project Files dialogue box, which allows you to add source files to the current project, or remove files from it.
+
+- **Project → Properties...**
+
+  Displays the Project Properties dialogue box.
+
+- **Project → Make Project...** (Ctrl+M)
+
+  Displays the Build dialogue.
+
+- **Project → Remake Project** (Ctrl+Shift+M)
+
+  Displays the Build dialogue and executes the last build command.
+
+- **Project → Close**
+
+  Closes the active project, along with all open editor windows.
+
+## The Cscope Menu
+
+- **Cscope → Rebuild Database**
+
+  Updates the cross-reference database for the current project
+
+- **Cscope → References...** (Ctrl+0)
+
+  Finds all references to a given symbol
+
+- **Cscope → Definition...** (Ctrl+1)
+
+  Finds the global definition of a symbol
+
+- **Cscope → Called Functions...** (Ctrl+2)
+
+  Finds all functions called by a given function
+
+- **Cscope → Calling Functions...** (Ctrl+3)
+
+  Finds all functions calling a given function
+
+- **Cscope → Find Text...** (Ctrl+4)
+
+  Finds all occurrences of a text string
+
+- **Cscope → Find EGrep Pattern...** (Ctrl+5)
+
+  Finds all text strings matching a regular expression
+
+- **Cscope → Find Including Files...** (Ctrl+8)
+
+  Finds all files #including a given file
+
+- **Cscope → Quick Definition** (Ctrl+\])
+
+  Finds the global definition of the symbol currently under the cursor. The symbol dialogue appears only if a symbol cannot be determined automatically.
+
+- **Cscope → Call Graph...** (Ctrl+\\)
+
+  Displays a call-graph and/or a call-tree for a given function
+
+## The Go Menu
+
+- **Go → Previous Result** (Alt+Up Arrow)
+
+  Selects the previous result in the current query window.
+
+- **Go → Next Result** (Alt+Down Arrow)
+
+  Selects the next result in the current query window.
+
+- **Go → Previous Position** (Alt+Left Arrow)
+
+  Jumps to the previous stored position in the active history list.
+
+- **Go → Next Position** (Alt+Right Arrow)
+
+  Jumps to the next stored position in the active history list.
+
+- **Go → Position History...** (Ctrl+H)
+
+  Selects the active position history page in the query window. If the query window is hidden, it becomes visible.
+
+- **Go → Global Bookmarks...** (Ctrl+Shift+G)
+
+  Displays the Bookmarks dialogue.
+
+## The Window Menu
+
+- **Window → Close All**
+
+  Closes all open editor windows
+
+- **Window → Go Left** (Alt+Shift+Left Arrow)
+
+  Selects the editor window to the left of the current one.
+
+- **Window → Go Right** (Alt+Shift+Right Arrow)
+
+  Selects the editor window to the right of the current one.
+
+This menu displays the full path of each file edited in an open window. Clicking a file name will make its editor window active.
+
+## The Settings Menu
+
+- **Settings → Toolbars Shown**
+
+  Shows or hides each of the toolbars.
+
+- **Settings → Configure Keyboard Shortcuts...**
+
+  Opens the KDE Frameworks shortcut dialogue, which assigns different shortcuts to KScope
+  commands.
+
+- **Settings → Configure KScope...**
+
+  Displays the KScope configuration dialogue
+
+A menu item to configure the embedded editor may also appear under this menu.
+
+## The Help Menu
+
+- **Help → KScope Handbook** (F1)
+
+  Opens this handbook in a viewer window.
+
+- **Help → What's This?** (Shift+F1)
+
+  Changes the mouse cursor; clicking a control then shows a short description of it.
+
+- **Help → Find Action...**
+
+  Opens a search field that lists the menu commands matching the typed text, and runs the
+  selected command.
+
+- **Help → Show Welcome Message...**
+
+  Shows the welcome message that KScope displays when it is run for the first time.
+
+- **Help → Report Bug...**
+
+  Opens the bug report dialogue.
+
+- **Help → About KScope**
+
+  Shows the version, authors and licence of KScope.
+
+- **Help → About KDE**
+
+  Shows information about KDE.
