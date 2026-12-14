@@ -15,7 +15,7 @@ possibly KDE Frameworks). See `.ai-factory/DESCRIPTION.md` for details.
 - **Programming language:** C++ (C++98 style)
 - **Framework:** Qt 3.3 + KDE 3 kdelibs (KParts, KTextEditor/Kate), migrating to Qt 5/6
 - **Build system:** CMake + ECM (autotools removed; original build in tag `v1.6.2`);
-  flex/bison; moc. The `kscope` target does not compile yet (see `docs/port/building.md`)
+  flex/bison; moc. The `kscope` target builds and starts (see `docs/port/building.md`)
 - **Database:** none
 - **External tools at runtime:** cscope, ctags, dot (Graphviz), make
 
@@ -26,7 +26,8 @@ kscope-1.6.2/
 ├── src/                 # All application sources (flat): *.cpp/*.h, Designer *.ui,
 │                        #   flex/bison parser for saved call-tree files (dotscan.lpp,
 │                        #   dotparse.ypp), icons,
-│                        #   kscopeui.rc (XMLGUI), kscope.desktop, kscope_config
+│                        #   kscopeui.rc (XMLGUI), kscope.qrc (embedded rc file and
+│                        #   pictures), kscope.desktop, kscope_config
 ├── doc/en/              # DocBook user handbook with screenshots
 ├── docs/baseline/       # 1.6.2 behavior baseline: checklist, formats, reference build
 ├── docs/port/           # Qt 6 port decisions: ADR-0001 target stack, KDE API inventory
@@ -34,7 +35,8 @@ kscope-1.6.2/
 │                        #   (check-forms.sh), Qt Tests of ported code (encoder,
 │                        #   front-ends, project, scanner, form widgets, dialogs,
 │                        #   query views, lists, call graph, call tree dialog,
-│                        #   editor pages and tabs, configuration, preferences),
+│                        #   editor pages and tabs, configuration, preferences,
+│                        #   query widget, main window),
 │                        #   fixtures/ (incl. fake-cscope.sh, fake-dot.sh,
 │                        #   fake-ctags.sh, fixtures/editor/: completion output,
 │                        #   fixtures/project/: KDE 3 cscope.proj cases and dumps,
@@ -60,30 +62,33 @@ kscope-1.6.2/
 
 ## Key Entry Points
 
-| File                      | Purpose                                                         |
-|---------------------------|-----------------------------------------------------------------|
-| src/main.cpp              | Application entry: KAboutData, command-line options, KScope     |
-| src/kscope.h/.cpp         | Main window (`KParts::DockMainWindow`), wires managers/widgets  |
-| src/frontend.h/.cpp       | `QProcess`-based base class for external-tool front-ends        |
-| src/cscopefrontend.h/.cpp | Cscope process control, queries and output parsing              |
-| src/cscopeprogress.h/.cpp | Query progress bar and "please wait" label (UI side)            |
-| src/projectmanager.h/.cpp | Project create/open/close                                       |
-| src/project.h/.cpp        | `cscope.proj` read/write with KF6 KConfig (KDE 3 value rules)   |
-| src/dirscanner.h/.cpp     | Source tree scanning on a `QThread`, progress via signals       |
-| src/kscopeconfig.h/.cpp   | Global configuration on KF6 KConfig (`Config()` accessor)       |
-| src/kde3config.h/.cpp     | KDE 3 KConfig value rules for `cscope.proj` and `kscoperc`      |
-| src/preferencesdlg.h/.cpp | Preferences dialogue (`QDialog`) with four pages                |
-| src/urlrequester.h/.cpp   | Qt-only replacement for KURLRequester in the forms              |
-| src/historycombo.h/.cpp   | Qt-only replacement for KHistoryCombo in the forms              |
-| src/listprefs.h           | List colours/font (`ListPrefs`), sort-on-header-click helper    |
-| src/graphwidget.h/.cpp    | Call-graph view on `QGraphicsView`, layout by dot               |
-| src/editortabs.h/.cpp     | Editor tab widget, Window menu, bookmarks                       |
-| src/editorpage.h/.cpp     | One KTextEditor document + view with its tag list               |
-| CMakeLists.txt            | Top-level build: ECM, Qt 6/KF6 packages, options, CTest         |
-| src/CMakeLists.txt        | Module source lists, flex/bison, moc, `kscope` target, install  |
-| tests/CMakeLists.txt      | CTest tests: baseline fixtures, stack probe, port tests         |
-| tests/port/               | Qt 3 core-API scanner and Qt Tests of ported code               |
-| tests/port/kde3/          | KDE 3 project/kscoperc helpers, fixture generators, round trips |
+| File                      | Purpose                                                               |
+|---------------------------|-----------------------------------------------------------------------|
+| src/main.cpp              | Application entry: KAboutData, QCommandLineParser, KScope             |
+| src/kscope.h/.cpp         | Main window (`KXmlGuiWindow`, `QDockWidget`s), wires managers/widgets |
+| src/kscopeactions.h/.cpp  | Menu and toolbar `QAction`s in the XMLGUI action collection           |
+| src/kscopepixmaps.h/.cpp  | Embedded pictures (`kscope.qrc`) and theme icons                      |
+| src/querywidget.h/.cpp    | Query window: query pages on tabs, page menu, lock and close          |
+| src/frontend.h/.cpp       | `QProcess`-based base class for external-tool front-ends              |
+| src/cscopefrontend.h/.cpp | Cscope process control, queries and output parsing                    |
+| src/cscopeprogress.h/.cpp | Query progress bar and "please wait" label (UI side)                  |
+| src/projectmanager.h/.cpp | Project create/open/close                                             |
+| src/project.h/.cpp        | `cscope.proj` read/write with KF6 KConfig (KDE 3 value rules)         |
+| src/dirscanner.h/.cpp     | Source tree scanning on a `QThread`, progress via signals             |
+| src/kscopeconfig.h/.cpp   | Global configuration on KF6 KConfig (`Config()` accessor)             |
+| src/kde3config.h/.cpp     | KDE 3 KConfig value rules for `cscope.proj` and `kscoperc`            |
+| src/preferencesdlg.h/.cpp | Preferences dialogue (`QDialog`) with four pages                      |
+| src/urlrequester.h/.cpp   | Qt-only replacement for KURLRequester in the forms                    |
+| src/historycombo.h/.cpp   | Qt-only replacement for KHistoryCombo in the forms                    |
+| src/listprefs.h           | List colours/font (`ListPrefs`), sort-on-header-click helper          |
+| src/graphwidget.h/.cpp    | Call-graph view on `QGraphicsView`, layout by dot                     |
+| src/editortabs.h/.cpp     | Editor tab widget, Window menu, bookmarks                             |
+| src/editorpage.h/.cpp     | One KTextEditor document + view with its tag list                     |
+| CMakeLists.txt            | Top-level build: ECM, Qt 6/KF6 packages, options, CTest               |
+| src/CMakeLists.txt        | Module source lists, flex/bison, moc, `kscope` target, install        |
+| tests/CMakeLists.txt      | CTest tests: baseline fixtures, stack probe, port tests               |
+| tests/port/               | Qt 3 core-API scanner and Qt Tests of ported code                     |
+| tests/port/kde3/          | KDE 3 project/kscoperc helpers, fixture generators, round trips       |
 
 ## Documentation
 
@@ -107,6 +112,7 @@ kscope-1.6.2/
 | Call graph         | docs/port/call-graph.md            | QGraphicsView call graph, settings, changes      |
 | Editor             | docs/port/editor.md                | KTextEditor 6 editor, tabs, completion           |
 | Configuration      | docs/port/configuration.md         | kscoperc on KF6 KConfig, preferences dialogue    |
+| Main window        | docs/port/main-window.md           | KXmlGuiWindow, actions, window state, start-up   |
 | INSTALL            | INSTALL                            | Pointer to the build documentation               |
 | ChangeLog          | ChangeLog                          | Release notes up to 1.6.2                        |
 | TODO               | TODO                               | Planned features list                            |

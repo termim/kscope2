@@ -21,10 +21,11 @@ All seven sources are in `kscope_ported`: 55 of the 61 `src/*.cpp` files are por
 (`readKde3List()` → `Kde3Config::readList()`, and so on).
 
 Out of scope: `kscope.cpp` (only its calls into this module changed, see
-[Settings flow](#settings-flow); it still does not compile), `kscopepixmaps.cpp` and
-`openprojectdlg.cpp`. `openprojectdlg.cpp` now compiles in the `kscope` target because
-`kscopeconfig.h` no longer includes `kdockwidget.h`; it got an explicit `#include
-<QFileInfo>` that it used to receive through that header.
+[Settings flow](#settings-flow); it compiles since the [Main window & actions
+port](main-window.md)), `kscopepixmaps.cpp` and `openprojectdlg.cpp`.
+`openprojectdlg.cpp` now compiles in the `kscope` target because `kscopeconfig.h` no
+longer includes `kdockwidget.h`; it got an explicit `#include <QFileInfo>` that it used
+to receive through that header.
 
 ## File location and migration
 
@@ -115,11 +116,12 @@ module (`KScopeConfig`, the dialogue, the pages) read `Config()`. When the dialo
 written `Config()`, it emits `applyPref()`; `KScope::slotApplyPref()` passes the new
 values to the feature modules through their static setters (`.ai-factory/RULES.md`).
 
-`kscope.cpp` now uses this API (it is still not compiled):
+`kscope.cpp` uses this API:
 
 - start-up: `Config().getWorkspaceState()`, then `restoreState()` if not empty (warning
   `cannot restore the saved window layout` on failure, category `kscope.app`);
-- exit: `Config().setWorkspaceState(saveState())`, then `Config().store()`;
+- exit (`KScope::queryClose()`): `Config().setWorkspaceState(saveState())`, then
+  `Config().store()`;
 - both preferences connects: `connect(&dlg, &PreferencesDlg::applyPref, this,
   &KScope::slotApplyPref)`.
 
@@ -138,16 +140,19 @@ values to the feature modules through their static setters (`.ai-factory/RULES.m
 
 ## Hand-off to "Main window & actions"
 
-- `saveState()`/`restoreState()` need a stable `objectName` on every `QDockWidget` and
-  toolbar; without it the saved state cannot be restored.
-- `setAutoSaveSettings()` of KF6 `KXmlGuiWindow` writes its own groups into the same
-  file. KF6 KXmlGui reads `~/.config/kscoperc` through `KSharedConfig::openConfig()` for
-  the application name `kscope`. A migrated file also holds the groups that KDE 3
-  `setAutoSaveSettings()`, the toolbars and the shortcut editor wrote
-  ([formats.md §3 notes](../baseline/formats.md#notes)): the next milestone must check
-  how KXmlGui interprets those KDE 3 groups.
-- `main.cpp` and `kscopeactions.cpp` still read `Config()`; that is allowed (`app`).
-- First run: `isFirstTime()` and `showWelcomeDlg()` keep their 1.6.2 meaning.
+Closed by the [Main window & actions port](main-window.md):
+
+- **Object names.** The docks are named `QueryDock` and `FileViewDock`; the toolbar
+  comes from `kscopeui.rc` (`mainToolBar`). `restoreState()` of `Workspace/Qt6State`
+  works ([window state](main-window.md#window-state)).
+- **KDE 3 window groups.** KF6 `setAutoSaveSettings()` uses the new group
+  `[Qt6MainWindow]` in `kscoperc` and keeps the window size, position and state in
+  `$XDG_STATE_HOME/kscopestaterc`. The KDE 3 `[MainWindow*]`, toolbar and `[Shortcuts]`
+  groups of a migrated file are neither read nor removed, so the 1.6.2 defaults apply
+  on the first start ([behaviour changes](main-window.md#behaviour-changes)).
+- `main.cpp` and `kscopeactions.cpp` read `Config()`, as the `app` module may.
+- First run: `isFirstTime()` and `showWelcomeDlg()` keep their 1.6.2 meaning; the check
+  is manual ([start-up](main-window.md#start-up-and-command-line)).
 
 ## Logging
 
@@ -159,7 +164,7 @@ values to the feature modules through their static setters (`.ai-factory/RULES.m
 | `kscope.config.prefs` | debug   | Dialogue opened, each page applied, preferences applied                  |
 | `kscope.config.prefs` | info    | Path check failed, defaults restored                                     |
 | `kscope.config.prefs` | warning | Invalid start page, `kscope_config` could not be started                 |
-| `kscope.app`          | warning | Saved window layout cannot be restored (`kscope.cpp`, not compiled yet)  |
+| `kscope.app`          | warning | Saved window layout cannot be restored (`kscope.cpp`)                    |
 
 Enable the debug messages with `QT_LOGGING_RULES="kscope.config*.debug=true"`.
 
@@ -182,3 +187,5 @@ directories and `KDEHOME` set to an empty temporary directory.
 - [Building the Qt 6 port](building.md) — tests and the remaining `kscope` failures
 - [formats.md §3](../baseline/formats.md#3-global-settings-kappconfig) — groups, keys and
   defaults of `kscoperc`
+- [Main window & actions → Qt 6](main-window.md) — window state and the KDE 3 window
+  groups

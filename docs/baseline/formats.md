@@ -202,33 +202,34 @@ notes below). `loadDefault()` copies `s_cpDef` wholesale (`src/kscopeconfig.cpp:
 
 ### Groups and keys
 
-| Group       | Key                  | Type                        | Default on read                  | Meaning                                                  | Read / written                              |
-| ----------- | -------------------- | --------------------------- | -------------------------------- | -------------------------------------------------------- | ------------------------------------------- |
-| `Programs`  | `CScope`             | string (path)               | empty (no fallback)              | cscope executable                                        | `src/kscopeconfig.cpp:155` / `:244`         |
-| `Programs`  | `CTags`              | string (path)               | empty (no fallback)              | ctags executable                                         | `src/kscopeconfig.cpp:156` / `:245`         |
-| `Programs`  | `Dot`                | string (path)               | empty (no fallback)              | Graphviz `dot` executable                                | `src/kscopeconfig.cpp:157` / `:246`         |
-| `Geometry`  | `ShowTagList`        | bool                        | `true`                           | Show the ctags list beside the editor                    | `src/kscopeconfig.cpp:161` / `:250`         |
-| `Geometry`  | `Editor`             | int list                    | `200,800` if the list is empty   | Splitter sizes: tag list width, editor width             | `src/kscopeconfig.cpp:163-165` / `:251`     |
-| `Projects`  | `Recent`             | KConfig string list         | empty                            | Recent project dirs or `cscope.out` paths, newest first  | `src/kscopeconfig.cpp:169` / `:255`         |
-| `Colors`    | (see colour table)   | colour                      | see colour table                 | GUI colours                                              | `src/kscopeconfig.cpp:173-176` / `:258-260` |
-| `Fonts`     | (see font table)     | font                        | `KGlobalSettings::generalFont()` | GUI fonts                                                | `src/kscopeconfig.cpp:179-183` / `:263-269` |
-| `Options`   | `CtagSortOrder`      | unsigned int, `CtagSort`    | 0 (`NameAsc`)                    | Sort column and direction of the tag list                | `src/kscopeconfig.cpp:187-189` / `:273`     |
-| `Options`   | `ReadOnlyMode`       | bool                        | `false`                          | Open files read-only                                     | `src/kscopeconfig.cpp:190` / `:274`         |
-| `Options`   | `LoadLastProj`       | bool                        | `true`                           | Reopen the last project at start-up                      | `src/kscopeconfig.cpp:192` / `:275`         |
-| `Options`   | `AutoTagHl`          | bool                        | `true`                           | Highlight the tag at the cursor position                 | `src/kscopeconfig.cpp:194` / `:276`         |
-| `Options`   | `BriefQueryCaptions` | bool                        | `false`                          | Short query tab captions (`REF foo`)                     | `src/kscopeconfig.cpp:196` / `:277`         |
-| `Options`   | `WarnModifiedOnDisk` | bool                        | `true`                           | Warn when an open file changes on disk                   | `src/kscopeconfig.cpp:198` / `:278`         |
-| `Options`   | `AutoSortFiles`      | bool                        | `true`                           | Sort the file list when a project loads                  | `src/kscopeconfig.cpp:200` / `:279`         |
-| `Options`   | `ExternalEditor`     | string                      | `kate --line %L %F`              | External editor command; `%F` is the file, `%L` the line | `src/kscopeconfig.cpp:202` / `:280`         |
-| `Options`   | `SystemProfile`      | unsigned int, `SysProfile`  | 0 (`Fast`)                       | Affects new-project defaults (section 1)                 | `src/kscopeconfig.cpp:203-204` / `:281`     |
-| `Options`   | `EditorPopup`        | unsigned int, `EditorPopup` | 0 (`Embedded`)                   | Which context menu the embedded editor uses              | `src/kscopeconfig.cpp:205-206` / `:282`     |
-| `Options`   | `GraphOrientation`   | string                      | `TB`                             | DOT `rankdir`: `TB`, `LR`, `BT` or `RL`                  | `src/kscopeconfig.cpp:207-208` / `:283`     |
-| `Options`   | `GraphMaxNodeDegree` | int                         | 10                               | Calls per graph node before a multi-call node is used    | `src/kscopeconfig.cpp:209-210` / `:284`     |
-| `Options`   | `DefGraphView`       | int                         | 0                                | Call-tree dialogue view: 0 graph, 1 called, 2 calling    | `src/kscopeconfig.cpp:211-212` / `:285`     |
-| `General`   | `FirstTime`          | bool                        | `true`                           | First run: maximise the window and open preferences      | `src/kscopeconfig.cpp:311-312` / `:289`     |
-| `General`   | `ShowWelcomeDlg`     | bool                        | `true`                           | Show the welcome dialogue (`SHOW_WELCOME_ENTRY`)         | `src/kscopeconfig.cpp:326-327` / `:290`     |
-| `Workspace` | (KDE-managed)        | KDockMainWindow layout      | n/a                              | Dock layout, via `readDockConfig` / `writeDockConfig`    | `src/kscopeconfig.cpp:230` / `:299`         |
-| `Workspace` | `Qt6State`           | base64 string (port only)   | empty (default layout)           | Qt 6 port: `QMainWindow::saveState()`; 1.6.2 ignores it  | port `src/kscopeconfig.cpp`                 |
+| Group           | Key                  | Type                        | Default on read                  | Meaning                                                                                        | Read / written                              |
+| --------------- | -------------------- | --------------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `Programs`      | `CScope`             | string (path)               | empty (no fallback)              | cscope executable                                                                              | `src/kscopeconfig.cpp:155` / `:244`         |
+| `Programs`      | `CTags`              | string (path)               | empty (no fallback)              | ctags executable                                                                               | `src/kscopeconfig.cpp:156` / `:245`         |
+| `Programs`      | `Dot`                | string (path)               | empty (no fallback)              | Graphviz `dot` executable                                                                      | `src/kscopeconfig.cpp:157` / `:246`         |
+| `Geometry`      | `ShowTagList`        | bool                        | `true`                           | Show the ctags list beside the editor                                                          | `src/kscopeconfig.cpp:161` / `:250`         |
+| `Geometry`      | `Editor`             | int list                    | `200,800` if the list is empty   | Splitter sizes: tag list width, editor width                                                   | `src/kscopeconfig.cpp:163-165` / `:251`     |
+| `Projects`      | `Recent`             | KConfig string list         | empty                            | Recent project dirs or `cscope.out` paths, newest first                                        | `src/kscopeconfig.cpp:169` / `:255`         |
+| `Colors`        | (see colour table)   | colour                      | see colour table                 | GUI colours                                                                                    | `src/kscopeconfig.cpp:173-176` / `:258-260` |
+| `Fonts`         | (see font table)     | font                        | `KGlobalSettings::generalFont()` | GUI fonts                                                                                      | `src/kscopeconfig.cpp:179-183` / `:263-269` |
+| `Options`       | `CtagSortOrder`      | unsigned int, `CtagSort`    | 0 (`NameAsc`)                    | Sort column and direction of the tag list                                                      | `src/kscopeconfig.cpp:187-189` / `:273`     |
+| `Options`       | `ReadOnlyMode`       | bool                        | `false`                          | Open files read-only                                                                           | `src/kscopeconfig.cpp:190` / `:274`         |
+| `Options`       | `LoadLastProj`       | bool                        | `true`                           | Reopen the last project at start-up                                                            | `src/kscopeconfig.cpp:192` / `:275`         |
+| `Options`       | `AutoTagHl`          | bool                        | `true`                           | Highlight the tag at the cursor position                                                       | `src/kscopeconfig.cpp:194` / `:276`         |
+| `Options`       | `BriefQueryCaptions` | bool                        | `false`                          | Short query tab captions (`REF foo`)                                                           | `src/kscopeconfig.cpp:196` / `:277`         |
+| `Options`       | `WarnModifiedOnDisk` | bool                        | `true`                           | Warn when an open file changes on disk                                                         | `src/kscopeconfig.cpp:198` / `:278`         |
+| `Options`       | `AutoSortFiles`      | bool                        | `true`                           | Sort the file list when a project loads                                                        | `src/kscopeconfig.cpp:200` / `:279`         |
+| `Options`       | `ExternalEditor`     | string                      | `kate --line %L %F`              | External editor command; `%F` is the file, `%L` the line                                       | `src/kscopeconfig.cpp:202` / `:280`         |
+| `Options`       | `SystemProfile`      | unsigned int, `SysProfile`  | 0 (`Fast`)                       | Affects new-project defaults (section 1)                                                       | `src/kscopeconfig.cpp:203-204` / `:281`     |
+| `Options`       | `EditorPopup`        | unsigned int, `EditorPopup` | 0 (`Embedded`)                   | Which context menu the embedded editor uses                                                    | `src/kscopeconfig.cpp:205-206` / `:282`     |
+| `Options`       | `GraphOrientation`   | string                      | `TB`                             | DOT `rankdir`: `TB`, `LR`, `BT` or `RL`                                                        | `src/kscopeconfig.cpp:207-208` / `:283`     |
+| `Options`       | `GraphMaxNodeDegree` | int                         | 10                               | Calls per graph node before a multi-call node is used                                          | `src/kscopeconfig.cpp:209-210` / `:284`     |
+| `Options`       | `DefGraphView`       | int                         | 0                                | Call-tree dialogue view: 0 graph, 1 called, 2 calling                                          | `src/kscopeconfig.cpp:211-212` / `:285`     |
+| `General`       | `FirstTime`          | bool                        | `true`                           | First run: maximise the window and open preferences                                            | `src/kscopeconfig.cpp:311-312` / `:289`     |
+| `General`       | `ShowWelcomeDlg`     | bool                        | `true`                           | Show the welcome dialogue (`SHOW_WELCOME_ENTRY`)                                               | `src/kscopeconfig.cpp:326-327` / `:290`     |
+| `Workspace`     | (KDE-managed)        | KDockMainWindow layout      | n/a                              | Dock layout, via `readDockConfig` / `writeDockConfig`                                          | `src/kscopeconfig.cpp:230` / `:299`         |
+| `Workspace`     | `Qt6State`           | base64 string (port only)   | empty (default layout)           | Qt 6 port: `QMainWindow::saveState()`; 1.6.2 ignores it                                        | port `src/kscopeconfig.cpp`                 |
+| `Qt6MainWindow` | (KF6-managed)        | KF6 `KMainWindow` keys      | none (1.6.2 defaults)            | Qt 6 port: toolbar, menu bar, status bar settings; window size and state go to `kscopestaterc` | port `src/kscope.cpp`                       |
 
 ### Enumerations (`src/kscopeconfig.h`)
 
@@ -298,7 +299,9 @@ mode), confirmed by the KDE 3 fixtures. Int lists (`Geometry/Editor`) are writte
   (`src/kscope.cpp:1075-1082`). The file path is not quoted.
 - `KMainWindow::setAutoSaveSettings()` (`src/kscope.cpp:155`) makes KDE store more
   window, toolbar and statusbar settings in the same file, under KDE-chosen groups. They
-  are not defined by KScope.
+  are not defined by KScope. The Qt 6 port ignores these KDE 3 groups and uses
+  `[Qt6MainWindow]` plus `$XDG_STATE_HOME/kscopestaterc`
+  ([main-window.md](../port/main-window.md#window-state)).
 
 ## 4. Saved query pages
 
@@ -1052,9 +1055,11 @@ the shipped script with `sh` on the build host.
    (`kapp->config()`); they are not named in the source. **Answered for the file:**
    KDE 3 uses `~/.kde/share/config/kscoperc` (`$KDEHOME`), the port
    `~/.config/kscoperc` ([configuration.md](../port/configuration.md#file-location-and-migration)).
-   Still open: the groups written by `setAutoSaveSettings()` and
-   `writeDockConfig(..., "Workspace")` are KDE-defined, and their keys are not listed
-   here (Main window & actions).
+   The groups written by `setAutoSaveSettings()` and `writeDockConfig(...,
+   "Workspace")` are KDE-defined, and their keys are not listed here. **Answered for
+   the port:** it neither reads nor removes them; it uses `[Qt6MainWindow]`,
+   `Workspace/Qt6State` and the KF6 state file `kscopestaterc` instead
+   ([main-window.md](../port/main-window.md#window-state)).
 3. For temporary `cscope.out` projects, `ProjectBase::open()` never calls
    `initOptions()` (`src/projectbase.cpp:40-60`), and the constructor does not
    initialise `m_nArgs` (`src/projectbase.cpp:32-34`). `getArgs()` therefore returns an

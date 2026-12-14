@@ -83,6 +83,29 @@ adds no new package dependency. It may still add a direct link dependency.
 the header is included but the class name is not used directly (for example, the
 widget is created by `uic` from a `.ui` file, or the include is stale).
 
+## Port status: Main window & actions
+
+The "Main window & actions" milestone ported the last KDE 3 uses in `src/`
+([main-window.md](main-window.md)). What each API became there:
+
+| KDE 3 API                                | Port                                                                      |
+|------------------------------------------|---------------------------------------------------------------------------|
+| `KParts::DockMainWindow`, `KDockWidget`  | `KXmlGuiWindow` with two `QDockWidget`s (`QueryDock`, `FileViewDock`)     |
+| `KAction`, `KToggleAction`, `KStdAction` | `QAction` in `KActionCollection`; `KStandardAction` for standard ones     |
+| `KKeyDialog`                             | `KShortcutsDialog` through `KXMLGUIFactory::showConfigureShortcutsDialog` |
+| `KCmdLineArgs`                           | `QCommandLineParser`                                                      |
+| `KAboutData`                             | KF6 `KAboutData` (`setupCommandLine()`, `processCommandLine()`)           |
+| `KApplication`, `kapp`                   | `QApplication`, `qApp`                                                    |
+| `KStatusBar`                             | `QStatusBar` (`statusBar()->showMessage()`, permanent `QLabel`)           |
+| `KFileDialog`                            | `QFileDialog`                                                             |
+| `KMessageBox`                            | `QMessageBox`                                                             |
+| `KProcess` (external editor)             | `QProcess::startDetached("/bin/sh", {"-c", ...})`                         |
+| `KURLDrag`                               | `QMimeData::urls()` (local files only)                                    |
+| `KIconLoader`, `KGlobal`                 | Qt resources (`:/kscope/pics/`) and `QIcon::fromTheme()`                  |
+
+The other rows of the inventory were ported by the earlier milestones; the Qt 3
+core-API scanner (`tests/port/check-qt3-core.sh`) finds no Qt 3 core API in `src/`.
+
 ## Observations for the decision
 
 - The editor accounts for most of the hard-to-replace usage: 70 KTextEditor/Kate

@@ -7,20 +7,20 @@ longer come from `Config()`: the application passes them in.
 
 ## Scope
 
-| What                                                 | Files                         | State after this milestone                              |
-|------------------------------------------------------|-------------------------------|---------------------------------------------------------|
-| `TabWidget` (tab widget with a list button)          | `src/tabwidget.h/.cpp`        | Ported to `QTabWidget`; compiled                        |
-| `EditorManager` (creates and deletes documents)      | `src/editormanager.h/.cpp`    | Ported to a plain `QObject`; compiled                   |
-| `SymbolCompletion` (cscope symbol completion)        | `src/symbolcompletion.h/.cpp` | Ported to `KTextEditor::CodeCompletionModel`; compiled  |
-| `EditorPage` (one document + view with its tag list) | `src/editorpage.h/.cpp`       | Ported to KTextEditor 6; compiled                       |
-| `EditorTabs` (editor tabs, Window menu, bookmarks)   | `src/editortabs.h/.cpp`       | Ported on the new `TabWidget`; compiled                 |
-| `KScope` (`kscope.cpp`)                              | `src/kscope.cpp`              | Settings, signals and icons wired (below); not compiled |
-| `QueryWidget` (`querywidget.cpp`)                    | `src/querywidget.cpp`         | Still calls the old `KTabWidget` API of `TabWidget`     |
+| What                                                 | Files                         | State after this milestone                                                      |
+|------------------------------------------------------|-------------------------------|---------------------------------------------------------------------------------|
+| `TabWidget` (tab widget with a list button)          | `src/tabwidget.h/.cpp`        | Ported to `QTabWidget`; compiled                                                |
+| `EditorManager` (creates and deletes documents)      | `src/editormanager.h/.cpp`    | Ported to a plain `QObject`; compiled                                           |
+| `SymbolCompletion` (cscope symbol completion)        | `src/symbolcompletion.h/.cpp` | Ported to `KTextEditor::CodeCompletionModel`; compiled                          |
+| `EditorPage` (one document + view with its tag list) | `src/editorpage.h/.cpp`       | Ported to KTextEditor 6; compiled                                               |
+| `EditorTabs` (editor tabs, Window menu, bookmarks)   | `src/editortabs.h/.cpp`       | Ported on the new `TabWidget`; compiled                                         |
+| `KScope` (`kscope.cpp`)                              | `src/kscope.cpp`              | Settings, signals and icons wired (below); compiled since Main window & actions |
+| `QueryWidget` (`querywidget.cpp`)                    | `src/querywidget.cpp`         | Uses the `QTabWidget` API of `TabWidget`; compiled since Main window & actions  |
 
 The milestone adds 5 sources to `KSCOPE_PORTED_SRCS`: 48 of 60 sources are now ported
 (43 before). No compile unit of the `kscope` target stops at an editor header any more;
 see [building.md](building.md#why-the-kscope-target-fails-today). The `kscope.cpp`
-wiring is compiled with the "Main window & actions" milestone.
+wiring is compiled since the [Main window & actions port](main-window.md).
 
 ## Class mapping
 
@@ -61,8 +61,8 @@ that gives the model its view is now `getCompletionView()`.
 
 ## `TabWidget` API for `QueryWidget`
 
-`QueryWidget` still derives from `TabWidget` and calls the `KTabWidget` API. Its port
-("Main window & actions") replaces the calls as follows:
+The tab widget of `QueryWidget` is a `TabWidget`. The [Main window & actions
+port](main-window.md) replaced its `KTabWidget` calls as follows:
 
 | `KTabWidget` / Qt 3 call    | `QTabWidget` call               |
 |-----------------------------|---------------------------------|
@@ -142,16 +142,19 @@ Three source fixes came out of the tests and the verification:
 ## Hand-off to "Main window & actions"
 
 - **`Ctrl+Space`.** KScope's "Complete Symbol" action and KTextEditor 6's "Invoke Code
-  Completion" share this shortcut once the view GUI is merged. The binding lives in
-  `kscopeactions.cpp`; it is not changed here.
+  Completion" share this shortcut once the view GUI is merged. The Main window port
+  keeps the 1.6.2 binding in `kscopeactions.cpp`; it is still open.
 - **`dropEventPass`.** Drops on the view rely on the private KTextEditor signal
   `dropEventPass(QDropEvent*)`. `EditorPage` connects it by meta-method when it exists
   and re-emits it as `filesDropped`; without it, drops on the view are ignored (drops on
-  the tabs still work). `KScope::slotDropEvent()` still decodes with `KURLDrag`
-  (`kscope.cpp:1882`) and must move to `QMimeData::urls()`.
-- **Editor popup.** The XMLGUI container named by `Config().getEditorPopupName()` is now
-  cast to `QMenu*` and passed to `EditorPage`; the Window menu container likewise.
-- **`QueryWidget`** adapts to the `QTabWidget` API of `TabWidget` (table above).
+  the tabs still work). **Closed:** `KScope::slotDropEvent()` decodes with
+  `QMimeData::urls()` and opens local files only
+  ([behaviour changes](main-window.md#behaviour-changes)).
+- **Editor popup. Closed:** the XMLGUI container named by
+  `Config().getEditorPopupName()` and the `window` container are found with
+  `qobject_cast<QMenu*>`; a missing container logs a warning
+  ([window structure](main-window.md#window-structure)).
+- **`QueryWidget`. Closed:** it uses the `QTabWidget` API of `TabWidget` (table above).
 
 ## Logging
 
@@ -237,3 +240,4 @@ ctest --test-dir build -R "^editor" --output-on-failure
 - [KDE 3 API inventory](kde-api-inventory.md): the resolved KDE 3 editor APIs
 - [Configuration & preferences → Qt 6](configuration.md): the next milestone; where the
   settings come from
+- [Main window & actions → Qt 6](main-window.md): the window around the editor tabs

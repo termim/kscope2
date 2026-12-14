@@ -15,21 +15,18 @@ strings stay in the gettext catalogue.
 | `UrlRequester`, `HistoryCombo`                                                               | New, compiled in `kscope_ported`                                  |
 | `CscopeMsgDlg`, `NewProjectDlg` + `AutoCompletionDlg`, `ScanProgressDlg`, `SearchResultsDlg` | Ported; compiled in `kscope_ported`                               |
 | `WelcomeDlg` (new thin class)                                                                | Compiled in `kscope_ported`; `kscope.cpp` unchanged               |
-| 14 other form classes                                                                        | On `Ui::` classes; 8 now compiled, 6 still blocked (below)        |
+| 14 other form classes                                                                        | On `Ui::` classes; all compiled in `kscope_ported` now (below)    |
 
 The [Item views port](item-views.md) compiled `BookmarksDlg`, `FileView`, `MakeDlg`,
 `ProjectFilesDlg`, `QueryViewDlg` and `SymbolDlg`. The [Call graph port](call-graph.md)
 compiled `CallTreeDlg` and `GraphPrefDlg`; `GraphPrefDlg` no longer opens
 `PreferencesDlg` itself but emits `preferencesRequested`, which `KScope` handles. The
 [Configuration & preferences port](configuration.md) compiled `PrefColor`, `PrefFont`,
-`PrefFrontend` and `PrefOpt` with `PreferencesDlg`. `OpenProjectDlg` now compiles in
-the `kscope` target but is not in `kscope_ported` yet. The other converted but
-uncompiled class and what still blocks it (first blockers from the recount in
-[building.md](building.md); later errors are not counted):
-
-| Class         | Remaining blockers                                | Milestone             |
-|---------------|---------------------------------------------------|-----------------------|
-| `QueryWidget` | `klocale.h`, `KAction`, `QPopupMenu`, `TabWidget` | Main window & actions |
+`PrefFrontend` and `PrefOpt` with `PreferencesDlg`. The [Main window & actions
+port](main-window.md) compiled the last two, `QueryWidget` (its KDE 3 blockers were
+`klocale.h`, `KAction`, `QPopupMenu` and the `KTabWidget` API of `TabWidget`) and
+`OpenProjectDlg`, which now gets its recent projects from `KScope` instead of reading
+`Config()`.
 
 ## Conversion
 
@@ -361,3 +358,4 @@ ctest --test-dir build -R "forms|formwidgets" --output-on-failure
 - [Building the Qt 6 port](building.md): `ki18n_wrap_ui`, the ported library, all tests
 - [KDE 3 API inventory](kde-api-inventory.md): the form widgets and their replacements
 - [ADR-0001: Target stack](adr-0001-target-stack.md): the widget replacement decisions
+- [Main window & actions → Qt 6](main-window.md): `QueryWidget` and `OpenProjectDlg`
