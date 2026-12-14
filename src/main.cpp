@@ -27,6 +27,7 @@
 
 #include <QApplication>
 #include <QCommandLineParser>
+#include <QIcon>
 #include <QLoggingCategory>
 #include <KAboutData>
 #include <KLocalizedString>
@@ -66,7 +67,10 @@ int main(int argc, char *argv[])
 		QStringLiteral("feketgai@index.hu"));
 	about.setTranslator(i18nc("NAME OF TRANSLATORS", "Your names"),
 		i18nc("EMAIL OF TRANSLATORS", "Your emails"));
+	about.setDesktopFileName(QStringLiteral("net.sourceforge.kscope"));
 	KAboutData::setApplicationData(about);
+	QApplication::setWindowIcon(QIcon::fromTheme(QStringLiteral("kscope")));
+	qCDebug(lcMain) << "desktop file:" << QGuiApplication::desktopFileName();
 	qCDebug(lcMain) << "UI languages:" << KLocalizedString::languages()
 		<< "translations:"
 		<< KLocalizedString::availableDomainTranslations("kscope");

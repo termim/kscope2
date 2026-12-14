@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=KScope
+GenericName=Source editing environment
+GenericName[fr]=Editeur de code source
+Comment=Source-editing environment for large C projects
+Comment[fr]=Editeur de codes sources pour de gros projets en C
+Exec=kscope %F
+Icon=kscope
+Terminal=false
+Categories=Qt;KDE;Development;IDE;
+Keywords=cscope;ctags;source;browser;call graph;C;
+StartupNotify=true
+StartupWMClass=kscope

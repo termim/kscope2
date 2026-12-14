@@ -184,13 +184,10 @@ if(KSCOPE_BUILD_APP)
     install(TARGETS kscope ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
 endif()
 
-install(FILES kscopeui.rc DESTINATION ${KDE_INSTALL_KXMLGUIDIR}/kscope)
+# kscopeui.rc and the pictures are embedded (kscope.qrc) and not installed.
 install(PROGRAMS kscope_config DESTINATION ${KDE_INSTALL_DATADIR}/kscope)
-install(FILES
-    file_ro.png file_rw.png file_save.png query_locked.png query_unlocked.png
-    tab_list.png call_graph.png called_tree.png calling_tree.png bookmark.png
-    DESTINATION ${KDE_INSTALL_DATADIR}/kscope/pics)
-install(FILES kscope.desktop DESTINATION ${KDE_INSTALL_APPDIR})
+install(FILES net.sourceforge.kscope.desktop DESTINATION ${KDE_INSTALL_APPDIR})
+install(FILES net.sourceforge.kscope.metainfo.xml DESTINATION ${KDE_INSTALL_METAINFODIR})
 # KDE 3 named these hi16-app-kscope.png etc.; ECM only accepts freedesktop groups
 # ("apps"). The locolor lo16/lo32 icons are obsolete and not installed.
 ecm_install_icons(ICONS 16-apps-kscope.png 32-apps-kscope.png
