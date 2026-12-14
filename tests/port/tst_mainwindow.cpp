@@ -22,13 +22,18 @@
 #include <QFile>
 #include <QLabel>
 #include <QListWidget>
+#include <QMenu>
+#include <QMessageBox>
 #include <QMimeData>
 #include <QPointer>
 #include <QProcess>
 #include <QPushButton>
 #include <QSignalSpy>
+#include <QScopeGuard>
 #include <QStatusBar>
 #include <QTemporaryDir>
+#include <QTextBrowser>
+#include <QTimer>
 #include <QUrl>
 #include <QXmlStreamReader>
 #include <QtTest>
@@ -41,10 +46,12 @@
 #include <KStandardShortcut>
 #include <KToolBar>
 #include <KXMLGUIFactory>
+#include <memory>
 #include <utility>
 
 #include "editortabs.h"
 #include "fileview.h"
+#include "handbookdlg.h"
 #include "kscope.h"
 #include "kscopeactions.h"
 #include "kscopeconfig.h"
@@ -95,6 +102,43 @@ QLabel* cursorLabel(KScope* w)
 	return nullptr;
 }
 
+/**
+ * Answers the next message box by clicking one of its buttons.
+ * Polls for the active modal widget, so it works with message boxes opened by
+ * exec() in the code under test.
+ * @param	pContext	An object living as long as the calling test function
+ * @param	button		The standard button to click
+ * @param	pShown		Set to true when a message box was found
+ */
+void answerMessageBox(QObject* pContext, QMessageBox::StandardButton button,
+	bool* pShown)
+{
+	const int MAX_TRIES = 300;
+	QTimer* pTimer = new QTimer(pContext);
+	auto pTries = std::make_shared<int>(0);
+
+	pTimer->setInterval(10);
+	QObject::connect(pTimer, &QTimer::timeout, pTimer,
+		[pTimer, pTries, button, pShown]() {
+		auto* pBox = qobject_cast<QMessageBox*>(
+			QApplication::activeModalWidget());
+		if (pBox == nullptr) {
+			if (++*pTries < MAX_TRIES)
+				return;
+
+			qWarning("answerMessageBox: no message box appeared");
+		}
+		else {
+			*pShown = true;
+			pBox->button(button)->click();
+		}
+
+		pTimer->stop();
+		pTimer->deleteLater();
+	});
+	pTimer->start();
+}
+
 } // namespace
 
 /**
@@ -123,6 +167,8 @@ private slots:
 	void sharedIconsReleased();
 	void extEditorQuoting();
 	void openProjectDlg();
+	void helpContentsOpensHandbook();
+	void helpContentsMissing();
 
 private:
 	/** XDG_CONFIG_HOME: kscoperc. */
@@ -615,6 +661,94 @@ void TestMainWindow::openProjectDlg()
 	QCOMPARE(spy.size(), 1);
 	QCOMPARE(spy.at(0).at(0).toString(), QStringLiteral("/b"));
 	QCOMPARE(dlg.m_pRecentList->count(), 1);
+}
+
+/**
+ * Help > KScope Handbook opens the Markdown handbook found in the data
+ * directories, follows links between pages and keeps a single window.
+ */
+void TestMainWindow::helpContentsOpensHandbook()
+{
+	const QString sHandbook = m_dirData.filePath(
+		QStringLiteral("doc/kscope/handbook"));
+	auto guard = qScopeGuard([&sHandbook]() {
+		QDir(sHandbook).removeRecursively();
+	});
+	QVERIFY(QDir().mkpath(sHandbook));
+
+	const QDir dirSource(s_sSourceDir + QStringLiteral("/doc/en"));
+	const QStringList slFiles = dirSource.entryList(
+		{QStringLiteral("*.md"), QStringLiteral("*.png")}, QDir::Files);
+	for (const QString& sFile : slFiles) {
+		QVERIFY(QFile::copy(dirSource.filePath(sFile),
+			sHandbook + QLatin1Char('/') + sFile));
+	}
+
+	QPointer<KScope> w = new KScope();
+	QAction* pHelp = w->actionCollection()->action(
+		QStringLiteral("help_contents"));
+	QVERIFY(pHelp != nullptr);
+	qDebug() << "help action" << pHelp->text() << pHelp->shortcut();
+	if (auto* pMenu = qobject_cast<QMenu*>(w->guiFactory()->container(
+		QStringLiteral("help"), w))) {
+		QStringList slEntries;
+		const auto listActions = pMenu->actions();
+		for (QAction* pAction : listActions)
+			slEntries << pAction->text();
+		qDebug() << "help menu" << slEntries;
+	}
+
+	pHelp->trigger();
+	HandbookDlg* pDlg = w->findChild<HandbookDlg*>();
+	QVERIFY(pDlg != nullptr);
+	QVERIFY(pDlg->isVisible());
+
+	QTextBrowser* pBrowser = pDlg->browser();
+	qDebug() << "source" << pBrowser->source();
+	QVERIFY(pBrowser->source().path().endsWith(QLatin1String("/index.md")));
+	QCOMPARE(pBrowser->sourceType(), QTextDocument::MarkdownResource);
+
+	// A chapter link opens that page; Back returns to the contents
+	pBrowser->setSource(pBrowser->source().resolved(
+		QUrl(QStringLiteral("editing.md"))));
+	QVERIFY(pBrowser->source().path().endsWith(QLatin1String("/editing.md")));
+	QVERIFY(pBrowser->isBackwardAvailable());
+	pBrowser->backward();
+	QVERIFY(pBrowser->source().path().endsWith(QLatin1String("/index.md")));
+
+	pHelp->trigger();
+	QCOMPARE(w->findChildren<HandbookDlg*>().size(), 1);
+
+	delete w;
+}
+
+/**
+ * Without an installed handbook, Help > KScope Handbook shows a message box and
+ * opens no window.
+ */
+void TestMainWindow::helpContentsMissing()
+{
+	// GenericDataLocation also searches $XDG_DATA_DIRS, which may hold an
+	// installed handbook
+	const QByteArray baDataDirs = qgetenv("XDG_DATA_DIRS");
+	auto guard = qScopeGuard([&baDataDirs]() {
+		qputenv("XDG_DATA_DIRS", baDataDirs);
+	});
+	qputenv("XDG_DATA_DIRS", m_dirData.path().toLocal8Bit());
+
+	QPointer<KScope> w = new KScope();
+	QAction* pHelp = w->actionCollection()->action(
+		QStringLiteral("help_contents"));
+	QVERIFY(pHelp != nullptr);
+
+	bool bShown = false;
+	answerMessageBox(w, QMessageBox::Ok, &bShown);
+	pHelp->trigger();
+
+	QVERIFY(bShown);
+	QVERIFY(w->findChild<HandbookDlg*>() == nullptr);
+
+	delete w;
 }
 
 QTEST_MAIN(TestMainWindow)

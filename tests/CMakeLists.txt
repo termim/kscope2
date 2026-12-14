@@ -2,7 +2,9 @@
 #
 # Both tests are shell scripts that keep their own logs ([check] / [probe] prefixes).
 
-set(_test_env "QT_FORCE_STDERR_LOGGING=1" "VERBOSE=0")
+# LANGUAGE: tests compare English strings; an installed kscope.mo must not translate
+# them (tst_i18n sets its languages itself).
+set(_test_env "QT_FORCE_STDERR_LOGGING=1" "VERBOSE=0" "LANGUAGE=en_US")
 
 # Regenerates the cscope/ctags/dot/make/kscope_config fixtures and compares them with
 # tests/baseline/fixtures/. Exit 2 = a required tool is missing -> reported as skipped.
@@ -135,6 +137,20 @@ set_tests_properties(mainwindow PROPERTIES
     TIMEOUT 120
     ENVIRONMENT "${_test_env};QT_QPA_PLATFORM=offscreen")
 
+# Translations: i18n(), forms (tr2i18n) and XMLGUI menus use the kscope catalogue.
+add_executable(tst_i18n port/tst_i18n.cpp)
+set_target_properties(tst_i18n PROPERTIES AUTOMOC ON)
+target_include_directories(tst_i18n PRIVATE ${PROJECT_SOURCE_DIR}/src)
+target_link_libraries(tst_i18n PRIVATE
+    kscope_ported Qt6::Test KF6::TextEditor KF6::XmlGui KF6::I18n)
+target_compile_definitions(tst_i18n PRIVATE
+    KSCOPE_SOURCE_DIR="${PROJECT_SOURCE_DIR}"
+    KSCOPE_LOCALE_DIR="${PROJECT_BINARY_DIR}/locale")
+add_dependencies(tst_i18n pofiles)
+add_test(NAME i18n COMMAND tst_i18n)
+set_tests_properties(i18n PROPERTIES LABELS port TIMEOUT 120
+    ENVIRONMENT "${_test_env};QT_QPA_PLATFORM=offscreen")
+
 add_executable(tst_lists port/tst_lists.cpp)
 set_target_properties(tst_lists PROPERTIES AUTOMOC ON)
 target_include_directories(tst_lists PRIVATE ${PROJECT_SOURCE_DIR}/src)
@@ -247,3 +263,23 @@ set_tests_properties(kscoperc-kde3 PROPERTIES
 add_test(NAME qt3-core-apis
          COMMAND ${PROJECT_SOURCE_DIR}/tests/port/check-qt3-core.sh --summary)
 set_tests_properties(qt3-core-apis PROPERTIES LABELS port ENVIRONMENT "${_test_env}")
+
+# --- Packaging checks: catalogues, desktop entry, metainfo, handbook ---------------
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+# Translation template is current and the catalogues compile (tools/i18n/messages.sh).
+add_test(NAME i18n-catalog COMMAND ${PROJECT_SOURCE_DIR}/tools/i18n/messages.sh check)
+# Desktop entry and AppStream metainfo validate.
+add_test(NAME desktop-file COMMAND ${PROJECT_SOURCE_DIR}/tests/port/check-packaging.sh desktop)
+add_test(NAME appstream COMMAND ${PROJECT_SOURCE_DIR}/tests/port/check-packaging.sh appstream)
+# Handbook pages: links, anchors, images, no DocBook leftovers.
+add_test(NAME handbook-links
+         COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tests/port/check-handbook.py
+                 ${PROJECT_SOURCE_DIR}/doc/en)
+set_tests_properties(i18n-catalog desktop-file appstream handbook-links PROPERTIES
+    LABELS packaging SKIP_RETURN_CODE 2 TIMEOUT 120 ENVIRONMENT "${_test_env}")
+# Install rules: exact list of installed files (packaging contract).
+add_test(NAME install-layout
+         COMMAND ${PROJECT_SOURCE_DIR}/tests/port/check-install.sh
+                 ${PROJECT_BINARY_DIR} $<IF:$<BOOL:${KSCOPE_BUILD_APP}>,ON,OFF>)
+set_tests_properties(install-layout PROPERTIES LABELS packaging TIMEOUT 300
+    ENVIRONMENT "${_test_env}")
