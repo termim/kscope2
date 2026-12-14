@@ -25,7 +25,16 @@
  *
  ***************************************************************************/
 
-#include <klocale.h>
+#include <QAction>
+#include <QDockWidget>
+#include <QIcon>
+#include <QKeySequence>
+#include <QLoggingCategory>
+#include <KActionCollection>
+#include <KLocalizedString>
+#include <KStandardAction>
+#include <KToggleAction>
+#include <KXMLGUIFactory>
 #include "kscope.h"
 #include "kscopeactions.h"
 #include "kscopeconfig.h"
@@ -33,375 +42,233 @@
 #include "editortabs.h"
 #include "querywidget.h"
 
-KScopeActions::KScopeActions(KScope* pWindow) : QObject(),
+Q_LOGGING_CATEGORY(lcActions, "kscope.app.actions", QtInfoMsg)
+
+/**
+ * Class constructor.
+ * @param	pWindow	The main window, which owns the actions
+ */
+KScopeActions::KScopeActions(KScope* pWindow) : QObject(pWindow),
 		m_pWindow(pWindow),
 		m_pCollection(pWindow->actionCollection())
 {
 }
 
+/**
+ * Class destructor.
+ */
 KScopeActions::~KScopeActions()
 {
 }
 
 /**
- * Connects menu bar and toolbar commands with class members. These members
- * handle the actions associated with each command.
+ * Creates the window's actions and connects them with the members that
+ * handle them.
+ * The docks, the editor tabs, the query widget and the file list must exist
+ * before this is called.
  */
 void KScopeActions::init()
 {
-	// File menu
-	KStdAction::openNew(m_pWindow, SLOT(slotNewFile()), m_pCollection);
-	KStdAction::open(m_pWindow, SLOT(slotOpenFile()), m_pCollection);
-	KStdAction::close(m_pWindow, SLOT(slotCloseEditor()), m_pCollection);
-	KStdAction::quit(m_pWindow, SLOT(slotClose()), m_pCollection);
+	QAction* pAction;
+	
+	// Standard actions (File and Settings menus)
+	KStandardAction::openNew(m_pWindow, &KScope::slotNewFile, m_pCollection);
+	KStandardAction::open(m_pWindow, &KScope::slotOpenFile, m_pCollection);
+	KStandardAction::close(m_pWindow, &KScope::slotCloseEditor, m_pCollection);
+	KStandardAction::quit(m_pWindow, &KScope::slotClose, m_pCollection);
+	KStandardAction::preferences(m_pWindow, &KScope::slotConfigure,
+		m_pCollection);
+	KStandardAction::keyBindings(m_pWindow->guiFactory(),
+		&KXMLGUIFactory::showConfigureShortcutsDialog, m_pCollection);
 
-	addAction(i18n("Go to File List"),
-		NULL,
-		"Ctrl+Shift+O",
-		m_pWindow->m_pFileList,
-		SLOT(slotSetFocus()),
-		"file_open_file_from_list",
-		SIGNAL(toggleProject(bool)));
-	
-	addAction(i18n("Save Al&l"),
-		"save_all",
-		"Ctrl+L",
-		m_pWindow->m_pEditTabs,
-		SLOT(slotSaveAll()),
-		"file_save_all",
-		NULL);
-	
-	// Edit menu
-	m_pExtEditAction = addAction(i18n("Edit in E&xternal Editor"),
-		NULL,
-		"Ctrl+E",
-		m_pWindow,
-		SLOT(slotExtEdit()),
-		"edit_external_editor",
-		SIGNAL(toggleFile(bool)));
-		
-	addAction(i18n("Go To Tag"),
-		NULL,
-		"Ctrl+Shift+T",
-		m_pWindow,
-		SLOT(slotGotoTag()),
-		"edit_goto_tag",
-		SIGNAL(toggleFile(bool)));
-	
-	addAction(i18n("Complete Symbol"),
-		NULL,
-		"Ctrl+Space",
-		m_pWindow,
-		SLOT(slotCompleteSymbol()),
-		"edit_comp_symbol",
-		SIGNAL(toggleFile(bool)));
-		
-	// Project menu
-	addAction(i18n("&New Project..."),
-		NULL,
-		NULL,
-		m_pWindow,
-		SLOT(slotCreateProject()),
-		"project_new",
-		NULL);
-		
-	addAction(i18n("&Open Project..."),
-		"project_open",
-		NULL,
-		m_pWindow,
-		SLOT(slotOpenProject()),
-		"project_open",
-		NULL);
-		
-	addAction(i18n("Open &Cscope.out..."),
-		NULL,
-		NULL,
-		m_pWindow,
-		SLOT(slotProjectCscopeOut()),
-		"project_cscope_out",
-		NULL);
-		
-	addAction(i18n("Add/Remove &Files..."),
-		NULL,
-		NULL,
-		m_pWindow,
-		SLOT(slotProjectFiles()),
-		"project_add_rem_files",
-		SIGNAL(toggleProject(bool)));
-		
-	addAction(i18n("&Properties..."),
-		NULL,
-		NULL,
-		m_pWindow,
-		SLOT(slotProjectProps()),
-		"project_properties",
-		SIGNAL(toggleProject(bool)));
-		
-	addAction(i18n("&Make Project"),
-		"make_kdevelop",
-		"Ctrl+M",
-		m_pWindow,
-		SLOT(slotProjectMake()),
-		"project_make",
-		SIGNAL(toggleProject(bool)));
-		
-	addAction(i18n("&Remake Project"),
-		"rebuild",
-		"Ctrl+Shift+M",
-		m_pWindow,
-		SLOT(slotProjectRemake()),
-		"project_remake",
-		SIGNAL(toggleProject(bool)));
-	
-	addAction(i18n("&Close Project"),
-		"fileclose",
-		NULL,
-		m_pWindow,
-		SLOT(slotCloseProject()),
-		"project_close",
-		SIGNAL(toggleProject(bool)));
+	pAction = addAction(i18n("Go to File List"), nullptr, "Ctrl+Shift+O",
+		"file_open_file_from_list", Group::Project);
+	connect(pAction, &QAction::triggered, m_pWindow->m_pFileList,
+		&FileList::slotSetFocus);
 
-	// Cscope menu
-	addAction(i18n("&References..."),
-		NULL,
-		"Ctrl+0",
-		m_pWindow,
-		SLOT(slotQueryReference()),
-		"cscope_references",
-		SIGNAL(toggleProject(bool)));
-		
-	addAction(i18n("&Definition..."),
-		NULL,
-		"Ctrl+1",
-		m_pWindow,
-		SLOT(slotQueryDefinition()),
-		"cscope_definition",
-		SIGNAL(toggleProject(bool)));
-	
-	addAction(i18n("&Called Functions..."),
-		NULL,
-		"Ctrl+2",
-		m_pWindow,
-		SLOT(slotQueryCalled()),
-		"cscope_called",
-		SIGNAL(toggleProject(bool)));
-		
-	addAction(i18n("C&alling Functions..."),
-		NULL,
-		"Ctrl+3",
-		m_pWindow,
-		SLOT(slotQueryCalling()),
-		"cscope_calling",
-		SIGNAL(toggleProject(bool)));
-		
-	addAction(i18n("Find &Text..."),
-		NULL,
-		"Ctrl+4",
-		m_pWindow,
-		SLOT(slotQueryText()),
-		"cscope_text",
-		SIGNAL(toggleProject(bool)));
-		
-	addAction(i18n("Find &EGrep Pattern..."),
-		NULL,
-		"Ctrl+5",
-		m_pWindow,
-		SLOT(slotQueryPattern()),
-		"cscope_pattern",
-		SIGNAL(toggleProject(bool)));
-		
-	addAction(i18n("Find &File..."),
-		NULL,
-		"Ctrl+7",
-		m_pWindow,
-		SLOT(slotQueryFile()),
-		"cscope_file",
-		SIGNAL(toggleProject(bool)));
-		
-	addAction(i18n("&Including Files..."),
-		NULL,
-		"Ctrl+8",
-		m_pWindow,
-		SLOT(slotQueryIncluding()),
-		"cscope_including",
-		SIGNAL(toggleProject(bool)));
-		
-	addAction(i18n("&Quick Definition"),
-		NULL,
-		"Ctrl+]",
-		m_pWindow,
-		SLOT(slotQueryQuickDef()),
-		"cscope_quick_def",
-		SIGNAL(toggleProject(bool)));
-		
-	addAction(i18n("Call &Graph..."),
-		NULL,
-		"Ctrl+\\",
-		m_pWindow,
-		SLOT(slotCallTree()),
-		"cscope_call_tree",
-		SIGNAL(toggleProject(bool)));
-		
-	addAction(i18n("Re&build database"),
-		"vcs_update",
-		NULL,
-		m_pWindow,
-		SLOT(slotRebuildDB()),
-		"cscope_rebuild",
-		SIGNAL(toggleProject(bool)));
+	pAction = addAction(i18n("Save Al&l"), "document-save-all", "Ctrl+L",
+		"file_save_all", Group::None);
+	connect(pAction, &QAction::triggered, m_pWindow->m_pEditTabs,
+		&EditorTabs::slotSaveAll);
 
-	// Go menu
-	addAction(i18n("P&revious Result"),
-		"up",
-		"Alt+Up", 
-		m_pWindow->m_pQueryWidget,
-		SLOT(slotPrevResult()),
-		"go_prev_result",
-		SIGNAL(toggleProject(bool)));
-	
-	addAction(i18n("N&ext Result"),
-		"down",
-		"Alt+Down",
-		m_pWindow->m_pQueryWidget,
-		SLOT(slotNextResult()),
-		"go_next_result",
-		SIGNAL(toggleProject(bool)));
-	
-	addAction(i18n("&Previous Position"),
-		"back", 
-		"Alt+Left",
-		m_pWindow->m_pQueryWidget,
-		SLOT(slotHistoryPrev()),
-		"go_prev_pos",
-		NULL);
-	
-	addAction(i18n("&Next Position"),
-		"forward", 
-		"Alt+Right",
-		m_pWindow->m_pQueryWidget,
-		SLOT(slotHistoryNext()),
-		"go_next_pos",
-		NULL);
-		
-	addAction(i18n("Position &History"),
-		"history",
-		"Ctrl+h",
-		m_pWindow,
-		SLOT(slotHistoryShow()),
-		"go_history",
-		NULL);
-		
-	addAction(i18n("Global &Bookmarks"),
-		"bookmark", 
-		"Ctrl+Shift+G",
-		m_pWindow,
-		SLOT(slotShowBookmarks()),
-		"go_bookmarks",
-		NULL);
+	m_pExtEditAction = addAction(i18n("Edit in E&xternal Editor"), nullptr, "Ctrl+E",
+		"edit_external_editor", Group::File);
+	connect(m_pExtEditAction, &QAction::triggered, m_pWindow, &KScope::slotExtEdit);
 
-	// View menu
-	m_pToggleFileViewAction = addToggle(i18n("Toggle File List"),
-		"view_sidetree",
-		"Ctrl+/",
-		m_pWindow->m_pFileViewDock,
-		SLOT(changeHideShowState()),
-		"view_toggle_filelist_dock",
-		NULL);
-	
-	m_pToggleQueryWindowAction = addToggle(i18n("Toggle Query Window"),
-		"view_top_bottom",
-		"Ctrl+.",
-		m_pWindow->m_pQueryDock,
-		SLOT(changeHideShowState()),
-		"view_toggle_query_dock",
-		NULL);
-	
-	m_pToggleTagListAction = addToggle(i18n("Toggle Tag List"),
-		"view_detailed",
-		"Ctrl+'",
-		m_pWindow->m_pEditTabs,
-		SLOT(slotToggleTagList()),
-		"view_toggle_tag_list",
-		NULL);
-			
-	// Window menu
-	addAction(i18n("Close &All"),
-		"fileclose",
-		NULL,
-		m_pWindow,
-		SLOT(slotCloseAllWindows()),
-		"window_close_all",
-		NULL);
-		
-	addAction(i18n("Go &Left"),
-		"back", 
-		"Alt+Shift+Left",
-		m_pWindow->m_pEditTabs,
-		SLOT(slotGoLeft()),
-		"window_go_left",
-		NULL);
-		
-	addAction(i18n("Go &Right"),
-		"forward",
-		"Alt+Shift+Right",
-		m_pWindow->m_pEditTabs,
-		SLOT(slotGoRight()),
-		"window_go_right",
-		NULL);
-		
-	// Settings menu
-	KStdAction::preferences(m_pWindow, SLOT(slotConfigure()), m_pCollection);
-	KStdAction::keyBindings(m_pWindow, SLOT(slotShortcuts()), m_pCollection);
-	
-	// Help menu
-	addAction(i18n("Show &Welcome Message..."),
-		NULL,
-		NULL,
-		m_pWindow,
-		SLOT(slotShowWelcome()),
-		"help_welcome",
-		NULL);
-	
-	// Query widget popup menu
-	addAction(i18n("&New"),
-		"filenew",
-		NULL,
-		m_pWindow->m_pQueryWidget,
-		SLOT(slotNewQueryPage()),
-		"query_new",
-		SIGNAL(toggleProject(bool)));
-	
-	addAction(i18n("&Refresh"),
-		"reload",
-		NULL,
-		m_pWindow->m_pQueryWidget,
-		SLOT(slotRefreshCurrent()),
-		"query_refresh",
-		SIGNAL(toggleProject(bool)));
-		
-	m_pLockAction = addToggle(i18n("&Lock/Unlock"),
-		"encrypted",
-		NULL,
-		m_pWindow->m_pQueryWidget,
-		SLOT(slotLockCurrent()),
-		"query_toggle_locked",
-		SIGNAL(toggleProject(bool)));
-		
-	addAction(i18n("&Close"),
-		"fileclose",
-		NULL,
-		m_pWindow->m_pQueryWidget,
-		SLOT(slotCloseCurrent()),
-		"query_close",
-		SIGNAL(toggleProject(bool)));
+	pAction = addAction(i18n("Go To Tag"), nullptr, "Ctrl+Shift+T",
+		"edit_goto_tag", Group::File);
+	connect(pAction, &QAction::triggered, m_pWindow, &KScope::slotGotoTag);
+
+	pAction = addAction(i18n("Complete Symbol"), nullptr, "Ctrl+Space",
+		"edit_comp_symbol", Group::File);
+	connect(pAction, &QAction::triggered, m_pWindow, &KScope::slotCompleteSymbol);
+
+	pAction = addAction(i18n("&New Project..."), nullptr, nullptr,
+		"project_new", Group::None);
+	connect(pAction, &QAction::triggered, m_pWindow, &KScope::slotCreateProject);
+
+	pAction = addAction(i18n("&Open Project..."), "project-open", nullptr,
+		"project_open", Group::None);
+	connect(pAction, &QAction::triggered, m_pWindow, &KScope::slotOpenProject);
+
+	pAction = addAction(i18n("Open &Cscope.out..."), nullptr, nullptr,
+		"project_cscope_out", Group::None);
+	connect(pAction, &QAction::triggered, m_pWindow, &KScope::slotProjectCscopeOut);
+
+	pAction = addAction(i18n("Add/Remove &Files..."), nullptr, nullptr,
+		"project_add_rem_files", Group::Project);
+	connect(pAction, &QAction::triggered, m_pWindow, &KScope::slotProjectFiles);
+
+	pAction = addAction(i18n("&Properties..."), nullptr, nullptr,
+		"project_properties", Group::Project);
+	connect(pAction, &QAction::triggered, m_pWindow, &KScope::slotProjectProps);
+
+	pAction = addAction(i18n("&Make Project"), "run-build", "Ctrl+M",
+		"project_make", Group::Project);
+	connect(pAction, &QAction::triggered, m_pWindow, &KScope::slotProjectMake);
+
+	pAction = addAction(i18n("&Remake Project"), "run-build-clean", "Ctrl+Shift+M",
+		"project_remake", Group::Project);
+	connect(pAction, &QAction::triggered, m_pWindow, &KScope::slotProjectRemake);
+
+	pAction = addAction(i18n("&Close Project"), "project-development-close", nullptr,
+		"project_close", Group::Project);
+	connect(pAction, &QAction::triggered, m_pWindow,
+		[this]() { m_pWindow->slotCloseProject(); });
+
+	pAction = addAction(i18n("&References..."), nullptr, "Ctrl+0",
+		"cscope_references", Group::Project);
+	connect(pAction, &QAction::triggered, m_pWindow, &KScope::slotQueryReference);
+
+	pAction = addAction(i18n("&Definition..."), nullptr, "Ctrl+1",
+		"cscope_definition", Group::Project);
+	connect(pAction, &QAction::triggered, m_pWindow, &KScope::slotQueryDefinition);
+
+	pAction = addAction(i18n("&Called Functions..."), nullptr, "Ctrl+2",
+		"cscope_called", Group::Project);
+	connect(pAction, &QAction::triggered, m_pWindow, &KScope::slotQueryCalled);
+
+	pAction = addAction(i18n("C&alling Functions..."), nullptr, "Ctrl+3",
+		"cscope_calling", Group::Project);
+	connect(pAction, &QAction::triggered, m_pWindow, &KScope::slotQueryCalling);
+
+	pAction = addAction(i18n("Find &Text..."), nullptr, "Ctrl+4",
+		"cscope_text", Group::Project);
+	connect(pAction, &QAction::triggered, m_pWindow, &KScope::slotQueryText);
+
+	pAction = addAction(i18n("Find &EGrep Pattern..."), nullptr, "Ctrl+5",
+		"cscope_pattern", Group::Project);
+	connect(pAction, &QAction::triggered, m_pWindow, &KScope::slotQueryPattern);
+
+	pAction = addAction(i18n("Find &File..."), nullptr, "Ctrl+7",
+		"cscope_file", Group::Project);
+	connect(pAction, &QAction::triggered, m_pWindow, &KScope::slotQueryFile);
+
+	pAction = addAction(i18n("&Including Files..."), nullptr, "Ctrl+8",
+		"cscope_including", Group::Project);
+	connect(pAction, &QAction::triggered, m_pWindow, &KScope::slotQueryIncluding);
+
+	pAction = addAction(i18n("&Quick Definition"), nullptr, "Ctrl+]",
+		"cscope_quick_def", Group::Project);
+	connect(pAction, &QAction::triggered, m_pWindow, &KScope::slotQueryQuickDef);
+
+	pAction = addAction(i18n("Call &Graph..."), nullptr, "Ctrl+\\",
+		"cscope_call_tree", Group::Project);
+	connect(pAction, &QAction::triggered, m_pWindow, &KScope::slotCallTree);
+
+	pAction = addAction(i18n("Re&build database"), "view-refresh", nullptr,
+		"cscope_rebuild", Group::Project);
+	connect(pAction, &QAction::triggered, m_pWindow, &KScope::slotRebuildDB);
+
+	pAction = addAction(i18n("P&revious Result"), "go-up", "Alt+Up",
+		"go_prev_result", Group::Project);
+	connect(pAction, &QAction::triggered, m_pWindow->m_pQueryWidget,
+		&QueryWidget::slotPrevResult);
+
+	pAction = addAction(i18n("N&ext Result"), "go-down", "Alt+Down",
+		"go_next_result", Group::Project);
+	connect(pAction, &QAction::triggered, m_pWindow->m_pQueryWidget,
+		&QueryWidget::slotNextResult);
+
+	pAction = addAction(i18n("&Previous Position"), "go-previous", "Alt+Left",
+		"go_prev_pos", Group::None);
+	connect(pAction, &QAction::triggered, m_pWindow->m_pQueryWidget,
+		&QueryWidget::slotHistoryPrev);
+
+	pAction = addAction(i18n("&Next Position"), "go-next", "Alt+Right",
+		"go_next_pos", Group::None);
+	connect(pAction, &QAction::triggered, m_pWindow->m_pQueryWidget,
+		&QueryWidget::slotHistoryNext);
+
+	pAction = addAction(i18n("Position &History"), "view-history", "Ctrl+H",
+		"go_history", Group::None);
+	connect(pAction, &QAction::triggered, m_pWindow, &KScope::slotHistoryShow);
+
+	pAction = addAction(i18n("Global &Bookmarks"), "bookmarks", "Ctrl+Shift+G",
+		"go_bookmarks", Group::None);
+	connect(pAction, &QAction::triggered, m_pWindow, &KScope::slotShowBookmarks);
+
+	m_pToggleTagListAction = addAction(i18n("Toggle Tag List"), "view-list-details", "Ctrl+'",
+		"view_toggle_tag_list", Group::None, true);
+	connect(m_pToggleTagListAction, &QAction::triggered, m_pWindow->m_pEditTabs,
+		&EditorTabs::slotToggleTagList);
+
+	pAction = addAction(i18n("Close &All"), "window-close", nullptr,
+		"window_close_all", Group::None);
+	connect(pAction, &QAction::triggered, m_pWindow, &KScope::slotCloseAllWindows);
+
+	pAction = addAction(i18n("Go &Left"), "go-previous", "Alt+Shift+Left",
+		"window_go_left", Group::None);
+	connect(pAction, &QAction::triggered, m_pWindow->m_pEditTabs,
+		&EditorTabs::slotGoLeft);
+
+	pAction = addAction(i18n("Go &Right"), "go-next", "Alt+Shift+Right",
+		"window_go_right", Group::None);
+	connect(pAction, &QAction::triggered, m_pWindow->m_pEditTabs,
+		&EditorTabs::slotGoRight);
+
+	pAction = addAction(i18n("Show &Welcome Message..."), nullptr, nullptr,
+		"help_welcome", Group::None);
+	connect(pAction, &QAction::triggered, m_pWindow, &KScope::slotShowWelcome);
+
+	pAction = addAction(i18n("&New"), "document-new", nullptr,
+		"query_new", Group::Project);
+	connect(pAction, &QAction::triggered, m_pWindow->m_pQueryWidget,
+		&QueryWidget::slotNewQueryPage);
+
+	pAction = addAction(i18n("&Refresh"), "view-refresh", nullptr,
+		"query_refresh", Group::Project);
+	connect(pAction, &QAction::triggered, m_pWindow->m_pQueryWidget,
+		&QueryWidget::slotRefreshCurrent);
+
+	m_pLockAction = addAction(i18n("&Lock/Unlock"), "object-locked", nullptr,
+		"query_toggle_locked", Group::Project, true);
+	connect(m_pLockAction, &QAction::triggered, m_pWindow->m_pQueryWidget,
+		qOverload<>(&QueryWidget::slotLockCurrent));
+
+	pAction = addAction(i18n("&Close"), "tab-close", nullptr,
+		"query_close", Group::Project);
+	connect(pAction, &QAction::triggered, m_pWindow->m_pQueryWidget,
+		&QueryWidget::slotCloseCurrent);
+
+	// Dock toggles follow the docks' visibility (closing a dock unchecks them)
+	addDockToggle(m_pWindow->m_pFileViewDock->toggleViewAction(),
+		i18n("Toggle File List"), "view-split-left-right", "Ctrl+/",
+		"view_toggle_filelist_dock");
+	addDockToggle(m_pWindow->m_pQueryDock->toggleViewAction(),
+		i18n("Toggle Query Window"), "view-split-top-bottom", "Ctrl+.",
+		"view_toggle_query_dock");
 	
 	m_pExtEditAction->setEnabled(Config().useExtEditor());
+	qCDebug(lcActions) << "actions created:" << m_pCollection->count();
 }
 
+/**
+ * Sets the state of toggle actions that reflect the window layout.
+ * The dock toggles follow the docks, so only the tag list toggle is set.
+ */
 void KScopeActions::initLayoutActions()
 {
-	m_pToggleFileViewAction->setChecked(m_pWindow->m_pFileViewDock->isShown());
-	m_pToggleQueryWindowAction->setChecked(m_pWindow->m_pQueryDock->isShown());
 	m_pToggleTagListAction->setChecked(Config().getShowTagList());
 }
 
@@ -414,33 +281,6 @@ void KScopeActions::enableExtEditor(bool bEnable)
 	m_pExtEditAction->setEnabled(bEnable);
 }
  
-void KScopeActions::slotQueryDockToggled(bool bVisible)
-{
-	m_pToggleQueryWindowAction->setChecked(bVisible);
-}
-
-/**
- * Ensures the "Show/Hide Query Window" action is unchecked when the dock
- * is closed through its close button.
- * This slot is conncted to the headerCloseButtonClicked() signal of the
- * query window dock widget.
- */
-void KScopeActions::slotQueryDockClosed()
-{
-	m_pToggleQueryWindowAction->setChecked(false);
-}
-
-/**
- * Ensures the "Show/Hide File View" action is unchecked when the dock
- * is closed through its close button.
- * This slot is conncted to the headerCloseButtonClicked() signal of the
- * file view dock widget.
- */
-void KScopeActions::slotFileViewDockClosed()
-{
-	m_pToggleFileViewAction->setChecked(false);
-}
- 
 /**
  * Enables/disables all actions related to open projects.
  * This slot should be called whenever a project is opened or closed.
@@ -448,6 +288,7 @@ void KScopeActions::slotFileViewDockClosed()
  */
 void KScopeActions::slotEnableProjectActions(bool bEnable)
 {
+	qCDebug(lcActions) << "project actions" << bEnable;
 	emit toggleProject(bEnable);
 }
  
@@ -459,75 +300,64 @@ void KScopeActions::slotEnableProjectActions(bool bEnable)
  */
 void KScopeActions::slotEnableFileActions(bool bEnable)
 {
+	qCDebug(lcActions) << "file actions" << bEnable;
 	emit toggleFile(bEnable);
 }
 
 /**
- * Creates a new action.
- * @param	sCaption	The text to display in the menu item
- * @param	szIcon		Optional icon associated with the action
- * @param	szShortcut	Optional key-combination string
- * @param	pReceiver	The widget to receive the action's signal
- * @param	szSlot		The widget's slot that connect to the signal
+ * Creates a new action and adds it to the window's action collection.
+ * @param	sText		The text to display in the menu item
+ * @param	szIcon		Optional theme icon name (nullptr for none)
+ * @param	szShortcut	Optional default key sequence (nullptr for none)
  * @param	szName		The XML entry corresponding to the action
- * @param	szSignal	Optional signal to connect to the setEnabled() slot of
- *						the action
+ * @param	group		The group whose signal enables/disables the action
+ * @param	bToggle		true to create a checkable (toggle) action
  * @return	The newly created action object
  */
-KAction* KScopeActions::addAction(const QString& sCaption, const char* szIcon,
-	const char* szShortcut, QWidget* pReceiver, const char* szSlot,
-	const char* szName, const char* szSignal)
+QAction* KScopeActions::addAction(const QString& sText, const char* szIcon,
+	const char* szShortcut, const char* szName, Group group, bool bToggle)
 {
-	KAction* pAction;
+	QAction* pAction;
 	
-	// Create the action
-	pAction = new KAction(sCaption,
-			szIcon,
-			szShortcut == NULL ? KShortcut() : KShortcut(szShortcut),
-			pReceiver,
-			szSlot,
-			m_pCollection,
-			szName);
-			
-	// Add to the given action list, if any
-	if (szSignal)
-		connect(this, szSignal, pAction, SLOT(setEnabled(bool)));
-		
+	if (bToggle)
+		pAction = new KToggleAction(sText, this);
+	else
+		pAction = new QAction(sText, this);
+	
+	if (szIcon != nullptr)
+		pAction->setIcon(QIcon::fromTheme(QLatin1String(szIcon)));
+	
+	m_pCollection->addAction(QLatin1String(szName), pAction);
+	if (szShortcut != nullptr) {
+		KActionCollection::setDefaultShortcut(pAction,
+			QKeySequence(QLatin1String(szShortcut)));
+	}
+	
+	// Enable/disable with the action's group
+	if (group == Group::Project)
+		connect(this, &KScopeActions::toggleProject, pAction, &QAction::setEnabled);
+	else if (group == Group::File)
+		connect(this, &KScopeActions::toggleFile, pAction, &QAction::setEnabled);
+	
+	qCDebug(lcActions) << "action" << szName << szShortcut;
 	return pAction;
 }
 
 /**
- * Creates a new toggle action.
- * @param	sCaption	The text to display in the menu item
- * @param	szIcon		Optional icon associated with the action
- * @param	szShortcut	Optional key-combination string
- * @param	pReceiver	The widget to receive the action's signal
- * @param	szSlot		The widget's slot that connect to the signal
+ * Registers a dock's toggle-view action under a KScope action name.
+ * @param	pAction		The dock's toggleViewAction()
+ * @param	sText		The text to display in the menu item
+ * @param	szIcon		Theme icon name
+ * @param	szShortcut	Default key sequence
  * @param	szName		The XML entry corresponding to the action
- * @param	szSignal	Optional signal to connect to the setEnabled() slot of
- *						the action
- * @return	The newly created action object
  */
-KToggleAction* KScopeActions::addToggle(const QString& sCaption,
-	const char* szIcon, const char* szShortcut, QWidget* pReceiver,
-	const char* szSlot, const char* szName, const char* szSignal)
+void KScopeActions::addDockToggle(QAction* pAction, const QString& sText,
+	const char* szIcon, const char* szShortcut, const char* szName)
 {
-	KToggleAction* pAction;
-	
-	// Create the action
-	pAction = new KToggleAction(sCaption,
-			szIcon,
-			szShortcut == NULL ? KShortcut() : KShortcut(szShortcut),
-			pReceiver,
-			szSlot,
-			m_pCollection,
-			szName);
-			
-	// Add to the given action list, if any
-	if (szSignal)
-		connect(this, szSignal, pAction, SLOT(setEnabled(bool)));
-		
-	return pAction;
+	pAction->setText(sText);
+	pAction->setIcon(QIcon::fromTheme(QLatin1String(szIcon)));
+	m_pCollection->addAction(QLatin1String(szName), pAction);
+	KActionCollection::setDefaultShortcut(pAction,
+		QKeySequence(QLatin1String(szShortcut)));
+	qCDebug(lcActions) << "dock toggle" << szName << szShortcut;
 }
-
-#include "kscopeactions.moc"

@@ -102,7 +102,9 @@ set(KSCOPE_PORTED_SRCS
     preferencesdlg.cpp prefcolor.cpp preffont.cpp preffrontend.cpp prefopt.cpp
     # Main window & actions port: KF6 XMLGUI main window, Qt 6 docks and actions
     kscopepixmaps.cpp
-    querywidget.cpp)
+    querywidget.cpp
+    kscopeactions.cpp
+    kscope.cpp)
 
 foreach(_src IN LISTS KSCOPE_PORTED_SRCS)
     if(NOT _src IN_LIST _listed)

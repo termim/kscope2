@@ -28,15 +28,17 @@
 #ifndef KSCOPEACTIONS_H
 #define KSCOPEACTIONS_H
 
-#include <QList>
-#include <kaction.h>
+#include <QObject>
+#include <QString>
 
+class QAction;
+class KActionCollection;
 class KScope;
-
-typedef QList<KAction*> ActionList;
 
 /**
  * A helper class for managing KScope's menu commands.
+ * Creates the window's actions in its KActionCollection, under the names used
+ * by kscopeui.rc.
  * @author	Elad Lahav
  */
 class KScopeActions : public QObject
@@ -44,56 +46,59 @@ class KScopeActions : public QObject
 	Q_OBJECT
 	
 public:
-	KScopeActions(KScope*);
+	explicit KScopeActions(KScope* pWindow);
 	~KScopeActions();
 	
 	void init();
-	void initPopups();
 	void initLayoutActions();
 	void enableExtEditor(bool);
 	
-	KToggleAction* getLockAction() { return m_pLockAction; }
+	/**
+	 * @return	The "Lock/Unlock" toggle action of the query page menu
+	 */
+	QAction* getLockAction() const { return m_pLockAction; }
 	
 public slots:
-	void slotQueryDockToggled(bool);
-	void slotQueryDockClosed();
-	void slotFileViewDockClosed();
 	void slotEnableProjectActions(bool);
 	void slotEnableFileActions(bool);
 	
 signals:
+	/**
+	 * Enables or disables the actions that need an open project.
+	 * @param	bEnable	true to enable, false to disable
+	 */
 	void toggleProject(bool bEnable);
+	
+	/**
+	 * Enables or disables the actions that need an open file.
+	 * @param	bEnable	true to enable, false to disable
+	 */
 	void toggleFile(bool bEnable);
 	
 private:
-	KScope* m_pWindow;
-	KActionCollection* m_pCollection;
+	/** Groups of actions enabled and disabled together. */
+	enum class Group : quint8 { None, Project, File };
 	
-	/** A list of actions that require an active project. */
-	ActionList m_lstProjActions;
+	/** The main window. */
+	KScope* m_pWindow = nullptr;
 	
-	/** A list of actions that require an active file. */
-	ActionList m_lstFileActions;
+	/** The window's action collection. */
+	KActionCollection* m_pCollection = nullptr;
 	
 	/** A toggle menu item for locking/unlocking query pages. */
-	KToggleAction* m_pLockAction;
+	QAction* m_pLockAction = nullptr;
 
 	/** The "Edit in External Editor" menu command. */
-	KAction* m_pExtEditAction;
-	
-	/** The "Show/Hide File View" menu command. */
-	KToggleAction* m_pToggleFileViewAction;
-	
-	/** The "Show/Hide Query Window" menu command. */
-	KToggleAction* m_pToggleQueryWindowAction;
+	QAction* m_pExtEditAction = nullptr;
 	
 	/** The "Show/Hide Tag List" menu command. */
-	KToggleAction* m_pToggleTagListAction;
+	QAction* m_pToggleTagListAction = nullptr;
 	
-	KAction* addAction(const QString&, const char*, const char*, QWidget*,
-		const char*, const char*, const char*);
-	KToggleAction* addToggle(const QString&, const char*, const char*,
-		QWidget*, const char*, const char*, const char*);
+	QAction* addAction(const QString& sText, const char* szIcon,
+		const char* szShortcut, const char* szName, Group group,
+		bool bToggle = false);
+	void addDockToggle(QAction* pAction, const QString& sText,
+		const char* szIcon, const char* szShortcut, const char* szName);
 };
 
 #endif

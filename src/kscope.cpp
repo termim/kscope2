@@ -25,19 +25,26 @@
  *
  ***************************************************************************/
 
-#include <qfile.h>
+#include <QDir>
+#include <QDockWidget>
+#include <QDropEvent>
+#include <QFile>
+#include <QFileDialog>
+#include <QFileInfo>
+#include <QLabel>
 #include <QLoggingCategory>
 #include <QMenu>
-#include <kfiledialog.h>
-#include <kmenubar.h>
-#include <klocale.h>
-#include <kmessagebox.h>
-#include <klineedit.h>
-#include <kinputdialog.h>
-#include <kxmlguifactory.h>
-#include <kstatusbar.h>
-#include <kurldrag.h>
-#include <kkeydialog.h>
+#include <QMessageBox>
+#include <QMimeData>
+#include <QProcess>
+#include <QStatusBar>
+#include <QTextStream>
+#include <QUrl>
+#include <KActionCollection>
+#include <KLocalizedString>
+#include <KShell>
+#include <KXMLGUIFactory>
+#include <KTextEditor/View>
 #include "kscope.h"
 #include "ctagsfrontend.h"
 #include "dotfrontend.h"
@@ -77,18 +84,8 @@ Q_LOGGING_CATEGORY(lcApp, "kscope.app", QtInfoMsg)
 /**
  * Class constructor.
  * @param	pParent	The parent widget
- * @param	szName	The widget's name
  */
-KScope::KScope(QWidget* pParent, const char* szName) :
-	KParts::DockMainWindow(pParent, szName),
-	m_pCscopeBuild(NULL),	
-	m_sCurFilePath(""),
-	m_nCurLine(0),
-	m_pProgressDlg(NULL),
-	m_bUpdateGUI(true),
-	m_bCscopeVerified(false),
-	m_bRebuildDB(false),
-	m_pMakeDlg(NULL)
+KScope::KScope(QWidget* pParent) : KXmlGuiWindow(pParent)
 {
 	QString sPath;
 
@@ -108,6 +105,8 @@ KScope::KScope(QWidget* pParent, const char* szName) :
 	TabWidget::setListIcon(QIcon(GET_PIXMAP(TabList)));
 	EditorTabs::setIcons({QIcon(GET_PIXMAP(TabRW)), QIcon(GET_PIXMAP(TabRO)),
 		QIcon(GET_PIXMAP(TabSave))});
+	QueryWidget::setTabIcons(QIcon(GET_PIXMAP(TabUnlocked)),
+		QIcon(GET_PIXMAP(TabLocked)));
 	
 	// Create the main child widgets
 	m_pEditTabs = new EditorTabs(this);
@@ -115,8 +114,18 @@ KScope::KScope(QWidget* pParent, const char* szName) :
 	m_pFileView = new FileView(this);
 	m_pFileList = m_pFileView->getFileList();
 	m_pMsgDlg = new CscopeMsgDlg(this);
-	m_pQueryDock = createDockWidget("Query Window", QPixmap());
-	m_pFileViewDock = createDockWidget("File List Window", QPixmap());
+	
+	// Dock the query window at the bottom and the file view on the right of
+	// the editors. The object names identify the docks in saveState().
+	m_pQueryDock = new QDockWidget(i18n("Query Window"), this);
+	m_pQueryDock->setObjectName(QStringLiteral("QueryDock"));
+	m_pQueryDock->setWidget(m_pQueryWidget);
+	addDockWidget(Qt::BottomDockWidgetArea, m_pQueryDock);
+	m_pFileViewDock = new QDockWidget(i18n("File List Window"), this);
+	m_pFileViewDock->setObjectName(QStringLiteral("FileViewDock"));
+	m_pFileViewDock->setWidget(m_pFileView);
+	addDockWidget(Qt::RightDockWidgetArea, m_pFileViewDock);
+	setCentralWidget(m_pEditTabs);
 
 	// Connect menu and toolbar items with the object's slots
 	m_pActions = new KScopeActions(this);
@@ -127,8 +136,13 @@ KScope::KScope(QWidget* pParent, const char* szName) :
 	setStandardToolBarMenuEnabled(true);
 	
 	// Create the initial GUI (no active part)
-	setXMLFile("kscopeui.rc");
-	createShellGUI();
+	createGUI(QStringLiteral("kscopeui.rc"));
+	qCDebug(lcApp) << "GUI created; actions:" << actionCollection()->count();
+	
+	// Store main window settings when closed. A new group: the KDE 3 window
+	// and toolbar groups of a migrated kscoperc are not used. Applied before
+	// initMainWindow(), so the saved dock layout is restored last.
+	setAutoSaveSettings(QStringLiteral("Qt6MainWindow"), true);
 	
 	// Create all child widgets
 	initMainWindow();
@@ -153,19 +167,19 @@ KScope::KScope(QWidget* pParent, const char* szName) :
 	
 	// Open a file for editing when selected in the project's file list or the
 	// file tree
-	connect(m_pFileView, SIGNAL(fileRequested(const QString&, uint)), this,
-		SLOT(slotShowEditor(const QString&, uint)));
+	connect(m_pFileView, &FileView::fileRequested, this,
+		&KScope::slotShowEditor);
 
 	// Delete an editor page object after it is removed
-	connect(m_pEditTabs, SIGNAL(editorRemoved(EditorPage*)),
-		this, SLOT(slotDeleteEditor(EditorPage*)));
+	connect(m_pEditTabs, &EditorTabs::editorRemoved, this,
+		&KScope::slotDeleteEditor);
 	
-	connect(m_pEditTabs, SIGNAL(filesDropped(QDropEvent*)), this,
-		SLOT(slotDropEvent(QDropEvent*)));
+	connect(m_pEditTabs, &EditorTabs::filesDropped, this,
+		&KScope::slotDropEvent);
 	
 	// Set an editor as the active part whenever its owner tab is selected
-	connect(m_pEditTabs, SIGNAL(editorChanged(EditorPage*, EditorPage*)),
-		this, SLOT(slotChangeEditor(EditorPage*, EditorPage*)));
+	connect(m_pEditTabs, &EditorTabs::editorChanged, this,
+		&KScope::slotChangeEditor);
 
 	// Store the tag list visibility toggled in the editor tabs (the ported
 	// editor classes no longer write the configuration themselves)
@@ -173,20 +187,20 @@ KScope::KScope(QWidget* pParent, const char* szName) :
 		[](bool bShown) { Config().setShowTagList(bShown); });
 
 	// Display a file at a specific line when selected in a query list
-	connect(m_pQueryWidget, SIGNAL(lineRequested(const QString&, uint)),
-		this, SLOT(slotQueryShowEditor(const QString&, uint)));
+	connect(m_pQueryWidget, &QueryWidget::lineRequested, this,
+		&KScope::slotQueryShowEditor);
 	
 	// Display the symbol dialogue when the user opens a new query page
-	connect(m_pQueryWidget, SIGNAL(newQuery()), 
-		this, SLOT(slotQueryReference()));
+	connect(m_pQueryWidget, &QueryWidget::newQuery, this,
+		&KScope::slotQueryReference);
 
 	// Rebuild the project database after a certain time period has elapsed
 	// since the last save
-	connect(&m_timerRebuild, SIGNAL(timeout()), this, SLOT(slotRebuildDB()));
+	connect(&m_timerRebuild, &QTimer::timeout, this, &KScope::slotRebuildDB);
 
 	// Display a file at a specific line when selected in a call tree dialogue
-	connect(m_pCallTreeMgr, SIGNAL(lineRequested(const QString&, uint)),
-		this, SLOT(slotQueryShowEditor(const QString&, uint)));
+	connect(m_pCallTreeMgr, &CallTreeManager::lineRequested, this,
+		&KScope::slotQueryShowEditor);
 	
 	// Store call graph settings changed in a call tree dialogue (the ported
 	// call graph classes no longer write the configuration themselves)
@@ -207,10 +221,8 @@ KScope::KScope(QWidget* pParent, const char* szName) :
 				&KScope::slotApplyPref);
 			dlg.exec();
 		});
-		
-	// Store main window settings when closed
-	setAutoSaveSettings();
 	
+
 	// Initialise arrow head drawing
 	GraphWidget::setArrowInfo(20, 15);
 	
@@ -231,20 +243,35 @@ KScope::KScope(QWidget* pParent, const char* szName) :
 }
 
 /**
+ * Releases the icons and pixmaps shared by all windows.
+ * They are held in function-local statics, which would otherwise be
+ * destroyed after QApplication; Qt does not support destroying pixmap data
+ * without a QGuiApplication. Call this before the application object goes
+ * away (main() does so after the event loop). The next KScope window sets
+ * them up again.
+ */
+void KScope::releaseSharedIcons()
+{
+	TabWidget::setListIcon(QIcon());
+	EditorTabs::setIcons({});
+	QueryWidget::setTabIcons(QIcon(), QIcon());
+	CtagsList::setTypeIcons({});
+	CallTreeDlg::setIcons({});
+	Pixmaps().release();
+	qCDebug(lcApp) << "shared icons released";
+}
+
+/**
  * Class destructor.
  */
 KScope::~KScope()
 {
-	// Save the dock layout, then the configuration
-	Config().setWorkspaceState(saveState());
-	Config().store();
-	
 	delete m_pCallTreeMgr;
 	delete m_pEditMgr;
 	delete m_pCscopeBuild;
 	delete m_pProjMgr;
 	
-	if (m_pMakeDlg != NULL)
+	if (m_pMakeDlg != nullptr)
 		delete m_pMakeDlg;
 }
 
@@ -254,52 +281,40 @@ KScope::~KScope()
  */
 void KScope::initMainWindow()
 {
-	KStatusBar* pStatus;
-	KDockWidget* pMainDock;
-	QPopupMenu* pPopup;
+	QMenu* pMenu;
 	
 	// Create the status bar
-	pStatus = statusBar();
-	pStatus->insertItem(i18n(" Line: N/A Col: N/A "), 0, 0, true);
-
-	// Create the main dock for the editor tabs widget
-	pMainDock = createDockWidget("Editors Window", QPixmap());
-	pMainDock->setWidget(m_pEditTabs);
-	pMainDock->setDockSite(KDockWidget::DockCorner);
-	setMainDockWidget(pMainDock);
-	setView(pMainDock);
-	pMainDock->setEnableDocking(KDockWidget::DockNone);
-
-	// Create the query window dock
-	m_pQueryDock->setWidget(m_pQueryWidget);
-	m_pQueryDock->manualDock(pMainDock, KDockWidget::DockBottom, 65);
-
-	// Update the relevant shell action when the dock is hidden through its
-	// close button
-	connect(m_pQueryDock, SIGNAL(headerCloseButtonClicked()), m_pActions,
-		SLOT(slotQueryDockClosed()));
-		
-	// Create the file view dock
-	m_pFileViewDock->setWidget(m_pFileView);
-	m_pFileViewDock->manualDock(pMainDock, KDockWidget::DockRight, 80);
+	m_pCursorLabel = new QLabel(i18n(" Line: N/A Col: N/A "), this);
+	statusBar()->addPermanentWidget(m_pCursorLabel);
 	
-	// Update the relevant shell action when the dock is hidden through its
-	// close button
-	connect(m_pFileViewDock, SIGNAL(headerCloseButtonClicked()), m_pActions,
-		SLOT(slotFileViewDockClosed()));
-	
-	// Associate the "Window" menu with the editor tabs widdget
-	m_pEditTabs->setWindowMenu(static_cast<QMenu*>(factory()->container("window",
-		this)));
+	// Associate the "Window" menu with the editor tabs widget
+	pMenu = qobject_cast<QMenu*>(guiFactory()->container(
+		QStringLiteral("window"), this));
+	if (pMenu == nullptr)
+		qCWarning(lcApp) << "XMLGUI container missing:" << "window";
+	m_pEditTabs->setWindowMenu(pMenu);
 
 	// Associate the "Query" popup menu with the query widget
-	pPopup = (QPopupMenu*)factory()->container("query_popup", this);
-	m_pQueryWidget->setPageMenu(pPopup, m_pActions->getLockAction());
+	pMenu = qobject_cast<QMenu*>(guiFactory()->container(
+		QStringLiteral("query_popup"), this));
+	if (pMenu == nullptr)
+		qCWarning(lcApp) << "XMLGUI container missing:" << "query_popup";
+	m_pQueryWidget->setPageMenu(pMenu, m_pActions->getLockAction());
 	
 	// Restore the dock layout saved by a previous session, if any
 	const QByteArray baState = Config().getWorkspaceState();
-	if (!baState.isEmpty() && !restoreState(baState))
+	if (baState.isEmpty()) {
+		resizeDocks({m_pQueryDock}, {220}, Qt::Vertical);
+		resizeDocks({m_pFileViewDock}, {260}, Qt::Horizontal);
+		qCDebug(lcApp) << "default dock layout";
+	}
+	else if (!restoreState(baState)) {
 		qCWarning(lcApp) << "cannot restore the saved window layout";
+	}
+	else {
+		qCDebug(lcApp) << "dock layout restored";
+	}
+	
 	m_bHideQueryOnSelection = m_pQueryDock->isHidden();
 	m_pActions->initLayoutActions();
 }
@@ -311,7 +326,7 @@ void KScope::initMainWindow()
 void KScope::slotClose()
 {
 	// Destroy the main window
-	KParts::DockMainWindow::close();
+	close();
 }
 
 /**
@@ -327,6 +342,14 @@ bool KScope::queryClose()
 	bResult = slotCloseProject();
 	m_bUpdateGUI = true;
 
+	// Save the dock layout and the configuration while the window still
+	// exists
+	if (bResult) {
+		Config().setWorkspaceState(saveState());
+		Config().store();
+	}
+	
+	qCDebug(lcApp) << "close requested; accepted:" << bResult;
 	return bResult;
 }
 
@@ -344,10 +367,10 @@ void KScope::slotCreateProject()
 	
 	// Prompt the user to close any active projects
 	if (m_pProjMgr->curProject()) {
-		if (KMessageBox::questionYesNo(0, 
+		if (QMessageBox::question(this, i18n("KScope"),
 			i18n("The current project needs to be closed before a new one is"
 			" created.\nWould you like to close it now?")) != 
-			KMessageBox::Yes) {
+			QMessageBox::Yes) {
 			return;
 		}
 		
@@ -365,7 +388,7 @@ void KScope::slotCreateProject()
 	if (!m_pProjMgr->create(dlg.getName(), dlg.getPath(), opt, sProjPath,
 		&sError)) {
 		if (!sError.isEmpty())
-			KMessageBox::error(0, sError);
+			QMessageBox::critical(this, i18n("KScope"), sError);
 		return;
 	}
 	
@@ -410,7 +433,7 @@ void KScope::slotProjectFiles()
 
 	// Cannot update the file list of a temporary project
 	if (pProj->isTemporary()) {
-		KMessageBox::error(0, i18n("The Add/Remove Files dialogue is not "
+		QMessageBox::critical(this, i18n("KScope"), i18n("The Add/Remove Files dialogue is not "
 				"available for temporary projects."));
 		return;
 	}
@@ -443,7 +466,7 @@ void KScope::slotProjectProps()
 
 	// No properties for a temporary project
 	if (pProj->isTemporary()) {
-		KMessageBox::error(0, i18n("The Project Properties dialogue is not "
+		QMessageBox::critical(this, i18n("KScope"), i18n("The Project Properties dialogue is not "
 			"available for temporary projects."));
 		return;
 	}
@@ -485,7 +508,7 @@ void KScope::slotProjectCscopeOut()
 	QString sFilePath;
 	
 	// Prompt for a Cscope.out file
-	sFilePath = KFileDialog::getOpenFileName();
+	sFilePath = QFileDialog::getOpenFileName(this, i18n("Open Cscope.out"));
 	if (sFilePath.isEmpty())
 		return;
 
@@ -596,8 +619,7 @@ void KScope::slotQueryQuickDef()
 	pDlg = new QueryViewDlg(QueryViewDlg::DestroyOnSelect, this);
 	
 	// Display a line when it is selected in the dialogue
-	connect(pDlg, SIGNAL(lineRequested(const QString&, uint)), this,
-		SLOT(slotShowEditor(const QString&, uint)));
+	connect(pDlg, &QueryViewDlg::lineRequested, this, &KScope::slotShowEditor);
 		
 	// Start the query
 	pDlg->query(nType, sSymbol);
@@ -631,16 +653,6 @@ void KScope::slotRebuildDB()
 	}
 	
 	m_pCscopeBuild->rebuild();
-}
-
-/**
- * Handles the "Settings->Configure Shortcuts..." command.
- * Displays the prferences dialog, which allows the user 
- * to change the shortcuts for KScope.
- */
-void KScope::slotShortcuts()
-{
-	KKeyDialog::configure(actionCollection(), this);
 }
 
 /**
@@ -760,7 +772,7 @@ void KScope::openProject(const QString& sDir)
 	sProjDir = QDir::cleanPath(sDir);
 	if (!m_pProjMgr->open(sProjDir, &sError)) {
 		if (!sError.isEmpty())
-			KMessageBox::error(0, sError);
+			QMessageBox::critical(this, i18n("KScope"), sError);
 		return;
 	}
 	
@@ -836,7 +848,7 @@ bool KScope::openCscopeOut(const QString& sFilePath)
 	// failure, as in 1.6.2)
 	if (!m_pProjMgr->openCscopeOut(sFilePath, &sError)) {
 		if (!sError.isEmpty())
-			KMessageBox::error(0, sError);
+			QMessageBox::critical(this, i18n("KScope"), sError);
 		return false;
 	}
 	
@@ -920,7 +932,8 @@ void KScope::restoreSession()
 	for (FileLocation* pLoc : std::as_const(sess.fllOpenFiles)) {
 		if (QFile::exists(pLoc->m_sPath)) {
 			pPage = addEditor(pLoc->m_sPath);
-			pPage->setCursorPos(pLoc->m_nLine, pLoc->m_nCol);
+			if (pPage != nullptr)
+				pPage->setCursorPos(pLoc->m_nLine, pLoc->m_nCol);
 		}
 	}
 	
@@ -928,8 +941,13 @@ void KScope::restoreSession()
 	m_bUpdateGUI = true;
 
 	// Set the active editor (or choose a default one)
-	if (m_pEditTabs->findEditorPage(sess.sLastFile, true) == NULL)
+	// (a session without open files has no default)
+	if (m_pEditTabs->findEditorPage(sess.sLastFile, true) == nullptr &&
+		!sess.fllOpenFiles.isEmpty()) {
 		m_pEditTabs->findEditorPage(sess.fllOpenFiles.last()->m_sPath, true);
+	}
+	
+	qCDebug(lcApp) << "session restored; open files:" << sess.fllOpenFiles.size();
 	
 	// Reload bookmarks
 	m_pEditTabs->setBookmarks(sess.fllBookmarks);	
@@ -955,35 +973,34 @@ void KScope::toggleQueryWindow(bool bShow)
 	else
 		m_bHideQueryOnSelection = false;
 	
-	// Change the visibility state of the widget, if required
-	if (m_pQueryDock->isShown() != bShow)
-		m_pQueryDock->changeHideShowState();
-		
-	// Synchronise with the menu command's state
-	m_pActions->slotQueryDockToggled(bShow);
+	// Change the visibility state of the widget (the menu command follows)
+	m_pQueryDock->setVisible(bShow);
+	qCDebug(lcApp) << "query window" << bShow << "hide on selection"
+		<< m_bHideQueryOnSelection;
 }
 
 /**
- * Parses the command line, after it was stripped of its KDE options.
+ * Parses the positional command-line arguments.
  * The command line may contain one of the following options:
  * 1. A project file (named cscope.proj)
  * 2. A Cscope cross-reference database
  * 3. A list of source files
- * @param	pArgs	Command line arguments
+ * @param	slArgs	The positional command-line arguments
  */
-void KScope::parseCmdLine(KCmdLineArgs* pArgs)
+void KScope::parseCmdLine(const QStringList& slArgs)
 {
-	QString sArg;
 	QFileInfo fi;
-	int i;
 
 	// Loop over all arguments
-	for (i = 0; i < pArgs->count(); i++) {
+	for (const QString& sArg : slArgs) {
 		// Verify the argument is a file or directory name
-		sArg = pArgs->arg(i);
 		fi.setFile(sArg);
-		if (!fi.exists())
+		if (!fi.exists()) {
+			qCWarning(lcApp) << "ignoring missing argument" << sArg;
 			continue;
+		}
+		
+		qCDebug(lcApp) << "command-line argument" << sArg;
 			
 		// Handle the current argument
 		if (fi.isFile()) {
@@ -1014,11 +1031,10 @@ void KScope::verifyCscope()
 {
 	CscopeVerifier* pVer;
 	
-	statusBar()->message(i18n("Verifying Cscope installation..."));
+	statusBar()->showMessage(i18n("Verifying Cscope installation..."));
 	
 	pVer = new CscopeVerifier();
-	connect(pVer, SIGNAL(done(bool, uint)), this,
-		SLOT(slotCscopeVerified(bool, uint)));
+	connect(pVer, &CscopeVerifier::done, this, &KScope::slotCscopeVerified);
 	
 	pVer->verify(Config().getCscopePath());
 }
@@ -1043,18 +1059,18 @@ void KScope::initCscope()
 	m_pCscopeBuild = new CscopeFrontend();
 
 	// Show build progress information in the main status bar
-	connect(m_pCscopeBuild, SIGNAL(progress(int, int)), this,
-		SLOT(slotBuildProgress(int, int)));
-	connect(m_pCscopeBuild, SIGNAL(buildInvIndex()), this,
-		SLOT(slotBuildInvIndex()));
-	connect(m_pCscopeBuild, SIGNAL(finished(uint)), this,
-		SLOT(slotBuildFinished(uint)));
-	connect(m_pCscopeBuild, SIGNAL(aborted()), this,
-		SLOT(slotBuildAborted()));
+	connect(m_pCscopeBuild, &CscopeFrontend::progress, this,
+		&KScope::slotBuildProgress);
+	connect(m_pCscopeBuild, &CscopeFrontend::buildInvIndex, this,
+		&KScope::slotBuildInvIndex);
+	connect(m_pCscopeBuild, &CscopeFrontend::finished, this,
+		&KScope::slotBuildFinished);
+	connect(m_pCscopeBuild, &CscopeFrontend::aborted, this,
+		&KScope::slotBuildAborted);
 
 	// Show errors in a modeless dialogue
-	connect(m_pCscopeBuild, SIGNAL(error(const QString&)), this,
-		SLOT(slotCscopeError(const QString&)));
+	connect(m_pCscopeBuild, &CscopeFrontend::error, this,
+		&KScope::slotCscopeError);
 }
 
 /**
@@ -1092,7 +1108,7 @@ bool KScope::slotCloseProject()
 	m_pActions->slotEnableProjectActions(false);
 	
 	// Destroy the make dialogue
-	if (m_pMakeDlg != NULL) {
+	if (m_pMakeDlg != nullptr) {
 		// Save session information for persistent projects
 		if (!pProj->isTemporary()) {
 			sess.sMakeCmd = m_pMakeDlg->getCommand();
@@ -1100,7 +1116,7 @@ bool KScope::slotCloseProject()
 		}
 		
 		delete m_pMakeDlg;
-		m_pMakeDlg = NULL;
+		m_pMakeDlg = nullptr;
 	}
 	
 	// Save session information for persistent projects
@@ -1121,7 +1137,7 @@ bool KScope::slotCloseProject()
 	// process
 	m_pProjMgr->close();
 	delete m_pCscopeBuild;
-	m_pCscopeBuild = NULL;
+	m_pCscopeBuild = nullptr;
 	setCaption(QString());
 
 	// Clear the contents of the file list
@@ -1131,7 +1147,7 @@ bool KScope::slotCloseProject()
 	SymbolDlg::resetHistory();
 	
     // Remove any remaining status bar messages
-    statusBar()->message("");
+    statusBar()->showMessage("");
     
 	return true;
 }
@@ -1143,17 +1159,59 @@ bool KScope::slotCloseProject()
 void KScope::slotExtEdit()
 {
 	QString sCmdLine;
-	KProcess proc;
 
 	// Create the command line for the external editor	
-	sCmdLine = Config().getExtEditor();
-	sCmdLine.replace("%F", m_sCurFilePath);
-	sCmdLine.replace("%L", QString::number(m_nCurLine));
+	sCmdLine = extEditorCommand(Config().getExtEditor(), m_sCurFilePath,
+		m_nCurLine);
 	
-	// Run the external editor
-	proc.setUseShell(true);
-	proc << sCmdLine;
-	proc.start(KProcess::DontCare);
+	// Run the external editor through the shell, as KDE 3 did
+	if (!QProcess::startDetached(QStringLiteral("/bin/sh"),
+		{QStringLiteral("-c"), sCmdLine})) {
+		qCWarning(lcApp) << "cannot start the external editor:" << sCmdLine;
+		return;
+	}
+	
+	qCDebug(lcApp) << "external editor started:" << sCmdLine;
+}
+
+/**
+ * Builds the shell command line that runs the external editor.
+ * %F in the template is replaced by the file path, quoted for the shell, and
+ * %L by the line number. Quoting keeps a path with spaces or shell syntax
+ * (such as $(...) or ;) a single argument instead of running it as a
+ * command, which KScope 1.6.2 did. The template is scanned once, so a %L or
+ * %F inside the inserted path is kept as it is.
+ * @param	sTemplate	The configured external editor command
+ * @param	sFilePath	The path of the file to edit
+ * @param	nLine		The line number of the cursor
+ * @return	The command line, for /bin/sh -c
+ */
+QString KScope::extEditorCommand(const QString& sTemplate,
+	const QString& sFilePath, int nLine)
+{
+	QString sCmdLine;
+	qsizetype i;
+	
+	sCmdLine.reserve(sTemplate.size() + sFilePath.size());
+	for (i = 0; i < sTemplate.size(); i++) {
+		if (sTemplate[i] == QLatin1Char('%') && i + 1 < sTemplate.size()) {
+			if (sTemplate[i + 1] == QLatin1Char('F')) {
+				sCmdLine += KShell::quoteArg(sFilePath);
+				i++;
+				continue;
+			}
+			
+			if (sTemplate[i + 1] == QLatin1Char('L')) {
+				sCmdLine += QString::number(nLine);
+				i++;
+				continue;
+			}
+		}
+		
+		sCmdLine += sTemplate[i];
+	}
+	
+	return sCmdLine;
 }
 
 /**
@@ -1166,7 +1224,7 @@ void KScope::slotCompleteSymbol()
 	EditorPage* pPage;
 	
 	pPage = m_pEditTabs->getCurrentPage();
-	if (pPage != NULL)
+	if (pPage != nullptr)
 		pPage->slotCompleteSymbol();
 }
 
@@ -1200,7 +1258,7 @@ void KScope::slotGotoTag()
  */
 void KScope::slotCscopeVerified(bool bResult, uint nArgs)
 {
-	statusBar()->message(i18n("Verifying Cscope installation...Done"), 3000);
+	statusBar()->showMessage(i18n("Verifying Cscope installation...Done"), 3000);
 	
 	// Mark the flag even if Cscope was not found, to avoid nagging the user
 	// (who may wish to use KScope even with Cscope disabled)
@@ -1208,7 +1266,7 @@ void KScope::slotCscopeVerified(bool bResult, uint nArgs)
 
 	// Prompt the user in case Cscope is not properly installed
 	if (!bResult) {
-		KMessageBox::error(0, i18n("Cscope may not be properly installed on "
+		QMessageBox::critical(this, i18n("KScope"), i18n("Cscope may not be properly installed on "
 			"this system.\nPlease check the Cscope path specified in KScope's "
 			"configuration dialogue."));
 		slotConfigure();
@@ -1234,7 +1292,7 @@ void KScope::slotProjectMake()
 	QString sCmd, sDir;
 	
 	// Create the make dialogue, if it does not exist
-	if (m_pMakeDlg == NULL) {
+	if (m_pMakeDlg == nullptr) {
 		// Create the dialogue
 		m_pMakeDlg = new MakeDlg();
 		
@@ -1244,16 +1302,16 @@ void KScope::slotProjectMake()
 		m_pMakeDlg->setDir(sDir);
 		
 		// Show the relevant source location when an error link is clicked
-		connect(m_pMakeDlg, SIGNAL(fileRequested(const QString&, uint)), this,
-			SLOT(slotShowEditor(const QString&, uint)));
+		connect(m_pMakeDlg, &MakeDlg::fileRequested, this,
+			&KScope::slotShowEditor);
 		
 		// Show the dialogue
 		m_pMakeDlg->show();
 	}
-	else if (m_pMakeDlg->isShown()) {
+	else if (m_pMakeDlg->isVisible()) {
 		// The dialogue exists, and is visible, just raise it
 		m_pMakeDlg->raise();
-		m_pMakeDlg->setActiveWindow();
+		m_pMakeDlg->activateWindow();
 	}
 	else {
 		// The dialogue exists but is closed, show it
@@ -1316,7 +1374,7 @@ bool KScope::getSymbol(uint& nType, QString& sSymbol, bool& bCase,
 	QString sSuggested;
 	
 	// Set the currently selected text, if any
-	if ((pPage = m_pEditTabs->getCurrentPage()) != NULL)
+	if ((pPage = m_pEditTabs->getCurrentPage()) != nullptr)
 		sSuggested = pPage->getSuggestedText();
 
 	// Return if a symbol was found, and prompting is turned off
@@ -1362,11 +1420,15 @@ EditorPage* KScope::addEditor(const QString& sFilePath)
 	
 	// Do not open a new editor if one exists for this file
 	pPage = m_pEditTabs->findEditorPage(sAbsFilePath);
-	if (pPage != NULL)
+	if (pPage != nullptr)
 		return pPage;
 
 	// Create a new page
 	pPage = createEditorPage();	
+	if (pPage == nullptr) {
+		qCWarning(lcApp) << "no editor page for" << sAbsFilePath;
+		return nullptr;
+	}
 				
 	// Open the requested file
 	pPage->open(sAbsFilePath);
@@ -1387,26 +1449,38 @@ EditorPage* KScope::createEditorPage()
 	
 	// Load a new document part
 	pDoc = m_pEditMgr->add();
-	if (pDoc == NULL)
-		return NULL;
+	if (pDoc == nullptr) {
+		// Tell the user once; the reason is logged by the editor manager
+		if (!m_bEditorErrorShown) {
+			m_bEditorErrorShown = true;
+			QMessageBox::critical(this, i18n("KScope"),
+				i18n("Files cannot be opened: no text editor component "
+				"is available.\nPlease check the KTextEditor (Kate) "
+				"installation."));
+		}
+		
+		return nullptr;
+	}
 
 	// Create the new editor page
-	pMenu = (QMenu*)factory()->container(Config().getEditorPopupName(),
-		this);
+	pMenu = qobject_cast<QMenu*>(guiFactory()->container(
+		Config().getEditorPopupName(), this));
+	if (pMenu == nullptr) {
+		qCWarning(lcApp) << "XMLGUI container missing:"
+			<< Config().getEditorPopupName();
+	}
 	pPage = new EditorPage(pDoc, pMenu, m_pEditTabs);
 	m_pEditTabs->addEditorPage(pPage);
 
 	// Show the file's path in the main title
-	connect(pPage, SIGNAL(fileOpened(EditorPage*, const QString&)), this,
-		SLOT(slotFileOpened(EditorPage*, const QString&)));
+	connect(pPage, &EditorPage::fileOpened, this, &KScope::slotFileOpened);
 
 	// Show cursor position in the status bar
-	connect(pPage, SIGNAL(cursorPosChanged(uint, uint)), this,
-		SLOT(slotShowCursorPos(uint, uint)));
+	connect(pPage, &EditorPage::cursorPosChanged, this,
+		&KScope::slotShowCursorPos);
 	
 	// Rebuild the database after a file has changed
-	connect(pPage, SIGNAL(fileSaved(const QString&, bool)), this,
-		SLOT(slotFileSaved(const QString&, bool)));
+	connect(pPage, &EditorPage::fileSaved, this, &KScope::slotFileSaved);
 
 	// Store the tag list sort order and width chosen in this editor
 	connect(pPage, &EditorPage::tagSortOrderChanged, this,
@@ -1505,12 +1579,13 @@ void KScope::slotShowEditor(const QString& sFilePath, uint nLine)
 	
 	// Open the requested file (or select an already-open editor page)
 	pPage = addEditor(sFilePath);
-	if (pPage == NULL)
+	if (pPage == nullptr)
 		return;
 	
 	// Make sure the main window is visible
 	raise();
-	setWindowState(windowState() & ~WindowMinimized | WindowActive);
+	setWindowState((windowState() & ~Qt::WindowMinimized) | Qt::WindowActive);
+	activateWindow();
 	
 	if (nLine != 0) {
 		// Set the cursor to the requested line
@@ -1561,6 +1636,10 @@ void KScope::slotNewFile()
 
 	// Create the new editor page
 	pPage = createEditorPage();
+	if (pPage == nullptr) {
+		qCWarning(lcApp) << "no editor page for a new file";
+		return;
+	}
 	
 	// Mark the page as containing a new file
 	pPage->setNewFile();
@@ -1578,8 +1657,8 @@ void KScope::slotOpenFile()
 	
 	// Prompt the user for the file(s) to open.
 	pProj = m_pProjMgr->curProject();
-	slFiles = KFileDialog::getOpenFileNames(pProj ? pProj->getSourceRoot() : 
-		QString());
+	slFiles = QFileDialog::getOpenFileNames(this, i18n("Open Files"),
+		pProj ? pProj->getSourceRoot() : QString());
 	
 	// Open all selected files.
 	for (itr = slFiles.begin(); itr != slFiles.end(); ++itr) {
@@ -1641,7 +1720,7 @@ void KScope::slotBuildProgress(int nFiles, int nTotal)
 	// Show progress information
 	sMsg = i18n("Rebuilding the cross reference database...") + " " +
 		QString::number((nFiles * 100) / nTotal) + "%";
-	statusBar()->message(sMsg);
+	statusBar()->showMessage(sMsg);
 }
 
 /**
@@ -1658,7 +1737,7 @@ void KScope::slotBuildInvIndex()
 		return;
 	}
 	
-	statusBar()->message(i18n("Rebuilding inverted index..."));
+	statusBar()->showMessage(i18n("Rebuilding inverted index..."));
 }
 
 /**
@@ -1671,12 +1750,12 @@ void KScope::slotBuildFinished(uint)
 	// Delete the progress dialogue, if it exists (first time builds)
 	if (m_pProgressDlg) {
 		delete m_pProgressDlg;
-		m_pProgressDlg = NULL;
+		m_pProgressDlg = nullptr;
 		return;
 	}
 	
 	// Show a message in the status bar
-	statusBar()->message(i18n("Rebuilding the cross reference database..."
+	statusBar()->showMessage(i18n("Rebuilding the cross reference database..."
 		"Done!"), 3000);
 }
 
@@ -1690,10 +1769,10 @@ void KScope::slotBuildAborted()
 	// Delete the progress dialogue, if it exists (first time builds)
 	if (m_pProgressDlg) {
 		delete m_pProgressDlg;
-		m_pProgressDlg = NULL;
+		m_pProgressDlg = nullptr;
 	
 		// Display a failure message
-		KMessageBox::error(0, i18n("The database could not be built.\n"
+		QMessageBox::critical(this, i18n("KScope"), i18n("The database could not be built.\n"
 			"Cross-reference information will not be available for this "
 			"project.\n"
 			"Please ensure that the Cscope parameters were correctly "
@@ -1702,7 +1781,7 @@ void KScope::slotBuildAborted()
 	}
 	
 	// Show a message in the status bar
-	statusBar()->message(i18n("Rebuilding the cross reference database..."
+	statusBar()->showMessage(i18n("Rebuilding the cross reference database..."
 		"Failed"), 3000);	
 }
 
@@ -1748,6 +1827,7 @@ void KScope::applyViewSettings()
 		Config().getColor(KScopeConfig::QueryWindowFore),
 		Config().getColor(KScopeConfig::QueryWindowBack),
 		Config().getFont(KScopeConfig::QueryWindow)});
+	QueryWidget::setBriefCaptions(Config().getUseBriefQueryCaptions());
 	SymbolDlg::setFastProfile(Config().getSysProfile() == KScopeConfig::Fast);
 	GraphWidget::setDefaultPrefs({Config().getColor(KScopeConfig::GraphBack),
 		Config().getColor(KScopeConfig::GraphNode),
@@ -1790,12 +1870,11 @@ void KScope::slotApplyPref()
  */
 void KScope::slotShowCursorPos(uint nLine, uint nCol)
 {
-	KStatusBar* pStatus = statusBar();
 	QString sText;
 	
 	/* Show the line and column numbers. */
 	QTextStream(&sText) << " Line: " << nLine << " Col: " << nCol << " ";
-	pStatus->changeItem(sText, 0);
+	m_pCursorLabel->setText(sText);
 	
 	/* Store the current line. */
 	m_nCurLine = nLine;
@@ -1832,13 +1911,13 @@ void KScope::slotFileSaved(const QString& sPath, bool bIsNew)
 	
 	// Prompt the user to add this file to the current project
 	if (bIsNew && !pProj->isTemporary()) {
-		if (KMessageBox::questionYesNo(0, 
+		if (QMessageBox::question(this, i18n("KScope"),
 			i18n("Whould you like to add this file to the active project?")) == 
-				  KMessageBox::Yes) {
+				  QMessageBox::Yes) {
 			
 			// Add the path to the 'cscope.files' file
-			if (!((Project*)pProj)->addFile(sPath)) {
-				KMessageBox::error(0, i18n("Failed to write the file list."));
+			if (!static_cast<Project*>(pProj)->addFile(sPath)) {
+				QMessageBox::critical(this, i18n("KScope"), i18n("Failed to write the file list."));
 				return;
 			}
 			
@@ -1881,16 +1960,17 @@ void KScope::slotFileSaved(const QString& sPath, bool bIsNew)
  */
 void KScope::slotDropEvent(QDropEvent* pEvent)
 {
-	KURL::List list;
-	KURL::List::Iterator itr;
-		
-	// Create a list of file URLs
-	if (!KURLDrag::decode(pEvent, list))
+	const QMimeData* pData = pEvent->mimeData();
+	
+	// Only URL lists can be opened
+	if (pData == nullptr || !pData->hasUrls())
 		return;
 		
-	// Open all files in the list
-	for (itr = list.begin(); itr != list.end(); ++itr)
-		addEditor((*itr).path());
+	// Open all local files in the list
+	for (const QUrl& url : pData->urls()) {
+		if (url.isLocalFile())
+			addEditor(url.toLocalFile());
+		else
+			qCDebug(lcApp) << "ignoring non-local drop" << url;
+	}
 }
-
-#include "kscope.moc"
