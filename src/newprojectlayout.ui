@@ -10,7 +10,7 @@
     <x>0</x>
     <y>0</y>
     <width>539</width>
-    <height>383</height>
+    <height>400</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -98,7 +98,6 @@ This does not need to be the path in which the source files reside.</string>
           <string>&lt;blockquote&gt;A project consists of several files located in a directory
  with the given name and path. The project's name needs to be a valid directory
 name and must not contain any whitespace.&lt;/blockquote&gt;
-&lt;br&gt;
 &lt;blockquote&gt;The Source Root is a convinient way to specify a common
 path for all source files, but is not required.&lt;/blockquote&gt;</string>
          </property>

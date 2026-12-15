@@ -95,6 +95,7 @@ private slots:
 	void setupAll();
 	void keptConnections();
 	void newProjectDefaults();
+	void newProjectTextFits();
 	void newProjectRoundTrip();
 	void newProjectTypes();
 	void newProjectProperties();
@@ -294,6 +295,25 @@ void TestForms::newProjectDefaults()
 	ProjectBase::setFastProfileDefaults(true);
 	QVERIFY(!dlgSlow.m_pAutoRebuildCheck->isChecked());
 	QVERIFY(!dlgSlow.m_pACCheck->isChecked());
+}
+
+/**
+ * The explanation on the Details page is shown in full, also with a font
+ * larger than the usual 10 points.
+ */
+void TestForms::newProjectTextFits()
+{
+	NewProjectDlg dlg(true);
+	QFont font = dlg.font();
+	font.setPointSize(11);
+	dlg.setFont(font);
+	dlg.show();
+	QVERIFY(QTest::qWaitForWindowExposed(&dlg));
+
+	const QLabel* pLabel = dlg.textLabel1_3;
+	const int nNeeded = pLabel->heightForWidth(pLabel->width());
+	QVERIFY2(pLabel->height() >= nNeeded, qPrintable(QStringLiteral(
+		"height %1, needed %2").arg(pLabel->height()).arg(nNeeded)));
 }
 
 void TestForms::newProjectRoundTrip()
