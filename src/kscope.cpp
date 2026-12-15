@@ -25,6 +25,7 @@
  *
  ***************************************************************************/
 
+#include <QAction>
 #include <QDir>
 #include <QDockWidget>
 #include <QDropEvent>
@@ -37,6 +38,7 @@
 #include <QMessageBox>
 #include <QMimeData>
 #include <QProcess>
+#include <QSet>
 #include <QStandardPaths>
 #include <QStatusBar>
 #include <QTextStream>
@@ -44,6 +46,7 @@
 #include <KActionCollection>
 #include <KLocalizedString>
 #include <KShell>
+#include <KXMLGUIClient>
 #include <KXMLGUIFactory>
 #include <KTextEditor/View>
 #include "kscope.h"
@@ -1577,6 +1580,39 @@ void KScope::slotDeleteEditor(EditorPage* pPage)
 }
 
 /**
+ * Removes from the actions of an editor the shortcuts that KScope uses.
+ * Two enabled actions with the same shortcut are ambiguous, and neither of them
+ * runs. The editor's actions keep their menu entries.
+ * @param	pClient	The GUI client of the editor, already added to the factory
+ */
+void KScope::dropEditorShortcuts(KXMLGUIClient* pClient)
+{
+	QSet<QKeySequence> setKeys;
+	
+	for (const QAction* pAction : actionCollection()->actions()) {
+		for (const QKeySequence& key : pAction->shortcuts())
+			setKeys.insert(key);
+	}
+	
+	for (QAction* pAction : pClient->actionCollection()->actions()) {
+		QList<QKeySequence> listKeys = pAction->shortcuts();
+		const qsizetype nRemoved = listKeys.removeIf(
+			[&setKeys](const QKeySequence& key) {
+				return setKeys.contains(key);
+			});
+		if (nRemoved > 0) {
+			qCDebug(lcApp) << "editor action" << pAction->objectName()
+				<< "loses a shortcut used by KScope; left:" << listKeys;
+			pAction->setShortcuts(listKeys);
+		}
+	}
+	
+	// Parts of the editor can be clients of their own
+	for (KXMLGUIClient* pChild : pClient->childClients())
+		dropEditorShortcuts(pChild);
+}
+
+/**
  * Sets an editor part as active when its owner tab is chosen.
  * Whenever a different editor tab is chosen, its editor part should become
  * the active part. This means that this part's GUI is merged with the
@@ -1595,6 +1631,7 @@ void KScope::slotChangeEditor(EditorPage* pOldPage, EditorPage* pNewPage)
 	// Create the GUI of the new editor
 	if (m_bUpdateGUI && pNewPage) {
 		pFactory->addClient(pNewPage->getView());
+		dropEditorShortcuts(pNewPage->getView());
 		m_sCurFilePath = pNewPage->getFilePath();
 		setCaption(m_pProjMgr->getProjName() + " - " + m_sCurFilePath);
 	}

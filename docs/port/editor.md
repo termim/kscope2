@@ -127,6 +127,7 @@ milestone. `KScope` calls `Pixmaps().init()` before it creates the widgets, then
 | B9  | Window menu file entries are `QAction`s rebuilt each time the menu opens.                                                        | `QMenu` has no item ids                                    |
 | B10 | Dragging the tab of an unsaved (untitled) page starts no drag.                                                                   | An untitled page has no URL to drag                        |
 | B11 | The unsaved-changes prompt is a `QMessageBox` titled "Question" with Yes / No / Cancel (default Yes).                            | `KMessageBox` is not on the allow-list                     |
+| B12 | Editor actions lose a default shortcut that KScope uses, such as Ctrl+Space or Ctrl+8. They stay in the menus.                   | Two actions with one shortcut are ambiguous: neither runs  |
 
 Three source fixes came out of the tests and the verification:
 
@@ -141,9 +142,10 @@ Three source fixes came out of the tests and the verification:
 
 ## Hand-off to "Main window & actions"
 
-- **`Ctrl+Space`.** KScope's "Complete Symbol" action and KTextEditor 6's "Invoke Code
-  Completion" share this shortcut once the view GUI is merged. The Main window port
-  keeps the 1.6.2 binding in `kscopeactions.cpp`; it is still open.
+- **Shared shortcuts. Closed:** KTextEditor 6 gives some of its actions the same shortcuts
+  as KScope, such as Ctrl+Space ("Invoke Code Completion"), Ctrl+8 and Ctrl+Shift+O.
+  `KScope::dropEditorShortcuts()` removes them from the editor's actions when the view GUI
+  is merged (B12).
 - **`dropEventPass`.** Drops on the view rely on the private KTextEditor signal
   `dropEventPass(QDropEvent*)`. `EditorPage` connects it by meta-method when it exists
   and re-emits it as `filesDropped`; without it, drops on the view are ignored (drops on

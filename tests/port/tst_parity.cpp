@@ -894,6 +894,7 @@ private slots:
 	void callGraphLimit();
 	void callGraphZoomRotate();
 	void columnsFit();
+	void editorShortcuts();
 	void lockedPageRestored();
 	void sessionRestored();
 	void temporaryProject();
@@ -2391,6 +2392,56 @@ void TestParity::columnsFit()
 		pDlg->reject();
 	});
 	box.action("project_add_rem_files")->trigger();
+}
+
+/**
+ * The embedded editor takes no shortcut away from KScope: a shared one would
+ * run neither action (BL-038, BL-101, BL-151).
+ */
+void TestParity::editorShortcuts()
+{
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.openAt("src/main.c", 1, 1));
+
+	const QList<QAction*> listOwn = box.m_pWindow->actionCollection()->actions();
+	QSet<QKeySequence> setOwn;
+	for (const QAction* pAction : listOwn) {
+		for (const QKeySequence& key : pAction->shortcuts())
+			setOwn << key;
+	}
+	QVERIFY(setOwn.contains(QKeySequence(QStringLiteral("Ctrl+8"))));
+	QStringList slShared;
+	for (const QAction* pAction : box.m_pWindow->findChildren<QAction*>()) {
+		for (const QKeySequence& key : pAction->shortcuts()) {
+			if (setOwn.contains(key) &&
+				!listOwn.contains(const_cast<QAction*>(pAction)))
+				slShared << pAction->objectName() + ' ' + key.toString();
+		}
+	}
+	QCOMPARE(slShared, QStringList());
+
+	QWidget* pView = box.editors()->getCurrentPage()->getView()->focusProxy();
+	QVERIFY(pView != nullptr);
+	pView->setFocus();
+	QVERIFY(pView->hasFocus());
+	QString sType;
+	onDialog<SymbolDlg>(&context, [&sType](SymbolDlg* pDlg) {
+		sType = pDlg->m_pTypeCombo->currentText();
+		pDlg->reject();
+	});
+	QTest::keyClick(pView, Qt::Key_8, Qt::ControlModifier);
+	QCOMPARE(sType, QStringLiteral("Files #including"));
+
+	box.m_pWindow->activateWindow();
+	pView->setFocus();
+	QTRY_VERIFY(pView->hasFocus());
+	QTest::keyClick(pView, Qt::Key_O, Qt::ControlModifier | Qt::ShiftModifier);
+	QTRY_VERIFY(box.m_pWindow->findChild<FileList*>()->isAncestorOf(
+		QApplication::focusWidget()));
 }
 
 /**

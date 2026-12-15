@@ -36,6 +36,7 @@
 class QDockWidget;
 class QDropEvent;
 class QLabel;
+class KXMLGUIClient;
 class ProjectManager;
 class EditorTabs;
 class FileView;
@@ -189,6 +190,7 @@ private:
 	bool getSymbol(uint&, QString&, bool&, bool bPrompt = true);
 	EditorPage* addEditor(const QString&s);
 	EditorPage* createEditorPage();
+	void dropEditorShortcuts(KXMLGUIClient*);
 	inline bool isAutoRebuildEnabled();
 	void restoreSession();
 	void toggleQueryWindow(bool);
