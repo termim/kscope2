@@ -57,13 +57,19 @@
 #include "calltreemanager.h"
 #include "cscopefrontend.h"
 #include "cscopemsgdlg.h"
+#include "ctagslist.h"
 #include "editorpage.h"
 #include "editortabs.h"
 #include "filelist.h"
+#include "graphedge.h"
+#include "graphnode.h"
+#include "graphprefdlg.h"
 #include "graphwidget.h"
 #include "kscope.h"
+#include "kscopeconfig.h"
 #include "newprojectdlg.h"
 #include "openprojectdlg.h"
+#include "preferencesdlg.h"
 #include "progressdlg.h"
 #include "project.h"
 #include "projectfilesdlg.h"
@@ -74,6 +80,7 @@
 #include "querywidget.h"
 #include "searchresultsdlg.h"
 #include "symboldlg.h"
+#include "treewidget.h"
 #include "urlrequester.h"
 
 #ifndef KSCOPE_SOURCE_DIR
@@ -269,6 +276,139 @@ void askQuery(QObject* pContext, const QString& sSymbol)
 }
 
 /**
+ * @param	pParent	A tree item
+ * @return	Its children as "function line", in display order
+ */
+QStringList childTexts(const QTreeWidgetItem* pParent)
+{
+	QStringList slTexts;
+
+	for (int i = 0; i < pParent->childCount(); i++) {
+		slTexts << pParent->child(i)->text(0) + ' ' +
+			pParent->child(i)->text(2);
+	}
+
+	return slTexts;
+}
+
+/**
+ * Expands an item of a call tree and waits for its query.
+ * @param	pItem	The item
+ * @return	The children (@see childTexts())
+ */
+QStringList expandNode(QTreeWidgetItem* pItem)
+{
+	QTreeWidget* pTree = pItem->treeWidget();
+
+	// The tree is disabled while it runs a query
+	pTree->expandItem(pItem);
+	if (!QTest::qWaitFor([pTree]() { return pTree->isEnabled(); }, TIMEOUT))
+		return {QStringLiteral("timeout")};
+
+	return childTexts(pItem);
+}
+
+/**
+ * Chooses an entry of a graph menu after a right-click.
+ * @param	pGraph		The graph
+ * @param	ptScene		The position to click, in scene coordinates
+ * @param	szMenu		The object name of the menu that should open
+ * @param	szAction	The object name of the entry
+ * @return	true if successful
+ */
+bool graphMenu(GraphWidget* pGraph, const QPointF& ptScene, const char* szMenu,
+	const char* szAction)
+{
+	QMenu* pMenu = pGraph->findChild<QMenu*>(QLatin1String(szMenu));
+
+	pGraph->ensureVisible(QRectF(ptScene, QSizeF(1, 1)));
+	QTest::mouseClick(pGraph->viewport(), Qt::RightButton, {},
+		pGraph->mapFromScene(ptScene));
+	if (!QTest::qWaitFor([pMenu]() { return pMenu->isVisible(); }))
+		return false;
+
+	QAction* pAction = pMenu->findChild<QAction*>(QLatin1String(szAction));
+	pMenu->close();
+	if (pAction == nullptr)
+		return false;
+
+	pAction->trigger();
+	return true;
+}
+
+/**
+ * Chooses an entry of a node's menu.
+ * @param	pGraph		The graph
+ * @param	sFunc		The function
+ * @param	szAction	The object name of the entry
+ * @param	szMenu		The object name of the menu
+ * @return	true if successful
+ */
+bool nodeMenu(GraphWidget* pGraph, const QString& sFunc, const char* szAction,
+	const char* szMenu = "graphNodeMenu")
+{
+	GraphNode* pNode = pGraph->getNodes().value(sFunc);
+
+	return pNode != nullptr &&
+		graphMenu(pGraph, pNode->rect().center(), szMenu, szAction);
+}
+
+/**
+ * As nodeMenu(), then waits until the graph was drawn again.
+ */
+bool nodeMenuDraw(GraphWidget* pGraph, const QString& sFunc,
+	const char* szAction, const char* szMenu = "graphNodeMenu")
+{
+	QSignalSpy spy(pGraph, &GraphWidget::drawn);
+
+	return nodeMenu(pGraph, sFunc, szAction, szMenu) &&
+		(spy.count() > 0 || spy.wait(TIMEOUT));
+}
+
+/**
+ * @param	pGraph	A graph
+ * @return	Its edges as "caller callee line", sorted
+ */
+QStringList graphEdges(const GraphWidget* pGraph)
+{
+	QStringList slEdges;
+
+	for (GraphNode* pNode : pGraph->getNodes()) {
+		const auto& dictEdges = pNode->getOutEdges();
+		for (auto itr = dictEdges.constBegin(); itr != dictEdges.constEnd();
+			++itr) {
+			slEdges << QStringLiteral("%1 %2 %3").arg(pNode->getFunc(),
+				itr.key()).arg((*itr)->getLine());
+		}
+	}
+
+	slEdges.sort();
+	return slEdges;
+}
+
+/**
+ * @param	pList	A list
+ * @return	The texts of its visible columns that do not fit, as "column: text"
+ */
+QStringList cutTexts(QTreeWidget* pList)
+{
+	QStringList slCut;
+
+	for (QTreeWidgetItemIterator itr(pList); *itr != nullptr; ++itr) {
+		for (int i = 0; i < pList->columnCount(); i++) {
+			if (!pList->isColumnHidden(i) && pList->visualRect(
+				pList->indexFromItem(*itr, i)).width() <
+				pList->fontMetrics().horizontalAdvance((*itr)->text(i))) {
+				slCut << QString::number(i) + QStringLiteral(": ") +
+					(*itr)->text(i);
+			}
+		}
+	}
+
+	return slCut;
+}
+
+/**
  * Passes a fixed list of files to Project::storeFileList().
  */
 class ListSource : public FileListSource
@@ -343,6 +483,8 @@ public:
 	QList<Record> records(const QueryView* pView) const;
 	QString cursor() const;
 	QStringList treeRoots() const;
+	QList<CallTreeDlg*> callTrees() const;
+	CallTreeDlg* callTree(QObject* pContext, const QString& sFunc);
 
 	/** The main window. */
 	KScope* m_pWindow = nullptr;
@@ -679,6 +821,42 @@ QStringList Sandbox::treeRoots() const
 	return slNames;
 }
 
+/**
+ * @return	The visible call tree dialogues
+ */
+QList<CallTreeDlg*> Sandbox::callTrees() const
+{
+	QList<CallTreeDlg*> listDialogs;
+
+	for (QWidget* pWidget : QApplication::topLevelWidgets()) {
+		auto* pDlg = qobject_cast<CallTreeDlg*>(pWidget);
+		if (pDlg != nullptr && pDlg->isVisible())
+			listDialogs << pDlg;
+	}
+
+	return listDialogs;
+}
+
+/**
+ * Opens a call graph with Cscope > Call Graph.
+ * @param	pContext	An object living as long as the calling test function
+ * @param	sFunc		The function
+ * @return	The new dialogue, nullptr if none was opened
+ */
+CallTreeDlg* Sandbox::callTree(QObject* pContext, const QString& sFunc)
+{
+	const QList<CallTreeDlg*> listOld = callTrees();
+
+	askQuery(pContext, sFunc);
+	action("cscope_call_tree")->trigger();
+	for (CallTreeDlg* pDlg : callTrees()) {
+		if (!listOld.contains(pDlg))
+			return QTest::qWaitForWindowExposed(pDlg) ? pDlg : nullptr;
+	}
+
+	return nullptr;
+}
+
 } // namespace
 
 /**
@@ -690,6 +868,7 @@ class TestParity : public QObject
 
 private slots:
 	void initTestCase();
+	void init();
 	void databaseBuild();
 	void queryRecords_data();
 	void queryRecords();
@@ -706,6 +885,15 @@ private slots:
 	void resultMenus();
 	void resultFilter();
 	void queryWindowHides();
+	void callGraphWindow();
+	void calledTree();
+	void callingAndRecursiveTrees();
+	void callTreeRestored();
+	void callGraph();
+	void callGraphList();
+	void callGraphLimit();
+	void callGraphZoomRotate();
+	void columnsFit();
 	void lockedPageRestored();
 	void sessionRestored();
 	void temporaryProject();
@@ -727,6 +915,19 @@ private:
 		KDEHOME are sub-directories of it. */
 	QTemporaryDir m_dirHome;
 };
+
+/**
+ * Restores the default call graph settings, which all tests share: a new main
+ * window reads them from the configuration file.
+ */
+void TestParity::init()
+{
+	Config().load();
+	Config().setDefGraphView(0);
+	Config().setGraphMaxNodeDegree(10);
+	Config().setGraphOrientation(QStringLiteral("TB"));
+	Config().store();
+}
 
 /**
  * Finds the tools, and writes a configuration that uses them and opens no
@@ -766,6 +967,9 @@ void TestParity::initTestCase()
 	QVERIFY(QDir().mkpath(sData));
 	QVERIFY(QFile::copy(s_sSourceDir + QStringLiteral("/src/kscope_config"),
 		sData + QStringLiteral("/kscope_config")));
+
+	// Some tests close the main window
+	QApplication::setQuitOnLastWindowClosed(false);
 
 	// The dialogues must be widgets that the tests can find
 	QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
@@ -1649,6 +1853,544 @@ void TestParity::queryWindowHides()
 		QCOMPARE(pDock->isVisible(), bVisible);
 		QCOMPARE(box.action("view_toggle_query_dock")->isChecked(), bVisible);
 	}
+}
+
+/**
+ * Cscope > Call Graph opens a separate window, which can be closed; a new one
+ * shows the view used last, also after a restart (BL-070, BL-077).
+ */
+void TestParity::callGraphWindow()
+{
+	const QString sTreeHelp = QStringLiteral(
+		"Right-click a tree item for more options.");
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+
+	onDialog<SymbolDlg>(&context, [](SymbolDlg* pDlg) {
+		QCOMPARE(pDlg->m_pTypeCombo->currentText(),
+			QStringLiteral("Call graph for"));
+		QTest::keyClicks(pDlg->m_pSymbolHC, QStringLiteral("run_app"));
+		QTest::keyClick(pDlg->m_pSymbolHC, Qt::Key_Return);
+	});
+	box.action("cscope_call_tree")->trigger();
+	QCOMPARE(box.callTrees().size(), 1);
+	QPointer<CallTreeDlg> pDlg = box.callTrees().at(0);
+	QVERIFY(pDlg->isWindow());
+	QVERIFY(!pDlg->isModal());
+	for (Qt::WindowType hint : {Qt::WindowTitleHint,
+		Qt::WindowMinimizeButtonHint, Qt::WindowMaximizeButtonHint,
+		Qt::WindowCloseButtonHint}) {
+		QVERIFY2(pDlg->windowFlags().testFlag(hint),
+			qPrintable(QString::number(hint, 16)));
+	}
+
+	QVERIFY(pDlg->m_pGraphButton->isChecked());
+	QCOMPARE(pDlg->windowTitle(), QStringLiteral("Call Graph"));
+	QVERIFY(pDlg->m_pGraphGroup->isEnabled());
+	QCOMPARE(pDlg->m_pHelpLabel->text(), QStringLiteral("Right-click a "
+		"function node or an arrow head for more options."));
+	pDlg->m_pCalledButton->click();
+	QCOMPARE(pDlg->windowTitle(), QStringLiteral("Called Functions Tree"));
+	QVERIFY(!pDlg->m_pGraphGroup->isEnabled());
+	QCOMPARE(pDlg->m_pHelpLabel->text(), sTreeHelp);
+	pDlg->m_pCallingButton->click();
+	QCOMPARE(pDlg->windowTitle(), QStringLiteral("Calling Functions Tree"));
+	QVERIFY(!pDlg->m_pGraphGroup->isEnabled());
+	QCOMPARE(pDlg->m_pHelpLabel->text(), sTreeHelp);
+	pDlg->close();
+	QTRY_VERIFY(pDlg.isNull());
+
+	for (bool bRestart : {false, true}) {
+		if (bRestart) {
+			// The new window must read the view from the file
+			QVERIFY(box.m_pWindow->close());
+			Config().setDefGraphView(0);
+			CallTreeDlg::setDefaultView(0);
+			QVERIFY(box.openWindow());
+			QVERIFY(box.openProject());
+		}
+
+		pDlg = box.callTree(&context, QStringLiteral("main"));
+		QVERIFY(pDlg != nullptr);
+		QVERIFY(pDlg->m_pCallingButton->isChecked());
+		QCOMPARE(pDlg->m_pStack->currentIndex(), 2);
+		pDlg->close();
+		QTRY_VERIFY(pDlg.isNull());
+	}
+}
+
+/**
+ * The called functions tree: order of the children, expanding, leaves, opening
+ * a call and the context menu (BL-071, BL-072, BL-075, BL-076).
+ */
+void TestParity::calledTree()
+{
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	CallTreeDlg* pDlg = box.callTree(&context, QStringLiteral("run_app"));
+	QVERIFY(pDlg != nullptr);
+	pDlg->m_pCalledButton->click();
+
+	QTreeWidget* pTree = pDlg->m_pCalledWidget;
+	QCOMPARE(pTree->topLevelItemCount(), 1);
+	QTreeWidgetItem* pRoot = pTree->topLevelItem(0);
+	QCOMPARE(pRoot->text(0), QStringLiteral("run_app"));
+	QTRY_VERIFY(pTree->isEnabled());
+	QVERIFY(pRoot->isExpanded());
+	QCOMPARE(childTexts(pRoot), (QStringList{"str_reverse 27", "log_msg 28",
+		"count_items 28", "Count_Items 28", "log_msg 29", "factorial 29",
+		"log_msg 30", "is_even 30", "process_items 31"}));
+	QCOMPARE(pRoot->child(0)->text(1), box.path("src/main.c"));
+	QCOMPARE(pRoot->child(0)->text(3), box.sourceLine("src/main.c", 27));
+	QStringList slHeader;
+	for (int i = 0; i < pTree->columnCount(); i++)
+		slHeader << pTree->headerItem()->text(i);
+	QCOMPARE(slHeader, (QStringList{"Function", "File", "Line", "Text"}));
+
+	QTreeWidgetItem* pProcess = pRoot->child(8);
+	QCOMPARE(expandNode(pProcess), (QStringList{"log_msg 11",
+		"compute_area 13", "log_msg 14", "log_msg 15"}));
+	QCOMPARE(expandNode(pProcess->child(1)), QStringList{"fn 20"});
+	QCOMPARE(pProcess->child(1)->child(0)->text(1), box.path("src/shapes.c"));
+	QTRY_COMPARE(cutTexts(pTree), QStringList());
+
+	// A leaf loses its marker; a queried node is not queried again
+	QTreeWidgetItem* pLeaf = pRoot->child(2);
+	QCOMPARE(pLeaf->childIndicatorPolicy(), QTreeWidgetItem::ShowIndicator);
+	QCOMPARE(expandNode(pLeaf), QStringList());
+	QCOMPARE(pLeaf->childIndicatorPolicy(),
+		QTreeWidgetItem::DontShowIndicator);
+	pTree->collapseItem(pProcess);
+	pTree->expandItem(pProcess);
+	QVERIFY(pTree->isEnabled());
+
+	// Double-click and Enter open the call, and do not collapse the node
+	pTree->scrollToItem(pProcess);
+	const QPoint ptItem = pTree->visualRect(
+		pTree->indexFromItem(pProcess, 0)).center();
+	QTest::mouseClick(pTree->viewport(), Qt::LeftButton, {}, ptItem);
+	QTest::mouseDClick(pTree->viewport(), Qt::LeftButton, {}, ptItem);
+	QTRY_COMPARE(box.cursor(), QStringLiteral("src/main.c:31:1"));
+	QVERIFY(pProcess->isExpanded());
+	pTree->setCurrentItem(pRoot->child(5));
+	QTest::keyClick(pTree, Qt::Key_Return);
+	QTRY_COMPARE(box.cursor(), QStringLiteral("src/main.c:29:1"));
+	QStringList slHistory;
+	for (int i = 0; i < box.queryTabs()->count(); i++) {
+		if (box.queryTabs()->widget(i)->inherits("HistoryPage")) {
+			for (const Record& rec : box.records(box.view(i)))
+				slHistory << rec.at(1) + ':' + rec.at(2);
+		}
+	}
+	QVERIFY2(slHistory.contains(QLatin1String("src/main.c:31")) &&
+		slHistory.contains(QLatin1String("src/main.c:29")),
+		qPrintable(slHistory.join(' ')));
+
+	const auto menu = [pTree](QTreeWidgetItem* pItem) {
+		pTree->scrollToItem(pItem);
+		emit pTree->customContextMenuRequested(
+			pTree->visualItemRect(pItem).topLeft() + QPoint(2, 2));
+		return pTree->findChild<QueryResultsMenu*>();
+	};
+	QCOMPARE(menuTexts(menu(pRoot->child(5))), (QStringList{"View Source",
+		"Find Definition", "Copy Function", "Filter...", "Show All",
+		"Remove Item"}));
+	QVERIFY(chooseEntry(menu(pRoot->child(5)),
+		QStringLiteral("Copy Function")));
+	QCOMPARE(QApplication::clipboard()->text(), QStringLiteral("factorial"));
+
+	// As in 1.6.2 a filter works on the top level, which is the root
+	for (const char* szPattern : {"run_app", "factorial"}) {
+		onDialog<SearchResultsDlg>(&context, [szPattern](
+			SearchResultsDlg* pFilterDlg) {
+			pFilterDlg->m_pTextRadio->setChecked(true);
+			pFilterDlg->m_pNegateCheck->setChecked(false);
+			pFilterDlg->m_pSearchEdit->setText(QLatin1String(szPattern));
+			pFilterDlg->m_pOKButton->click();
+		});
+		QVERIFY(chooseEntry(menu(pRoot->child(5)),
+			QStringLiteral("Filter...")));
+		QCOMPARE(pRoot->isHidden(), szPattern[0] == 'f');
+		QVERIFY(!pRoot->child(0)->isHidden());
+	}
+	static_cast<QueryView*>(pTree)->slotShowAll();
+	QVERIFY(!pRoot->isHidden());
+
+	pDlg->m_pGraphButton->click();
+}
+
+/**
+ * The calling functions tree, and trees of recursive functions (BL-073,
+ * BL-074).
+ */
+void TestParity::callingAndRecursiveTrees()
+{
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+
+	CallTreeDlg* pDlg = box.callTree(&context, QStringLiteral("log_msg"));
+	QVERIFY(pDlg != nullptr);
+	pDlg->m_pCallingButton->click();
+	QTreeWidget* pTree = pDlg->m_pCallingWidget;
+	QTRY_VERIFY(pTree->isEnabled());
+	QTreeWidgetItem* pItem = pTree->topLevelItem(0);
+	QCOMPARE(childTexts(pItem), (QStringList{"process_items 11",
+		"process_items 14", "process_items 15", "run_app 28", "run_app 29",
+		"run_app 30"}));
+	pItem = pItem->child(3);
+	QCOMPARE(expandNode(pItem), QStringList{"main 36"});
+	pItem = pItem->child(0);
+	QCOMPARE(expandNode(pItem), QStringList());
+	QCOMPARE(pItem->childIndicatorPolicy(),
+		QTreeWidgetItem::DontShowIndicator);
+
+	const struct { const char* szRoot; QStringList slLevels; } trees[] = {
+		{"factorial", {"factorial 26", "factorial 26", "factorial 26",
+			"factorial 26"}},
+		{"is_even", {"is_odd 32", "is_even 37", "is_odd 32", "is_even 37"}}};
+	for (const auto& tree : trees) {
+		pDlg = box.callTree(&context, QLatin1String(tree.szRoot));
+		QVERIFY(pDlg != nullptr);
+		if (!pDlg->m_pCalledButton->isChecked())
+			pDlg->m_pCalledButton->click();
+		pItem = pDlg->m_pCalledWidget->topLevelItem(0);
+		for (const QString& sLevel : tree.slLevels) {
+			QTRY_VERIFY(pDlg->m_pCalledWidget->isEnabled());
+			QCOMPARE(expandNode(pItem), QStringList{sLevel});
+			pItem = pItem->child(0);
+		}
+	}
+
+	pDlg->m_pGraphButton->click();
+}
+
+/**
+ * A call tree is stored when the project is closed and comes back with its
+ * view and expanded nodes; closing it deletes its file (BL-078).
+ */
+void TestParity::callTreeRestored()
+{
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	CallTreeDlg* pDlg = box.callTree(&context, QStringLiteral("run_app"));
+	QVERIFY(pDlg != nullptr);
+	pDlg->m_pCalledButton->click();
+	QTRY_VERIFY(pDlg->m_pCalledWidget->isEnabled());
+	QCOMPARE(expandNode(pDlg->m_pCalledWidget->topLevelItem(0)->child(8))
+		.size(), 4);
+	const QString sFile = pDlg->getFileName();
+	QVERIFY(sFile.startsWith(QLatin1String("run_app")));
+	QVERIFY(box.closeProject());
+	QVERIFY(box.callTrees().isEmpty());
+
+	const QString sPath = box.projDir() + '/' + sFile;
+	const QString sText = readFile(sPath);
+	QVERIFY2(sText.startsWith(QLatin1String("VERSION=5\nView=1\ncalltree {")),
+		qPrintable(sText.left(60)));
+	QVERIFY(sText.contains(QLatin1String("\ncallingtree {")));
+	QVERIFY(sText.contains(QLatin1String("\ndigraph G {")));
+	QCOMPARE(box.session().readEntry("CallTreeFiles", QStringList()),
+		QStringList{sFile});
+
+	QVERIFY(box.openProject());
+	QCOMPARE(box.callTrees().size(), 1);
+	QPointer<CallTreeDlg> pLoaded = box.callTrees().at(0);
+	QCOMPARE(pLoaded->windowTitle(), QStringLiteral("Called Functions Tree"));
+	const QTreeWidgetItem* pRoot = pLoaded->m_pCalledWidget->topLevelItem(0);
+	QCOMPARE(pRoot->text(0), QStringLiteral("run_app"));
+	QVERIFY(pRoot->isExpanded());
+	QCOMPARE(pRoot->childCount(), 9);
+	// Loaded trees are sorted by function, as in 1.6.2
+	const QTreeWidgetItem* pProcess = nullptr;
+	for (int i = 0; i < pRoot->childCount(); i++) {
+		if (pRoot->child(i)->text(0) == QLatin1String("process_items"))
+			pProcess = pRoot->child(i);
+	}
+	QVERIFY(pProcess != nullptr);
+	QVERIFY(pProcess->isExpanded());
+	QStringList slChildren = childTexts(pProcess);
+	slChildren.sort();
+	QCOMPARE(slChildren, (QStringList{"compute_area 13", "log_msg 11",
+		"log_msg 14", "log_msg 15"}));
+	QTRY_COMPARE(cutTexts(pLoaded->m_pCalledWidget), QStringList());
+
+	pLoaded->m_pGraphButton->click();
+	QVERIFY(QFile::exists(sPath));
+	pLoaded->close();
+	QVERIFY(!QFile::exists(sPath));
+	QTRY_VERIFY(pLoaded.isNull());
+}
+
+/**
+ * The call graph with the real dot: first node, called functions, opening a
+ * call, a cycle, Find Definition and Remove (BL-080 to BL-082, BL-084,
+ * BL-088).
+ */
+void TestParity::callGraph()
+{
+	if (QStandardPaths::findExecutable(QStringLiteral("dot")).isEmpty())
+		QSKIP("dot not installed");
+
+	const QStringList slRunApp = {"run_app Count_Items 28",
+		"run_app count_items 28", "run_app factorial 29", "run_app is_even 30",
+		"run_app log_msg 30", "run_app process_items 31",
+		"run_app str_reverse 27"};
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	CallTreeDlg* pDlg = box.callTree(&context, QStringLiteral("run_app"));
+	QVERIFY(pDlg != nullptr);
+	GraphWidget* pGraph = pDlg->m_pGraphWidget;
+	const auto node = [pGraph](const char* szFunc) {
+		return pGraph->getNodes().value(QLatin1String(szFunc));
+	};
+
+	QCOMPARE(pGraph->getNodes().keys(), QStringList{"run_app"});
+	QTRY_VERIFY(node("run_app")->isVisible() && pGraph->updatesEnabled());
+	QCOMPARE(node("run_app")->brush().color(), QColor(0xc0, 0xff, 0x80));
+	QCOMPARE(pGraph->backgroundBrush().color(), QColor(0xc0, 0xc0, 0xc0));
+	QStringList slMenu;
+	for (const QAction* pAction : pGraph->findChild<QMenu*>(
+		QStringLiteral("graphNodeMenu"))->actions()) {
+		slMenu << (pAction->isSeparator() ? QStringLiteral("# ") : QString()) +
+			pAction->text();
+	}
+	QCOMPARE(slMenu, (QStringList{"# Called Functions", "Show",
+		"List/Filter...", "Hide", "# Calling Functions", "Show",
+		"List/Filter...", "Hide", "# This Function", "Find Definition",
+		"Remove"}));
+
+	// One edge per pair, with the last call
+	QVERIFY(nodeMenuDraw(pGraph, QStringLiteral("run_app"), "showCalled"));
+	QCOMPARE(graphEdges(pGraph), slRunApp);
+	QCOMPARE(pGraph->getNodes().size(), 8);
+	GraphEdge* pEdge = node("run_app")->getOutEdges().value(
+		QStringLiteral("log_msg"));
+	QCOMPARE(pEdge->getTip(), box.sourceLine("src/main.c", 30) +
+		QStringLiteral("<br><i>") + box.path("src/main.c") +
+		QStringLiteral("</i>:30"));
+	QVERIFY(graphMenu(pGraph, QRectF(pEdge->tipRect()).center(),
+		"graphEdgeMenu", "openCall"));
+	QTRY_COMPARE(box.cursor(), QStringLiteral("src/main.c:30:1"));
+
+	QVERIFY(nodeMenuDraw(pGraph, QStringLiteral("is_even"), "showCalled"));
+	QVERIFY(nodeMenuDraw(pGraph, QStringLiteral("is_odd"), "showCalled"));
+	QCOMPARE(graphEdges(pGraph), QStringList({"is_even is_odd 32",
+		"is_odd is_even 37"}) + slRunApp);
+	QCOMPARE(pGraph->getNodes().size(), 9);
+
+	QVERIFY(nodeMenu(pGraph, QStringLiteral("log_msg"), "findDef"));
+	QTRY_COMPARE(box.cursor(), QStringLiteral("src/util/log.c:7:1"));
+	QVERIFY(QApplication::activeModalWidget() == nullptr);
+	QVERIFY(nodeMenuDraw(pGraph, QStringLiteral("count_items"), "removeNode"));
+	QVERIFY(node("count_items") == nullptr);
+	QCOMPARE(pGraph->getNodes().size(), 8);
+	QVERIFY(!graphEdges(pGraph).contains(slRunApp.at(1)));
+}
+
+/**
+ * List/Filter replaces the calls in the graph by the listed ones; Cancel
+ * changes nothing (BL-087).
+ */
+void TestParity::callGraphList()
+{
+	if (QStandardPaths::findExecutable(QStringLiteral("dot")).isEmpty())
+		QSKIP("dot not installed");
+
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	CallTreeDlg* pDlg = box.callTree(&context, QStringLiteral("run_app"));
+	QVERIFY(pDlg != nullptr);
+	GraphWidget* pGraph = pDlg->m_pGraphWidget;
+	QTRY_VERIFY(pGraph->updatesEnabled());
+
+	for (bool bAccept : {false, true}) {
+		onDialog<QueryViewDlg>(&context, [bAccept](QueryViewDlg* pListDlg) {
+			QueryView* pView = pListDlg->m_pView;
+			QTRY_COMPARE(pView->topLevelItemCount(), 9);
+			QTRY_VERIFY(pView->isEnabled());
+			QCOMPARE(pView->topLevelItem(0)->text(0),
+				QStringLiteral("str_reverse"));
+			pView->slotRemoveItem(pView->topLevelItem(0));
+			(bAccept ? pListDlg->buttonOk : pListDlg->buttonCancel)->click();
+		});
+		if (bAccept) {
+			QVERIFY(nodeMenuDraw(pGraph, QStringLiteral("run_app"),
+				"listCalled"));
+		}
+		else {
+			QVERIFY(nodeMenu(pGraph, QStringLiteral("run_app"), "listCalled"));
+			QCOMPARE(pGraph->getNodes().size(), 1);
+		}
+	}
+
+	QCOMPARE(graphEdges(pGraph), (QStringList{"run_app Count_Items 28",
+		"run_app count_items 28", "run_app factorial 29", "run_app is_even 30",
+		"run_app log_msg 30", "run_app process_items 31"}));
+	QCOMPARE(pGraph->getNodes().size(), 7);
+}
+
+/**
+ * The graph preferences, which survive a restart, and the node that stands
+ * for too many calls (BL-089, BL-090).
+ */
+void TestParity::callGraphLimit()
+{
+	if (QStandardPaths::findExecutable(QStringLiteral("dot")).isEmpty())
+		QSKIP("dot not installed");
+
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	CallTreeDlg* pDlg = box.callTree(&context, QStringLiteral("process_items"));
+	QVERIFY(pDlg != nullptr);
+
+	onDialog<GraphPrefDlg>(&context, [&context](GraphPrefDlg* pPrefDlg) {
+		QCOMPARE(pPrefDlg->windowTitle(),
+			QStringLiteral("Call Graph Preferences"));
+		QCOMPARE(pPrefDlg->m_pMaxDegSpin->value(), 10);
+		const struct { QPushButton* pButton; PreferencesDlg::Page nPage; }
+			pages[] = {{pPrefDlg->m_pColorButton, PreferencesDlg::Colors},
+			{pPrefDlg->m_pFontButton, PreferencesDlg::Fonts}};
+		for (const auto& page : pages) {
+			int nPage = -1;
+			onDialog<PreferencesDlg>(&context, [&nPage](PreferencesDlg* p) {
+				nPage = p->currentPage();
+				p->reject();
+			});
+			page.pButton->click();
+			QCOMPARE(nPage, int(page.nPage));
+		}
+
+		pPrefDlg->m_pMaxDegSpin->setValue(2);
+		pPrefDlg->accept();
+	});
+	pDlg->m_pPrefButton->click();
+
+	// The new limit is read from the file after a restart
+	QVERIFY(box.m_pWindow->close());
+	Config().setGraphMaxNodeDegree(10);
+	GraphWidget::setMaxNodeDegree(10);
+	QVERIFY(box.openWindow());
+	QCOMPARE(GraphWidget::maxNodeDegree(), 2);
+
+	// Cscope reports the number of records in verbose mode only
+	CscopeFrontend::setSupArgs(CscopeFrontend::VerboseOut);
+	QVERIFY(box.openProject());
+	QCOMPARE(box.callTrees().size(), 1);
+	GraphWidget* pGraph = box.callTrees().at(0)->m_pGraphWidget;
+	QTRY_VERIFY(pGraph->updatesEnabled());
+
+	QString sText;
+	answerMessageBox(&context, QMessageBox::Ok, &sText);
+	QVERIFY(nodeMenuDraw(pGraph, QStringLiteral("process_items"),
+		"showCalled"));
+	QCOMPARE(sText.simplified(), QStringLiteral("The query produced too many "
+		"results. A multiple-call node will appear in the graph instead. "
+		"Hint: The maximum number of in/out edges can be adjusted by clicking "
+		"the dialogue's \"Preferences\" button"));
+	QCOMPARE(pGraph->getNodes().size(), 2);
+	const GraphNode* pRoot = pGraph->getNodes().value(
+		QStringLiteral("process_items"));
+	QCOMPARE(const_cast<GraphNode*>(pRoot)->getOutEdges().size(), 1);
+	const QString sMulti = const_cast<GraphNode*>(pRoot)->getOutEdges()
+		.constBegin().key();
+	QVERIFY(pGraph->getNodes().value(sMulti)->isMultiCall());
+	QTRY_VERIFY(pGraph->updatesEnabled());
+	QCOMPARE(pGraph->getNodes().value(sMulti)->brush().color(),
+		QColor(0xff, 0x80, 0x00));
+
+	onDialog<QueryViewDlg>(&context, [](QueryViewDlg* pListDlg) {
+		QTRY_COMPARE(pListDlg->m_pView->topLevelItemCount(), 4);
+		QTRY_VERIFY(pListDlg->m_pView->isEnabled());
+		pListDlg->buttonCancel->click();
+	});
+	QVERIFY(nodeMenu(pGraph, sMulti, "multiCallList", "graphMultiCallMenu"));
+	QVERIFY(nodeMenuDraw(pGraph, sMulti, "multiCallRemove",
+		"graphMultiCallMenu"));
+	QCOMPARE(pGraph->getNodes().keys(), QStringList{"process_items"});
+}
+
+/**
+ * The zoom and rotate buttons; the orientation survives a restart (BL-091).
+ */
+void TestParity::callGraphZoomRotate()
+{
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	CallTreeDlg* pDlg = box.callTree(&context, QStringLiteral("run_app"));
+	QVERIFY(pDlg != nullptr);
+	GraphWidget* pGraph = pDlg->m_pGraphWidget;
+
+	pDlg->m_pZoomInButton->click();
+	pDlg->m_pZoomInButton->click();
+	QCOMPARE(pGraph->getZoom(), 4.0);
+	pDlg->m_pZoomOutButton->click();
+	QCOMPARE(pGraph->getZoom(), 2.0);
+	QCOMPARE(pGraph->transform().m11(), 2.0);
+	QCOMPARE(GraphWidget::orientation(), QStringLiteral("TB"));
+	for (const char* szDir : {"LR", "BT", "RL", "TB", "LR"}) {
+		pDlg->m_pRotateButton->click();
+		QCOMPARE(GraphWidget::orientation(), QLatin1String(szDir));
+	}
+
+	QVERIFY(box.m_pWindow->close());
+	Config().setGraphOrientation(QStringLiteral("TB"));
+	GraphWidget::setOrientation(QStringLiteral("TB"));
+	QVERIFY(box.openWindow());
+	QCOMPARE(GraphWidget::orientation(), QStringLiteral("LR"));
+}
+
+/**
+ * List columns are as wide as their contents, as in 1.6.2: query results, the
+ * file list, the tag list and the Project Files dialogue.
+ */
+void TestParity::columnsFit()
+{
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.query(CscopeFrontend::Reference, QStringLiteral("log_msg")));
+	QTRY_COMPARE(cutTexts(box.currentView()), QStringList());
+	QTRY_COMPARE(cutTexts(box.m_pWindow->findChild<FileList*>()->getList()),
+		QStringList());
+
+	QVERIFY(box.openAt("src/main.c", 1, 1));
+	QTreeWidget* pTags = box.editors()->getCurrentPage()
+		->findChild<CtagsList*>()->getList();
+	QTRY_VERIFY(pTags->topLevelItemCount() > 0);
+	QTRY_COMPARE(cutTexts(pTags), QStringList());
+
+	onDialog<ProjectFilesDlg>(&context, [](ProjectFilesDlg* pDlg) {
+		QCOMPARE(pDlg->m_pFileList->topLevelItemCount(), s_slSources.size());
+		QTRY_COMPARE(cutTexts(pDlg->m_pFileList), QStringList());
+		pDlg->reject();
+	});
+	box.action("project_add_rem_files")->trigger();
 }
 
 /**

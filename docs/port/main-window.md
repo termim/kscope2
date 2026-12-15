@@ -110,6 +110,8 @@ KDE 3 groups in `kscoperc` because it is a separate file.
   the 1.6.2 default layout and shortcuts apply.
 - **Default dock sizes** (220 and 260 pixels) approximate the KDE 3 percentages; KDE 3
   docks were sized relative to the window.
+- **Window titles** end with the application name, for example "Call Graph — KScope":
+  Qt adds it on X11. 1.6.2 showed "Call Graph" only.
 - **Unknown command-line options** make `QCommandLineParser` print an error and exit
   with code 1.
 - **Icons** come from the icon theme under freedesktop names (`view-list-details`,

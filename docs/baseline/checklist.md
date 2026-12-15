@@ -599,7 +599,8 @@ log_msg       src/main.c:15  log_msg("marker " BASELINE_MARKER, 0);
   column, with a sort indicator. Line sorts numerically, so 5 comes before 11.
 - Source: `src/queryview.cpp:42`, `src/queryviewdriver.cpp:79`,
   `doc/en/query_system.docbook#query-window`
-- Reference result:
+- Reference result: 2026-12-15, column widths only: each column is as wide as its longest
+  entry, and the list scrolls sideways.
 
 ### BL-049 Open a result in the editor
 
@@ -807,7 +808,8 @@ together with the call graph.
   (configuration default `DefGraphView=0`).
 - Source: `doc/en/query_system.docbook#call-tree-graph`, `src/kscope.cpp:648`,
   `src/calltreedlg.cpp:114`, `src/calltreedlg.cpp:303`
-- Reference result:
+- Reference result: OK (2026-12-15). The window has minimise, maximise and close buttons,
+  and the close button works. The suggested symbol is selected.
 
 ### BL-071 Called Functions Tree (S01)
 
@@ -818,7 +820,8 @@ together with the call graph.
   `process_items` (31). The columns are Function, File, Line and Text.
 - Source: `doc/en/query_system.docbook#call-tree`, `src/treewidget.cpp:87`,
   `src/treewidget.cpp:189`
-- Reference result:
+- Reference result: OK (2026-12-15): the 9 children in this order, each with an expand
+  marker.
 
 ### BL-072 Expand tree nodes, function-pointer calls and leaves (S01, S02)
 
@@ -870,7 +873,8 @@ together with the call graph.
 - Expected: The same menu as for query results (BL-058, BL-059) is shown.
 - Source: `doc/en/query_system.docbook#call-tree`, `src/treewidget.cpp:36` (inherits
   `QueryView`)
-- Reference result:
+- Reference result: OK (2026-12-15) for the menu: View Source, Find Definition, Copy
+  Function, Filter..., Show All and Remove Item. The entries were not used.
 
 ### BL-077 The last used view is remembered (code-derived)
 
@@ -880,7 +884,8 @@ together with the call graph.
   after a restart (`DefGraphView` configuration entry).
 - Source: `src/calltreedlg.cpp:83`, `src/calltreedlg.cpp:303`,
   `src/kscopeconfig.cpp:211`
-- Reference result:
+- Reference result: OK (2026-12-15) in the same session, seen with Called Functions Tree.
+  The restart was not tried.
 
 ### BL-078 Call trees and graphs are saved and restored with the project
 
@@ -896,7 +901,9 @@ together with the call graph.
 - Source: `src/calltreemanager.cpp:55`, `src/calltreemanager.cpp:73`,
   `src/calltreedlg.cpp:132`, `src/calltreedlg.cpp:151`, `src/calltreedlg.cpp:206`,
   `src/treewidget.cpp:99`
-- Reference result:
+- Reference result: OK (2026-12-15): the dialog is restored with its children, and closing
+  it deletes the file. The restored tree is sorted by Function, and its leaves have no
+  expand markers.
 
 ## Call graph
 
@@ -910,7 +917,7 @@ These items need a working Dot path (Settings > Configure KScope > Programmes).
   a "Generating graph, please wait" progress dialog may appear (after 1 s).
 - Source: `doc/en/query_system.docbook#call-graph`, `src/graphwidget.cpp:214`,
   `src/graphwidget.cpp:302`, `src/kscopeconfig.cpp:84`
-- Reference result:
+- Reference result: OK (2026-12-15) for the single node.
 
 ### BL-081 Show called functions; one edge per caller/callee pair (S01, S06)
 
@@ -923,7 +930,8 @@ These items need a working Dot path (Settings > Configure KScope > Programmes).
   (code-derived).
 - Source: `doc/en/query_system.docbook#call-graph`, `src/graphwidget.cpp:903`,
   `src/graphwidget.cpp:246`, `src/graphnode.cpp:63`
-- Reference result:
+- Reference result: OK (2026-12-15): the three menu sections, and 7 called functions with
+  one arrow each. With `rankdir=TB` the root is at the bottom and the arrows point up.
 
 ### BL-082 Edge tooltip and Open Call
 
@@ -935,7 +943,8 @@ These items need a working Dot path (Settings > Configure KScope > Programmes).
   editor at that line.
 - Source: `doc/en/query_system.docbook#call-graph`, `src/graphedge.cpp:232`,
   `src/graphwidget.cpp:442`, `src/graphwidget.cpp:1151`
-- Reference result:
+- Reference result: OK (2026-12-15) for the tooltip: `log_msg("parity", is_even(7));`,
+  then the path in italics and `:30`.
 
 ### BL-083 Self-loop for direct recursion (S03)
 
