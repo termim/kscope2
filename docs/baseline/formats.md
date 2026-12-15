@@ -1085,6 +1085,9 @@ the shipped script with `sh` on the build host.
    breaks the exact-match contract in `ConfigFrontend`, `PrefFrontend` and
    `CscopeVerifier`. It is not known whether distributions patched this. The intended
    contract is probably "bare value per line".
+   **Answered:** the port's script prints bare values
+   ([backends.md](../port/backends.md#behavior-changes)); the fixtures in `fixtures-2008/`
+   keep the output of 1.6.2.
 8. Which shell KDE 3 `KProcess::setUseShell(true)` uses when no shell is given
    (`/bin/sh` or `$SHELL`), and whether it quotes arguments when it joins them. This
    affects the make command line, the external editor command and the `sh <script>`

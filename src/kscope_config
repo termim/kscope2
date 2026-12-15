@@ -55,7 +55,7 @@ verifyCscope()
 	fi
 }
 
-DEBUG=0
+DEBUG=
 CSCOPE_OPTIONS_ONLY=
 
 # Parse command-line parameters

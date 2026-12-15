@@ -532,8 +532,8 @@ void TestFrontends::config()
 	feedChunks(cf, baData, 0);
 	waitDone(cf);
 
-	// Every line is one result, in kscope_config's fixed order (with the
-	// 1.6.2 debug prefixes included in the text, see formats.md).
+	// Every line is one result, in kscope_config's fixed order
+	// (formats.md).
 	const QStringList slLines = QString::fromUtf8(baData).split('\n',
 		Qt::SkipEmptyParts);
 	QCOMPARE(results.size(), slLines.size());
