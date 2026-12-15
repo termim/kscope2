@@ -148,7 +148,7 @@ KDE 3 groups in `kscoperc` because it is a separate file.
 
 ```sh
 kscope [path...]     # a cscope.out file, a cscope.proj file or a project directory
-kscope --version     # kscope 1.6.2
+kscope --version     # kscope 2.0.0
 kscope --help        # lists the "path" argument
 ```
 

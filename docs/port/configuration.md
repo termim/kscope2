@@ -187,7 +187,7 @@ directories and `KDEHOME` set to an empty temporary directory.
   `cscope.proj`
 - [Designer forms → Qt 6](designer-forms.md) — the page forms and `UrlRequester`
 - [Building the Qt 6 port](building.md) — tests and the remaining `kscope` failures
-- [formats.md §3](../baseline/formats.md#3-global-settings-kappconfig) — groups, keys and
+- [formats.md §3](../baseline/formats.md#3-global-settings-kapp-config) — groups, keys and
   defaults of `kscoperc`
 - [Main window & actions → Qt 6](main-window.md) — window state and the KDE 3 window
   groups

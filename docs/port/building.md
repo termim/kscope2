@@ -48,7 +48,7 @@ What the default build does:
   so the generated `ui_*.h` headers use `tr2i18n()` (gettext); the headers are sources
   of `kscope_ported`, so a broken form fails the default build. `AUTOUIC` stays off on
   both targets
-- compiles the **ported sources** as the OBJECT library `kscope_ported` (60 of the 61
+- compiles the **ported sources** as the OBJECT library `kscope_ported` (61 of the 62
   `src/*.cpp` files, all but `main.cpp`: `encoder.cpp`, the six `*frontend.cpp` back-ends,
   `cscopeprogress.cpp`, `projectbase.cpp`, `project.cpp`, `projectmanager.cpp`,
   `dirscanner.cpp`, `historycombo.cpp`, `urlrequester.cpp`, `cscopemsgdlg.cpp`,
@@ -77,43 +77,45 @@ window port.
 | `KSCOPE_BUILD_APP`   | `ON`       | Build the `kscope` executable as part of the default target and install it              |
 | `BUILD_TESTING`      | `ON`       | Register the CTest tests (standard CTest option)                                        |
 | `KSCOPE_UI_FORMS`    | 20 forms   | In `src/CMakeLists.txt`: the Qt 6 Designer forms, all passed to `uic` (`ki18n_wrap_ui`) |
-| `KSCOPE_PORTED_SRCS` | 60 sources | In `src/CMakeLists.txt`: sources compiled in the default build as `kscope_ported`       |
+| `KSCOPE_PORTED_SRCS` | 61 sources | In `src/CMakeLists.txt`: sources compiled in the default build as `kscope_ported`       |
 
 With `-DKSCOPE_BUILD_APP=OFF` the executable is left out of the default build; it can
 still be built with `cmake --build build --target kscope`.
 
 ## Tests
 
-| Test                | Label       | What it does                                                                                                                                                                                            |
-|---------------------|-------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `baseline-fixtures` | `baseline`  | Runs `tests/baseline/check-fixtures.sh`; **skipped** if cscope, ctags, dot, make or cc is missing                                                                                                       |
-| `stack-probe`       | `probe`     | Runs `tools/stack-probe/run-probe.sh` (separate CMake build + self-test)                                                                                                                                |
-| `encoder`           | `port`      | Qt Test for `src/encoder.cpp` (`tests/port/tst_encoder.cpp`)                                                                                                                                            |
-| `frontends`         | `port`      | Qt Test for the back-ends over both fixture sets (`tests/port/tst_frontends.cpp`, [details](backends.md))                                                                                               |
-| `project`           | `port`      | Qt Test for the project module against the KDE 3 fixtures (`tests/port/tst_project.cpp`, [details](project-scanning.md))                                                                                |
-| `dirscanner`        | `port`      | Qt Test for `DirScanner` (`tests/port/tst_dirscanner.cpp`)                                                                                                                                              |
-| `forms-format`      | `port`      | `tests/port/check-forms.sh`: 20 Qt 6 forms without Qt 3 / KDE classes, unique names, accepted by `uic`, generated with `tr2i18n` ([details](designer-forms.md))                                         |
-| `formwidgets`       | `port`      | Qt Test for `UrlRequester` and `HistoryCombo` against measured KDE 3 behaviour (`tests/port/tst_formwidgets.cpp`, offscreen)                                                                            |
-| `forms`             | `port`      | Qt Test: forms set up through `Ui::` classes, kept connections, the five compiled dialogs (`tests/port/tst_forms.cpp`, offscreen)                                                                       |
-| `queryviews`        | `port`      | Qt Test: query views, pages, history, call tree, make errors on fixtures (`tests/port/tst_queryviews.cpp`, offscreen, [details](item-views.md#tests))                                                   |
-| `querywidget`       | `port`      | Qt Test for the query widget: pages, history, captions, lock, closing, page menu (`tests/port/tst_querywidget.cpp`, offscreen)                                                                          |
-| `mainwindow`        | `port`      | Qt Test for the main window: XMLGUI, actions, shortcuts, docks, window state, command line, drops, Help > KScope Handbook (`tests/port/tst_mainwindow.cpp`, offscreen, [details](main-window.md#tests)) |
-| `i18n`              | `port`      | Qt Test: `i18n()`, forms and XMLGUI menus use the Chinese catalogue (`tests/port/tst_i18n.cpp`, offscreen, [details](i18n-packaging.md#tests))                                                          |
-| `lists`             | `port`      | Qt Test for search, file, tag and symbol hint lists, the file tree and project files (`tests/port/tst_lists.cpp`, offscreen)                                                                            |
-| `callgraph`         | `port`      | Qt Test for the call graph: items, dot layout (recorded and real `dot`), menus, export (`tests/port/tst_callgraph.cpp`, offscreen, [details](call-graph.md#tests))                                      |
-| `calltree`          | `port`      | Qt Test for the call tree dialog, saved files and parser, manager, graph preferences, progress dialog (`tests/port/tst_calltree.cpp`, offscreen)                                                        |
-| `editor`            | `port`      | Qt Test for the editor manager, editor pages and symbol completion on a real KTextEditor 6 document (`tests/port/tst_editor.cpp`, offscreen, [details](editor.md#tests))                                |
-| `editortabs`        | `port`      | Qt Test for the tab widget and the editor tabs (`tests/port/tst_editortabs.cpp`, offscreen)                                                                                                             |
-| `kscopeconfig`      | `port`      | Qt Test for `KScopeConfig` and the KDE 3 value helpers on the KDE 3 `kscoperc` fixtures (`tests/port/tst_kscopeconfig.cpp`, [details](configuration.md#tests))                                          |
-| `preferences`       | `port`      | Qt Test for the preferences dialogue and its pages: start page, Apply, path check, Defaults, options (`tests/port/tst_preferences.cpp`, offscreen)                                                      |
-| `project-kde3`      | `reference` | KDE 3 `KConfig` reads files written by the port (`tests/port/kde3/check-project-roundtrip.sh`); **skipped** without Docker or the `kscope-reference:1.6.2` image                                        |
-| `kscoperc-kde3`     | `reference` | KDE 3 `KConfig` reads `kscoperc` files written by the port (`tests/port/kde3/check-kscoperc-roundtrip.sh`); **skipped** without Docker or the reference image                                           |
-| `qt3-core-apis`     | `port`      | `tests/port/check-qt3-core.sh`: fails if any Qt 3 core API is left in `src/`                                                                                                                            |
-| `i18n-catalog`      | `packaging` | `tools/i18n/messages.sh check`: template current, catalogues compile ([details](i18n-packaging.md#tests))                                                                                               |
-| `desktop-file`      | `packaging` | `tests/port/check-packaging.sh desktop`: `desktop-file-validate`; **skipped** if it is missing                                                                                                          |
-| `appstream`         | `packaging` | `tests/port/check-packaging.sh appstream`: `appstreamcli validate --no-net`; **skipped** if it is missing                                                                                               |
-| `handbook-links`    | `packaging` | `tests/port/check-handbook.py doc/en`: handbook links, anchors, images, no DocBook left                                                                                                                 |
-| `install-layout`    | `packaging` | `tests/port/check-install.sh`: installs into a temporary prefix and compares the file list                                                                                                              |
+| Test                | Label       | What it does                                                                                                                                                                                                              |
+|---------------------|-------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `baseline-fixtures` | `baseline`  | Runs `tests/baseline/check-fixtures.sh`; **skipped** if cscope, ctags, dot, make or cc is missing                                                                                                                         |
+| `stack-probe`       | `probe`     | Runs `tools/stack-probe/run-probe.sh` (separate CMake build + self-test)                                                                                                                                                  |
+| `encoder`           | `port`      | Qt Test for `src/encoder.cpp` (`tests/port/tst_encoder.cpp`)                                                                                                                                                              |
+| `frontends`         | `port`      | Qt Test for the back-ends over both fixture sets (`tests/port/tst_frontends.cpp`, [details](backends.md))                                                                                                                 |
+| `project`           | `port`      | Qt Test for the project module against the KDE 3 fixtures (`tests/port/tst_project.cpp`, [details](project-scanning.md))                                                                                                  |
+| `dirscanner`        | `port`      | Qt Test for `DirScanner` (`tests/port/tst_dirscanner.cpp`)                                                                                                                                                                |
+| `forms-format`      | `port`      | `tests/port/check-forms.sh`: 20 Qt 6 forms without Qt 3 / KDE classes, unique names, accepted by `uic`, generated with `tr2i18n` ([details](designer-forms.md))                                                           |
+| `formwidgets`       | `port`      | Qt Test for `UrlRequester` and `HistoryCombo` against measured KDE 3 behaviour (`tests/port/tst_formwidgets.cpp`, offscreen)                                                                                              |
+| `forms`             | `port`      | Qt Test: forms set up through `Ui::` classes, kept connections, the five compiled dialogs (`tests/port/tst_forms.cpp`, offscreen)                                                                                         |
+| `queryviews`        | `port`      | Qt Test: query views, pages, history, call tree, make errors on fixtures (`tests/port/tst_queryviews.cpp`, offscreen, [details](item-views.md#tests))                                                                     |
+| `querywidget`       | `port`      | Qt Test for the query widget: pages, history, captions, lock, closing, page menu (`tests/port/tst_querywidget.cpp`, offscreen)                                                                                            |
+| `mainwindow`        | `port`      | Qt Test for the main window: XMLGUI, actions, shortcuts, docks, window state, command line, drops, Help > KScope Handbook (`tests/port/tst_mainwindow.cpp`, offscreen, [details](main-window.md#tests))                   |
+| `i18n`              | `port`      | Qt Test: `i18n()`, forms and XMLGUI menus use the Chinese catalogue (`tests/port/tst_i18n.cpp`, offscreen, [details](i18n-packaging.md#tests))                                                                            |
+| `parity`            | `port`      | Qt Test of the main window on the sample project with the real cscope, ctags, dot and make, by checklist item (`tests/port/tst_parity.cpp`, offscreen, [results](parity-results.md)); **skipped** without cscope or ctags |
+| `lists`             | `port`      | Qt Test for search, file, tag and symbol hint lists, the file tree and project files (`tests/port/tst_lists.cpp`, offscreen)                                                                                              |
+| `callgraph`         | `port`      | Qt Test for the call graph: items, dot layout (recorded and real `dot`), menus, export (`tests/port/tst_callgraph.cpp`, offscreen, [details](call-graph.md#tests))                                                        |
+| `calltree`          | `port`      | Qt Test for the call tree dialog, saved files and parser, manager, graph preferences, progress dialog (`tests/port/tst_calltree.cpp`, offscreen)                                                                          |
+| `editor`            | `port`      | Qt Test for the editor manager, editor pages and symbol completion on a real KTextEditor 6 document (`tests/port/tst_editor.cpp`, offscreen, [details](editor.md#tests))                                                  |
+| `editortabs`        | `port`      | Qt Test for the tab widget and the editor tabs (`tests/port/tst_editortabs.cpp`, offscreen)                                                                                                                               |
+| `kscopeconfig`      | `port`      | Qt Test for `KScopeConfig` and the KDE 3 value helpers on the KDE 3 `kscoperc` fixtures (`tests/port/tst_kscopeconfig.cpp`, [details](configuration.md#tests))                                                            |
+| `preferences`       | `port`      | Qt Test for the preferences dialogue and its pages: start page, Apply, path check, Defaults, options (`tests/port/tst_preferences.cpp`, offscreen)                                                                        |
+| `project-kde3`      | `reference` | KDE 3 `KConfig` reads files written by the port (`tests/port/kde3/check-project-roundtrip.sh`); **skipped** without Docker or the `kscope-reference:1.6.2` image                                                          |
+| `kscoperc-kde3`     | `reference` | KDE 3 `KConfig` reads `kscoperc` files written by the port (`tests/port/kde3/check-kscoperc-roundtrip.sh`); **skipped** without Docker or the reference image                                                             |
+| `qt3-core-apis`     | `port`      | `tests/port/check-qt3-core.sh`: fails if any Qt 3 core API is left in `src/`                                                                                                                                              |
+| `i18n-catalog`      | `packaging` | `tools/i18n/messages.sh check`: template current, catalogues compile ([details](i18n-packaging.md#tests))                                                                                                                 |
+| `desktop-file`      | `packaging` | `tests/port/check-packaging.sh desktop`: `desktop-file-validate`; **skipped** if it is missing                                                                                                                            |
+| `appstream`         | `packaging` | `tests/port/check-packaging.sh appstream`: `appstreamcli validate --no-net`; **skipped** if it is missing                                                                                                                 |
+| `handbook-links`    | `packaging` | `tests/port/check-handbook.py doc/en`: handbook links, anchors, images, no DocBook left                                                                                                                                   |
+| `parity-results`    | `packaging` | `tests/port/check-parity.py .`: one valid row per checklist item in [parity-results.md](parity-results.md), and the named tests exist                                                                                     |
+| `install-layout`    | `packaging` | `tests/port/check-install.sh`: installs into a temporary prefix and compares the file list                                                                                                                                |
 
 To check the skip path, point a tool at a missing program:
 
@@ -183,7 +185,9 @@ KDE 3 headers were `mocs_compilation.cpp` (`kcmdlineargs.h` through `kscope.h`),
 - **Markdown handbook, no KDocTools.** The handbook in `doc/en/` is Markdown, shown by
   a built-in viewer; the catalogues are built with `ki18n_install`
   ([i18n-packaging.md](i18n-packaging.md)).
-- **Version** stays `1.6.2` (`project()` in `CMakeLists.txt`) until the release milestone.
+- **Version** is set in one place, `project()` in `CMakeLists.txt` (2.0.0). After changing
+  it, run `tools/i18n/messages.sh extract merge` and add a `<release>` entry with a date
+  to the metainfo; the tests `i18n-catalog` and `appstream` check both.
 
 ## Building the original 1.6.2
 

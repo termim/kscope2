@@ -91,13 +91,13 @@ docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":/repo \
 This set is frozen; `check-fixtures.sh` does not compare it. Notable differences from the
 current-tool set in `tests/baseline/fixtures/`:
 
-| Area   | 2008 tools                                                           | Current tools                                                                         |
-|--------|----------------------------------------------------------------------|---------------------------------------------------------------------------------------|
-| cscope | 15.6; `cscope: N lines` header with `-v`                             | 15.9; identical query output                                                          |
-| ctags  | Exuberant 5.7; no extra fields, no warnings                          | Universal 6.1; adds `typeref:` fields, warns that the `l` label kind letter is reused |
-| make   | 3.81: ``Entering directory `…'`` (backtick)                          | 4.4: `Entering directory '…'` (straight quote), which `RE_ENTER_DIR` does not match   |
-| gcc    | 4.3: one line per diagnostic                                         | 14: adds source and caret lines                                                       |
-| config | `kscope_config` prints its debug prefixes in both (see `formats.md`) |                                                                                       |
+| Area   | 2008 tools                                                                | Current tools                                                                         |
+|--------|---------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
+| cscope | 15.6; `cscope: N lines` header with `-v`                                  | 15.9; identical query output                                                          |
+| ctags  | Exuberant 5.7; no extra fields, no warnings                               | Universal 6.1; adds `typeref:` fields, warns that the `l` label kind letter is reused |
+| make   | 3.81: ``Entering directory `…'`` (backtick)                               | 4.4: `Entering directory '…'` (straight quote), which `RE_ENTER_DIR` does not match   |
+| gcc    | 4.3: one line per diagnostic                                              | 14: adds source and caret lines                                                       |
+| config | The `kscope_config` of 1.6.2 prints its debug prefixes (see `formats.md`) | The port's script prints bare values                                                  |
 
 ### Saved project (`fixtures-2008/saved/`)
 

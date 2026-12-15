@@ -336,7 +336,7 @@ generated header lacks `tr2i18n`.
 |------------------------------|------------------------------------|------------------------------------------------------------------------------------|
 | `kscope.app.urlrequester`    | `UrlRequester`                     | Mode/filter, dialog start/result/cancel, expansion fallbacks                       |
 | `kscope.app.historycombo`    | `HistoryCombo`                     | Items added (new count), history set (kept count)                                  |
-| `kscope.app.welcome`         | `WelcomeDlg`                       | Construction                                                                       |
+| `kscope.app.welcome`         | `WelcomeDlg`                       | Construction, clicked links                                                        |
 | `kscope.query.cscopemsg`     | `CscopeMsgDlg`                     | Size of each message                                                               |
 | `kscope.query.searchresults` | `SearchResultsDlg`                 | Accepted settings                                                                  |
 | `kscope.project`             | `NewProjectDlg`, `ScanProgressDlg` | Dialog mode, types added/removed, rejected input, accept, scan progress and cancel |

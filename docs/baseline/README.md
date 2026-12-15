@@ -50,19 +50,31 @@ elapsed time, so `capture-fixtures.sh` removes them from the `cscope/build*` cas
 KScope parses them for its progress bar; parser tests need a hand-written fixture.
 
 `fixtures-2008/saved/` is different: it is a project directory with a session, saved by
-KScope 1.6.2 itself ([details](reference-build.md#saved-project-fixtures-2008saved)).
+KScope 1.6.2 itself ([details](reference-build.md#saved-project-fixtures-2008saved)). It
+is complete: project, locked query and history pages and a call graph. The tests
+`parity`, `querywidget` and `calltree` load it.
 
 Host paths are replaced by `$SAMPLE`, `$WORK`, `$REPO`, `$CSCOPE_PATH`, `$CTAGS_PATH` and
 `$DOT_PATH`. `VERSIONS` records the tool versions and the `/bin/sh` target.
 
 ## How later milestones use the baseline
 
-| Milestone                           | Uses                                                                     |
-|-------------------------------------|--------------------------------------------------------------------------|
-| Tool backends port                  | Both fixture sets as Qt Test data for the ported `Frontend` parsers      |
-| Project & scanning                  | `cscope.proj`, `cscope.files` and settings formats in `formats.md`       |
-| Call graph port, Editor integration | Saved call-tree/graph format and grammar in `formats.md`                 |
-| Parity verification & 2.0 release   | Every `BL-NNN` item in `checklist.md`, compared with the reference build |
+| Milestone                           | Uses                                                                                             |
+|-------------------------------------|--------------------------------------------------------------------------------------------------|
+| Tool backends port                  | Both fixture sets as Qt Test data for the ported `Frontend` parsers                              |
+| Project & scanning                  | `cscope.proj`, `cscope.files` and settings formats in `formats.md`                               |
+| Call graph port, Editor integration | Saved call-tree/graph format and grammar in `formats.md`                                         |
+| Parity verification & 2.0 release   | Every `BL-NNN` item in `checklist.md`; results in [parity-results.md](../port/parity-results.md) |
+
+### How the 2.0 release was verified
+
+- An item counts as covered where a Qt Test checks everything under "Expected". Most of
+  these tests are in `tests/port/tst_parity.cpp`; they drive the main window on the sample
+  project with the real tools.
+- The remaining parts were run in the application.
+- The reference build was used where an expectation was doubtful or the port differed. The
+  observation is in the item's "Reference result".
+- `tests/port/check-parity.py . --release` passes when no item is open or failed.
 
 ## Known gaps and findings
 
@@ -70,5 +82,6 @@ Host paths are replaced by `$SAMPLE`, `$WORK`, `$REPO`, `$CSCOPE_PATH`, `$CTAGS_
   on the reference build.
 - 1.6.2 issues found while building the baseline, documented in [formats.md](formats.md):
   `RE_ENTER_DIR` does not match GNU make 4.x quoting; `Encoder` decodes the hex digit
-  `A` wrongly; `kscope_config` always prints its debug prefixes; Universal Ctags warns
-  about the reuse of kind letter `l` in the default label regex.
+  `A` wrongly; `kscope_config` always prints its debug prefixes (fixed in the
+  port); Universal Ctags warns about the reuse of kind letter `l` in the default label
+  regex.

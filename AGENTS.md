@@ -1,19 +1,18 @@
 # AGENTS.md
 
 > Structural map of the project for AI agents and new developers. Keep it factual and
-> update it when the project layout changes significantly (for example, after the
-> Qt 5/6 port replaces the autotools build).
+> update it when the project layout changes significantly.
 
 ## Project Overview
 
-KScope 1.6.2 is a KDE source-browsing and editing environment built on Cscope, Ctags and
-Graphviz. The current goal is to port it from Qt 3 / KDE 3 / autotools to Qt 5/6 (and
-possibly KDE Frameworks). See `.ai-factory/DESCRIPTION.md` for details.
+KScope is a source-browsing and editing environment built on Cscope, Ctags and Graphviz.
+Version 2.0.0 is the port of KScope 1.6.2 from Qt 3 / KDE 3 / autotools to Qt 6 and a few
+KDE Frameworks 6 libraries. See `.ai-factory/DESCRIPTION.md` for details.
 
 ## Tech Stack
 
-- **Programming language:** C++ (C++98 style)
-- **Framework:** Qt 3.3 + KDE 3 kdelibs (KParts, KTextEditor/Kate), migrating to Qt 5/6
+- **Programming language:** C++17 (older parts in C++98 style)
+- **Framework:** Qt 6 + KF6 (TextEditor, Config, I18n, XmlGui, CoreAddons)
 - **Build system:** CMake + ECM (autotools removed; original build in tag `v1.6.2`);
   flex/bison; moc. The `kscope` target builds and starts (see `docs/port/building.md`)
 - **Database:** none
@@ -38,8 +37,9 @@ kscope-1.6.2/
 │                        #   front-ends, project, scanner, form widgets, dialogs,
 │                        #   query views, lists, call graph, call tree dialog,
 │                        #   editor pages and tabs, configuration, preferences,
-│                        #   query widget, main window, translations),
-│                        #   packaging/handbook/install checks,
+│                        #   query widget, main window, translations; tst_parity:
+│                        #   checklist items with the real tools),
+│                        #   packaging/handbook/install/parity checks,
 │                        #   fixtures/ (incl. fake-cscope.sh, fake-dot.sh,
 │                        #   fake-ctags.sh, fixtures/editor/: completion output,
 │                        #   fixtures/project/: KDE 3 cscope.proj cases and dumps,
@@ -59,7 +59,7 @@ kscope-1.6.2/
 ├── libgraph/            # Empty placeholder directory
 ├── CMakeLists.txt       # Top-level CMake + ECM build (Qt 6, KF6 allow-list, CTest)
 ├── config.h.cmake       # Template for the generated config.h (VERSION)
-├── INSTALL              # Pointer to docs/port/building.md
+├── README, INSTALL, NEWS # Overview, build commands, release summary
 ├── Doxyfile             # Doxygen configuration
 ├── ChangeLog, TODO      # Release history and open feature ideas
 └── .ai-factory/         # AI Factory context (config, description, rules, architecture)
@@ -98,32 +98,33 @@ kscope-1.6.2/
 
 ## Documentation
 
-| Document           | Path                               | Description                                       |
-|--------------------|------------------------------------|---------------------------------------------------|
-| README             | README                             | Empty placeholder                                 |
-| Baseline index     | docs/baseline/README.md            | Index of the 1.6.2 behavior baseline              |
-| Behavior checklist | docs/baseline/checklist.md         | 134 BL-NNN behavior checks for parity             |
-| Formats            | docs/baseline/formats.md           | File formats and external-tool contracts          |
-| Reference build    | docs/baseline/reference-build.md   | Running original 1.6.2 in a container             |
-| Port index         | docs/port/README.md                | Index of Qt 6 port decisions                      |
-| ADR-0001           | docs/port/adr-0001-target-stack.md | Target stack: Qt 6 + minimal KF6                  |
-| KDE API inventory  | docs/port/kde-api-inventory.md     | KDE 3 APIs and Qt 6/KF6 replacements              |
-| Stack probe        | tools/stack-probe/README.md        | Probe usage; results in RESULTS.md                |
-| Building           | docs/port/building.md              | CMake build, tests, current port state            |
-| Qt 3 core types    | docs/port/qt3-core-types.md        | Qt 3 → Qt 6 core-type mapping and rules           |
-| Tool backends      | docs/port/backends.md              | QProcess front-ends, injection, behavior changes  |
-| Project & scanning | docs/port/project-scanning.md      | Project files vs KDE 3, scanner signals           |
-| Designer forms     | docs/port/designer-forms.md        | Form conversion, widgets, Ui:: dialogs            |
-| Item views         | docs/port/item-views.md            | Qt 6 item views, settings, behaviour changes      |
-| Call graph         | docs/port/call-graph.md            | QGraphicsView call graph, settings, changes       |
-| Editor             | docs/port/editor.md                | KTextEditor 6 editor, tabs, completion            |
-| Configuration      | docs/port/configuration.md         | kscoperc on KF6 KConfig, preferences dialogue     |
-| Main window        | docs/port/main-window.md           | KXmlGuiWindow, actions, window state, start-up    |
-| i18n & packaging   | docs/port/i18n-packaging.md        | Catalogues, Markdown handbook, desktop, AppStream |
-| INSTALL            | INSTALL                            | Pointer to the build documentation                |
-| ChangeLog          | ChangeLog                          | Release notes up to 1.6.2                         |
-| TODO               | TODO                               | Planned features list                             |
-| Handbook           | doc/en/index.md                    | Markdown user manual                              |
+| Document           | Path                               | Description                                        |
+|--------------------|------------------------------------|----------------------------------------------------|
+| README             | README                             | What KScope is, requirements, build, homepage      |
+| Baseline index     | docs/baseline/README.md            | Index of the 1.6.2 behavior baseline               |
+| Behavior checklist | docs/baseline/checklist.md         | 134 BL-NNN behavior checks for parity              |
+| Formats            | docs/baseline/formats.md           | File formats and external-tool contracts           |
+| Reference build    | docs/baseline/reference-build.md   | Running original 1.6.2 in a container              |
+| Port index         | docs/port/README.md                | Index of Qt 6 port decisions                       |
+| ADR-0001           | docs/port/adr-0001-target-stack.md | Target stack: Qt 6 + minimal KF6                   |
+| KDE API inventory  | docs/port/kde-api-inventory.md     | KDE 3 APIs and Qt 6/KF6 replacements               |
+| Stack probe        | tools/stack-probe/README.md        | Probe usage; results in RESULTS.md                 |
+| Building           | docs/port/building.md              | CMake build, tests, current port state             |
+| Qt 3 core types    | docs/port/qt3-core-types.md        | Qt 3 → Qt 6 core-type mapping and rules            |
+| Tool backends      | docs/port/backends.md              | QProcess front-ends, injection, behavior changes   |
+| Project & scanning | docs/port/project-scanning.md      | Project files vs KDE 3, scanner signals            |
+| Designer forms     | docs/port/designer-forms.md        | Form conversion, widgets, Ui:: dialogs             |
+| Item views         | docs/port/item-views.md            | Qt 6 item views, settings, behaviour changes       |
+| Call graph         | docs/port/call-graph.md            | QGraphicsView call graph, settings, changes        |
+| Editor             | docs/port/editor.md                | KTextEditor 6 editor, tabs, completion             |
+| Configuration      | docs/port/configuration.md         | kscoperc on KF6 KConfig, preferences dialogue      |
+| Main window        | docs/port/main-window.md           | KXmlGuiWindow, actions, window state, start-up     |
+| i18n & packaging   | docs/port/i18n-packaging.md        | Catalogues, Markdown handbook, desktop, AppStream  |
+| Parity results     | docs/port/parity-results.md        | How each checklist item was verified, with results |
+| INSTALL            | INSTALL                            | Configure, build, test and install commands        |
+| ChangeLog          | ChangeLog                          | Release notes up to 2.0.0                          |
+| TODO               | TODO                               | Planned features list                              |
+| Handbook           | doc/en/index.md                    | Markdown user manual                               |
 
 ## AI Context Files
 
