@@ -8,8 +8,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: kscope\n"
-"Report-Msgid-Bugs-To: elad_lahav@users.sf.net\n"
-"POT-Creation-Date: 2026-12-15 17:14-0500\n"
+"Report-Msgid-Bugs-To: https://github.com/termim/kscope2/issues\n"
+"POT-Creation-Date: 2026-12-15 17:13-0500\n"
 "PO-Revision-Date: 2007-07-29 11:45+0800\n"
 "Last-Translator: Roy Qu <royqh1979@gmail.com>\n"
 "Language-Team: Simplified Chinese\n"
@@ -1196,8 +1196,8 @@ msgid ""
 "\n"
 "<p>\n"
 "For more information, please take a look at KScope's <a href=\"help:/"
-"kscope\">manual</a>, or visit the KScope <a href=\"http://"
-"kscope.sourceforge.net\">website</a>.\n"
+"kscope\">manual</a>, or visit the KScope <a href=\"https://github.com/termim/"
+"kscope2\">website</a>.\n"
 "</p>\n"
 "\n"
 "<p>\n"
@@ -1227,8 +1227,8 @@ msgstr ""
 "</p>\n"
 "\n"
 "<p>\n"
-"请查看KScope<a href=\"help:/kscope\">手册</a>, 或访问KScope <a href=\"http://"
-"kscope.sourceforge.net\">网站</a>以获取更多信息.\n"
+"请查看KScope<a href=\"help:/kscope\">手册</a>, 或访问KScope <a "
+"href=\"https://github.com/termim/kscope2\">网站</a>以获取更多信息.\n"
 "</p>\n"
 "\n"
 "<p>\n"
@@ -1901,37 +1901,47 @@ msgstr ""
 
 #: src/main.cpp:63
 #, kde-format
+msgid "Mikhail Terekhov"
+msgstr ""
+
+#: src/main.cpp:63
+#, kde-format
+msgid "Port to Qt 6"
+msgstr ""
+
+#: src/main.cpp:65
+#, kde-format
 msgid "Albert Yosher"
 msgstr ""
 
-#: src/main.cpp:64
+#: src/main.cpp:66
 #, kde-format
 msgid "Code completion, patches and bug fixes"
 msgstr ""
 
-#: src/main.cpp:66
+#: src/main.cpp:68
 #, kde-format
 msgid "Gabor Fekete"
 msgstr ""
 
-#: src/main.cpp:66
+#: src/main.cpp:68
 #, kde-format
 msgid "Bug fixes and patches"
 msgstr ""
 
-#: src/main.cpp:68
+#: src/main.cpp:70
 #, kde-format
 msgctxt "NAME OF TRANSLATORS"
 msgid "Your names"
 msgstr ""
 
-#: src/main.cpp:69
+#: src/main.cpp:71
 #, kde-format
 msgctxt "EMAIL OF TRANSLATORS"
 msgid "Your emails"
 msgstr ""
 
-#: src/main.cpp:82
+#: src/main.cpp:84
 #, kde-format
 msgid ""
 "A cscope.out file to open in a temporary project, or a KScope project (a "

@@ -56,10 +56,12 @@ int main(int argc, char *argv[])
 		QStringLiteral(VERSION),
 		i18n("KScope\nA source-editing environment for KDE, based on Cscope"),
 		KAboutLicense::BSD_2_Clause, i18n("(c) 2003-2007, Elad Lahav"),
-		QString(), QStringLiteral("https://kscope.sourceforge.net"),
-		QStringLiteral("elad_lahav@users.sf.net"));
+		QString(), QStringLiteral("https://github.com/termim/kscope2"),
+		QStringLiteral("https://github.com/termim/kscope2/issues"));
 	about.addAuthor(i18n("Elad Lahav"), i18n("Developer"),
 		QStringLiteral("elad_lahav@users.sf.net"));
+	about.addAuthor(i18n("Mikhail Terekhov"), i18n("Port to Qt 6"),
+		QStringLiteral("termim@gmail.com"));
 	about.addCredit(i18n("Albert Yosher"),
 		i18n("Code completion, patches and bug fixes"),
 		QStringLiteral("ayosher@users.sf.net"));

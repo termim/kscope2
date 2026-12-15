@@ -70,6 +70,7 @@ catalogue:
 |---------------------------|------------|-------|--------------|
 | 1.6.2 `po/zh_CN.po`       | 302        | 1     | 5            |
 | After the merge (port)    | 318        | 21    | 25           |
+| 2.0.0                     | 318        | 21    | 27           |
 
 The new fuzzy and untranslated messages are strings the port added or changed (for
 example Qt dialog texts that replaced KDE 3 ones, and the handbook viewer). The header
@@ -95,7 +96,7 @@ It maps every DocBook element the handbook uses and stops on an unknown element,
 or link target. The DocBook sources are kept in tag `v1.6.2`; re-running the script on
 them reproduces the pages as converted, before the hand edits. The pages in `doc/en/`
 are now maintained by hand: `index.md` (contents and credits) and ten chapter pages,
-with the 17 screenshots of 1.6.2.
+with the 17 screenshots of 1.6.2 (replaced in 2.0.0).
 
 ### Viewer
 
@@ -116,7 +117,7 @@ would open `help:/kscope`, which exists only for DocTools handbooks.
   its page.
 
 The handbook is installed to `share/doc/kscope/handbook/` (all `doc/en/*.md` and
-`*.png`). The screenshots still show KScope 1.6.2.
+`*.png`). The screenshots show KScope 2.0.0.
 
 ### Handbook review
 
@@ -127,7 +128,8 @@ followed by three edits that belong to no single entry. Entries marked "not desc
 in the handbook" concern behaviour that the handbook does not mention, so its text stays
 correct. The behaviour changes of this page are the handbook's own and are not listed.
 
-Screenshots show KScope 1.6.2 and are to be replaced in the release milestone.
+The screenshots were replaced for 2.0.0: they show the port with the Breeze style and the
+sample project of `tests/baseline/sample`, without window frames.
 
 | Port document         | Change                                                                 | Handbook page / section                                                               |
 |-----------------------|------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
@@ -215,9 +217,10 @@ Screenshots show KScope 1.6.2 and are to be replaced in the release milestone.
 
 ### Application id
 
-The application id is `net.sourceforge.kscope`, the reverse of the project's domain
-`kscope.sourceforge.net`; KScope is not a KDE project, so `org.kde.*` is not used. The
-same id names the desktop file, `KAboutData::desktopFileName()` (set in `main.cpp`, so
+The application id is `net.sourceforge.kscope`, the reverse of the original project's
+domain `kscope.sourceforge.net`; it stays the same although the homepage is now
+`github.com/termim/kscope2`. KScope is not a KDE project, so `org.kde.*` is not used.
+The same id names the desktop file, `KAboutData::desktopFileName()` (set in `main.cpp`, so
 Wayland compositors match the windows to the desktop entry), the metainfo `<id>` and its
 `<launchable>`. The component name stays `kscope`: `kscoperc`, `kscopestaterc`, the
 `kscope` catalogue and the XMLGUI component keep their names. `main.cpp` also sets the
@@ -229,9 +232,8 @@ window icon from the theme icon `kscope`.
   `Encoding` key, `Exec=kscope %F`, `Categories=Qt;KDE;Development;IDE;`, keywords,
   `StartupWMClass=kscope`. The French name and comment are kept.
 - `src/net.sourceforge.kscope.metainfo.xml` is AppStream metadata (`CC0-1.0` metadata,
-  `BSD-2-Clause` project licence) with the releases 1.6.0 and 1.6.1. It has no
-  screenshots, since those need public URLs; the release milestone adds them with the
-  new `<release>` entry.
+  `BSD-2-Clause` project licence) with the releases 1.6.0, 1.6.1 and 2.0.0. It has
+  no screenshots, since those need public URLs.
 
 ### Installed files
 
@@ -288,7 +290,7 @@ strings they compare; `tst_i18n` selects its languages with
   Show Welcome Message (KScope's own), Report Bug, About KScope and About KDE. The
   Settings menu has Toolbars Shown, Configure Keyboard Shortcuts and Configure KScope;
   there is no Configure Toolbars entry.
-- The Chinese catalogue has 21 fuzzy and 25 untranslated messages (1.6.2: 1 and 5).
+- The Chinese catalogue has 21 fuzzy and 27 untranslated messages (1.6.2: 1 and 5).
 - The desktop file is `net.sourceforge.kscope.desktop` in `share/applications/`.
 - `kscopeui.rc` and the pictures are not installed.
 

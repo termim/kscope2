@@ -22,7 +22,8 @@
     </ul>
   </description>
   <launchable type="desktop-id">net.sourceforge.kscope.desktop</launchable>
-  <url type="homepage">https://kscope.sourceforge.net</url>
+  <url type="homepage">https://github.com/termim/kscope2</url>
+  <url type="bugtracker">https://github.com/termim/kscope2/issues</url>
   <developer id="net.sourceforge.kscope">
     <name>Elad Lahav</name>
   </developer>
@@ -35,6 +36,12 @@
     <display_length compare="ge">768</display_length>
   </requires>
   <releases>
+    <release version="2.0.0" date="2026-12-15">
+      <description>
+        <p>KScope now runs on Qt 6 and KDE Frameworks 6. Projects and settings
+        of KScope 1.6 are taken over.</p>
+      </description>
+    </release>
     <release version="1.6.1" date="2008-01-09"/>
     <release version="1.6.0" date="2007-07-10"/>
   </releases>

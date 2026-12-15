@@ -83,7 +83,7 @@ extract_to() {
 		-ki18nd:2 -ki18ndc:2c,3 -kki18n:1 -kki18nc:1c,2 -kkli18n:1 -kkli18nc:1c,2 \
 		-kI18N_NOOP:1 -kI18N_NOOP2:1c,2 \
 		--package-name=kscope --package-version="$version" \
-		--msgid-bugs-address=elad_lahav@users.sf.net --copyright-holder="Elad Lahav" \
+		--msgid-bugs-address=https://github.com/termim/kscope2/issues --copyright-holder="Elad Lahav" \
 		-D "$ROOT" -D "$TMP" -o "$pot" rc.cpp $sources
 }
 
