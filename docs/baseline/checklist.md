@@ -489,7 +489,8 @@ log_msg       src/main.c:15  log_msg("marker " BASELINE_MARKER, 0);
   - `config.h`: `include/shapes.h:5`, `src/main.c:3`.
   - `shapes.h`: `src/main.c:4`, `src/shapes.c:2`.
 - Source: `doc/en/query_system.docbook#queries`, `src/kscopeactions.cpp:221`
-- Reference result:
+- Reference result: OK (2026-12-15) for the key: Ctrl+8 in an editor opens the dialogue
+  with the type "Files #including". The records were not compared.
 
 ### BL-039 Macro definition and references (S08)
 
@@ -1063,7 +1064,8 @@ KTextEditor part (Kate).
   already open file activates its tab instead of opening a second one.
 - Source: `doc/en/editing.docbook#open-file`, `src/kscope.cpp:1271`,
   `src/editortabs.cpp:263`, `src/kscope.cpp:1669`
-- Reference result:
+- Reference result: OK (2026-12-15) for the window caption:
+  `baseline - /root/kscope-sample/src/main.c - KScope`.
 
 ### BL-101 File list quick search and focus
 
@@ -1100,7 +1102,10 @@ KTextEditor part (Kate).
   on the ctags version; record them.
 - Source: `doc/en/editing.docbook#file-tags`, `src/ctagslist.cpp:106`,
   `src/ctagslist.cpp:168`, `src/ctagslist.cpp:287`, `src/ctagsfrontend.cpp:56`
-- Reference result:
+- Reference result: Differs (2026-12-15): `main.c` lists only `main` 34, `process_items` 7
+  and `run_app` 19. A new project passes no extra ctags arguments
+  ([formats.md](formats.md), section 1), so no includes are listed. `shapes.c` was not
+  opened.
 
 ### BL-104 Tag list navigation
 
@@ -1152,7 +1157,9 @@ KTextEditor part (Kate).
   without changes. Manual completion works even when auto-completion is disabled.
 - Source: `doc/en/editing.docbook#symbol-completion`, `src/symbolcompletion.cpp:110`,
   `src/symbolcompletion.cpp:141`
-- Reference result:
+- Reference result: OK (2026-12-15) for `log_`: the list holds `log_msg`, already
+  selected, with `void log_msg(const char *msg, int value)` next to it, and Enter
+  completes the symbol. `count` and Esc were not tried.
 
 ### BL-109 Completion with no match or too many matches (code-derived)
 

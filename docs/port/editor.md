@@ -128,6 +128,7 @@ milestone. `KScope` calls `Pixmaps().init()` before it creates the widgets, then
 | B10 | Dragging the tab of an unsaved (untitled) page starts no drag.                                                                   | An untitled page has no URL to drag                        |
 | B11 | The unsaved-changes prompt is a `QMessageBox` titled "Question" with Yes / No / Cancel (default Yes).                            | `KMessageBox` is not on the allow-list                     |
 | B12 | Editor actions lose a default shortcut that KScope uses, such as Ctrl+Space or Ctrl+8. They stay in the menus.                   | Two actions with one shortcut are ambiguous: neither runs  |
+| B13 | Each editor shows its own status bar, line numbers and a mini-map. The cursor position is therefore shown twice.                 | Defaults of KTextEditor 6                                  |
 
 Three source fixes came out of the tests and the verification:
 

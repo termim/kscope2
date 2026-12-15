@@ -25,9 +25,11 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileDialog>
+#include <QDialogButtonBox>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
+#include <QMenuBar>
 #include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QPointer>
@@ -53,6 +55,7 @@
 #include <KTextEditor/View>
 #include <memory>
 
+#include "bookmarksdlg.h"
 #include "calltreedlg.h"
 #include "calltreemanager.h"
 #include "cscopefrontend.h"
@@ -61,6 +64,7 @@
 #include "editorpage.h"
 #include "editortabs.h"
 #include "filelist.h"
+#include "fileview.h"
 #include "graphedge.h"
 #include "graphnode.h"
 #include "graphprefdlg.h"
@@ -70,6 +74,7 @@
 #include "newprojectdlg.h"
 #include "openprojectdlg.h"
 #include "preferencesdlg.h"
+#include "prefopt.h"
 #include "progressdlg.h"
 #include "project.h"
 #include "projectfilesdlg.h"
@@ -409,6 +414,75 @@ QStringList cutTexts(QTreeWidget* pList)
 }
 
 /**
+ * Double-clicks a list entry: a press, a release and the double click.
+ * @param	pView	The list or tree
+ * @param	index	The entry
+ */
+void doubleClick(QAbstractItemView* pView, const QModelIndex& index)
+{
+	pView->scrollTo(index);
+	const QPoint pt = pView->visualRect(index).center();
+
+	QTest::mouseClick(pView->viewport(), Qt::LeftButton, {}, pt);
+	QTest::mouseDClick(pView->viewport(), Qt::LeftButton, {}, pt);
+}
+
+/**
+ * Double-clicks the first entry of a list with the given text.
+ * @param	pList	The list
+ * @param	sText	The text
+ * @param	nCol	The column that holds the text
+ * @return	true if there is such an entry
+ */
+bool doubleClickText(QTreeWidget* pList, const QString& sText, int nCol)
+{
+	const QList<QTreeWidgetItem*> listItems = pList->findItems(sText,
+		Qt::MatchExactly, nCol);
+
+	if (listItems.isEmpty())
+		return false;
+
+	// The first visible column, as a hidden one has no rectangle
+	const int nFirst = pList->isColumnHidden(0) ? 1 : 0;
+	doubleClick(pList, pList->indexFromItem(listItems.at(0), nFirst));
+	return true;
+}
+
+/**
+ * @param	pList	A tag list
+ * @return	Its entries as "name line type", in display order
+ */
+QStringList tagTexts(CtagsList* pList)
+{
+	QStringList slTags;
+
+	for (int i = 0; i < pList->getList()->topLevelItemCount(); i++) {
+		const QTreeWidgetItem* pItem = pList->getList()->topLevelItem(i);
+		slTags << QStringLiteral("%1 %2 %3").arg(pItem->text(0),
+			pItem->text(1), pItem->text(2));
+	}
+
+	return slTags;
+}
+
+/**
+ * Changes the Options page in Settings > Configure KScope and presses OK.
+ * @param	pContext	An object living as long as the calling test function
+ * @param	pAction		The action that opens the dialogue
+ * @param	fn			Called with the page
+ */
+template<class Function>
+void setOptions(QObject* pContext, QAction* pAction, Function fn)
+{
+	onDialog<PreferencesDlg>(pContext, [fn](PreferencesDlg* pDlg) {
+		fn(pDlg->findChild<PrefOpt*>());
+		pDlg->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Ok)
+			->click();
+	});
+	pAction->trigger();
+}
+
+/**
  * Passes a fixed list of files to Project::storeFileList().
  */
 class ListSource : public FileListSource
@@ -482,6 +556,9 @@ public:
 	int findTab(const QString& sCaption) const;
 	QList<Record> records(const QueryView* pView) const;
 	QString cursor() const;
+	QWidget* editorFocus() const;
+	QString positionText() const;
+	QString tabText() const;
 	QStringList treeRoots() const;
 	QList<CallTreeDlg*> callTrees() const;
 	CallTreeDlg* callTree(QObject* pContext, const QString& sFunc);
@@ -617,6 +694,7 @@ bool Sandbox::openWindow()
 {
 	delete m_pWindow;
 	m_pWindow = new KScope();
+	m_pWindow->resize(1280, 900);
 	m_pWindow->show();
 	if (!QTest::qWaitForWindowExposed(m_pWindow))
 		return false;
@@ -806,6 +884,42 @@ QString Sandbox::cursor() const
 }
 
 /**
+ * Moves the focus to the current editor.
+ * @return	The widget that gets the keys
+ */
+QWidget* Sandbox::editorFocus() const
+{
+	QWidget* pWidget = editors()->getCurrentPage()->getView()->focusProxy();
+
+	m_pWindow->activateWindow();
+	pWidget->setFocus();
+	return QTest::qWaitFor([pWidget]() { return pWidget->hasFocus(); }) ?
+		pWidget : nullptr;
+}
+
+/**
+ * @return	The cursor position shown in the status bar
+ */
+QString Sandbox::positionText() const
+{
+	for (const QLabel* pLabel :
+		m_pWindow->statusBar()->findChildren<QLabel*>()) {
+		if (pLabel->text().contains(QLatin1String("Line:")))
+			return pLabel->text();
+	}
+
+	return QString();
+}
+
+/**
+ * @return	The caption of the current editor tab
+ */
+QString Sandbox::tabText() const
+{
+	return editors()->tabText(editors()->currentIndex());
+}
+
+/**
  * @return	The names of the top-level nodes of the file tree
  */
 QStringList Sandbox::treeRoots() const
@@ -895,6 +1009,21 @@ private slots:
 	void callGraphZoomRotate();
 	void columnsFit();
 	void editorShortcuts();
+	void fileListOpensFiles();
+	void fileTreeOpensFiles();
+	void tagLists();
+	void tagListSettings();
+	void manualCompletion();
+	void automaticCompletion();
+	void globalBookmarks();
+	void positionHistory();
+	void readOnlyMode();
+	void unsavedChanges();
+	void modifiedOnDisk();
+	void externalEditor();
+	void windowMenu();
+	void openFileDialog();
+	void projectTabWidth();
 	void lockedPageRestored();
 	void sessionRestored();
 	void temporaryProject();
@@ -910,6 +1039,7 @@ private slots:
 	void newFileAdded();
 	void openCscopeOutDialog();
 	void incompatibleVersion();
+	void historyPages();
 
 private:
 	/** XDG_CONFIG_HOME, XDG_DATA_HOME, XDG_STATE_HOME, XDG_CACHE_HOME and
@@ -918,7 +1048,7 @@ private:
 };
 
 /**
- * Restores the default call graph settings, which all tests share: a new main
+ * Restores the settings that tests change, which all tests share: a new main
  * window reads them from the configuration file.
  */
 void TestParity::init()
@@ -927,6 +1057,11 @@ void TestParity::init()
 	Config().setDefGraphView(0);
 	Config().setGraphMaxNodeDegree(10);
 	Config().setGraphOrientation(QStringLiteral("TB"));
+	Config().setCtagSortOrder(KScopeConfig::NameAsc);
+	Config().setShowTagList(true);
+	Config().setReadOnlyMode(false);
+	Config().setWarnModifiedOnDisk(true);
+	Config().setExtEditor(QStringLiteral("kate --line %L %F"));
 	Config().store();
 }
 
@@ -2442,6 +2577,702 @@ void TestParity::editorShortcuts()
 	QTest::keyClick(pView, Qt::Key_O, Qt::ControlModifier | Qt::ShiftModifier);
 	QTRY_VERIFY(box.m_pWindow->findChild<FileList*>()->isAncestorOf(
 		QApplication::focusWidget()));
+}
+
+/**
+ * Files open from the file list with a double click, the Enter key and the
+ * search box; the window shows the file and the cursor position (BL-100,
+ * BL-101, BL-125).
+ */
+void TestParity::fileListOpensFiles()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QCOMPARE(box.positionText(), QStringLiteral(" Line: N/A Col: N/A "));
+
+	FileList* pFiles = box.m_pWindow->findChild<FileList*>();
+	QTreeWidget* pList = pFiles->getList();
+	QVERIFY(doubleClickText(pList, QStringLiteral("main.c"), 1));
+	QTRY_COMPARE(box.cursor(), QStringLiteral("src/main.c:1:1"));
+	QCOMPARE(box.tabText(), QStringLiteral("main.c"));
+	QCOMPARE(box.editors()->tabToolTip(0), box.path("src/main.c"));
+	QVERIFY2(box.m_pWindow->windowTitle().startsWith(
+		QStringLiteral("sample - ") + box.path("src/main.c")),
+		qPrintable(box.m_pWindow->windowTitle()));
+
+	pList->setFocus();
+	pList->setCurrentItem(pList->findItems(QStringLiteral("log.c"),
+		Qt::MatchExactly, 1).value(0));
+	QTest::keyClick(pList, Qt::Key_Return);
+	QTRY_COMPARE(box.cursor(), QStringLiteral("src/util/log.c:1:1"));
+	QCOMPARE(box.editors()->count(), 2);
+
+	// An open file is activated
+	QVERIFY(doubleClickText(pList, QStringLiteral("main.c"), 1));
+	QTRY_COMPARE(box.tabText(), QStringLiteral("main.c"));
+	QCOMPARE(box.editors()->count(), 2);
+
+	// The search box: prefix matches, then Enter
+	box.action("file_open_file_from_list")->trigger();
+	auto* pEdit = pFiles->findChild<QLineEdit*>();
+	QTRY_VERIFY(pEdit->hasFocus());
+	QTest::keyClicks(pEdit, QStringLiteral("s"));
+	const auto current = [pList]() { return pList->currentItem()->text(1); };
+	const QStringList slMatches = {"shapes.c", "shapes.h", "strutil.c"};
+	QVERIFY2(slMatches.contains(current()), qPrintable(current()));
+	QStringList slSeen;
+	for (int i = 0; i < 8; i++)
+		QTest::keyClick(pEdit, Qt::Key_Up);
+	for (int i = 0; i < 8; i++) {
+		slSeen << current();
+		QTest::keyClick(pEdit, Qt::Key_Down);
+	}
+	slSeen.removeDuplicates();
+	slSeen.sort();
+	QCOMPARE(slSeen, slMatches);
+	QTest::keyClicks(pEdit, QStringLiteral("tr"));
+	QCOMPARE(current(), QStringLiteral("strutil.c"));
+	QTest::keyClick(pEdit, Qt::Key_Return);
+	QTRY_COMPARE(box.cursor(), QStringLiteral("src/util/strutil.c:1:1"));
+	QCOMPARE(pEdit->text(), QString());
+
+	// The cursor position
+	QVERIFY(box.openAt("src/main.c", 28, 5));
+	QCOMPARE(box.positionText(), QStringLiteral(" Line: 28 Col: 5 "));
+	QTest::keyClick(box.editorFocus(), Qt::Key_Down);
+	QTRY_COMPARE(box.positionText(), QStringLiteral(" Line: 29 Col: 5 "));
+}
+
+/**
+ * A double click in the file tree opens the file (BL-102).
+ */
+void TestParity::fileTreeOpensFiles()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+
+	auto* pFiles = box.m_pWindow->findChild<FileView*>();
+	QTreeView* pTree = pFiles->m_pFileTree;
+	pFiles->m_pTabWidget->setCurrentWidget(pFiles->m_pFileTreePage);
+	QTRY_COMPARE(box.treeRoots(), QStringList{"root"});
+
+	QModelIndex index = pTree->model()->index(0, 0, pTree->rootIndex());
+	for (const QString& sName : {QStringLiteral("src"), QStringLiteral("util"),
+		QStringLiteral("log.c")}) {
+		QPersistentModelIndex child;
+		const QPersistentModelIndex parent = index;
+		pTree->expand(parent);
+		QTRY_VERIFY2(([&]() {
+			for (int i = 0; i < pTree->model()->rowCount(parent); i++) {
+				child = pTree->model()->index(i, 0, parent);
+				if (child.data().toString() == sName)
+					return true;
+			}
+			return false;
+		})(), qPrintable(sName));
+		index = child;
+	}
+
+	doubleClick(pTree, index);
+	QTRY_COMPARE(box.cursor(), QStringLiteral("src/util/log.c:1:1"));
+}
+
+/**
+ * The tag list shows the symbols of the file, leads to them and follows the
+ * file when it is saved (BL-103, BL-104).
+ */
+void TestParity::tagLists()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+
+	QVERIFY(box.openAt("src/shapes.c", 1, 1));
+	CtagsList* pShapes = box.editors()->getCurrentPage()->getTagList();
+	QTRY_COMPARE(tagTexts(pShapes), QStringList({"area_table 4 Variable",
+		"compute_area 16 Function", "factorial 24 Function",
+		"is_even 30 Function", "is_odd 35 Function", "rect_area 11 Function",
+		"square_area 6 Function"}));
+
+	QVERIFY(box.openAt("src/main.c", 1, 1));
+	CtagsList* pTags = box.editors()->getCurrentPage()->getTagList();
+	QTRY_COMPARE(tagTexts(pTags), QStringList({"main 34 Function",
+		"process_items 7 Function", "run_app 19 Function"}));
+	QTreeWidget* pList = pTags->getList();
+	QStringList slHeader;
+	for (int i = 0; i < pList->columnCount(); i++)
+		slHeader << pList->headerItem()->text(i);
+	QCOMPARE(slHeader, QStringList({"Name", "Line", "Type"}));
+	QString sTip;
+	QVERIFY(pTags->getTip(pList->topLevelItem(2), sTip));
+	QCOMPARE(sTip, QStringLiteral("Type: <b>Function</b><br>Name: "
+		"<b>run_app</b><br>Line: <b>19</b>"));
+	QTreeWidget* pShapeList = pShapes->getList();
+	QVERIFY(pShapeList->topLevelItem(0)->icon(0).cacheKey() !=
+		pShapeList->topLevelItem(1)->icon(0).cacheKey());
+
+	QVERIFY(doubleClickText(pList, QStringLiteral("run_app"), 0));
+	QCOMPARE(box.cursor(), QStringLiteral("src/main.c:19:1"));
+	QTest::keyClick(box.editorFocus(), Qt::Key_T,
+		Qt::ControlModifier | Qt::ShiftModifier);
+	auto* pEdit = pTags->findChild<QLineEdit*>();
+	QTRY_VERIFY(pEdit->hasFocus());
+	QTest::keyClicks(pEdit, QStringLiteral("pro"));
+	QTest::keyClick(pEdit, Qt::Key_Return);
+	QCOMPARE(box.cursor(), QStringLiteral("src/main.c:7:1"));
+
+	EditorPage* pPage = box.editors()->getCurrentPage();
+	pPage->getDocument()->insertLine(0, QStringLiteral("int added;"));
+	pPage->save();
+	QTRY_VERIFY(tagTexts(pTags).contains(QStringLiteral("added 1 Variable")));
+	QVERIFY(tagTexts(pTags).contains(QStringLiteral("run_app 20 Function")));
+}
+
+/**
+ * The sort order and the visibility of the tag list apply to other editors
+ * and after a restart (BL-105, BL-107).
+ */
+void TestParity::tagListSettings()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	const auto tags = [&box]() {
+		return box.editors()->getCurrentPage()->getTagList();
+	};
+
+	QVERIFY(box.openAt("src/main.c", 1, 1));
+	QTRY_COMPARE(tagTexts(tags()).size(), 3);
+	QHeaderView* pHeader = tags()->getList()->header();
+	QTest::mouseClick(pHeader->viewport(), Qt::LeftButton, {},
+		QPoint(pHeader->sectionViewportPosition(1) + 8, pHeader->height() / 2));
+	QVERIFY(pHeader->isSortIndicatorShown());
+	QCOMPARE(pHeader->sortIndicatorSection(), 1);
+	const QStringList slMain = {"process_items 7 Function",
+		"run_app 19 Function", "main 34 Function"};
+	QCOMPARE(tagTexts(tags()), slMain);
+	QVERIFY(box.openAt("src/shapes.c", 1, 1));
+	QTRY_COMPARE(tagTexts(tags()).value(6), QStringLiteral("is_odd 35 Function"));
+	QCOMPARE(tagTexts(tags()).constFirst(),
+		QStringLiteral("area_table 4 Variable"));
+
+	QVERIFY(tags()->isVisible());
+	QTest::keyClick(box.editorFocus(), Qt::Key_Apostrophe, Qt::ControlModifier);
+	QTRY_VERIFY(!tags()->isVisible());
+	QVERIFY(!box.action("view_toggle_tag_list")->isChecked());
+	QVERIFY(box.openAt("src/main.c", 1, 1));
+	QVERIFY(!tags()->isVisible());
+
+	// A new window, as after a restart
+	QVERIFY(box.closeProject());
+	Config().store();
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.openAt("src/main.c", 1, 1));
+	QVERIFY(!tags()->isVisible());
+	QVERIFY(!box.action("view_toggle_tag_list")->isChecked());
+	box.action("view_toggle_tag_list")->trigger();
+	QVERIFY(tags()->isVisible());
+	QTRY_COMPARE(tagTexts(tags()), slMain);
+}
+
+/**
+ * Ctrl+Space completes the symbol; Enter takes the entry and Esc leaves the
+ * text alone. The case of the prefix counts (BL-108).
+ */
+void TestParity::manualCompletion()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.openAt("src/main.c", 36, 32));
+
+	KTextEditor::View* pView = box.editors()->getCurrentPage()->getView();
+	auto* pCompletion = box.editors()->getCurrentPage()
+		->findChild<SymbolCompletion*>();
+	const QString sLine = pView->document()->line(35);
+	const auto complete = [&](const QString& sText) {
+		pView->setCursorPosition({35, int(pView->document()->line(35).size())});
+		QWidget* pFocus = box.editorFocus();
+		QTest::keyClicks(pFocus, sText);
+		QSignalSpy spy(pCompletion, &SymbolCompletion::completionShown);
+		QTest::keyClick(pFocus, Qt::Key_Space, Qt::ControlModifier);
+		return (spy.count() > 0 || spy.wait(TIMEOUT)) &&
+			pView->isCompletionActive();
+	};
+
+	QVERIFY(complete(QStringLiteral(" log_")));
+	QCOMPARE(pCompletion->entryTexts(), QStringList{"log_msg"});
+	// Right after the list appears, KTextEditor still starts a new line
+	QTest::qWait(1000);
+	QTest::keyClick(QApplication::focusWidget(), Qt::Key_Return);
+	QTRY_COMPARE(pView->document()->line(35), sLine + " log_msg");
+	QCOMPARE(pView->document()->lines(), 38);
+
+	QVERIFY(complete(QStringLiteral(" count")));
+	QCOMPARE(pCompletion->entryTexts(), QStringList{"count_items"});
+	QTest::qWait(100);
+	QTest::keyClick(QApplication::focusWidget(), Qt::Key_Escape);
+	QTRY_VERIFY(!pView->isCompletionActive());
+	QCOMPARE(pView->document()->line(35), sLine + " log_msg count");
+	pView->document()->setModified(false);
+}
+
+/**
+ * The completion list appears while typing, but not for a short prefix, inside
+ * a word or after the cursor moved (BL-110).
+ */
+void TestParity::automaticCompletion()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.openAt("src/main.c", 36, 1));
+
+	KTextEditor::View* pView = box.editors()->getCurrentPage()->getView();
+	auto* pCompletion = box.editors()->getCurrentPage()
+		->findChild<SymbolCompletion*>();
+	QSignalSpy spy(pCompletion, &SymbolCompletion::completionShown);
+	const auto type = [&](const QString& sLine, int nCol, const QString& sText) {
+		pView->document()->replaceText(pView->document()->documentRange(), sLine);
+		pView->setCursorPosition({0, nCol});
+		QTest::qWait(700);
+		spy.clear();
+		QTest::keyClicks(box.editorFocus(), sText);
+	};
+
+	type(QString(), 0, QStringLiteral("fa"));
+	QVERIFY(!spy.wait(1000));
+	type(QStringLiteral("fxyz"), 1, QStringLiteral("act"));
+	QVERIFY(!spy.wait(1000));
+	type(QString(), 0, QStringLiteral("fact"));
+	QTest::keyClick(box.editorFocus(), Qt::Key_Left);
+	QVERIFY(!spy.wait(1000));
+	type(QString(), 0, QStringLiteral("fact"));
+	QElapsedTimer timer;
+	timer.start();
+	QVERIFY(spy.wait(TIMEOUT));
+	QVERIFY2(timer.elapsed() >= 400, qPrintable(QString::number(timer.elapsed())));
+	QCOMPARE(pCompletion->entryTexts(), QStringList{"factorial"});
+	pView->document()->setModified(false);
+}
+
+/**
+ * Go > Global Bookmarks lists the bookmarks of all editors and leads to them
+ * (BL-111).
+ */
+void TestParity::globalBookmarks()
+{
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.openAt("src/main.c", 19, 1));
+	QTest::keyClick(box.editorFocus(), Qt::Key_B, Qt::ControlModifier);
+	QVERIFY(box.openAt("src/util/log.c", 7, 1));
+	QTest::keyClick(box.editorFocus(), Qt::Key_B, Qt::ControlModifier);
+	QVERIFY(box.openAt("src/main.c", 1, 1));
+
+	onDialog<BookmarksDlg>(&context, [&box](BookmarksDlg* pDlg) {
+		QCOMPARE(pDlg->windowTitle(), QStringLiteral("Global Bookmarks"));
+		QCOMPARE(box.records(pDlg->getView()), QList<Record>({
+			{"", "src/main.c", "19", "static int run_app(void)"},
+			{"", "src/util/log.c", "7",
+				"void log_msg(const char *msg, int value)"}}));
+		QVERIFY(pDlg->getView()->isColumnHidden(0));
+		QVERIFY(doubleClickText(pDlg->getView(), QStringLiteral("7"), 2));
+	});
+	QTest::keyClick(box.editorFocus(), Qt::Key_G,
+		Qt::ControlModifier | Qt::ShiftModifier);
+	QTRY_COMPARE(box.cursor(), QStringLiteral("src/util/log.c:7:1"));
+
+	onDialog<BookmarksDlg>(&context, [](BookmarksDlg* pDlg) {
+		QueryView* pView = pDlg->getView();
+		emit pView->customContextMenuRequested(
+			pView->visualRect(pView->model()->index(0, 1)).center());
+		auto* pMenu = pView->findChild<QueryResultsMenu*>();
+		QVERIFY(pMenu->isVisible());
+		const QStringList slTexts = menuTexts(pMenu);
+		pMenu->close();
+		QVERIFY2(slTexts.contains(QStringLiteral("View Source")),
+			qPrintable(slTexts.join(',')));
+		pDlg->m_pCloseButton->click();
+	});
+	box.action("go_bookmarks")->trigger();
+	QCOMPARE(box.cursor(), QStringLiteral("src/util/log.c:7:1"));
+}
+
+/**
+ * Jumps fill the position history; Alt+Left and Alt+Right move in it, and a
+ * jump from an older position drops the newer ones (BL-112 to BL-114).
+ */
+void TestParity::positionHistory()
+{
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.openAt("src/main.c", 11, 1));
+	QCOMPARE(box.findTab(QStringLiteral("History 1")), -1);
+
+	const Record recLog = {"", "src/util/log.c", "7",
+		"void log_msg(const char *msg, int value)"};
+	const Record recCall = {"", "src/main.c", "11",
+		"log_msg(\"processing\", n);"};
+	askQuery(&context, QStringLiteral("log_msg"));
+	QTest::keyClick(box.editorFocus(), Qt::Key_1, Qt::ControlModifier);
+	QTRY_COMPARE(box.cursor(), QStringLiteral("src/util/log.c:7:1"));
+	const int nTab = box.findTab(QStringLiteral("History 1"));
+	QVERIFY(nTab >= 0);
+	QueryView* pHistory = box.view(nTab);
+	QCOMPARE(box.records(pHistory), QList<Record>({recLog, recCall}));
+	QVERIFY(pHistory->isColumnHidden(0));
+	const auto current = [pHistory]() {
+		return pHistory->indexOfTopLevelItem(pHistory->currentItem());
+	};
+
+	QTest::keyClick(box.editorFocus(), Qt::Key_Left, Qt::AltModifier);
+	QTRY_COMPARE(box.cursor(), QStringLiteral("src/main.c:11:1"));
+	QCOMPARE(current(), 1);
+	QTest::keyClick(box.editorFocus(), Qt::Key_Right, Qt::AltModifier);
+	QTRY_COMPARE(box.cursor(), QStringLiteral("src/util/log.c:7:1"));
+	QCOMPARE(current(), 0);
+	QCOMPARE(box.records(pHistory), QList<Record>({recLog, recCall}));
+
+	box.action("view_toggle_query_dock")->trigger();
+	QTRY_VERIFY(!box.queries()->isVisible());
+	QTest::keyClick(box.editorFocus(), Qt::Key_H, Qt::ControlModifier);
+	QTRY_VERIFY(box.queries()->isVisible());
+	QCOMPARE(box.queryTabs()->currentIndex(), nTab);
+	QVERIFY(doubleClickText(pHistory, QStringLiteral("11"), 2));
+	QTRY_COMPARE(box.cursor(), QStringLiteral("src/main.c:11:1"));
+	QCOMPARE(box.records(pHistory), QList<Record>({recLog, recCall}));
+
+	askQuery(&context, QStringLiteral("run_app"));
+	QTest::keyClick(box.editorFocus(), Qt::Key_1, Qt::ControlModifier);
+	QTRY_COMPARE(box.cursor(), QStringLiteral("src/main.c:19:1"));
+	QCOMPARE(box.records(pHistory), QList<Record>({{"", "src/main.c", "19",
+		"static int run_app(void)"}, recCall}));
+}
+
+/**
+ * A locked history page is left alone, and only one page is unlocked (BL-115).
+ * Runs last: as in 1.6.2, the numbers of later pages depend on the order in
+ * which these are deleted.
+ */
+void TestParity::historyPages()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.openAt("src/main.c", 11, 1));
+	const auto jump = [&box](const QString& sFunc) {
+		return box.query(CscopeFrontend::Definition, sFunc);
+	};
+	const auto isLocked = [&box](int nTab) {
+		return qobject_cast<QueryPageBase*>(box.queryTabs()->widget(nTab))
+			->isLocked();
+	};
+
+	QVERIFY(jump(QStringLiteral("log_msg")));
+	QTRY_COMPARE(box.cursor(), QStringLiteral("src/util/log.c:7:1"));
+	const int nFirst = box.findTab(QStringLiteral("History 1"));
+	QVERIFY(nFirst >= 0);
+	const QList<Record> listFirst = box.records(box.view(nFirst));
+	box.queryTabs()->setCurrentIndex(nFirst);
+	box.action("query_toggle_locked")->trigger();
+	QVERIFY(isLocked(nFirst));
+
+	QVERIFY(jump(QStringLiteral("run_app")));
+	QTRY_COMPARE(box.cursor(), QStringLiteral("src/main.c:19:1"));
+	const int nSecond = box.findTab(QStringLiteral("History 2"));
+	QVERIFY(nSecond >= 0);
+	QCOMPARE(box.records(box.view(nFirst)), listFirst);
+	QCOMPARE(box.view(nSecond)->topLevelItemCount(), 2);
+	QVERIFY(!isLocked(nSecond));
+
+	box.queryTabs()->setCurrentIndex(nFirst);
+	box.action("query_toggle_locked")->trigger();
+	QVERIFY(!isLocked(nFirst));
+	QVERIFY(isLocked(nSecond));
+	QVERIFY(jump(QStringLiteral("factorial")));
+	QTRY_COMPARE(box.cursor(), QStringLiteral("src/shapes.c:24:1"));
+	QCOMPARE(box.view(nFirst)->topLevelItem(0)->text(2), QStringLiteral("24"));
+	QCOMPARE(box.view(nSecond)->topLevelItemCount(), 2);
+
+	QVERIFY(box.closeProject());
+	QCOMPARE(box.session().readEntry("QueryFiles", QStringList()),
+		QStringList{"History_2"});
+	QVERIFY(QFile::exists(box.projDir() + QStringLiteral("/History_2")));
+}
+
+/**
+ * Read-Only Mode changes the open editors and their tabs (BL-116).
+ */
+void TestParity::readOnlyMode()
+{
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.openAt("src/main.c", 1, 1));
+	const auto setMode = [&](bool bOn) {
+		setOptions(&context, box.action("options_configure"),
+			[bOn](PrefOpt* pPage) { pPage->m_pReadOnlyCheck->setChecked(bOn); });
+	};
+	const auto icon = [&box]() {
+		return box.editors()->tabIcon(0).pixmap(16).toImage();
+	};
+	KTextEditor::Document* pDoc = box.editors()->getCurrentPage()->getDocument();
+	const QString sText = pDoc->text();
+	const QImage imgWritable = icon();
+
+	setMode(true);
+	QVERIFY(!pDoc->isReadWrite());
+	QVERIFY(icon() != imgWritable);
+	QTest::keyClicks(box.editorFocus(), QStringLiteral("x"));
+	QCOMPARE(pDoc->text(), sText);
+	QVERIFY(box.action("edit_external_editor")->isEnabled());
+
+	setMode(false);
+	QVERIFY(pDoc->isReadWrite());
+	QCOMPARE(icon(), imgWritable);
+	QTest::keyClicks(box.editorFocus(), QStringLiteral("x"));
+	QCOMPARE(pDoc->text(), 'x' + sText);
+	pDoc->setModified(false);
+}
+
+/**
+ * Closing modified files asks; Cancel keeps the project and the editors open
+ * (BL-119).
+ */
+void TestParity::unsavedChanges()
+{
+	Sandbox box;
+	QObject context;
+	QString sText;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	const QString sFile = box.path("src/main.c");
+	const QString sOld = readFile(sFile);
+	const auto change = [&box]() {
+		if (!box.openAt("src/main.c", 1, 1))
+			return false;
+		QTest::keyClicks(box.editorFocus(), QStringLiteral(" "));
+		return box.editors()->getCurrentPage()->isModified();
+	};
+
+	QVERIFY(change());
+	answerMessageBox(&context, QMessageBox::Cancel, &sText);
+	QVERIFY(!box.closeProject());
+	QCOMPARE(sText, QStringLiteral("Some files contain unsaved changes.\n"
+		"Would you like to save these files?"));
+	QCOMPARE(box.editors()->count(), 1);
+	QVERIFY(box.editors()->getCurrentPage()->isModified());
+	QCOMPARE(box.listedFiles().size(), 8);
+
+	answerMessageBox(&context, QMessageBox::No, &sText);
+	box.action("window_close_all")->trigger();
+	QCOMPARE(box.editors()->count(), 0);
+	QCOMPARE(readFile(sFile), sOld);
+
+	QVERIFY(change());
+	answerMessageBox(&context, QMessageBox::Yes, &sText);
+	QVERIFY(box.closeProject());
+	QCOMPARE(readFile(sFile), ' ' + sOld);
+}
+
+/**
+ * The editor warns about a file changed by another program when it gets the
+ * focus back, unless the option is off (BL-120).
+ */
+void TestParity::modifiedOnDisk()
+{
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	const auto messages = [&box]() {
+		int nCount = 0;
+		for (const QWidget* pWidget :
+			box.editors()->getCurrentPage()->findChildren<QWidget*>()) {
+			nCount += pWidget->inherits("KMessageWidget") &&
+				pWidget->isVisible();
+		}
+		return nCount;
+	};
+	const auto append = [](const QString& sPath) {
+		QFile file(sPath);
+		return file.open(QIODevice::Append) && file.write("\n") == 1;
+	};
+
+	QVERIFY(box.openAt("src/util/log.c", 1, 1));
+	QCOMPARE(messages(), 0);
+	QTest::qWait(200);
+	QSignalSpy spy(box.editors()->getCurrentPage()->getDocument(),
+		&KTextEditor::Document::modifiedOnDisk);
+	box.m_pWindow->findChild<FileList*>()->slotSetFocus();
+	QVERIFY(append(box.path("src/util/log.c")));
+	QVERIFY(spy.wait(TIMEOUT));
+	QVERIFY(box.editorFocus() != nullptr);
+	QTRY_COMPARE(messages(), 1);
+
+	setOptions(&context, box.action("options_configure"), [](PrefOpt* pPage) {
+		pPage->m_pWarnModifiedOnDiskCheck->setChecked(false);
+	});
+	QVERIFY(box.openAt("src/main.c", 1, 1));
+	QTest::qWait(200);
+	QSignalSpy spyMain(box.editors()->getCurrentPage()->getDocument(),
+		&KTextEditor::Document::modifiedOnDisk);
+	box.m_pWindow->findChild<FileList*>()->slotSetFocus();
+	QVERIFY(append(box.path("src/main.c")));
+	QVERIFY(spyMain.wait(TIMEOUT));
+	QVERIFY(box.editorFocus() != nullptr);
+	QTest::qWait(1000);
+	QCOMPARE(messages(), 0);
+}
+
+/**
+ * Ctrl+E runs the configured command on the current line; an empty command
+ * disables the action (BL-121).
+ */
+void TestParity::externalEditor()
+{
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	const QString sOut = box.path("ext.txt");
+	const auto setEditor = [&](const QString& sCommand) {
+		setOptions(&context, box.action("options_configure"),
+			[sCommand](PrefOpt* pPage) {
+				QCOMPARE(pPage->m_pExtEditorEdit->text().isEmpty(), false);
+				pPage->m_pExtEditorEdit->setText(sCommand);
+			});
+	};
+
+	setEditor(QStringLiteral("sh -c 'echo %F:%L > ") + sOut + '\'');
+	QVERIFY(box.openAt("src/main.c", 28, 1));
+	QTest::keyClick(box.editorFocus(), Qt::Key_E, Qt::ControlModifier);
+	QTRY_COMPARE(readFile(sOut), box.path("src/main.c") + ":28\n");
+
+	setEditor(QString());
+	QVERIFY(!box.action("edit_external_editor")->isEnabled());
+	QVERIFY(QFile::remove(sOut));
+	QTest::keyClick(box.editorFocus(), Qt::Key_E, Qt::ControlModifier);
+	QTest::qWait(300);
+	QVERIFY(!QFile::exists(sOut));
+}
+
+/**
+ * The Window menu lists the open files; keys select the neighbouring tab and
+ * close the editor (BL-122).
+ */
+void TestParity::windowMenu()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	for (const char* szFile : {"src/main.c", "src/shapes.c", "src/util/log.c"})
+		QVERIFY(box.openAt(QLatin1String(szFile), 1, 1));
+
+	QMenu* pMenu = nullptr;
+	for (QAction* pAction : box.m_pWindow->menuBar()->actions()) {
+		if (pAction->text().remove('&') == QLatin1String("Window"))
+			pMenu = pAction->menu();
+	}
+	QVERIFY(pMenu != nullptr);
+	const QStringList slExpected = {"Close All", "Go Left", "Go Right",
+		"0 main.c", "1 shapes.c", "2 log.c"};
+	for (int i = 0; i < 2; i++) {
+		pMenu->popup(QPoint(0, 0));
+		QCOMPARE(menuTexts(pMenu), slExpected);
+		QVERIFY(chooseEntry(pMenu, QStringLiteral("1 shapes.c")));
+		QCOMPARE(box.tabText(), QStringLiteral("shapes.c"));
+	}
+
+	const Qt::KeyboardModifiers mods = Qt::AltModifier | Qt::ShiftModifier;
+	QTest::keyClick(box.editorFocus(), Qt::Key_Left, mods);
+	QCOMPARE(box.tabText(), QStringLiteral("main.c"));
+	QTest::keyClick(box.editorFocus(), Qt::Key_Right, mods);
+	QTest::keyClick(box.editorFocus(), Qt::Key_Right, mods);
+	QCOMPARE(box.tabText(), QStringLiteral("log.c"));
+	QTest::keyClick(box.editorFocus(), Qt::Key_W, Qt::ControlModifier);
+	QTRY_COMPARE(box.editors()->count(), 2);
+	QCOMPARE(box.tabText(), QStringLiteral("shapes.c"));
+	QVERIFY(box.editors()->tabsClosable());
+}
+
+/**
+ * File > Open starts in the source root and opens several files (BL-123).
+ */
+void TestParity::openFileDialog()
+{
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QFile file(box.path("Makefile"));
+	QVERIFY(file.open(QIODevice::WriteOnly));
+	QVERIFY(file.write("all:\n\ttrue\n") > 0);
+	file.close();
+
+	onDialog<QFileDialog>(&context, [&box](QFileDialog* pDlg) {
+		QCOMPARE(pDlg->directory().absolutePath(), box.root());
+		QCOMPARE(pDlg->fileMode(), QFileDialog::ExistingFiles);
+		pDlg->findChild<QLineEdit*>(QStringLiteral("fileNameEdit"))->setText(
+			QStringLiteral("\"Makefile\" \"src/main.c\""));
+		static_cast<QDialog*>(pDlg)->accept();
+	});
+	box.action("file_open")->trigger();
+	QTRY_COMPARE(box.editors()->count(), 2);
+	QCOMPARE(box.editors()->tabToolTip(0), box.path("Makefile"));
+	QCOMPARE(box.editors()->tabToolTip(1), box.path("src/main.c"));
+}
+
+/**
+ * The tab width of the project applies to new editors, and jumps still reach
+ * the start of the line (BL-124).
+ */
+void TestParity::projectTabWidth()
+{
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	onDialog<NewProjectDlg>(&context, [](NewProjectDlg* pDlg) {
+		pDlg->m_pTabWidthCheck->setChecked(true);
+		pDlg->m_pTabWidthSpin->setValue(2);
+		pDlg->m_pCreateButton->click();
+	});
+	box.action("project_properties")->trigger();
+
+	QVERIFY(box.openAt("src/shapes.c", 8, 1));
+	EditorPage* pPage = box.editors()->getCurrentPage();
+	QCOMPARE(pPage->getDocument()->configValue(QStringLiteral("tab-width"))
+		.toInt(), 2);
+	QTest::keyClick(box.editorFocus(), Qt::Key_Right);
+	QTRY_COMPARE(box.positionText(), QStringLiteral(" Line: 8 Col: 3 "));
+	QVERIFY(box.query(CscopeFrontend::Definition, QStringLiteral("factorial")));
+	QTRY_COMPARE(box.cursor(), QStringLiteral("src/shapes.c:24:1"));
 }
 
 /**
