@@ -137,6 +137,21 @@ set_tests_properties(mainwindow PROPERTIES
     TIMEOUT 120
     ENVIRONMENT "${_test_env};QT_QPA_PLATFORM=offscreen")
 
+# The main window on the sample project with the real cscope, ctags and dot
+# (docs/baseline/checklist.md items; skipped without cscope or ctags).
+add_executable(tst_parity port/tst_parity.cpp)
+set_target_properties(tst_parity PROPERTIES AUTOMOC ON)
+target_include_directories(tst_parity PRIVATE ${PROJECT_SOURCE_DIR}/src)
+target_link_libraries(tst_parity PRIVATE
+    kscope_ported Qt6::Test KF6::TextEditor KF6::XmlGui)
+target_compile_definitions(tst_parity PRIVATE
+    KSCOPE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+add_test(NAME parity COMMAND tst_parity)
+set_tests_properties(parity PROPERTIES
+    LABELS port
+    TIMEOUT 300
+    ENVIRONMENT "${_test_env};QT_QPA_PLATFORM=offscreen")
+
 # Translations: i18n(), forms (tr2i18n) and XMLGUI menus use the kscope catalogue.
 add_executable(tst_i18n port/tst_i18n.cpp)
 set_target_properties(tst_i18n PROPERTIES AUTOMOC ON)
