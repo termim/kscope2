@@ -19,20 +19,25 @@
 #include <QAction>
 #include <QApplication>
 #include <QCheckBox>
+#include <QClipboard>
+#include <QDockWidget>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileDialog>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QMenu>
 #include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QPointer>
 #include <QProcess>
 #include <QPushButton>
+#include <QRadioButton>
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QStatusBar>
+#include <QTabBar>
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QToolButton>
@@ -45,6 +50,7 @@
 #include <kconfig_version.h>
 #include <KLocalizedString>
 #include <KTextEditor/Document>
+#include <KTextEditor/View>
 #include <memory>
 
 #include "calltreedlg.h"
@@ -62,8 +68,12 @@
 #include "project.h"
 #include "projectfilesdlg.h"
 #include "projectmanager.h"
+#include "queryresultsmenu.h"
 #include "queryview.h"
+#include "queryviewdlg.h"
 #include "querywidget.h"
+#include "searchresultsdlg.h"
+#include "symboldlg.h"
 #include "urlrequester.h"
 
 #ifndef KSCOPE_SOURCE_DIR
@@ -206,6 +216,59 @@ void chooseFile(QObject* pContext, const QString& sPath,
 }
 
 /**
+ * @param	pMenu	A menu
+ * @param	bEnabled	true to leave out the disabled entries
+ * @return	The texts of the entries without mnemonics and separators
+ */
+QStringList menuTexts(const QMenu* pMenu, bool bEnabled = false)
+{
+	QStringList slTexts;
+
+	for (const QAction* pAction : pMenu->actions()) {
+		if (!pAction->isSeparator() && (!bEnabled || pAction->isEnabled()))
+			slTexts << pAction->text().remove('&');
+	}
+
+	return slTexts;
+}
+
+/**
+ * Chooses an entry of an open menu by its text.
+ * @param	pMenu	The menu
+ * @param	sText	The text of the entry, without mnemonics
+ * @return	true if the entry exists and is enabled
+ */
+bool chooseEntry(QMenu* pMenu, const QString& sText)
+{
+	for (QAction* pAction : pMenu->actions()) {
+		if (pAction->text().remove('&') != sText)
+			continue;
+
+		pMenu->close();
+		if (!pAction->isEnabled())
+			return false;
+
+		pAction->trigger();
+		return true;
+	}
+
+	return false;
+}
+
+/**
+ * Fills in the next query dialogue and presses Enter.
+ * @param	pContext	An object living as long as the calling test function
+ * @param	sSymbol		The symbol to type
+ */
+void askQuery(QObject* pContext, const QString& sSymbol)
+{
+	onDialog<SymbolDlg>(pContext, [sSymbol](SymbolDlg* pDlg) {
+		QTest::keyClicks(pDlg->m_pSymbolHC, sSymbol);
+		QTest::keyClick(pDlg->m_pSymbolHC, Qt::Key_Return);
+	});
+}
+
+/**
  * Passes a fixed list of files to Project::storeFileList().
  */
 class ListSource : public FileListSource
@@ -250,6 +313,9 @@ public:
 	bool closeProject();
 	bool waitBuilt();
 	bool query(uint nType, const QString& sText, bool bCase = true);
+	bool waitQuery();
+	bool openAt(const QString& sFile, uint nLine, uint nCol);
+	QMenu* resultMenu(int nRow, int nCol);
 
 	QString path(const QString& sFile) const { return m_sRoot + '/' + sFile; }
 	QString root() const { return m_sRoot; }
@@ -470,7 +536,15 @@ bool Sandbox::waitBuilt()
 bool Sandbox::query(uint nType, const QString& sText, bool bCase)
 {
 	queries()->initQuery(nType, sText, bCase);
+	return waitQuery();
+}
 
+/**
+ * Waits for the end of the query on the current page.
+ * @return	true if the query ended in time
+ */
+bool Sandbox::waitQuery()
+{
 	// A single result opens an editor, but keeps the query page current
 	auto* pPage = qobject_cast<QueryPage*>(queryTabs()->currentWidget());
 	if (pPage == nullptr)
@@ -480,6 +554,41 @@ bool Sandbox::query(uint nType, const QString& sText, bool bCase)
 		return !pPage->isRunning() &&
 			pPage->findChild<QueryView*>()->topLevelItemCount() > 0;
 	}, TIMEOUT);
+}
+
+/**
+ * Opens a file from the file list and places the cursor.
+ * @param	sFile	A file of the sample, relative to the root
+ * @param	nLine	The line, starting at 1
+ * @param	nCol	The column, starting at 1
+ * @return	true if successful
+ */
+bool Sandbox::openAt(const QString& sFile, uint nLine, uint nCol)
+{
+	emit m_pWindow->findChild<FileList*>()->fileRequested(path(sFile), 0);
+	EditorPage* pPage = editors()->findEditorPage(path(sFile));
+	if (pPage == nullptr || !QTest::qWaitFor([pPage]() {
+		return pPage->getDocument()->lines() > 5;
+	})) {
+		return false;
+	}
+
+	return pPage->setCursorPos(nLine, nCol);
+}
+
+/**
+ * Right-clicks a cell of the current query page.
+ * @param	nRow	The row
+ * @param	nCol	The column
+ * @return	The context menu, which is open
+ */
+QMenu* Sandbox::resultMenu(int nRow, int nCol)
+{
+	QueryView* pView = currentView();
+	const QRect rect = pView->visualRect(pView->model()->index(nRow, nCol));
+
+	emit pView->customContextMenuRequested(rect.topLeft() + QPoint(2, 2));
+	return pView->findChild<QueryResultsMenu*>();
 }
 
 /**
@@ -585,6 +694,18 @@ private slots:
 	void queryRecords_data();
 	void queryRecords();
 	void openResult();
+	void queryDialog();
+	void queryHints();
+	void queryHistory();
+	void quickDefinition();
+	void editorMenu();
+	void emptyResults();
+	void resultKeys();
+	void queryPages();
+	void queryRefresh();
+	void resultMenus();
+	void resultFilter();
+	void queryWindowHides();
 	void lockedPageRestored();
 	void sessionRestored();
 	void temporaryProject();
@@ -780,6 +901,28 @@ void TestParity::queryRecords_data()
 	QTest::newRow("BL-038 shapes.h") << uint(CscopeFrontend::Including)
 		<< "shapes.h" << true << "Files #including shapes.h"
 		<< QStringList{"<global> src/main.c:4", "<global> src/shapes.c:2"};
+	QTest::newRow("BL-039 macro definition") << uint(CscopeFrontend::Definition)
+		<< "SQUARE" << true << "Definition of SQUARE"
+		<< QStringList{"SQUARE include/config.h:6"};
+	QTest::newRow("BL-039 macro references") << uint(CscopeFrontend::Reference)
+		<< "SQUARE" << true << "References to SQUARE"
+		<< QStringList{"<global> include/config.h:6",
+			"square_area src/shapes.c:8"};
+	QTest::newRow("BL-040 typedef") << uint(CscopeFrontend::Definition)
+		<< "area_fn" << true << "Definition of area_fn"
+		<< QStringList{"area_fn include/shapes.h:12"};
+	QTest::newRow("BL-040 struct") << uint(CscopeFrontend::Definition)
+		<< "shape" << true << "Definition of shape"
+		<< QStringList{"shape include/shapes.h:7", "shape include/shapes.h:12"};
+	QTest::newRow("BL-041 function pointer") << uint(CscopeFrontend::Called)
+		<< "compute_area" << true << "Functions called by compute_area"
+		<< QStringList{"fn src/shapes.c:20"};
+	QTest::newRow("BL-041 table") << uint(CscopeFrontend::Reference)
+		<< "area_table" << true << "References to area_table"
+		<< QStringList{"<global> src/shapes.c:4", "compute_area src/shapes.c:18"};
+	QTest::newRow("BL-063 non-ASCII line") << uint(CscopeFrontend::Text)
+		<< "Non-ASCII" << true << "Search for Non-ASCII"
+		<< QStringList{"<unknown> src/util/log.c:2"};
 	QTest::newRow("BL-042 case-sensitive") << uint(CscopeFrontend::Definition)
 		<< "count_items" << true << "Definition of count_items"
 		<< QStringList{"count_items src/util/strutil.c:5"};
@@ -864,6 +1007,648 @@ void TestParity::openResult()
 	QCOMPARE(box.records(box.view(nHistory)), (QList<Record>{
 		{"", "src/main.c", "14", box.sourceLine("src/main.c", 14)},
 		{"", "src/main.c", "28", box.sourceLine("src/main.c", 28)}}));
+}
+
+/**
+ * The query dialogue: contents, suggested symbol, empty symbol, Enter and the
+ * sub-string option (BL-030, BL-043).
+ */
+void TestParity::queryDialog()
+{
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.openAt("src/main.c", 11, 12));
+
+	onDialog<SymbolDlg>(&context, [](SymbolDlg* pDlg) {
+		QStringList slTypes;
+		for (int i = 0; i < pDlg->m_pTypeCombo->count(); i++)
+			slTypes << pDlg->m_pTypeCombo->itemText(i);
+
+		QCOMPARE(pDlg->windowTitle(), QStringLiteral("KScope Query"));
+		QCOMPARE(slTypes, (QStringList{"References to", "Definition of",
+			"Functions called by", "Functions calling", "Find text",
+			"Find EGrep pattern", "Find file", "Files #including",
+			"Call graph for"}));
+		QCOMPARE(pDlg->m_pTypeCombo->currentText(),
+			QStringLiteral("Definition of"));
+		QCOMPARE(pDlg->m_pSymbolHC->currentText(), QStringLiteral("log_msg"));
+		// Typing replaces the suggestion
+		QCOMPARE(pDlg->m_pSymbolHC->lineEdit()->selectedText(),
+			QStringLiteral("log_msg"));
+		QVERIFY(pDlg->m_pSymbolHC->hasFocus());
+		QCOMPARE(pDlg->m_pSubStringCheck->text().remove('&'),
+			QStringLiteral("Search for a Sub-String"));
+		QCOMPARE(pDlg->m_pCaseCheck->text(), QStringLiteral("Case Insensitive"));
+		QVERIFY(!pDlg->m_pSubStringCheck->isChecked());
+		QVERIFY(!pDlg->m_pCaseCheck->isChecked());
+		QVERIFY(pDlg->m_pOKButton->isVisible());
+		QVERIFY(pDlg->m_pHintButton->isVisible());
+		QVERIFY(pDlg->m_pCancelButton->isVisible());
+		QVERIFY(!pDlg->m_pHintList->isVisible());
+		QVERIFY(!pDlg->m_pHintGroup->isVisible());
+
+		// Nothing to query
+		pDlg->m_pSymbolHC->setCurrentText(QString());
+		pDlg->m_pOKButton->click();
+	});
+	box.action("cscope_definition")->trigger();
+	QCOMPARE(box.queryTabs()->count(), 1);
+	QCOMPARE(box.currentView()->topLevelItemCount(), 0);
+
+	// The pattern is put around the text twice, as in 1.6.2
+	onDialog<SymbolDlg>(&context, [](SymbolDlg* pDlg) {
+		pDlg->m_pSymbolHC->setCurrentText(QStringLiteral("area"));
+		pDlg->m_pSubStringCheck->setChecked(true);
+		pDlg->m_pOKButton->click();
+	});
+	box.action("cscope_definition")->trigger();
+	QVERIFY(box.waitQuery());
+	QCOMPARE(box.queryTabs()->tabText(box.queryTabs()->currentIndex()),
+		QStringLiteral("Definition of .*.*area.*.*"));
+
+	QStringList slFound;
+	for (const Record& rec : box.records(box.currentView()))
+		slFound << rec.at(0) + ' ' + rec.at(1) + ':' + rec.at(2);
+	QCOMPARE(slFound, (QStringList{".*.*area.*.* include/shapes.h:12",
+		".*.*area.*.* src/shapes.c:4", ".*.*area.*.* src/shapes.c:6",
+		".*.*area.*.* src/shapes.c:11", ".*.*area.*.* src/shapes.c:16"}));
+}
+
+/**
+ * The Hint button lists symbols, which can be chosen with the mouse (BL-044).
+ */
+void TestParity::queryHints()
+{
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+
+	const auto hints = [](const SymbolDlg* pDlg) {
+		QStringList slHints;
+		for (int i = 0; i < pDlg->m_pHintList->topLevelItemCount(); i++)
+			slHints << pDlg->m_pHintList->topLevelItem(i)->text(0);
+		slHints.sort();
+		return slHints;
+	};
+
+	onDialog<SymbolDlg>(&context, [hints](SymbolDlg* pDlg) {
+		QTreeWidget* pList = pDlg->m_pHintList;
+		QTest::keyClicks(pDlg->m_pSymbolHC, QStringLiteral("is_"));
+		pDlg->m_pHintButton->click();
+		QVERIFY(pList->isVisible());
+		QVERIFY(pDlg->m_pHintGroup->isVisible());
+		QCOMPARE(pDlg->m_pHintGroup->title(), QStringLiteral("Hint Options"));
+		QCOMPARE(pList->headerItem()->text(0),
+			QStringLiteral("Suggested Symbols"));
+		QCOMPARE(pDlg->m_pBeginWithRadio->text().remove('&'),
+			QStringLiteral("Symbols Beginning With..."));
+		QCOMPARE(pDlg->m_pContainRadio->text().remove('&'),
+			QStringLiteral("Symbols Containing..."));
+		QTRY_COMPARE(hints(pDlg), (QStringList{"is_even", "is_odd"}));
+
+		// The Fast profile repeats the hint when its option changes
+		pDlg->m_pSymbolHC->setCurrentText(QStringLiteral("area"));
+		pDlg->m_pContainRadio->click();
+		QTRY_COMPARE(hints(pDlg), (QStringList{"area_fn", "compute_area",
+			"rect_area", "square_area"}));
+
+		// No hints for files
+		const QStringList slNoHint = {"Find file", "Files #including"};
+		for (int i = 0; i < pDlg->m_pTypeCombo->count(); i++) {
+			pDlg->m_pTypeCombo->setCurrentIndex(i);
+			emit pDlg->m_pTypeCombo->activated(i);
+			QCOMPARE(pDlg->m_pHintButton->isEnabled(),
+				!slNoHint.contains(pDlg->m_pTypeCombo->itemText(i)));
+		}
+		pDlg->setType(SymbolDlg::Definition);
+
+		// A click copies the symbol, a double click accepts it
+		const auto items = pList->findItems(QStringLiteral("rect_area"),
+			Qt::MatchExactly);
+		QCOMPARE(items.size(), 1);
+		const QPoint pt = pList->visualItemRect(items.at(0)).center();
+		QTest::mouseClick(pList->viewport(), Qt::LeftButton, {}, pt);
+		QCOMPARE(pDlg->m_pSymbolHC->currentText(), QStringLiteral("rect_area"));
+		QVERIFY(pDlg->isVisible());
+		QTest::mouseDClick(pList->viewport(), Qt::LeftButton, {}, pt);
+	});
+	box.action("cscope_definition")->trigger();
+	QVERIFY(box.waitQuery());
+	QTRY_COMPARE(box.cursor(), QStringLiteral("src/shapes.c:11:1"));
+}
+
+/**
+ * All query types share the symbol history, which ends with the project. A
+ * symbol that differs from an older one in case only is queried as typed
+ * (BL-057).
+ */
+void TestParity::queryHistory()
+{
+	Sandbox box;
+	QObject context;
+	QStringList slHistory;
+	SymbolDlg::resetHistory();
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+
+	const auto readHistory = [&]() {
+		onDialog<SymbolDlg>(&context, [&slHistory](SymbolDlg* pDlg) {
+			slHistory = pDlg->m_pSymbolHC->historyItems();
+			pDlg->m_pCancelButton->click();
+		});
+		box.action("cscope_text")->trigger();
+	};
+
+	askQuery(&context, QStringLiteral("log_msg"));
+	box.action("cscope_references")->trigger();
+	QVERIFY(box.waitQuery());
+	askQuery(&context, QStringLiteral("count_items"));
+	box.action("cscope_calling")->trigger();
+	QVERIFY(box.waitQuery());
+	readHistory();
+	QCOMPARE(slHistory, (QStringList{"count_items", "log_msg"}));
+
+	// Two different functions of the sample
+	askQuery(&context, QStringLiteral("Count_Items"));
+	box.action("cscope_references")->trigger();
+	QVERIFY(box.waitQuery());
+	QCOMPARE(box.queryTabs()->tabText(box.queryTabs()->currentIndex()),
+		QStringLiteral("References to Count_Items"));
+
+	QVERIFY(box.closeProject());
+	QVERIFY(box.openProject());
+	readHistory();
+	QCOMPARE(slHistory, QStringList());
+}
+
+/**
+ * Quick Definition opens a single result at once, shows several in a dialogue
+ * and asks only if there is no symbol (BL-045).
+ */
+void TestParity::quickDefinition()
+{
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	const int nPages = box.queryTabs()->count();
+
+	QVERIFY(box.openAt("src/main.c", 28, 12));
+	QTest::keyClick(box.m_pWindow, Qt::Key_BracketRight, Qt::ControlModifier);
+	QTRY_COMPARE(box.cursor(), QStringLiteral("src/util/log.c:7:1"));
+	QVERIFY(QApplication::activeModalWidget() == nullptr);
+	QCOMPARE(box.findTab(QStringLiteral("Definition of log_msg")), -1);
+
+	// The query dialogue, for an empty line
+	bool bAsked = false;
+	QVERIFY(box.openAt("src/main.c", 10, 1));
+	onDialog<SymbolDlg>(&context, [&bAsked](SymbolDlg* pDlg) {
+		bAsked = true;
+		QVERIFY(pDlg->m_pSymbolHC->currentText().isEmpty());
+		pDlg->m_pCancelButton->click();
+	});
+	QTest::keyClick(box.m_pWindow, Qt::Key_BracketRight, Qt::ControlModifier);
+	QVERIFY(bAsked);
+
+	// "shape" has two definitions: "static int process_items(const struct shape"
+	QVERIFY(box.openAt("src/main.c", 7, 41));
+	QPointer<QueryViewDlg> pResults;
+	onDialog<QueryViewDlg>(&context, [&pResults](QueryViewDlg* pDlg) {
+		pResults = pDlg;
+		QCOMPARE(pDlg->m_pView->topLevelItemCount(), 2);
+		pDlg->m_pView->setCurrentItem(pDlg->m_pView->topLevelItem(0));
+		QTest::keyClick(pDlg->m_pView, Qt::Key_Return);
+	});
+	box.action("cscope_quick_def")->trigger();
+	QTRY_COMPARE(box.cursor(), QStringLiteral("include/shapes.h:7:1"));
+	QTRY_VERIFY(pResults.isNull());
+
+	// Only the history page is new
+	QCOMPARE(box.queryTabs()->count(), nPages + 1);
+	QVERIFY(box.queryTabs()->widget(nPages)->inherits("HistoryPage"));
+}
+
+/**
+ * The editor's context menu offers all queries; selected text goes before the
+ * word under the cursor (BL-046).
+ */
+void TestParity::editorMenu()
+{
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.openAt("src/main.c", 28, 12));
+
+	KTextEditor::View* pView = box.editors()->getCurrentPage()->getView();
+	QMenu* pMenu = pView->contextMenu();
+	QVERIFY(pMenu != nullptr);
+	const QStringList slEntries = menuTexts(pMenu);
+	QVERIFY2(slEntries.contains(QLatin1String("Cscope")) &&
+		slEntries.contains(QLatin1String("Edit in External Editor")) &&
+		slEntries.contains(QLatin1String("Close")),
+		qPrintable(slEntries.join('|')));
+
+	QMenu* pCscope = nullptr;
+	for (const QAction* pAction : pMenu->actions()) {
+		if (pAction->text().remove('&') == QLatin1String("Cscope"))
+			pCscope = pAction->menu();
+	}
+	QVERIFY(pCscope != nullptr);
+	QCOMPARE(menuTexts(pCscope, true), (QStringList{"References...",
+		"Definition...", "Called Functions...", "Calling Functions...",
+		"Find Text...", "Find EGrep Pattern...", "Find File...",
+		"Including Files...", "Quick Definition", "Call Graph..."}));
+
+	const int nWord = pView->document()->line(27)
+		.indexOf(QLatin1String("count_items"));
+	pView->setSelection(KTextEditor::Range(27, nWord, 27, nWord + 11));
+	QString sSymbol;
+	onDialog<SymbolDlg>(&context, [&sSymbol](SymbolDlg* pDlg) {
+		sSymbol = pDlg->m_pSymbolHC->currentText();
+		pDlg->m_pCancelButton->click();
+	});
+	QVERIFY(chooseEntry(pCscope, QStringLiteral("Definition...")));
+	QCOMPARE(sSymbol, QStringLiteral("count_items"));
+}
+
+/**
+ * A query without a result shows one row that opens nothing (BL-047); cscope
+ * does not find non-ASCII text (BL-063).
+ */
+void TestParity::emptyResults()
+{
+	const QList<Record> listNone = {{"No results", "", "", ""}};
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+
+	QVERIFY(box.query(CscopeFrontend::Definition,
+		QStringLiteral("no_such_symbol")));
+	QCOMPARE(box.records(box.currentView()), listNone);
+	box.currentView()->setCurrentItem(box.currentView()->topLevelItem(0));
+	QTest::keyClick(box.currentView(), Qt::Key_Return);
+	QCOMPARE(box.editors()->count(), 0);
+
+	// Depends on the cscope version: no result, or the right line
+	QVERIFY(box.query(CscopeFrontend::Text, QStringLiteral("Grüße")));
+	QCOMPARE(box.queryTabs()->tabText(box.queryTabs()->currentIndex()),
+		QStringLiteral("Search for Grüße"));
+	const QList<Record> listFound = box.records(box.currentView());
+	if (listFound != listNone) {
+		QCOMPARE(listFound, (QList<Record>{{"<unknown>", "src/util/log.c", "2",
+			box.sourceLine("src/util/log.c", 2)}}));
+	}
+}
+
+/**
+ * Alt+Down and Alt+Up walk through the results, also from the editor that the
+ * first one opens (BL-050). The Line column is right-aligned (BL-048).
+ */
+void TestParity::resultKeys()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.query(CscopeFrontend::Reference, QStringLiteral("log_msg")));
+
+	const QueryView* pView = box.currentView();
+	for (int i = 0; i < pView->topLevelItemCount(); i++) {
+		QVERIFY(pView->topLevelItem(i)->textAlignment(2) & Qt::AlignRight);
+		QVERIFY(!(pView->topLevelItem(i)->textAlignment(1) & Qt::AlignRight));
+	}
+
+	const auto press = [&box](Qt::Key key) {
+		QWidget* pFocus = QApplication::focusWidget();
+		QTest::keyClick(pFocus != nullptr ? pFocus : box.m_pWindow, key,
+			Qt::AltModifier);
+	};
+	for (const char* szCursor : {"include/util.h:5:1", "src/main.c:11:1",
+		"src/main.c:14:1"}) {
+		press(Qt::Key_Down);
+		QTRY_COMPARE(box.cursor(), QLatin1String(szCursor));
+	}
+	press(Qt::Key_Up);
+	QTRY_COMPARE(box.cursor(), QStringLiteral("src/main.c:11:1"));
+	press(Qt::Key_Up);
+	press(Qt::Key_Up);
+	QTRY_COMPARE(box.cursor(), QStringLiteral("include/util.h:5:1"));
+	for (int i = 0; i < 10; i++)
+		press(Qt::Key_Down);
+	QTRY_COMPARE(box.cursor(), QStringLiteral("src/util/log.c:7:1"));
+}
+
+/**
+ * A query reuses an unlocked page and spares a locked one; new and closed
+ * pages (BL-052 to BL-055).
+ */
+void TestParity::queryPages()
+{
+	Sandbox box;
+	QObject context;
+	QString sText;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QTabWidget* pTabs = box.queryTabs();
+	QAction* pLock = box.action("query_toggle_locked");
+	const auto current = [pTabs]() {
+		return pTabs->tabText(pTabs->currentIndex());
+	};
+
+	// The same tab
+	QCOMPARE(pTabs->count(), 1);
+	QCOMPARE(pTabs->tabText(0), QStringLiteral("Query"));
+	QVERIFY(box.query(CscopeFrontend::Reference, QStringLiteral("log_msg")));
+	QVERIFY(box.query(CscopeFrontend::Reference, QStringLiteral("factorial")));
+	QCOMPARE(pTabs->count(), 1);
+	QCOMPARE(pTabs->tabText(0), QStringLiteral("References to factorial"));
+	QStringList slFound;
+	for (const Record& rec : box.records(box.view(0)))
+		slFound << rec.at(0) + ' ' + rec.at(1) + ':' + rec.at(2);
+	QCOMPARE(slFound, (QStringList{"unknown include/shapes.h:17",
+		"run_app src/main.c:29", "factorial src/shapes.c:24",
+		"factorial src/shapes.c:26"}));
+
+	// A locked page stays
+	pLock->trigger();
+	QVERIFY(pLock->isChecked());
+	QVERIFY(box.query(CscopeFrontend::Definition, QStringLiteral("run_app")));
+	QTRY_COMPARE(box.cursor(), QStringLiteral("src/main.c:19:1"));
+	QCOMPARE(current(), QStringLiteral("Definition of run_app"));
+	QVERIFY(!pLock->isChecked());
+	const int nLocked = box.findTab(QStringLiteral("References to factorial"));
+	QVERIFY(nLocked >= 0);
+	pTabs->setCurrentIndex(nLocked);
+	QVERIFY(pLock->isChecked());
+	pLock->trigger();
+	QVERIFY(!pLock->isChecked());
+	QVERIFY(!qobject_cast<QueryPageBase*>(pTabs->widget(nLocked))->isLocked());
+
+	// New asks for a query
+	int nCount = pTabs->count();
+	onDialog<SymbolDlg>(&context, [&](SymbolDlg* pDlg) {
+		QCOMPARE(pDlg->m_pTypeCombo->currentText(),
+			QStringLiteral("References to"));
+		QCOMPARE(pTabs->count(), nCount + 1);
+		QCOMPARE(current(), QStringLiteral("Query"));
+		pDlg->m_pCancelButton->click();
+	});
+	box.action("query_new")->trigger();
+	QCOMPARE(pTabs->count(), nCount + 1);
+
+	// The menu of a tab selects the tab
+	const int nTab = box.findTab(QStringLiteral("References to factorial"));
+	QVERIFY(nTab != pTabs->currentIndex());
+	QStringList slEntries;
+	QTimer::singleShot(100, &context, [&slEntries]() {
+		auto* pMenu = qobject_cast<QMenu*>(QApplication::activePopupWidget());
+		if (pMenu != nullptr) {
+			slEntries = menuTexts(pMenu, true);
+			pMenu->close();
+		}
+	});
+	emit pTabs->tabBar()->customContextMenuRequested(
+		pTabs->tabBar()->tabRect(nTab).center());
+	QCOMPARE(slEntries, (QStringList{"New", "Refresh", "Lock/Unlock", "Close"}));
+	QCOMPARE(pTabs->currentIndex(), nTab);
+
+	// Closing: no question, then the question for a locked page
+	nCount = pTabs->count();
+	emit pTabs->tabCloseRequested(box.findTab(QStringLiteral("Query")));
+	QCOMPARE(pTabs->count(), nCount - 1);
+	pTabs->setCurrentIndex(box.findTab(
+		QStringLiteral("References to factorial")));
+	pLock->trigger();
+	answerMessageBox(&context, QMessageBox::No, &sText);
+	box.action("query_close")->trigger();
+	QCOMPARE(sText, QStringLiteral(
+		"You about about to close a locked page.\nAre you sure?"));
+	QCOMPARE(pTabs->count(), nCount - 1);
+	answerMessageBox(&context, QMessageBox::Yes, &sText);
+	box.action("query_close")->trigger();
+	QCOMPARE(pTabs->count(), nCount - 2);
+	QCOMPARE(box.findTab(QStringLiteral("References to factorial")), -1);
+}
+
+/**
+ * Refresh runs the query of a page again (BL-056) and brings back removed
+ * records (BL-060).
+ */
+void TestParity::queryRefresh()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+
+	// A page without a query
+	box.action("query_refresh")->trigger();
+	QCOMPARE(box.currentView()->topLevelItemCount(), 0);
+
+	QVERIFY(box.query(CscopeFrontend::Reference, QStringLiteral("log_msg")));
+	QCOMPARE(box.currentView()->topLevelItem(5)->text(2), QStringLiteral("29"));
+	QVERIFY(chooseEntry(box.resultMenu(5, 0), QStringLiteral("Remove Item")));
+	QCOMPARE(box.currentView()->topLevelItemCount(), 7);
+	for (const Record& rec : box.records(box.currentView()))
+		QVERIFY(rec.at(2) != QLatin1String("29"));
+	box.action("query_refresh")->trigger();
+	QVERIFY(box.waitQuery());
+	QCOMPARE(box.currentView()->topLevelItemCount(), 8);
+
+	QVERIFY(box.query(CscopeFrontend::Calling, QStringLiteral("log_msg")));
+	QCOMPARE(box.currentView()->topLevelItemCount(), 6);
+
+	// cscope compares whole seconds
+	QTest::qWait(1100);
+	const QString sMain = box.path(QStringLiteral("src/main.c"));
+	QString sSource = readFile(sMain);
+	QFile file(sMain);
+	QVERIFY(file.open(QIODevice::WriteOnly));
+	file.write(sSource.replace(QLatin1String("\treturn run_app()"),
+		QLatin1String("\tlog_msg(\"x\", 1);\n\treturn run_app()")).toUtf8());
+	file.close();
+	box.action("cscope_rebuild")->trigger();
+	QVERIFY(box.waitBuilt());
+	box.action("query_refresh")->trigger();
+	QVERIFY(box.waitQuery());
+	const QList<Record> listRecords = box.records(box.currentView());
+	QCOMPARE(listRecords.size(), 7);
+	QVERIFY(listRecords.contains(Record{"main", "src/main.c", "36",
+		"log_msg(\"x\", 1);"}));
+}
+
+/**
+ * The context menu of a result: entries, Copy, Find Definition and View Source
+ * (BL-058).
+ */
+void TestParity::resultMenus()
+{
+	const QStringList slCopy = {"Copy Function", "Copy File",
+		"Copy Line Number", "Copy Text"};
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.query(CscopeFrontend::Reference, QStringLiteral("log_msg")));
+
+	// Row 4 is in run_app(), row 0 is <global>
+	const QTreeWidgetItem* pItem = box.currentView()->topLevelItem(4);
+	QCOMPARE(pItem->text(0), QStringLiteral("run_app"));
+	for (int nCol = 0; nCol < 4; nCol++) {
+		QMenu* pMenu = box.resultMenu(4, nCol);
+		QVERIFY(pMenu->isVisible());
+		QCOMPARE(menuTexts(pMenu), (QStringList{"View Source",
+			"Find Definition", slCopy.at(nCol), "Filter...", "Show All",
+			"Remove Item"}));
+		QCOMPARE(menuTexts(pMenu, true).contains(
+			QLatin1String("Find Definition")), nCol == 0);
+		QVERIFY(chooseEntry(pMenu, slCopy.at(nCol)));
+		QCOMPARE(QApplication::clipboard()->text(), pItem->text(nCol));
+	}
+	QVERIFY(!chooseEntry(box.resultMenu(0, 0),
+		QStringLiteral("Find Definition")));
+
+	QVERIFY(chooseEntry(box.resultMenu(4, 0), QStringLiteral("View Source")));
+	QTRY_COMPARE(box.cursor(), QStringLiteral("src/main.c:28:1"));
+	QVERIFY(chooseEntry(box.resultMenu(4, 0),
+		QStringLiteral("Find Definition")));
+	QTRY_COMPARE(box.cursor(), QStringLiteral("src/main.c:19:1"));
+	QVERIFY(QApplication::activeModalWidget() == nullptr);
+}
+
+/**
+ * Filters hide rows, work on the visible rows only, and can be negated
+ * (BL-059).
+ */
+void TestParity::resultFilter()
+{
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.query(CscopeFrontend::Reference, QStringLiteral("log_msg")));
+	QueryView* pView = box.currentView();
+
+	const auto visible = [&]() {
+		const QList<Record> listRecords = box.records(pView);
+		QStringList slVisible;
+		for (int i = 0; i < listRecords.size(); i++) {
+			if (!pView->topLevelItem(i)->isHidden()) {
+				slVisible << listRecords.at(i).at(1) + ':' +
+					listRecords.at(i).at(2);
+			}
+		}
+		return slVisible;
+	};
+	const QStringList slAll = visible();
+	const QStringList slUtil = {"include/util.h:5", "src/util/log.c:7"};
+	QStringList slMain = slAll;
+	slMain.removeAll(slUtil.at(0));
+	slMain.removeAll(slUtil.at(1));
+	QCOMPARE(slAll.size(), 8);
+	QCOMPARE(slMain.size(), 6);
+
+	// The root may hold the searched text, so use "/util"
+	onDialog<SearchResultsDlg>(&context, [](SearchResultsDlg* pDlg) {
+		QStringList slColumns;
+		for (int i = 0; i < pDlg->m_pColumnCB->count(); i++)
+			slColumns << pDlg->m_pColumnCB->itemText(i);
+
+		QCOMPARE(pDlg->windowTitle(), QStringLiteral("Filter Query Results"));
+		QCOMPARE(slColumns, (QStringList{"Function", "File", "Line", "Text"}));
+		QCOMPARE(pDlg->m_pColumnCB->currentText(), QStringLiteral("File"));
+		QCOMPARE(pDlg->m_pRegExpRadio->text().remove('&'),
+			QStringLiteral("RegExp"));
+		QCOMPARE(pDlg->m_pSimpRegExpRadio->text(),
+			QStringLiteral("Simplified RegExp"));
+		pDlg->m_pTextRadio->setChecked(true);
+		pDlg->m_pCaseSenCheck->setChecked(true);
+		pDlg->m_pNegateCheck->setChecked(false);
+		pDlg->m_pSearchEdit->setText(QStringLiteral("/util"));
+		pDlg->m_pOKButton->click();
+	});
+	QVERIFY(chooseEntry(box.resultMenu(0, 1), QStringLiteral("Filter...")));
+	QCOMPARE(visible(), slUtil);
+
+	// On the rows that are left
+	onDialog<SearchResultsDlg>(&context, [](SearchResultsDlg* pDlg) {
+		QCOMPARE(pDlg->m_pColumnCB->currentText(), QStringLiteral("Function"));
+		pDlg->m_pRegExpRadio->setChecked(true);
+		pDlg->m_pSearchEdit->setText(QStringLiteral("^run"));
+		pDlg->m_pOKButton->click();
+	});
+	QVERIFY(chooseEntry(box.resultMenu(0, 0), QStringLiteral("Filter...")));
+	QCOMPARE(visible(), QStringList());
+	pView->slotShowAll();
+	QCOMPARE(visible(), slAll);
+
+	// An empty pattern changes nothing; the type is remembered
+	onDialog<SearchResultsDlg>(&context, [](SearchResultsDlg* pDlg) {
+		QVERIFY(pDlg->m_pRegExpRadio->isChecked());
+		pDlg->m_pOKButton->click();
+	});
+	QVERIFY(chooseEntry(box.resultMenu(0, 1), QStringLiteral("Filter...")));
+	QCOMPARE(visible(), slAll);
+
+	onDialog<SearchResultsDlg>(&context, [](SearchResultsDlg* pDlg) {
+		pDlg->m_pTextRadio->setChecked(true);
+		pDlg->m_pNegateCheck->setChecked(true);
+		pDlg->m_pSearchEdit->setText(QStringLiteral("/util"));
+		pDlg->m_pOKButton->click();
+	});
+	QVERIFY(chooseEntry(box.resultMenu(0, 1), QStringLiteral("Filter...")));
+	QCOMPARE(visible(), slMain);
+	QVERIFY(chooseEntry(box.resultMenu(1, 1), QStringLiteral("Show All")));
+	QCOMPARE(visible(), slAll);
+}
+
+/**
+ * A hidden query window is shown for a query and hidden again when a record
+ * is chosen; a visible one stays (BL-061).
+ */
+void TestParity::queryWindowHides()
+{
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	const auto* pDock = box.m_pWindow->findChild<QDockWidget*>(
+		QStringLiteral("QueryDock"));
+	const auto choose = [&box](int nRow) {
+		QueryView* pView = box.currentView();
+		pView->setCurrentItem(pView->topLevelItem(nRow));
+		QTest::keyClick(pView, Qt::Key_Return);
+	};
+
+	for (bool bVisible : {true, false}) {
+		if (!bVisible)
+			box.action("view_toggle_query_dock")->trigger();
+		QCOMPARE(pDock->isVisible(), bVisible);
+
+		askQuery(&context, QStringLiteral("log_msg"));
+		box.action("cscope_references")->trigger();
+		QVERIFY(pDock->isVisible());
+		QVERIFY(box.waitQuery());
+		QVERIFY(pDock->isVisible());
+		choose(bVisible ? 4 : 2);
+		QTRY_COMPARE(box.cursor(), QLatin1String(
+			bVisible ? "src/main.c:28:1" : "src/main.c:14:1"));
+		QCOMPARE(pDock->isVisible(), bVisible);
+		QCOMPARE(box.action("view_toggle_query_dock")->isChecked(), bVisible);
+	}
 }
 
 /**

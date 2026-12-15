@@ -388,7 +388,8 @@ All items in this section use P-std with an up-to-date database.
   with an empty symbol runs nothing.
 - Source: `doc/en/query_system.docbook#query-run`, `src/symboldlg.cpp:172`,
   `src/kscope.cpp:1238`, `src/symbollayout.ui`
-- Reference result:
+- Reference result: OK (2026-12-15) for the buttons, check boxes and the suggested symbol.
+  The suggestion is selected, so typing replaces it.
 
 ### BL-031 References query (type 0) (S05, S06, S07)
 
@@ -536,7 +537,10 @@ log_msg       src/main.c:15  log_msg("marker " BASELINE_MARKER, 0);
   .*area.*". The page holds 5 records with Function `.*area.*`: `include/shapes.h:12`,
   `src/shapes.c:4`, `:6`, `:11` and `:16`.
 - Source: `src/symboldlg.cpp:136`, `doc/en/query_system.docbook#query-run`
-- Reference result:
+- Reference result: Differs (2026-12-15): the pattern is added twice, because the text is
+  read again after it went into the history. With `run_app` the caption is "Definition of
+  .*.*run_app.*.*", and the Function column shows the same text. The records are not
+  affected.
 
 ### BL-044 Hint (suggested symbols) in the query dialog
 
@@ -697,7 +701,9 @@ log_msg       src/main.c:15  log_msg("marker " BASELINE_MARKER, 0);
   by all query types, and its order is whatever KHistoryCombo produces. The history is
   cleared when the project is closed, and it is not stored in the session.
 - Source: `src/symboldlg.cpp:172`, `src/kscope.cpp:990` (`SymbolDlg::resetHistory`)
-- Reference result:
+- Reference result: OK (2026-12-15): newest first, with a sub-string query listed as
+  `.*run_app.*`. Typed text is never completed or changed: after a query for
+  `count_items`, `Count_Items` is queried as typed. Not observed: reopening the project.
 
 ### BL-058 Result context menu: View Source, Find Definition, Copy
 
@@ -778,7 +784,9 @@ log_msg       src/main.c:15  log_msg("marker " BASELINE_MARKER, 0);
   Text column. Record the exact rendering. With cscope 15.9 the `Grüße` query returns
   "No results" even at the command line.
 - Source: `src/frontend.cpp:185`, `src/frontend.cpp:234`, `src/frontend.cpp:282`
-- Reference result:
+- Reference result: 2026-12-15, cscope 15.6: the record is found and opened, and its text
+  is shown as mojibake, as expected: `GrÃ¼Ã...e, naÃ¯ve cafÃ©, ...`. The editor shows the
+  same. The second query was not run.
 
 ## Call tree
 

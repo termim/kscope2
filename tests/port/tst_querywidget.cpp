@@ -19,6 +19,7 @@
 #include <QMenu>
 #include <QMessageBox>
 #include <QPixmap>
+#include <QRegularExpression>
 #include <QTabBar>
 #include <QTemporaryDir>
 #include <QTimer>
@@ -112,6 +113,7 @@ private slots:
 	void addPages();
 	void historyAfterQueries();
 	void briefCaptions();
+	void allCaptions();
 	void lockIcon();
 	void closeUnlocked();
 	void closeLockedPrompts();
@@ -195,6 +197,59 @@ void TestQueryWidget::briefCaptions()
 	}
 
 	QVERIFY(QueryWidget(nullptr).m_pQueryTabs->count() == 0);
+	QueryWidget::setBriefCaptions(false);
+}
+
+/**
+ * The full and brief captions of every query type and of history pages; the
+ * tabs change when the preferences are applied (BL-051).
+ */
+void TestQueryWidget::allCaptions()
+{
+	const struct { uint nType; const char* szFull; const char* szBrief; }
+		captions[] = {
+		{CscopeFrontend::Reference, "References to foo", "REF foo"},
+		{CscopeFrontend::Definition, "Definition of foo", "DEF foo"},
+		{CscopeFrontend::Called, "Functions called by foo", "<-- foo"},
+		{CscopeFrontend::Calling, "Functions calling foo", "-->foo"},
+		{CscopeFrontend::Text, "Search for foo", "TXT foo"},
+		{CscopeFrontend::Pattern, "EGrep Search for foo", "GRP foo"},
+		{CscopeFrontend::FileName, "Files named foo", "FIL foo"},
+		{CscopeFrontend::Including, "Files #including foo", "INC foo"}};
+	QueryWidget widget;
+	QTabWidget* pTabs = widget.m_pQueryTabs;
+	QStringList slFull, slBrief;
+
+	QueryWidget::setBriefCaptions(false);
+	for (const auto& caption : captions) {
+		widget.initQuery(caption.nType, QStringLiteral("foo"), true);
+		widget.slotLockCurrent(true);
+		slFull << QLatin1String(caption.szFull);
+		slBrief << QLatin1String(caption.szBrief);
+	}
+	widget.addQueryPage();
+	widget.addHistoryRecord(QStringLiteral("/src/main.c"), 12,
+		QStringLiteral("int main()"));
+
+	const auto texts = [pTabs](bool bTip) {
+		QStringList slTexts;
+		for (int i = 0; i < pTabs->count(); i++)
+			slTexts << (bTip ? pTabs->tabToolTip(i) : pTabs->tabText(i));
+		return slTexts;
+	};
+	const QString sHistory = pTabs->tabText(pTabs->count() - 1);
+	const QRegularExpressionMatch match = QRegularExpression(
+		QStringLiteral("^History (\\d+)$")).match(sHistory);
+	QVERIFY2(match.hasMatch(), qPrintable(sHistory));
+	slFull << QStringLiteral("Query") << sHistory;
+	slBrief << QStringLiteral("Query")
+		<< QStringLiteral("HIS ") + match.captured(1);
+	QCOMPARE(texts(false), slFull);
+
+	QueryWidget::setBriefCaptions(true);
+	widget.applyPrefs();
+	QCOMPARE(texts(false), slBrief);
+	QCOMPARE(texts(true), slFull);
 	QueryWidget::setBriefCaptions(false);
 }
 
