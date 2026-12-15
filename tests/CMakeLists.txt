@@ -275,7 +275,12 @@ add_test(NAME appstream COMMAND ${PROJECT_SOURCE_DIR}/tests/port/check-packaging
 add_test(NAME handbook-links
          COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tests/port/check-handbook.py
                  ${PROJECT_SOURCE_DIR}/doc/en)
-set_tests_properties(i18n-catalog desktop-file appstream handbook-links PROPERTIES
+# Parity results: one valid row per checklist item (docs/port/parity-results.md).
+add_test(NAME parity-results
+         COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tests/port/check-parity.py
+                 ${PROJECT_SOURCE_DIR})
+set_tests_properties(i18n-catalog desktop-file appstream handbook-links parity-results
+    PROPERTIES
     LABELS packaging SKIP_RETURN_CODE 2 TIMEOUT 120 ENVIRONMENT "${_test_env}")
 # Install rules: exact list of installed files (packaging contract).
 add_test(NAME install-layout
