@@ -99,7 +99,7 @@ GraphWidget::GraphWidget(QWidget* pParent) :
 	
 	// Nodes are deleted when they are removed (see ~GraphWidget())
 	
-	// Create a scene, drawn from the top left corner as in 1.6.2
+	// Create a scene, drawn from the top left corner
 	m_pScene = new QGraphicsScene(this);
 	setScene(m_pScene);
 	setAlignment(Qt::AlignLeft | Qt::AlignTop);

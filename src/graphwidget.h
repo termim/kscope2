@@ -188,7 +188,7 @@ protected:
 private:
 	/** The graph is stored as a map of nodes indexed by their names. 
 		Each node holds a list of outgoing edges. */
-	// owns its items (was auto-delete in 1.6.2)
+	// owns its items
 	QHash<QString, GraphNode*> m_dictNodes;
 	
 	/** The scene holding the nodes and edges. */

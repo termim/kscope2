@@ -206,7 +206,7 @@ void NewProjectDlg::accept()
 	
 	// Validate the name of a new project
 	if (m_bNewProj) {
-		// 1.6.2 used an exact match: the whole name must match
+		// The whole name must match
 		QRegularExpression re(
 			QRegularExpression::anchoredPattern("[^ \\t\\n]+"));
 		if (!re.match(m_pNameEdit->text()).hasMatch()) {
@@ -247,7 +247,6 @@ void NewProjectDlg::slotAddType()
 		
 	// Try the custom type edit-box first.
 	sType = m_pTypesEdit->text();
-	// 1.6.2: result discarded (no-op); see docs/port/qt3-core-types.md
 	if (sType.isEmpty())
 		return;
 

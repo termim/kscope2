@@ -77,9 +77,8 @@ protected:
  * of the same structure. Each record is composed of a number of delimited
  * fields (tokens.)
  *
- * Qt 6 port: the process is a QProcess. Following the 1.6.2 (KProcess)
- * convention, the first element of the argument list given to run() is the
- * program to execute. Output is decoded with the locale's encoding, one complete
+ * The first element of the argument list given to run() is the program to
+ * execute. Output is decoded with the locale's encoding, one complete
  * token at a time. See docs/front-ends.md.
  * @author Elad Lahav
  */
@@ -103,8 +102,8 @@ public:
 	
 	/**
 	 * Determines whether run() executes the argument list through a shell.
-	 * In shell mode the arguments are joined with single spaces (unquoted, as
-	 * KDE 3's KProcess did) and executed with "/bin/sh -c".
+	 * In shell mode the arguments are joined with single spaces (unquoted)
+	 * and executed with "/bin/sh -c".
 	 * @param	bUseShell	true to use a shell, false (default) otherwise
 	 */
 	void setUseShell(bool bUseShell) { m_bUseShell = bUseShell; }

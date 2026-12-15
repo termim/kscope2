@@ -87,8 +87,8 @@ Frontend::~Frontend()
 
 /**
  * Executes the back-end process.
- * As in KScope 1.6.2, the first element of the argument list is the program to
- * execute; the name is only used in error messages.
+ * The first element of the argument list is the program to execute; the name is
+ * only used in error messages.
  * @param	sName		The name of the process, for error messages
  * @param	slArgs		The program and its command-line arguments
  * @param	sWorkDir	(Optional) working directory
@@ -120,7 +120,7 @@ bool Frontend::run(const QString& sName, const QStringList& slArgs,
 	
 	// Setup the command line
 	if (m_bUseShell) {
-		// KDE 3 KProcess joined the arguments with spaces, without quoting
+		// The arguments are joined with spaces, without quoting
 		setProgram(QStringLiteral("/bin/sh"));
 		setArguments({ QStringLiteral("-c"), slArgs.join(QLatin1Char(' ')) });
 	}
@@ -218,7 +218,7 @@ void Frontend::removeRecord()
 /**
  * Extracts a delimited token from the given buffer.
  * Leading whitespace is skipped. Whitespace characters that are not part of the
- * current delimiter set belong to the token (1.6.2 semantics). The bytes of an
+ * current delimiter set belong to the token. The bytes of an
  * unfinished token are kept until a delimiter arrives, so a token may span any
  * number of output chunks; it is decoded only when complete.
  * @param	pBuf		The buffer to read from; advanced past the consumed bytes

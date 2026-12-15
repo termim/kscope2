@@ -68,8 +68,8 @@ void DirScanner::start(const QString& sDir, const QString& sNameFilter,
 		return;
 	}
 	
-	// Initialise the search parameters (Qt 3 QDir split the filter string on
-	// spaces and semicolons; Qt 6 needs a pattern list)
+	// Initialise the search parameters (spaces and semicolons separate the
+	// patterns of the filter)
 	m_dir = QDir(sDir);
 	m_slNameFilters = QDir::nameFiltersFromString(sNameFilter);
 	m_slNameFilters.removeAll(QString());
@@ -127,7 +127,7 @@ int DirScanner::scanDir(QDir& dir)
 	
 	m_setScanned.insert(sCanon);
 	
-	// Add all files in this directory (Qt 3 sorted by name, ignoring case)
+	// Add all files in this directory, sorted by name, ignoring case
 	slDirFiles = dir.entryList(m_slNameFilters, QDir::Files,
 		QDir::Name | QDir::IgnoreCase);
 	for (const QString& sName : slDirFiles) {

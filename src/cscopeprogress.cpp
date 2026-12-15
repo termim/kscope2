@@ -77,7 +77,7 @@ void CscopeProgress::setProgress(int nProgress, int nTotal)
 			m_pLabel->setLineWidth(1);
 			m_pLabel->adjustSize();
 			
-			// Highlight colours (1.6.2: KGlobalSettings)
+			// Highlight colours
 			QPalette pal = m_pLabel->palette();
 			pal.setColor(QPalette::Window,
 				QApplication::palette().color(QPalette::Highlight));

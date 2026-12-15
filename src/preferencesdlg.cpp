@@ -78,8 +78,7 @@ PreferencesDlg::PreferencesDlg(Page nPage, QWidget* pParent) :
 	pLayout->addLayout(pPagesLayout, 1);
 	pLayout->addWidget(m_pButtons);
 	
-	// Create the pages, in the order of the Page enumeration (KDE 3 icon
-	// names: run, colors, fonts, package_settings)
+	// Create the pages, in the order of the Page enumeration
 	m_pPrefFrontend = new PrefFrontend();
 	addPage(m_pPrefFrontend, i18n("Programmes"),
 		i18n("Paths to back-end programmes"), QStringLiteral("system-run"));
@@ -227,8 +226,7 @@ bool PreferencesDlg::verifyPaths()
 {
 	QString sError;
 
-	// The back-ends report the problem; the dialogue shows it (1.6.2: the
-	// back-ends displayed the message box themselves)
+	// The back-ends report the problem; the dialogue shows it
 	if (!CtagsFrontend::verify(m_pPrefFrontend->m_pCtagsURL->url(), &sError) ||
 		!DotFrontend::verify(m_pPrefFrontend->m_pDotURL->url(), &sError)) {
 		qCInfo(lcPrefs) << "path check failed:" << sError;
@@ -266,7 +264,7 @@ void PreferencesDlg::slotApply()
 
 /**
  * Resets all configuration parameters to their default values, and applies
- * them at once (as 1.6.2 does).
+ * them at once.
  * This slot is called when the user clicks the "Defaults" button.
  */
 void PreferencesDlg::slotDefault()

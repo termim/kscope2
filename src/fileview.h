@@ -37,8 +37,8 @@ class QFileSystemModel;
 
 /**
  * Restricts a file system model to one directory tree.
- * The root directory itself is the single top-level node, as in the KDE 3
- * file tree branch, so the view's root index must be the root's parent.
+ * The root directory itself is the single top-level node, so the view's
+ * root index must be the root's parent.
  */
 class FileTreeProxy : public QSortFilterProxyModel
 {

@@ -45,7 +45,7 @@ Q_LOGGING_CATEGORY(lcConfig, "kscope.config", QtInfoMsg)
 #define SHOW_WELCOME_ENTRY "ShowWelcomeDlg"
 
 // The main window layout (QMainWindow::saveState()), group Workspace. The name
-// avoids every KDE 3 dock layout key, so 1.6.2 ignores it.
+// differs from every dock layout key of KScope 1.6, which ignores it.
 #define WORKSPACE_STATE_ENTRY "Qt6State"
 
 /**
@@ -151,7 +151,7 @@ KScopeConfig::~KScopeConfig()
 /**
  * Selects the configuration file.
  * Any open file is closed (without writing it): call store() first to keep
- * changes. An explicit path is never filled from the KDE 3 file (no
+ * changes. An explicit path is never filled from the KScope 1.6 file (no
  * migration). Used by tests and tools; the application uses the default.
  * @param	sPath	The file path; empty selects defaultFilePath()
  */
@@ -182,7 +182,7 @@ QString KScopeConfig::defaultFilePath()
 }
 
 /**
- * @return	The configuration file of KScope 1.6.2:
+ * @return	The configuration file of KScope 1.6:
  *			$KDEHOME/share/config/kscoperc, where KDEHOME defaults to ~/.kde
  */
 QString KScopeConfig::legacyFilePath()
@@ -197,9 +197,9 @@ QString KScopeConfig::legacyFilePath()
 
 /**
  * Opens the configuration file on first use.
- * When the default file is used and does not exist yet, an existing KDE 3
- * file (legacyFilePath()) is copied to it first. The KDE 3 file is not
- * changed.
+ * When the default file is used and does not exist yet, an existing
+ * file of KScope 1.6 (legacyFilePath()) is copied to it first. That file is
+ * not changed.
  * @return	The configuration object
  */
 KConfig* KScopeConfig::conf()
@@ -246,8 +246,7 @@ namespace
 
 /**
  * Reads an enumeration value stored as an unsigned number.
- * A value above the last enumerator is replaced by the default (1.6.2 kept
- * it, which left the setting with no valid meaning).
+ * A value above the last enumerator is replaced by the default.
  * @param	g			The group to read from
  * @param	pKey		The entry key
  * @param	nDefault	The value of a missing, unparsable or invalid entry
@@ -278,7 +277,7 @@ void KScopeConfig::load()
 	// The default fonts depend on the desktop
 	fillDefaultFonts();
 	
-	// Read the paths to required executables (no default, as in 1.6.2)
+	// Read the paths to required executables (no default)
 	KConfigGroup grp = conf()->group(QStringLiteral("Programs"));
 	m_cp.sCscopePath = grp.readEntry("CScope", QString());
 	m_cp.sCtagsPath = grp.readEntry("CTags", QString());
@@ -337,8 +336,8 @@ void KScopeConfig::load()
 	m_cp.nDefGraphView = Kde3Config::readInt(grp, "DefGraphView",
 		s_cpDef.nDefGraphView);
 	
-	// Main window layout; the KDE 3 dock keys of this group are not portable
-	// and stay untouched
+	// Main window layout; the dock keys of KScope 1.6 in this group are
+	// not used and stay untouched
 	loadWorkspaceState();
 	
 	qCDebug(lcConfig) << "loaded" << getFilePath() << "recent projects"
@@ -423,7 +422,6 @@ void KScopeConfig::store()
 			<< "bytes";
 	}
 	
-	// 1.6.2 relied on KApplication writing the file at exit
 	if (!Kde3Config::syncConfig(conf())) {
 		qCWarning(lcConfig) << "cannot write" << getFilePath();
 		return;
@@ -482,8 +480,8 @@ void KScopeConfig::loadWorkspaceState()
 
 /**
  * The main window layout is opaque QMainWindow::saveState() data, stored
- * base64-encoded in [Workspace] Qt6State. The KDE 3 dock layout keys of the
- * same group are not portable (KDE 3 dock widgets) and are ignored.
+ * base64-encoded in [Workspace] Qt6State. The dock layout keys of KScope 1.6
+ * in the same group describe KDE 3 dock widgets and are ignored.
  * @return	The saved layout; empty if there is none (use the default
  *			layout, do not call QMainWindow::restoreState())
  */

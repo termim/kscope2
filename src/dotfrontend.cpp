@@ -60,8 +60,8 @@ bool DotFrontend::run(const QString& sFile, double dDpiX, double dDpiY)
 	QString sPath;
 	QStringList slArgs;
 	
-	// Set the horizontal and vertical DPI values (1.6.2 read them from the
-	// graph widget; the caller now passes its widget's logical DPI)
+	// Set the horizontal and vertical DPI values (the logical DPI of the
+	// caller's widget)
 	m_dDpiX = dDpiX;
 	m_dDpiY = dDpiY;
 
@@ -97,8 +97,7 @@ bool DotFrontend::verify(const QString& sPath, QString* pError)
 {
 	QFileInfo fi(sPath);
 
-	// Backends show no dialogues: the caller presents the message (1.6.2
-	// displayed a KMessageBox here)
+	// Backends show no dialogues: the caller presents the message
 	if (!fi.exists() || !fi.isFile() || !fi.isExecutable() ||
 		fi.fileName() != "dot") {
 		if (pError)
@@ -284,7 +283,7 @@ Frontend::ParseResult DotFrontend::parseStdout(QString& sToken,
 			// Check if this is the last control point
 			if (m_nCurveCount == m_nCurveSize) {
 				// Report the edge (QPolygon is implicitly shared; the next
-				// resize() detaches, as 1.6.2's explicit detach() did)
+				// resize() detaches)
 				emit edgeReady(m_sEdgeHead, m_sEdgeTail, m_arrCurve);
 				
 				m_state = EndNodeEdge;

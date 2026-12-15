@@ -110,7 +110,7 @@ void UrlRequester::setFilter(const QString& sFilter)
 }
 
 /**
- * Expands the start of a path the way KDE 3's KURLRequester::url() did.
+ * Expands the start of a path.
  * Only the start of the text is expanded, and only once:
  * "file:" URLs become local paths, "~" and "~user" become home directories and
  * "$VAR" becomes the value of a set environment variable. Anything else, an

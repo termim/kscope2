@@ -95,8 +95,7 @@ bool CtagsFrontend::verify(const QString& sPath, QString* pError)
 {
 	QFileInfo fi(sPath);
 
-	// Backends show no dialogues: the caller presents the message (1.6.2
-	// displayed a KMessageBox here)
+	// Backends show no dialogues: the caller presents the message
 	if (!fi.exists() || !fi.isFile() || !fi.isExecutable() ||
 		fi.fileName().indexOf("ctags", 0, Qt::CaseInsensitive) == -1) {
 		if (pError)
@@ -119,8 +118,8 @@ void CtagsFrontend::setProgramPath(const QString& sPath)
 }
 
 /**
- * Splits a command line into arguments using POSIX shell quoting rules, as KDE 3
- * KShell::splitArgs() did for the per-project Ctags command:
+ * Splits a command line into arguments using POSIX shell quoting rules, for the
+ * per-project Ctags command:
  * - unquoted whitespace separates arguments;
  * - '...' is literal;
  * - inside "...", a backslash escapes only ", \, $ and `; it is kept otherwise

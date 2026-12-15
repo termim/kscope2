@@ -35,7 +35,7 @@ Q_LOGGING_CATEGORY(lcQueryResultsMenu, "kscope.query.resultsmenu", QtInfoMsg)
 
 /**
  * Class constructor.
- * Creates the menu actions in the 1.6.2 order.
+ * Creates the menu actions.
  * @param	pParent	Parent widget
  */
 QueryResultsMenu::QueryResultsMenu(QWidget* pParent) :

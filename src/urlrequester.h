@@ -39,9 +39,7 @@ Q_DECLARE_LOGGING_CATEGORY(lcUrlRequester)
 
 /**
  * A line edit with a button that opens a file or directory dialog.
- * Replaces the KDE 3 KURLRequester in the Designer forms, with the subset of its
- * API that KScope uses. url() expands a leading "~", "~user", "$VAR" or "file:"
- * the way KURLRequester did; the dialogs are plain Qt file dialogs.
+ * url() expands a leading "~", "~user", "$VAR" or "file:".
  * @author Mikhail Terekhov
  */
 class UrlRequester : public QWidget

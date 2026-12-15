@@ -35,7 +35,6 @@
 #define RE_FILE_LINE \
 	"((?:\\/)?(?:" PATH_ELEM "\\/)*" PATH_ELEM "):([0-9]+)(:[0-9]+)?: (.*)"
 // make < 4.0 quotes the directory as `dir', make >= 4.0 as 'dir': accept both
-// (1.6.2 only accepted the backtick).
 #define RE_ENTER_DIR \
 	"Entering directory " \
 	"[`']((\\/)?(" PATH_ELEM "\\/)*" PATH_ELEM ")"

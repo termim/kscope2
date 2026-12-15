@@ -97,7 +97,7 @@ KScope::KScope(QWidget* pParent) : KXmlGuiWindow(pParent)
 	// Load configuration
 	Config().load();
 	
-	// The tool back-ends no longer read the configuration themselves
+	// The tool back-ends do not read the configuration themselves
 	applyBackendSettings();
 
 	// Neither do the item views
@@ -106,7 +106,7 @@ KScope::KScope(QWidget* pParent) : KXmlGuiWindow(pParent)
 	// Initialise the icon manager
 	Pixmaps().init();
 
-	// Icons for the editor tabs, which no longer use the icon manager
+	// Icons for the editor tabs
 	TabWidget::setListIcon(QIcon(GET_PIXMAP(TabList)));
 	EditorTabs::setIcons({QIcon(GET_PIXMAP(TabRW)), QIcon(GET_PIXMAP(TabRO)),
 		QIcon(GET_PIXMAP(TabSave))});
@@ -155,8 +155,8 @@ KScope::KScope(QWidget* pParent) : KXmlGuiWindow(pParent)
 		qCWarning(lcApp) << "help_contents action not found";
 	}
 	
-	// Store main window settings when closed. A new group: the KDE 3 window
-	// and toolbar groups of a migrated kscoperc are not used. Applied before
+	// Store main window settings when closed. The group is not one of
+	// KScope 1.6, whose window and toolbar groups are not used. Applied before
 	// initMainWindow(), so the saved dock layout is restored last.
 	setAutoSaveSettings(QStringLiteral("Qt6MainWindow"), true);
 	
@@ -168,7 +168,7 @@ KScope::KScope(QWidget* pParent) : KXmlGuiWindow(pParent)
 	m_pEditMgr = new EditorManager(this);
 	m_pCallTreeMgr = new CallTreeManager(this);
 
-	// Pass the icons to the views that no longer use the icon manager
+	// Pass the icons to the views
 	QList<QIcon> listIcons;
 	for (int i = KScopePixmaps::SymFunc; i <= KScopePixmaps::SymUnknown; i++)
 		listIcons.append(QIcon(Pixmaps().getPixmap((KScopePixmaps::PixName)i)));
@@ -197,8 +197,8 @@ KScope::KScope(QWidget* pParent) : KXmlGuiWindow(pParent)
 	connect(m_pEditTabs, &EditorTabs::editorChanged, this,
 		&KScope::slotChangeEditor);
 
-	// Store the tag list visibility toggled in the editor tabs (the ported
-	// editor classes no longer write the configuration themselves)
+	// Store the tag list visibility toggled in the editor tabs (the
+	// editor classes do not write the configuration themselves)
 	connect(m_pEditTabs, &EditorTabs::tagListShownChanged, this,
 		[](bool bShown) { Config().setShowTagList(bShown); });
 
@@ -218,8 +218,8 @@ KScope::KScope(QWidget* pParent) : KXmlGuiWindow(pParent)
 	connect(m_pCallTreeMgr, &CallTreeManager::lineRequested, this,
 		&KScope::slotQueryShowEditor);
 	
-	// Store call graph settings changed in a call tree dialogue (the ported
-	// call graph classes no longer write the configuration themselves)
+	// Store call graph settings changed in a call tree dialogue (the
+	// call graph classes do not write the configuration themselves)
 	connect(m_pCallTreeMgr, &CallTreeManager::defaultViewChanged, this,
 		[](int nView) { Config().setDefGraphView(nView); });
 	connect(m_pCallTreeMgr, &CallTreeManager::maxNodeDegreeChanged, this,
@@ -421,7 +421,7 @@ void KScope::slotOpenProject()
 	OpenProjectDlg dlg(Config().getRecentProjects(), this);
 	QString sPath;
 	
-	// The dialogue no longer writes the configuration itself
+	// The dialogue does not write the configuration itself
 	connect(&dlg, &OpenProjectDlg::recentProjectRemoved, this,
 		[](const QString& sRemoved) { Config().removeRecentProject(sRemoved); });
 	
@@ -865,7 +865,7 @@ bool KScope::openCscopeOut(const QString& sFilePath)
 		return false;
 
 	// Open a temporary project for this cscope.out file (no message on
-	// failure, as in 1.6.2)
+	// failure)
 	if (!m_pProjMgr->openCscopeOut(sFilePath, &sError)) {
 		if (!sError.isEmpty())
 			QMessageBox::critical(this, i18n("KScope"), sError);
@@ -1187,7 +1187,7 @@ void KScope::slotExtEdit()
 	sCmdLine = extEditorCommand(Config().getExtEditor(), m_sCurFilePath,
 		m_nCurLine);
 	
-	// Run the external editor through the shell, as KDE 3 did
+	// Run the external editor through the shell
 	if (!QProcess::startDetached(QStringLiteral("/bin/sh"),
 		{QStringLiteral("-c"), sCmdLine})) {
 		qCWarning(lcApp) << "cannot start the external editor:" << sCmdLine;
@@ -1202,8 +1202,7 @@ void KScope::slotExtEdit()
  * %F in the template is replaced by the file path, quoted for the shell, and
  * %L by the line number. Quoting keeps a path with spaces or shell syntax
  * (such as $(...) or ;) a single argument instead of running it as a
- * command, which KScope 1.6.2 did. The template is scanned once, so a %L or
- * %F inside the inserted path is kept as it is.
+ * command. The template is scanned once, so a %L or %F inside the inserted path is kept as it is.
  * @param	sTemplate	The configured external editor command
  * @param	sFilePath	The path of the file to edit
  * @param	nLine		The line number of the cursor
@@ -1901,12 +1900,8 @@ void KScope::slotBuildAborted()
 }
 
 /**
- * Applies the selected user preferences once the "Apply" or "OK" buttons in
- * the preferences dialog is clicked.
- */
-/**
  * Passes configuration values to modules that do not read the configuration
- * themselves (Qt 6 port): program paths to the tool back-ends, and the system
+ * themselves: program paths to the tool back-ends, and the system
  * profile used for new-project defaults.
  */
 void KScope::applyBackendSettings()
@@ -1919,8 +1914,8 @@ void KScope::applyBackendSettings()
 }
 
 /**
- * Passes configuration values to the item views, which no longer read the
- * configuration themselves (Qt 6 port): colours and fonts, the file list
+ * Passes configuration values to the item views, which do not read the
+ * configuration themselves: colours and fonts, the file list
  * auto-sort flag, the tag list sort order, the system profile, the call
  * graph settings and the editor settings.
  */
@@ -1959,6 +1954,10 @@ void KScope::applyViewSettings()
 	EditorManager::setWarnModifiedOnDisk(Config().getWarnModifiedOnDisk());
 }
 
+/**
+ * Applies the selected user preferences once the "Apply" or "OK" buttons in
+ * the preferences dialog is clicked.
+ */
 void KScope::slotApplyPref()
 {
 	// Program paths and the system profile may have changed

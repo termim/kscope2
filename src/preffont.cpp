@@ -120,7 +120,7 @@ void PrefFont::load()
 	for (i = 0; i <= KScopeConfig::LAST_FONT; i++)
 		new FontListItem(m_pList, (KScopeConfig::FontElement)i);
 
-	// Sorted by name, as 1.6.2's list view did by default
+	// Sorted by name
 	m_pList->sortItems(0, Qt::AscendingOrder);
 	m_pList->resizeColumnToContents(0);
 }

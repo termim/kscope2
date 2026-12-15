@@ -34,8 +34,7 @@
 
 /**
  * The welcome message shown the first time KScope runs (and from the Help menu).
- * A thin dialog over the WelcomeLayout form: in 1.6.2 the form class itself was
- * the dialog, which the Qt 6 Ui:: classes are not.
+ * A thin dialog over the WelcomeLayout form.
  * @author Mikhail Terekhov
  */
 class WelcomeDlg : public QDialog, public Ui::WelcomeLayout

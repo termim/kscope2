@@ -42,19 +42,18 @@ public:
 	virtual ~Project();
 	
 	struct Session {
-		// owns its items (was auto-delete in 1.6.2)
+		// owns its items
 		FileLocationList fllOpenFiles;
 		QString sLastFile;
 		QStringList slQueryFiles;
 		QStringList slCallTreeFiles;
-		// owns its items (was auto-delete in 1.6.2)
+		// owns its items
 		FileLocationList fllBookmarks;
 		QString sMakeCmd;
 		QString sMakeRoot;
 		
 		/**
-		 * Deletes all FileLocation objects (1.6.2 set both lists to
-		 * auto-delete wherever a Session was created).
+		 * Deletes all FileLocation objects.
 		 */
 		~Session() {
 			qDeleteAll(fllOpenFiles);

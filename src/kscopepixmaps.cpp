@@ -34,10 +34,10 @@ Q_LOGGING_CATEGORY(lcPixmaps, "kscope.app.pixmaps", QtInfoMsg)
 
 namespace
 {
-/** Size of the former KDE 3 "Small" icon group. */
+/** Size of menu and list icons. */
 const int SMALL_SIZE = 16;
 
-/** Size of the former KDE 3 "Toolbar" icon group. */
+/** Size of toolbar icons. */
 const int TOOLBAR_SIZE = 22;
 }
 

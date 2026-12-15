@@ -75,8 +75,8 @@ CallTreeDlg::CallTreeDlg(QWidget* pParent) : QWidget(pParent, Qt::Window)
 {
 	setupUi(this);
 
-	// The view buttons select one of the pages of the stack (the Qt 3 form
-	// used a button group with ids 0, 1, 2)
+	// The view buttons select one of the pages of the stack; their ids are
+	// the page numbers
 	m_pViewButtons = new QButtonGroup(this);
 	m_pViewButtons->setExclusive(true);
 	m_pViewButtons->addButton(m_pGraphButton, 0);
@@ -233,7 +233,7 @@ extern int yyparse();
 
 /**
  * Restores a call tree from the given call tree file.
- * NOTE: The call tree file is deleted when loading is complete.
+ * The file is kept until the user closes the dialogue.
  * @param	sProjPath	The full path of the project directory
  * @param	sFileName	The name of the call tree file to load
  * @return	true if successful, false otherwise

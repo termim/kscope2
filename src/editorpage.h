@@ -46,7 +46,7 @@ namespace KTextEditor { class Document; class View; }
 
 Q_DECLARE_LOGGING_CATEGORY(lcEditorPage)
 
-/** Editor settings that KScope passes in (1.6.2 defaults). */
+/** Editor settings that KScope passes in. */
 struct EditorPrefs
 {
 	/** Read-Only Mode: no editor accepts changes. */

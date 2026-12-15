@@ -212,7 +212,7 @@ void MakeDlg::slotStop()
 void MakeDlg::slotShowOutput(FrontendToken* pToken)
 {
 	// The front-end has already decoded the text with the locale encoding,
-	// which keeps the unicode quote characters of GCC (1.6.2 did it here)
+	// which keeps the unicode quote characters of GCC
 	m_pOutputBrowser->append(pToken->getData());
 }
 

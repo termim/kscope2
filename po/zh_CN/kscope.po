@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kscope\n"
 "Report-Msgid-Bugs-To: https://github.com/termim/kscope2/issues\n"
-"POT-Creation-Date: 2026-12-15 17:13-0500\n"
+"POT-Creation-Date: 2026-12-15 18:02-0500\n"
 "PO-Revision-Date: 2007-07-29 11:45+0800\n"
 "Last-Translator: Roy Qu <royqh1979@gmail.com>\n"
 "Language-Team: Simplified Chinese\n"
@@ -139,8 +139,8 @@ msgid "Rotate"
 msgstr "旋转"
 
 #. i18n: file: src/calltreelayout.ui:180
-#: rc.cpp:50 src/preferencesdlg.cpp:62 src/preferencesdlg.cpp:236
-#: src/preferencesdlg.cpp:275
+#: rc.cpp:50 src/preferencesdlg.cpp:62 src/preferencesdlg.cpp:234
+#: src/preferencesdlg.cpp:273
 #, kde-format
 msgid "Preferences"
 msgstr "偏好设置"
@@ -200,13 +200,13 @@ msgid "Maximal In/Out Node Degree"
 msgstr "最大出/入节点数"
 
 #. i18n: file: src/graphpreflayout.ui:61
-#: rc.cpp:70 src/preferencesdlg.cpp:87
+#: rc.cpp:70 src/preferencesdlg.cpp:86
 #, kde-format
 msgid "Colours"
 msgstr "配色"
 
 #. i18n: file: src/graphpreflayout.ui:98
-#: rc.cpp:74 src/preferencesdlg.cpp:90
+#: rc.cpp:74 src/preferencesdlg.cpp:89
 #, kde-format
 msgid "Fonts"
 msgstr "字体"
@@ -1000,7 +1000,7 @@ msgid "Search In:"
 msgstr "在...中查找:"
 
 #. i18n: file: src/searchresultslayout.ui:69
-#: rc.cpp:346 src/ctagslist.cpp:216 src/queryview.cpp:104
+#: rc.cpp:346 src/ctagslist.cpp:215 src/queryview.cpp:104
 #, kde-format
 msgid "Function"
 msgstr "函数"
@@ -1345,64 +1345,64 @@ msgstr "右击树中的节点以获取更多选项。"
 msgid "Processing query results, please wait..."
 msgstr "正在处理查询请求，请等待..."
 
-#: src/ctagsfrontend.cpp:103
+#: src/ctagsfrontend.cpp:102
 #, kde-format
 msgid "Ctags cannot be found in the given path"
 msgstr "在所给的路径中找不到ctags"
 
-#: src/ctagslist.cpp:221
+#: src/ctagslist.cpp:220
 #, kde-format
 msgid "Variable"
 msgstr "Variable"
 
-#: src/ctagslist.cpp:226
+#: src/ctagslist.cpp:225
 #, kde-format
 msgid "Struct"
 msgstr "Struct"
 
-#: src/ctagslist.cpp:231
+#: src/ctagslist.cpp:230
 #, kde-format
 msgid "Macro"
 msgstr "Macro"
 
-#: src/ctagslist.cpp:236
+#: src/ctagslist.cpp:235
 #, kde-format
 msgid "Member"
 msgstr "Member"
 
-#: src/ctagslist.cpp:241
+#: src/ctagslist.cpp:240
 #, kde-format
 msgid "Enum"
 msgstr "Enum"
 
-#: src/ctagslist.cpp:246
+#: src/ctagslist.cpp:245
 #, kde-format
 msgid "Enumerator"
 msgstr "Enumerator"
 
-#: src/ctagslist.cpp:251
+#: src/ctagslist.cpp:250
 #, kde-format
 msgid "Typedef"
 msgstr "Typedef"
 
-#: src/ctagslist.cpp:256
+#: src/ctagslist.cpp:255
 #, kde-format
 msgid "Label"
 msgstr "Label"
 
-#: src/ctagslist.cpp:261
+#: src/ctagslist.cpp:260
 #, kde-format
 msgid "Include"
 msgstr "Include"
 
-#: src/dotfrontend.cpp:105
+#: src/dotfrontend.cpp:104
 #, kde-format
 msgid "Dot cannot be found in the given path"
 msgstr "在给定的路径中找不到"
 
-#: src/editortabs.cpp:229 src/projectfilesdlg.cpp:230
-#: src/projectfilesdlg.cpp:339 src/projectfilesdlg.cpp:407
-#: src/projectfilesdlg.cpp:432
+#: src/editortabs.cpp:229 src/projectfilesdlg.cpp:229
+#: src/projectfilesdlg.cpp:338 src/projectfilesdlg.cpp:405
+#: src/projectfilesdlg.cpp:430
 #, fuzzy, kde-format
 #| msgid "Function"
 msgid "Question"
@@ -1417,12 +1417,12 @@ msgstr ""
 "某些文件中含有未保存的修改。\n"
 "您是否想保存这些文件？"
 
-#: src/editortabs.cpp:366
+#: src/editortabs.cpp:365
 #, kde-format
 msgid "Untitled "
 msgstr "无标题"
 
-#: src/editortabs.cpp:369
+#: src/editortabs.cpp:368
 #, kde-format
 msgid "New unsaved file"
 msgstr "新未保存的文件"
@@ -1487,9 +1487,9 @@ msgstr ""
 
 #: src/graphwidget.cpp:373 src/graphwidget.cpp:961 src/kscope.cpp:386
 #: src/kscope.cpp:407 src/kscope.cpp:456 src/kscope.cpp:489 src/kscope.cpp:670
-#: src/kscope.cpp:795 src/kscope.cpp:871 src/kscope.cpp:1350
-#: src/kscope.cpp:1537 src/kscope.cpp:1890 src/kscope.cpp:2029
-#: src/kscope.cpp:2035 src/main.cpp:55
+#: src/kscope.cpp:795 src/kscope.cpp:871 src/kscope.cpp:1349
+#: src/kscope.cpp:1536 src/kscope.cpp:1889 src/kscope.cpp:2028
+#: src/kscope.cpp:2034 src/main.cpp:55
 #, kde-format
 msgid "KScope"
 msgstr "KScope"
@@ -1511,7 +1511,7 @@ msgstr ""
 "将在图形中使用多重调用节点来替代。\n"
 "提示：可以通过点击对话框的\"偏好设置\"按扭来调整出/入边的最大数量。"
 
-#: src/handbookdlg.cpp:71 src/kscope.cpp:1308
+#: src/handbookdlg.cpp:71 src/kscope.cpp:1307
 #, fuzzy, kde-format
 #| msgid "KScope - Make"
 msgid "KScope Handbook"
@@ -1595,7 +1595,7 @@ msgstr "KScope正在建立数据库，请等待"
 msgid "Verifying Cscope installation..."
 msgstr "正在验证Cscope安装..."
 
-#: src/kscope.cpp:1309
+#: src/kscope.cpp:1308
 #, kde-format
 msgid ""
 "The KScope handbook is not installed.\n"
@@ -1603,12 +1603,12 @@ msgid ""
 "%1"
 msgstr ""
 
-#: src/kscope.cpp:1342
+#: src/kscope.cpp:1341
 #, kde-format
 msgid "Verifying Cscope installation...Done"
 msgstr "正在验证Cscope安装...完成"
 
-#: src/kscope.cpp:1350
+#: src/kscope.cpp:1349
 #, kde-format
 msgid ""
 "Cscope may not be properly installed on this system.\n"
@@ -1617,40 +1617,40 @@ msgstr ""
 "此系统上似乎没有安装Cscope。\n"
 "请在KScope配置对话框中检查Cscope路径。"
 
-#: src/kscope.cpp:1538
+#: src/kscope.cpp:1537
 #, kde-format
 msgid ""
 "Files cannot be opened: no text editor component is available.\n"
 "Please check the KTextEditor (Kate) installation."
 msgstr ""
 
-#: src/kscope.cpp:1775
+#: src/kscope.cpp:1774
 #, fuzzy, kde-format
 #| msgid "Project Files"
 msgid "Open Files"
 msgstr "工程文件"
 
-#: src/kscope.cpp:1836
+#: src/kscope.cpp:1835
 #, kde-format
 msgid "Rebuilding the cross reference database..."
 msgstr "正在重建交叉引用数据库..."
 
-#: src/kscope.cpp:1849
+#: src/kscope.cpp:1848
 #, kde-format
 msgid "Please wait while KScope builds the inverted index"
 msgstr "KScope正在建立反向索引，请等待"
 
-#: src/kscope.cpp:1855
+#: src/kscope.cpp:1854
 #, kde-format
 msgid "Rebuilding inverted index..."
 msgstr "正在重建反向索引..."
 
-#: src/kscope.cpp:1873
+#: src/kscope.cpp:1872
 #, kde-format
 msgid "Rebuilding the cross reference database...Done!"
 msgstr "正在重建反向索引...完成！"
 
-#: src/kscope.cpp:1890
+#: src/kscope.cpp:1889
 #, kde-format
 msgid ""
 "The database could not be built.\n"
@@ -1662,17 +1662,17 @@ msgstr ""
 "在此工程中将无法使用交叉引用信息。\n"
 "请检查\"设置\"对话框中的Cscope参数设置是否正确。"
 
-#: src/kscope.cpp:1899
+#: src/kscope.cpp:1898
 #, kde-format
 msgid "Rebuilding the cross reference database...Failed"
 msgstr "正在重建交叉引用数据库...失败"
 
-#: src/kscope.cpp:2030
+#: src/kscope.cpp:2029
 #, kde-format
 msgid "Whould you like to add this file to the active project?"
 msgstr "您想要把此文件加入当前工程吗？"
 
-#: src/kscope.cpp:2035
+#: src/kscope.cpp:2034
 #, kde-format
 msgid "Failed to write the file list."
 msgstr "写文件列表失败。"
@@ -1958,7 +1958,7 @@ msgstr "关闭Make窗口"
 msgid "A make process is running. Would you like to stop it first?"
 msgstr "一个make进程正在运行。您要先停止它吗？"
 
-#: src/makedlg.cpp:186 src/newprojectdlg.cpp:215 src/newprojectdlg.cpp:258
+#: src/makedlg.cpp:186 src/newprojectdlg.cpp:215 src/newprojectdlg.cpp:257
 #, fuzzy, kde-format
 #| msgid "No error"
 msgid "Error"
@@ -1974,42 +1974,42 @@ msgstr "工程属性"
 msgid "Project names must not contain whitespace."
 msgstr "工程名中不能有空格。"
 
-#: src/newprojectdlg.cpp:259
+#: src/newprojectdlg.cpp:258
 #, kde-format
 msgid "This is not a valid file type!"
 msgstr "非法的文件类型！"
 
-#: src/preferencesdlg.cpp:84
+#: src/preferencesdlg.cpp:83
 #, kde-format
 msgid "Programmes"
 msgstr "程序"
 
-#: src/preferencesdlg.cpp:85
+#: src/preferencesdlg.cpp:84
 #, kde-format
 msgid "Paths to back-end programmes"
 msgstr "后台程序路径"
 
-#: src/preferencesdlg.cpp:87
+#: src/preferencesdlg.cpp:86
 #, kde-format
 msgid "Window colours"
 msgstr "窗口颜色"
 
-#: src/preferencesdlg.cpp:90
+#: src/preferencesdlg.cpp:89
 #, kde-format
 msgid "Window fonts"
 msgstr "窗口字体"
 
-#: src/preferencesdlg.cpp:93
+#: src/preferencesdlg.cpp:92
 #, kde-format
 msgid "Options"
 msgstr "选项"
 
-#: src/preferencesdlg.cpp:93
+#: src/preferencesdlg.cpp:92
 #, kde-format
 msgid "Misc. Options"
 msgstr "杂项"
 
-#: src/preferencesdlg.cpp:275
+#: src/preferencesdlg.cpp:273
 #, kde-format
 msgid "This would reset all your configuration settings! Continue?"
 msgstr "这将会重设您的全部配置设定。要继续吗？"
@@ -2064,19 +2064,19 @@ msgstr "正在查找Dot..."
 msgid "Checking -Tplain..."
 msgstr "正在检查-Tplian参数..."
 
-#: src/project.cpp:119
+#: src/project.cpp:118
 #, kde-format
 msgid "Project directory does not exist"
 msgstr "工程目录不存在"
 
-#: src/project.cpp:134
+#: src/project.cpp:133
 #, kde-format
 msgid ""
 "Your project is not compatible with this version of KScope.\n"
 "Please re-create the project."
 msgstr "此版本的KScope不兼容您的工程。请重新创建此工程。"
 
-#: src/project.cpp:146
+#: src/project.cpp:145
 #, kde-format
 msgid "Cannot read project name"
 msgstr "无法读工程名。"
@@ -2087,64 +2087,64 @@ msgstr "无法读工程名。"
 msgid "File Path"
 msgstr "路径"
 
-#: src/projectfilesdlg.cpp:222
+#: src/projectfilesdlg.cpp:221
 #, kde-format
 msgid "Sorry"
 msgstr ""
 
-#: src/projectfilesdlg.cpp:222
+#: src/projectfilesdlg.cpp:221
 #, kde-format
 msgid "No files were found"
 msgstr ""
 
-#: src/projectfilesdlg.cpp:228
+#: src/projectfilesdlg.cpp:227
 #, kde-format
 msgid "Would you like to add %d files to your project?"
 msgstr "您想要将%d个文件添加到您的工程中吗？"
 
-#: src/projectfilesdlg.cpp:340
+#: src/projectfilesdlg.cpp:339
 #, kde-format
 msgid "Are you sure you want to remove the selected files from the project?"
 msgstr "您确定要从工程中删除选中的文件吗？"
 
-#: src/projectfilesdlg.cpp:408
+#: src/projectfilesdlg.cpp:406
 #, kde-format
 msgid ""
 "Are you sure you want to remove the selected directory from the project?"
 msgstr "您确定要从工程中删除选中的目录吗？"
 
-#: src/projectfilesdlg.cpp:433
+#: src/projectfilesdlg.cpp:431
 #, kde-format
 msgid ""
 "Are you sure you want to remove all files in the selected tree from the "
 "project?"
 msgstr "您确定要从工程中删除选中树里的全部文件吗？"
 
-#: src/projectmanager.cpp:84
+#: src/projectmanager.cpp:83
 #, fuzzy, kde-format
 #| msgid "Project directory does not exist"
 msgid "The requested parent directory (%1) does not exist"
 msgstr "工程目录不存在"
 
-#: src/projectmanager.cpp:91
+#: src/projectmanager.cpp:90
 #, fuzzy, kde-format
 #| msgid "Cannot create a project inside an existing directory"
 msgid "Cannot create a project inside an existing directory (%1/%2)"
 msgstr "无法在已存在的目录中创建工程"
 
-#: src/projectmanager.cpp:98
+#: src/projectmanager.cpp:97
 #, fuzzy, kde-format
 #| msgid "Failed to create the project's directory"
 msgid "Failed to create the project directory (%1/%2)"
 msgstr "创建工程目录失败"
 
-#: src/projectmanager.cpp:104
+#: src/projectmanager.cpp:103
 #, fuzzy, kde-format
 #| msgid "Failed to write the file list."
 msgid "Failed to write the project file (%1)"
 msgstr "写文件列表失败。"
 
-#: src/projectmanager.cpp:200
+#: src/projectmanager.cpp:199
 #, kde-format
 msgid "No Project"
 msgstr "无工程"

@@ -114,7 +114,7 @@ QueryView::QueryView(QWidget* pParent) :
 	setExpandsOnDoubleClick(false);
 	setContextMenuPolicy(Qt::CustomContextMenu);
 
-	// Sorted by the first column, like a Qt 3 QListView
+	// Sorted by the first column
 	setSortingEnabled(true);
 	sortByColumn(0, Qt::AscendingOrder);
 

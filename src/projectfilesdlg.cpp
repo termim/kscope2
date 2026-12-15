@@ -137,8 +137,7 @@ void ProjectFilesDlg::addItem(const QString& sFilePath)
 	pItem = new QTreeWidgetItem(QStringList() << sFilePath);
 	m_pFileList->addTopLevelItem(pItem);
 
-	// NOTE: The Qt 3 dictionary kept duplicate keys, QHash::insert()
-	// replaces the previous entry. Callers skip existing paths, except when
+	// NOTE: QHash::insert() replaces an entry with the same path. Callers skip existing paths, except when
 	// the project's file list itself contains a path twice.
 	m_dicFiles.insert(sFilePath, pItem);
 }
@@ -368,8 +367,7 @@ void ProjectFilesDlg::removeFilesIn(const QString& sDir, bool bTree)
 	QString sPrefix, sFilePath;
 	int i, nRemoved;
 
-	// QFileDialog returns the directory without the trailing '/' that the
-	// KDE 3 dialog added
+	// QFileDialog returns the directory without a trailing '/'
 	sPrefix = sDir;
 	if (!sPrefix.endsWith('/'))
 		sPrefix += '/';
@@ -455,7 +453,7 @@ void ProjectFilesDlg::slotFilter()
 	if (sFilter.isEmpty())
 		return;
 
-	// Create the regular expression (1.6.2: case-sensitive wildcard, matched
+	// Create the regular expression (case-sensitive wildcard, matched
 	// anywhere in the path; '*' also matches '/')
 	const QRegularExpression reFilter(
 		QRegularExpression::wildcardToRegularExpression(sFilter,

@@ -42,10 +42,9 @@
  * KScope 1.6.2 wrote its files (cscope.proj, kscoperc) with KDE 3 KConfig,
  * whose list, boolean, number, colour and font entries are parsed differently
  * from KF6 KConfig. These functions read and write the plain string entries of
- * KF6 KConfig with the KDE 3 rules, so that files move between 1.6.2 and the
- * port without a change in meaning. The rules are taken from KDE 3 itself
- * (tests/fixtures/project and tests/fixtures/kscoperc, generated in
- * the reference image).
+ * KF6 KConfig with the KDE 3 rules, so that these files keep their
+ * meaning. The rules are checked against files written by KDE 3
+ * (tests/fixtures/project and tests/fixtures/kscoperc).
  * The functions are pure: they do not log; callers report the results.
  */
 namespace Kde3Config

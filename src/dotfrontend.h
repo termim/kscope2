@@ -81,7 +81,7 @@ private:
 	/** The dot executable (set by the application from its configuration). */
 	static QString s_sProgramPath;
 	
-	/** Parser values carried between tokens (static locals in 1.6.2). */
+	/** Parser values carried between tokens. */
 	int m_nWidth = 0, m_nHeight = 0, m_nXpos = 0, m_nYpos = 0;
 	int m_nCurveSize = 0, m_nCurveCount = 0;
 	QPolygon m_arrCurve;

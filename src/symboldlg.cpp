@@ -48,7 +48,7 @@ QStringList SymbolDlg::s_slHistory;
  */
 SymbolDlg::SymbolDlg(QWidget* pParent) : QDialog(pParent),
 	// The progress object keeps a pointer to the hint list, so the form is
-	// built first (in 1.6.2 the base form class had already created it)
+	// built first
 	m_progress([this]() { setupUi(this); return m_pHintList; }())
 {
 	setModal(true);

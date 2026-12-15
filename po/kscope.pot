@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kscope 2.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/termim/kscope2/issues\n"
-"POT-Creation-Date: 2026-12-15 17:13-0500\n"
+"POT-Creation-Date: 2026-12-15 18:02-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -137,8 +137,8 @@ msgid "Rotate"
 msgstr ""
 
 #. i18n: file: src/calltreelayout.ui:180
-#: rc.cpp:50 src/preferencesdlg.cpp:62 src/preferencesdlg.cpp:236
-#: src/preferencesdlg.cpp:275
+#: rc.cpp:50 src/preferencesdlg.cpp:62 src/preferencesdlg.cpp:234
+#: src/preferencesdlg.cpp:273
 #, kde-format
 msgid "Preferences"
 msgstr ""
@@ -198,13 +198,13 @@ msgid "Maximal In/Out Node Degree"
 msgstr ""
 
 #. i18n: file: src/graphpreflayout.ui:61
-#: rc.cpp:70 src/preferencesdlg.cpp:87
+#: rc.cpp:70 src/preferencesdlg.cpp:86
 #, kde-format
 msgid "Colours"
 msgstr ""
 
 #. i18n: file: src/graphpreflayout.ui:98
-#: rc.cpp:74 src/preferencesdlg.cpp:90
+#: rc.cpp:74 src/preferencesdlg.cpp:89
 #, kde-format
 msgid "Fonts"
 msgstr ""
@@ -983,7 +983,7 @@ msgid "Search In:"
 msgstr ""
 
 #. i18n: file: src/searchresultslayout.ui:69
-#: rc.cpp:346 src/ctagslist.cpp:216 src/queryview.cpp:104
+#: rc.cpp:346 src/ctagslist.cpp:215 src/queryview.cpp:104
 #, kde-format
 msgid "Function"
 msgstr ""
@@ -1298,64 +1298,64 @@ msgstr ""
 msgid "Processing query results, please wait..."
 msgstr ""
 
-#: src/ctagsfrontend.cpp:103
+#: src/ctagsfrontend.cpp:102
 #, kde-format
 msgid "Ctags cannot be found in the given path"
 msgstr ""
 
-#: src/ctagslist.cpp:221
+#: src/ctagslist.cpp:220
 #, kde-format
 msgid "Variable"
 msgstr ""
 
-#: src/ctagslist.cpp:226
+#: src/ctagslist.cpp:225
 #, kde-format
 msgid "Struct"
 msgstr ""
 
-#: src/ctagslist.cpp:231
+#: src/ctagslist.cpp:230
 #, kde-format
 msgid "Macro"
 msgstr ""
 
-#: src/ctagslist.cpp:236
+#: src/ctagslist.cpp:235
 #, kde-format
 msgid "Member"
 msgstr ""
 
-#: src/ctagslist.cpp:241
+#: src/ctagslist.cpp:240
 #, kde-format
 msgid "Enum"
 msgstr ""
 
-#: src/ctagslist.cpp:246
+#: src/ctagslist.cpp:245
 #, kde-format
 msgid "Enumerator"
 msgstr ""
 
-#: src/ctagslist.cpp:251
+#: src/ctagslist.cpp:250
 #, kde-format
 msgid "Typedef"
 msgstr ""
 
-#: src/ctagslist.cpp:256
+#: src/ctagslist.cpp:255
 #, kde-format
 msgid "Label"
 msgstr ""
 
-#: src/ctagslist.cpp:261
+#: src/ctagslist.cpp:260
 #, kde-format
 msgid "Include"
 msgstr ""
 
-#: src/dotfrontend.cpp:105
+#: src/dotfrontend.cpp:104
 #, kde-format
 msgid "Dot cannot be found in the given path"
 msgstr ""
 
-#: src/editortabs.cpp:229 src/projectfilesdlg.cpp:230
-#: src/projectfilesdlg.cpp:339 src/projectfilesdlg.cpp:407
-#: src/projectfilesdlg.cpp:432
+#: src/editortabs.cpp:229 src/projectfilesdlg.cpp:229
+#: src/projectfilesdlg.cpp:338 src/projectfilesdlg.cpp:405
+#: src/projectfilesdlg.cpp:430
 #, kde-format
 msgid "Question"
 msgstr ""
@@ -1367,12 +1367,12 @@ msgid ""
 "Would you like to save these files?"
 msgstr ""
 
-#: src/editortabs.cpp:366
+#: src/editortabs.cpp:365
 #, kde-format
 msgid "Untitled "
 msgstr ""
 
-#: src/editortabs.cpp:369
+#: src/editortabs.cpp:368
 #, kde-format
 msgid "New unsaved file"
 msgstr ""
@@ -1434,9 +1434,9 @@ msgstr ""
 
 #: src/graphwidget.cpp:373 src/graphwidget.cpp:961 src/kscope.cpp:386
 #: src/kscope.cpp:407 src/kscope.cpp:456 src/kscope.cpp:489 src/kscope.cpp:670
-#: src/kscope.cpp:795 src/kscope.cpp:871 src/kscope.cpp:1350
-#: src/kscope.cpp:1537 src/kscope.cpp:1890 src/kscope.cpp:2029
-#: src/kscope.cpp:2035 src/main.cpp:55
+#: src/kscope.cpp:795 src/kscope.cpp:871 src/kscope.cpp:1349
+#: src/kscope.cpp:1536 src/kscope.cpp:1889 src/kscope.cpp:2028
+#: src/kscope.cpp:2034 src/main.cpp:55
 #, kde-format
 msgid "KScope"
 msgstr ""
@@ -1455,7 +1455,7 @@ msgid ""
 "can be adjusted by clicking the dialogue's \"Preferences\" button"
 msgstr ""
 
-#: src/handbookdlg.cpp:71 src/kscope.cpp:1308
+#: src/handbookdlg.cpp:71 src/kscope.cpp:1307
 #, kde-format
 msgid "KScope Handbook"
 msgstr ""
@@ -1533,7 +1533,7 @@ msgstr ""
 msgid "Verifying Cscope installation..."
 msgstr ""
 
-#: src/kscope.cpp:1309
+#: src/kscope.cpp:1308
 #, kde-format
 msgid ""
 "The KScope handbook is not installed.\n"
@@ -1541,51 +1541,51 @@ msgid ""
 "%1"
 msgstr ""
 
-#: src/kscope.cpp:1342
+#: src/kscope.cpp:1341
 #, kde-format
 msgid "Verifying Cscope installation...Done"
 msgstr ""
 
-#: src/kscope.cpp:1350
+#: src/kscope.cpp:1349
 #, kde-format
 msgid ""
 "Cscope may not be properly installed on this system.\n"
 "Please check the Cscope path specified in KScope's configuration dialogue."
 msgstr ""
 
-#: src/kscope.cpp:1538
+#: src/kscope.cpp:1537
 #, kde-format
 msgid ""
 "Files cannot be opened: no text editor component is available.\n"
 "Please check the KTextEditor (Kate) installation."
 msgstr ""
 
-#: src/kscope.cpp:1775
+#: src/kscope.cpp:1774
 #, kde-format
 msgid "Open Files"
 msgstr ""
 
-#: src/kscope.cpp:1836
+#: src/kscope.cpp:1835
 #, kde-format
 msgid "Rebuilding the cross reference database..."
 msgstr ""
 
-#: src/kscope.cpp:1849
+#: src/kscope.cpp:1848
 #, kde-format
 msgid "Please wait while KScope builds the inverted index"
 msgstr ""
 
-#: src/kscope.cpp:1855
+#: src/kscope.cpp:1854
 #, kde-format
 msgid "Rebuilding inverted index..."
 msgstr ""
 
-#: src/kscope.cpp:1873
+#: src/kscope.cpp:1872
 #, kde-format
 msgid "Rebuilding the cross reference database...Done!"
 msgstr ""
 
-#: src/kscope.cpp:1890
+#: src/kscope.cpp:1889
 #, kde-format
 msgid ""
 "The database could not be built.\n"
@@ -1594,17 +1594,17 @@ msgid ""
 "\"Settings\" dialogue."
 msgstr ""
 
-#: src/kscope.cpp:1899
+#: src/kscope.cpp:1898
 #, kde-format
 msgid "Rebuilding the cross reference database...Failed"
 msgstr ""
 
-#: src/kscope.cpp:2030
+#: src/kscope.cpp:2029
 #, kde-format
 msgid "Whould you like to add this file to the active project?"
 msgstr ""
 
-#: src/kscope.cpp:2035
+#: src/kscope.cpp:2034
 #, kde-format
 msgid "Failed to write the file list."
 msgstr ""
@@ -1890,7 +1890,7 @@ msgstr ""
 msgid "A make process is running. Would you like to stop it first?"
 msgstr ""
 
-#: src/makedlg.cpp:186 src/newprojectdlg.cpp:215 src/newprojectdlg.cpp:258
+#: src/makedlg.cpp:186 src/newprojectdlg.cpp:215 src/newprojectdlg.cpp:257
 #, kde-format
 msgid "Error"
 msgstr ""
@@ -1905,42 +1905,42 @@ msgstr ""
 msgid "Project names must not contain whitespace."
 msgstr ""
 
-#: src/newprojectdlg.cpp:259
+#: src/newprojectdlg.cpp:258
 #, kde-format
 msgid "This is not a valid file type!"
 msgstr ""
 
-#: src/preferencesdlg.cpp:84
+#: src/preferencesdlg.cpp:83
 #, kde-format
 msgid "Programmes"
 msgstr ""
 
-#: src/preferencesdlg.cpp:85
+#: src/preferencesdlg.cpp:84
 #, kde-format
 msgid "Paths to back-end programmes"
 msgstr ""
 
-#: src/preferencesdlg.cpp:87
+#: src/preferencesdlg.cpp:86
 #, kde-format
 msgid "Window colours"
 msgstr ""
 
-#: src/preferencesdlg.cpp:90
+#: src/preferencesdlg.cpp:89
 #, kde-format
 msgid "Window fonts"
 msgstr ""
 
-#: src/preferencesdlg.cpp:93
+#: src/preferencesdlg.cpp:92
 #, kde-format
 msgid "Options"
 msgstr ""
 
-#: src/preferencesdlg.cpp:93
+#: src/preferencesdlg.cpp:92
 #, kde-format
 msgid "Misc. Options"
 msgstr ""
 
-#: src/preferencesdlg.cpp:275
+#: src/preferencesdlg.cpp:273
 #, kde-format
 msgid "This would reset all your configuration settings! Continue?"
 msgstr ""
@@ -1995,19 +1995,19 @@ msgstr ""
 msgid "Checking -Tplain..."
 msgstr ""
 
-#: src/project.cpp:119
+#: src/project.cpp:118
 #, kde-format
 msgid "Project directory does not exist"
 msgstr ""
 
-#: src/project.cpp:134
+#: src/project.cpp:133
 #, kde-format
 msgid ""
 "Your project is not compatible with this version of KScope.\n"
 "Please re-create the project."
 msgstr ""
 
-#: src/project.cpp:146
+#: src/project.cpp:145
 #, kde-format
 msgid "Cannot read project name"
 msgstr ""
@@ -2017,60 +2017,60 @@ msgstr ""
 msgid "File Path"
 msgstr ""
 
-#: src/projectfilesdlg.cpp:222
+#: src/projectfilesdlg.cpp:221
 #, kde-format
 msgid "Sorry"
 msgstr ""
 
-#: src/projectfilesdlg.cpp:222
+#: src/projectfilesdlg.cpp:221
 #, kde-format
 msgid "No files were found"
 msgstr ""
 
-#: src/projectfilesdlg.cpp:228
+#: src/projectfilesdlg.cpp:227
 #, kde-format
 msgid "Would you like to add %d files to your project?"
 msgstr ""
 
-#: src/projectfilesdlg.cpp:340
+#: src/projectfilesdlg.cpp:339
 #, kde-format
 msgid "Are you sure you want to remove the selected files from the project?"
 msgstr ""
 
-#: src/projectfilesdlg.cpp:408
+#: src/projectfilesdlg.cpp:406
 #, kde-format
 msgid ""
 "Are you sure you want to remove the selected directory from the project?"
 msgstr ""
 
-#: src/projectfilesdlg.cpp:433
+#: src/projectfilesdlg.cpp:431
 #, kde-format
 msgid ""
 "Are you sure you want to remove all files in the selected tree from the "
 "project?"
 msgstr ""
 
-#: src/projectmanager.cpp:84
+#: src/projectmanager.cpp:83
 #, kde-format
 msgid "The requested parent directory (%1) does not exist"
 msgstr ""
 
-#: src/projectmanager.cpp:91
+#: src/projectmanager.cpp:90
 #, kde-format
 msgid "Cannot create a project inside an existing directory (%1/%2)"
 msgstr ""
 
-#: src/projectmanager.cpp:98
+#: src/projectmanager.cpp:97
 #, kde-format
 msgid "Failed to create the project directory (%1/%2)"
 msgstr ""
 
-#: src/projectmanager.cpp:104
+#: src/projectmanager.cpp:103
 #, kde-format
 msgid "Failed to write the project file (%1)"
 msgstr ""
 
-#: src/projectmanager.cpp:200
+#: src/projectmanager.cpp:199
 #, kde-format
 msgid "No Project"
 msgstr ""

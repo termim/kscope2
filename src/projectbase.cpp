@@ -33,7 +33,7 @@
 
 Q_LOGGING_CATEGORY(lcProject, "kscope.project", QtInfoMsg)
 
-/** The 1.6.2 default system profile is "Fast" (KScopeConfig::s_cpDef). */
+/** The default system profile is "Fast" (KScopeConfig::s_cpDef). */
 bool ProjectBase::s_bFastProfile = true;
 
 ProjectBase::ProjectBase()
@@ -46,8 +46,8 @@ ProjectBase::~ProjectBase()
 
 /**
  * Opens a temporary project based on an existing cscope.out file.
- * 1.6.2 showed no message when the file is not a cross-reference database, so
- * pError is left untouched in that case.
+ * A file that is not a cross-reference database is no error to show (it may be
+ * a source file), so pError is left untouched in that case.
  * @param	sPath	The full path of the cscope.out file
  * @param	pError	Unused (kept for the common interface with Project)
  * @return	true if successful, false otherwise
@@ -75,8 +75,7 @@ bool ProjectBase::open(const QString& sPath, QString* pError)
 	getDefOptions(m_opt);
 	m_opt.sSrcRootPath = m_dir.absolutePath();
 	
-	// A temporary project passes no -k/-q/-c/-D flags to Cscope (the value was
-	// left uninitialised in 1.6.2)
+	// A temporary project passes no -k/-q/-c/-D flags to Cscope
 	m_nArgs = 0;
 	
 	qCDebug(lcProject) << "temporary project" << m_sName;
@@ -176,10 +175,10 @@ void ProjectBase::initOptions()
  */
 bool ProjectBase::isCscopeOut(const QString& sPath)
 {
-	// Accepts what sscanf("cscope %d %s") == 2 accepted in 1.6.2: the literal
+	// Accepts what sscanf("cscope %d %s") == 2 accepts: the literal
 	// "cscope", an optionally signed number (leading whitespace allowed), then
 	// at least one non-space character after optional whitespace (possessive
-	// \d++ so "cscope 15" without a path is rejected, as in 1.6.2)
+	// \d++ so "cscope 15" without a path is rejected)
 	static const QRegularExpression reHeader(
 		QStringLiteral("^cscope\\s*[-+]?\\d++\\s*\\S"));
 	QFile file(sPath);

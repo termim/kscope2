@@ -41,16 +41,15 @@ namespace
 
 /*
  * cscope.proj is written and read with the value semantics of KDE 3 KConfig
- * (kdelibs 3.5), which 1.6.2 used: the Kde3Config helpers (kde3config.h)
+ * (kdelibs 3.5), which KScope 1.6 used: the Kde3Config helpers (kde3config.h)
  * reproduce its list, bool and number parsing on top of the plain string
- * entries of KF6 KConfig, so that files move between 1.6.2 and this port
- * without a change in meaning.
+ * entries of KF6 KConfig, so that the files of KScope 1.6 keep their meaning.
  */
 
 /**
  * @param	pConf	The project's configuration object
  * @return	The group without a name, written before the first [group]
- *			header (KDE 3 setGroup(""))
+ *			header
  */
 KConfigGroup versionGroup(KConfig* pConf)
 {
@@ -137,8 +136,8 @@ bool Project::open(const QString& sPath, QString* pError)
 		return false;
 	}
 	
-	// Get the project name (an empty name is accepted, as in 1.6.2; only a
-	// missing key is an error)
+	// Get the project name (an empty name is accepted; only a missing key
+	// is an error)
 	KConfigGroup grp(m_pConf, QStringLiteral("Project"));
 	if (!grp.hasKey("Name")) {
 		qCWarning(lcProject) << "no project name in" << sPath;
@@ -203,8 +202,8 @@ void Project::getOptions(Options& opt) const
 	opt.nAutoRebuildTime = Kde3Config::readInt(grp, "AutoRebuildTime", 0);
 	opt.nTabWidth = Kde3Config::readUInt(grp, "TabWidth", 0);
 	
-	// A present but empty value reads as empty (no extra ctags arguments),
-	// as with KDE 3; only a missing key gives the default command
+	// A present but empty value reads as empty (no extra ctags arguments);
+	// only a missing key gives the default command
 	opt.sCtagsCmd = grp.readEntry("CtagsCommand",
 		QStringLiteral(DEF_CTAGS_COMMAND));
 			

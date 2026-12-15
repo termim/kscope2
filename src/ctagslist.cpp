@@ -210,7 +210,6 @@ void CtagsList::slotDataReady(FrontendToken* pToken)
 	sType = pToken->getData();
 
 	// Set the appropriate pixmap
-	// 1.6.2 (Qt 3) returned a null char for an empty string here
 	switch (sType.isEmpty() ? '\0' : sType[0].toLatin1()) {
 	case 'f':
 		sType = i18n("Function");

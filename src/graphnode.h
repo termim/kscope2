@@ -114,7 +114,7 @@ private:
 	QString m_sFunc;
 
 	/** A list of outgoing edges indexed by destination. */
-	// owns its items (was auto-delete in 1.6.2)
+	// owns its items
 	QHash<QString, GraphEdge*> m_dictOutEdges;
 
 	/** A list of incoming edges indexed by destination. */

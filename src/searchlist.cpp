@@ -56,7 +56,7 @@ void SearchLineEdit::keyPressEvent(QKeyEvent* pKey)
 
 /**
  * Class constructor.
- * Creates the search edit box above the list, as the Qt 3 QVBox did.
+ * Creates the search edit box above the list.
  * @param	nSearchCol	The list column on which to perform string look-ups
  * @param	pParent		The parent widget
  */
@@ -112,10 +112,9 @@ void SearchList::slotSetFocus()
 
 /**
  * Finds the item that best matches the given text in the search column.
- * As in KScope 1.6.2 (Qt 3 QListView::findItem() with ExactMatch | BeginsWith |
- * Contains), an exact match wins over a prefix match, which wins over a
- * substring match; comparisons ignore case. The search starts at the current
- * item and wraps round once. Hidden items are skipped.
+ * An exact match wins over a prefix match, which wins over a substring match;
+ * comparisons ignore case. The search starts at the current item and wraps round
+ * once. Hidden items are skipped.
  * @param	sText	The text to look for
  * @return	The matching item, or nullptr if none was found
  */
@@ -212,7 +211,7 @@ void SearchList::slotItemSelected()
 
 /**
  * Checks whether an item's search-column text starts with the text in the
- * edit box (case-sensitive, the 1.6.2 SEARCH_MATCH rule).
+ * edit box (case-sensitive).
  * @param	pItem	The item to check
  * @return	true if the item matches
  */
@@ -262,7 +261,7 @@ void SearchList::slotKeyPressed(QKeyEvent* pKey)
 
 	case Qt::Key_PageUp:
 	case Qt::Key_PageDown:
-		// 1.6.2 dereferenced a null current item here: start from the first
+		// No current item: start from the first
 		if (pItem == nullptr)
 			pItem = m_pList->topLevelItem(0);
 		if (pItem == nullptr)
@@ -304,7 +303,6 @@ void SearchList::slotKeyPressed(QKeyEvent* pKey)
 
 /**
  * Shows the tool-tip of the list item under the mouse pointer.
- * Replaces the 1.6.2 ListToolTip class.
  * @param	pObj	The object that received the event
  * @param	pEvent	The event
  * @return	true if the event was handled

@@ -113,7 +113,7 @@ void SearchResultsDlg::getPattern(QRegularExpression& re)
 		break;
 	
 	case SimpRegExp:
-		// 1.6.2: wildcard, matched anywhere in the text; '*' also matches '/'
+		// Wildcard, matched anywhere in the text; '*' also matches '/'
 		re.setPattern(QRegularExpression::wildcardToRegularExpression(sPattern,
 			QRegularExpression::UnanchoredWildcardConversion |
 			QRegularExpression::NonPathWildcardConversion));
@@ -148,7 +148,6 @@ void SearchResultsDlg::accept()
 	
 	// Remove white space from the search text
 	sText = m_pSearchEdit->text();
-	// 1.6.2: result discarded (no-op); see docs/port/qt3-core-types.md
 	qCDebug(lcSearchResults) << "accept, type" << s_nType << "case sensitive"
 		<< s_bCaseSensitive << "negate" << s_bNegate << "empty text"
 		<< sText.isEmpty();

@@ -36,10 +36,9 @@ Q_DECLARE_LOGGING_CATEGORY(lcHistoryCombo)
 
 /**
  * An editable combo box that keeps a history of entered texts, newest first.
- * Replaces the KDE 3 KHistoryCombo in the Designer forms, with the subset of its
- * API that KScope uses and the same history rules: new items go on top, at most
- * maxCount() (50) items are kept, and with duplicates disabled an existing equal
- * item is removed before the new one is added.
+ * New items go on top, at most maxCount() (50) items are kept, and with
+ * duplicates disabled an existing equal item is removed before the new one is
+ * added.
  * @author Mikhail Terekhov
  */
 class HistoryCombo : public QComboBox

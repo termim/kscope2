@@ -106,7 +106,7 @@ void TreeWidget::save(FILE* pFile)
 	Encoder enc;
 	int i;
 
-	// 1.6.2 dereferenced a missing root
+	// The tree may be empty
 	pRoot = topLevelItem(0);
 	if (pRoot == nullptr) {
 		qCWarning(lcTreeWidget) << "save: the tree has no root, nothing written";

@@ -38,8 +38,8 @@
 
 /**
  * Colours and font of a list view.
- * KScope 1.6.2 list views read these from Config() themselves; the ported views
- * receive them from KScope instead (see KScope::applyViewSettings()).
+ * The views do not read Config(): KScope passes these to them (see
+ * KScope::applyViewSettings()).
  */
 struct ListPrefs
 {
@@ -71,9 +71,8 @@ inline void applyListPrefs(QAbstractItemView* pView, const ListPrefs& prefs)
 }
 
 /**
- * Lets an unsorted list be sorted by a click on a column header, as a Qt 3
- * QListView with an out-of-range sort column was. The first click sorts
- * ascending by the clicked column; after that QTreeWidget handles header clicks
+ * Lets an unsorted list be sorted by a click on a column header. The first
+ * click sorts ascending by the clicked column; after that QTreeWidget handles header clicks
  * itself (the order toggles).
  * @param	pList	The list to change
  */
@@ -91,8 +90,7 @@ inline void enableSortOnHeaderClick(QTreeWidget* pList)
 }
 
 /**
- * Makes the columns of a list as wide as their contents, as a Qt 3 QListView
- * did: they start with the width of their titles and grow when items are added
+ * Makes the columns of a list as wide as their contents: they start with the width of their titles and grow when items are added
  * or changed, but never shrink by themselves. If they do not fit the list, it
  * scrolls. Call this after the columns were created.
  * @param	pList	The list to change

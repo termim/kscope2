@@ -92,7 +92,7 @@ signals:
 	 
 private:
 	/** The list of open call tree dialogues. */
-	// owns its items (was auto-delete in 1.6.2)
+	// owns its items
 	QList<CallTreeDlg*> m_lstDialogs;
 	
 private slots:

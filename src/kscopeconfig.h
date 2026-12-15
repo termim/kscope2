@@ -43,9 +43,9 @@ typedef QList<int> SPLIT_SIZES;
 /**
  * Loads and stores global configuration parameters.
  * The parameters live in the file kscoperc (KF6 KConfig, read and written with
- * the KDE 3 value rules of kde3config.h, so that 1.6.2 and the port share the
- * file). By default the file is ~/.config/kscoperc; on first use, a KDE 3
- * ~/.kde/share/config/kscoperc is copied there (the KDE 3 file is never
+ * the KDE 3 value rules of kde3config.h, so that the settings of KScope 1.6
+ * keep their meaning). By default the file is ~/.config/kscoperc; on first use,
+ * ~/.kde/share/config/kscoperc of KScope 1.6 is copied there (and never
  * changed).
  * @author Elad Lahav
  */

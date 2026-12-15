@@ -35,9 +35,9 @@ Q_LOGGING_CATEGORY(lcWelcome, "kscope.app.welcome", QtInfoMsg)
 
 /**
  * Class constructor.
- * Builds the dialog from the form and gives the message browser the white
- * background of 1.6.2 (the Qt 3 form set it with paletteBackgroundColor); the
- * text is forced black so the message stays readable under dark themes.
+ * Builds the dialog from the form and gives the message browser a white
+ * background; the text is forced black so the message stays readable under dark
+ * themes.
  * @param	pParent	The parent widget
  */
 WelcomeDlg::WelcomeDlg(QWidget* pParent) : QDialog(pParent)
@@ -59,9 +59,8 @@ WelcomeDlg::WelcomeDlg(QWidget* pParent) : QDialog(pParent)
 }
 
 /**
- * Finds the page of the Markdown handbook for a link to the KDE 3 handbook.
- * The message (and its translations) still has the help:/kscope addresses of
- * 1.6.2.
+ * Finds the page of the Markdown handbook for a help:/kscope address, which the
+ * message and its translations use.
  * @param	url	The address of the link
  * @return	The page, with an optional "#section"; the contents page if the
  *			address is not known

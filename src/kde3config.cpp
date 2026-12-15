@@ -32,7 +32,7 @@
  * KScope 1.6.2 wrote cscope.proj and kscoperc with the value semantics of
  * KDE 3 KConfig (kdelibs 3.5): the helpers below reproduce its list, bool,
  * number, colour and font parsing on top of the plain string entries of KF6
- * KConfig, so that files move between 1.6.2 and this port without a change in
+ * KConfig, so that these files are read and written without a change in
  * meaning. The string-level escaping (\\, \n, \t, \s) is the same in both
  * versions.
  */

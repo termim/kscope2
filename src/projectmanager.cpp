@@ -76,8 +76,7 @@ bool ProjectManager::create(const QString& sName, const QString& sPath,
 		sDirName = ".cscope";
 	}
 	
-	// The parent directory must exist (1.6.2 printed an empty path here
-	// unless a .cscope directory was requested)
+	// The parent directory must exist
 	if (!dir.exists()) {
 		if (sParentPath.isEmpty())
 			sParentPath = QDir::cleanPath(dir.absolutePath());
@@ -157,8 +156,8 @@ bool ProjectManager::open(const QString& sPath, QString* pError)
  * Opens a Cscope.out file as a temporary project.
  * The caller adds the file to the list of recently opened projects.
  * @param	sFilePath	The full path of the Cscope.out file
- * @param	pError		Left empty: 1.6.2 showed no message for a file that is
- *						not a cross-reference database
+ * @param	pError		Left empty for a file that is not a cross-reference
+ *						database
  * @return	true if successful, false otherwise
  */
 bool ProjectManager::openCscopeOut(const QString& sFilePath, QString* pError)

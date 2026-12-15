@@ -45,7 +45,7 @@ class QueryView;
 
 Q_DECLARE_LOGGING_CATEGORY(lcEditorTabs)
 
-/** Tab icons that KScope passes in (1.6.2 took them from the icon manager). */
+/** Tab icons that KScope passes in. */
 struct EditorTabIcons
 {
 	/** A writable file (file_rw). */

@@ -30,7 +30,6 @@
 #include "encoder.h"
 
 #define CHAR_TO_HEX(c)		((c) < 0xA ? '0' + (c) : ('A' - 0xA) + (c))
-// 1.6.2 used '(h) > 'A'', which decoded the digit 'A' as 17 (docs/baseline/formats.md).
 #define HEX_TO_CHAR(h)		((h) >= 'A' ? (h) - ('A' - 0xA) : (h) - '0')
 
 /**

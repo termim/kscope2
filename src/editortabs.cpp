@@ -247,9 +247,8 @@ bool EditorTabs::removeAllPages()
 		}
 	}
 
-	// Closing must not raise modified-on-disk warnings (1.6.2 switched
-	// Kate's warnings off globally here; KTextEditor 6 has a per-document
-	// switch). The documents are deleted with their pages, so nothing needs
+	// Closing must not raise modified-on-disk warnings (a setting of
+	// each document). The documents are deleted with their pages, so nothing needs
 	// to be restored
 	for (int i = 0; i < count(); i++) {
 		if (EditorPage* pEditPage = pageAt(i))
@@ -465,7 +464,7 @@ void EditorTabs::showBookmarks(QueryView* pView)
 {
 	int i;
 	EditorPage* pPage;
-	// owns its items (was auto-delete in 1.6.2)
+	// owns its items
 	FileLocationList fll;
 
 	// Iterate over all editor pages
