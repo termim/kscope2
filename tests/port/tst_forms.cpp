@@ -94,6 +94,7 @@ private slots:
 	void setupAll_data();
 	void setupAll();
 	void keptConnections();
+	void newProjectDefaults();
 	void newProjectRoundTrip();
 	void newProjectTypes();
 	void newProjectProperties();
@@ -220,6 +221,79 @@ void TestForms::keptConnections()
 	QVERIFY(ui.m_pPathRequester->isEnabled());
 	ui.m_pHiddenDirCheck->setChecked(true);
 	QVERIFY(!ui.m_pPathRequester->isEnabled());
+}
+
+/**
+ * The pages, texts and defaults of a new project, with the Fast and the Slow
+ * system profile (BL-001).
+ */
+void TestForms::newProjectDefaults()
+{
+	const auto texts = [](const QListWidget* pList) {
+		QStringList slTexts;
+		for (int i = 0; i < pList->count(); i++)
+			slTexts << pList->item(i)->text();
+		return slTexts;
+	};
+
+	NewProjectDlg dlg(true);
+	QCOMPARE(dlg.windowTitle(), QString("Create Project"));
+	QStringList slPages;
+	for (int i = 0; i < dlg.tabWidget2->count(); i++)
+		slPages << dlg.tabWidget2->tabText(i).remove('&');
+	QCOMPARE(slPages, QStringList({"Details", "File Types", "Options",
+		"Advanced"}));
+	QCOMPARE(dlg.m_pCreateButton->text().remove('&'), QString("Create"));
+	QCOMPARE(dlg.m_pCancelButton->text().remove('&'), QString("Cancel"));
+
+	QVERIFY(dlg.m_pNameEdit->text().isEmpty());
+	QVERIFY(dlg.m_pPathRequester->url().isEmpty());
+	QVERIFY(!dlg.m_pHiddenDirCheck->isChecked());
+	QCOMPARE(dlg.m_pSrcRootRequester->url(), QString("/"));
+	QCOMPARE(texts(dlg.m_pTypesList), QStringList({"*.c", "*.h"}));
+	QCOMPARE(texts(dlg.m_pAvailTypesList), QStringList({"*.c", "*.h", "*.l",
+		"*.y", "*.S", "*.cc", "*.cpp", "*.cxx", "*.C", "*.hh", "*.hpp",
+		"*.hxx", "*.H"}));
+
+	QVERIFY(!dlg.m_pKernelCheck->isChecked());
+	QVERIFY(dlg.m_pInvCheck->isChecked());
+	QVERIFY(!dlg.m_pNoCompCheck->isChecked());
+	QVERIFY(!dlg.m_pSlowPathCheck->isChecked());
+	QVERIFY(dlg.m_pAutoRebuildCheck->isChecked());
+	QCOMPARE(dlg.m_pAutoRebuildSpin->value(), 10);
+	QVERIFY(dlg.m_pACCheck->isChecked());
+	QVERIFY(dlg.m_pACButton->isEnabled());
+	QVERIFY(!dlg.m_pTabWidthCheck->isChecked());
+
+	// 1.6.2 shows and stores an empty ctags command for a new project
+	QVERIFY(dlg.m_pCtagsCmdEdit->toPlainText().isEmpty());
+
+	// Options... next to the auto-completion check box
+	int nMinChars = -1, nDelay = -1, nMaxEntries = -1;
+	QString sTitle;
+	QTimer::singleShot(0, &dlg, [&]() {
+		auto* pDlg = qobject_cast<AutoCompletionDlg*>(
+			QApplication::activeModalWidget());
+		if (pDlg == nullptr)
+			return;
+
+		sTitle = pDlg->windowTitle();
+		nMinChars = pDlg->m_pMinCharsSpin->value();
+		nDelay = pDlg->m_pDelaySpin->value();
+		nMaxEntries = pDlg->m_pMaxEntriesSpin->value();
+		pDlg->reject();
+	});
+	dlg.m_pACButton->click();
+	QCOMPARE(sTitle, QString("Auto-Completion Properties"));
+	QCOMPARE(nMinChars, 3);
+	QCOMPARE(nDelay, 500);
+	QCOMPARE(nMaxEntries, 100);
+
+	ProjectBase::setFastProfileDefaults(false);
+	NewProjectDlg dlgSlow(true);
+	ProjectBase::setFastProfileDefaults(true);
+	QVERIFY(!dlgSlow.m_pAutoRebuildCheck->isChecked());
+	QVERIFY(!dlgSlow.m_pACCheck->isChecked());
 }
 
 void TestForms::newProjectRoundTrip()

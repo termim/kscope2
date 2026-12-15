@@ -343,11 +343,11 @@ QT_LOGGING_RULES="kscope.app.*=true;kscope.project=true" kscope
 
 ## Tests
 
-| Test           | Label  | File                             | What it checks                                                                                                                                                                                                                             |
-|----------------|--------|----------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `forms-format` | `port` | `tests/port/check-forms.sh`      | 20 forms, `welcomelayout.ui`, no Qt 3 / KDE classes or images, unique widget names, `uic` without messages, 20 generated headers with `tr2i18n`                                                                                            |
-| `formwidgets`  | `port` | `tests/port/tst_formwidgets.cpp` | `expandPath` rows and the history rules from the KDE 3 tables above                                                                                                                                                                        |
-| `forms`        | `port` | `tests/port/tst_forms.cpp`       | 14 forms set up through `Ui::` (key widgets, no Qt 3 / KDE classes), kept connections, `NewProjectDlg` round trip, types, properties and accept, `SearchResultsDlg` persistence, `ScanProgressDlg` threshold, `CscopeMsgDlg`, `WelcomeDlg` |
+| Test           | Label  | File                             | What it checks                                                                                                                                                                                                                                       |
+|----------------|--------|----------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `forms-format` | `port` | `tests/port/check-forms.sh`      | 20 forms, `welcomelayout.ui`, no Qt 3 / KDE classes or images, unique widget names, `uic` without messages, 20 generated headers with `tr2i18n`                                                                                                      |
+| `formwidgets`  | `port` | `tests/port/tst_formwidgets.cpp` | `expandPath` rows and the history rules from the KDE 3 tables above                                                                                                                                                                                  |
+| `forms`        | `port` | `tests/port/tst_forms.cpp`       | 14 forms set up through `Ui::` (key widgets, no Qt 3 / KDE classes), kept connections, `NewProjectDlg` defaults, round trip, types, properties and accept, `SearchResultsDlg` persistence, `ScanProgressDlg` threshold, `CscopeMsgDlg`, `WelcomeDlg` |
 
 The two Qt Tests run on the `offscreen` platform and need no display.
 

@@ -130,7 +130,8 @@ because the Project Files dialog stores absolute paths in `cscope.files`.
   (S15). Files that are already listed are not added twice.
 - Source: `doc/en/projects.docbook#project-files`, `src/projectfilesdlg.cpp:159`,
   `src/dirscanner.cpp:108`
-- Reference result:
+- Reference result: OK (2026-12-14): the dialogue starts in the source root, and the
+  question names 8 files.
 
 ### BL-007 Add files with Directory... (non-recursive)
 
@@ -215,7 +216,11 @@ because the Project Files dialog stores absolute paths in `cscope.files`.
 - Source: `src/kscope.cpp:553`, `src/kscope.cpp:1550`, `src/kscope.cpp:1571`,
   `src/kscope.cpp:1588`, `src/cscopefrontend.cpp:143`,
   `doc/en/query_system.docbook#queries`
-- Reference result:
+- Reference result: Not run as a whole. Neither cscope 15.6 nor 15.9 contains the text
+  "Building inverted index...", so the inverted index messages never appear with a stock
+  cscope. The start-up check never enables `-v`, because `kscope_config` prints its debug
+  prefixes ([formats.md](formats.md), section 6.6); the status bar therefore shows 0%
+  until "Done!".
 
 ### BL-014 Close project
 

@@ -237,6 +237,26 @@ void TestFrontends::cscopeArguments()
 		QStringLiteral("log_msg"), QStringLiteral("-d"), QStringLiteral("-C") }));
 	QCOMPARE(cs.workingDirectory(), QDir::tempPath());
 	waitDone(cs);
+
+	// Project options; -D only if this cscope supports it (BL-021)
+	const uint nAll = CscopeFrontend::Kernel | CscopeFrontend::InvIndex |
+		CscopeFrontend::NoCompression | CscopeFrontend::SlowPathDef;
+	QStringList slExpected = {QStringLiteral("-b"), QStringLiteral("-k"),
+		QStringLiteral("-q"), QStringLiteral("-c")};
+	CscopeFrontend::init(QDir::tempPath(), nAll);
+	TCscope csStock;
+	csStock.rebuild();
+	QCOMPARE(csStock.arguments(), slExpected);
+	waitDone(csStock);
+
+	CscopeFrontend::setSupArgs(CscopeFrontend::SlowPathDef);
+	TCscope csPatched;
+	csPatched.rebuild();
+	CscopeFrontend::setSupArgs(0);
+	CscopeFrontend::init(QDir::tempPath(), 0);
+	slExpected << QStringLiteral("-D");
+	QCOMPARE(csPatched.arguments(), slExpected);
+	waitDone(csPatched);
 }
 
 // --- ctags --------------------------------------------------------------------
