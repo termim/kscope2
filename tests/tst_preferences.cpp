@@ -216,8 +216,7 @@ void TestPreferences::invalidPaths()
 }
 
 /**
- * The colour and font lists are sorted by name and show the names in full, as
- * in 1.6.2.
+ * The colour and font lists are sorted by name and show the names in full.
  */
 void TestPreferences::elementLists()
 {

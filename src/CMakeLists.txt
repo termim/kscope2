@@ -4,10 +4,9 @@
 # stay in this flat directory; the grouping only drives source_group() and the
 # completeness check below.
 #
-# Port state (Main window & actions milestone): every source except main.cpp is
-# compiled into the kscope_ported object library, which the tests link; the kscope
-# executable is main.cpp linked with kscope_ported. Set -DKSCOPE_BUILD_APP=OFF to keep
-# the executable out of the default build.
+# Every source except main.cpp is compiled into the kscope_core object library, which
+# the tests link; the kscope executable is main.cpp linked with kscope_core. Set
+# -DKSCOPE_BUILD_APP=OFF to keep the executable out of the default build.
 
 # --- Module source lists --------------------------------------------------------
 set(kscope_app_SRCS
@@ -67,55 +66,6 @@ if(_missing OR _unknown)
 endif()
 message(STATUS "kscope: ${_n_unique} sources in ${CMAKE_CURRENT_SOURCE_DIR}")
 
-# --- Ported sources (kscope_ported) ------------------------------------------------
-# Sources that no longer use Qt 3 / KDE 3 APIs and compile against Qt 6. They are
-# built by default as an OBJECT library so regressions are caught while the rest of
-# the application is still being ported; each porting milestone adds its files here.
-set(KSCOPE_PORTED_SRCS
-    encoder.cpp
-    # Tool backends port: QProcess front-ends, no configuration or UI dependencies
-    frontend.cpp cscopefrontend.cpp ctagsfrontend.cpp dotfrontend.cpp
-    makefrontend.cpp configfrontend.cpp cscopeprogress.cpp
-    # Project & scanning port: KF6 KConfig project files, signal-based scanner
-    projectbase.cpp project.cpp projectmanager.cpp dirscanner.cpp
-    # Designer forms port: replacement widgets and dialogs on Ui:: classes
-    historycombo.cpp urlrequester.cpp
-    cscopemsgdlg.cpp newprojectdlg.cpp scanprogressdlg.cpp searchresultsdlg.cpp
-    welcomedlg.cpp
-    # Item views port: Qt 6 item views, settings passed in (no Config())
-    searchlist.cpp
-    queryview.cpp queryresultsmenu.cpp queryviewdriver.cpp queryviewdlg.cpp
-    bookmarksdlg.cpp
-    querypagebase.cpp querypage.cpp historyview.cpp historypage.cpp
-    treewidget.cpp makedlg.cpp
-    filelist.cpp fileview.cpp projectfilesdlg.cpp
-    ctagslist.cpp symboldlg.cpp
-    # Call graph port: QGraphicsView graph, settings passed in (no Config())
-    graphnode.cpp graphedge.cpp graphwidget.cpp progressdlg.cpp
-    calltreedlg.cpp calltreemanager.cpp graphprefdlg.cpp
-    # Editor integration port: KTextEditor 6 documents and views, settings passed in
-    tabwidget.cpp editormanager.cpp symbolcompletion.cpp editorpage.cpp
-    editortabs.cpp
-    # Configuration & preferences port: KF6 KConfig settings, Qt 6 dialog
-    kde3config.cpp
-    kscopeconfig.cpp
-    preferencesdlg.cpp prefcolor.cpp preffont.cpp preffrontend.cpp prefopt.cpp
-    # Main window & actions port: KF6 XMLGUI main window, Qt 6 docks and actions
-    kscopepixmaps.cpp
-    querywidget.cpp
-    kscopeactions.cpp
-    kscope.cpp
-    handbookdlg.cpp
-    openprojectdlg.cpp)
-
-foreach(_src IN LISTS KSCOPE_PORTED_SRCS)
-    if(NOT _src IN_LIST _listed)
-        message(FATAL_ERROR "kscope: ported source ${_src} is not in any module list")
-    endif()
-endforeach()
-list(LENGTH KSCOPE_PORTED_SRCS _n_ported_srcs)
-message(STATUS "kscope: ${_n_ported_srcs} of ${_n_unique} sources ported (kscope_ported)")
-
 # --- Generated parser for saved call-tree/graph files ---------------------------
 BISON_TARGET(dotparse dotparse.ypp ${CMAKE_CURRENT_BINARY_DIR}/dotparse.cpp
              DEFINES_FILE ${CMAKE_CURRENT_BINARY_DIR}/dotparse.h)
@@ -123,8 +73,7 @@ FLEX_TARGET(dotscan dotscan.lpp ${CMAKE_CURRENT_BINARY_DIR}/dotscan.cpp)
 ADD_FLEX_BISON_DEPENDENCY(dotscan dotparse)
 
 # --- Designer forms ---------------------------------------------------------------
-# Designer forms (Qt 6 format, converted from 1.6.2 by tools/forms/). Every form is
-# generated in the default build; ki18n_wrap_ui makes uic use tr2i18n (gettext).
+# ki18n_wrap_ui makes uic use tr2i18n (gettext).
 set(KSCOPE_UI_FORMS
     autocompletionlayout.ui bookmarkslayout.ui calltreelayout.ui cscopemsglayout.ui
     fileviewlayout.ui graphpreflayout.ui makelayout.ui newprojectlayout.ui
@@ -138,19 +87,20 @@ set(KSCOPE_RESOURCES kscope.qrc)
 list(LENGTH KSCOPE_UI_FORMS _n_forms)
 message(STATUS "kscope: ${_n_forms} Designer forms")
 
-# --- Ported sources ---------------------------------------------------------------
-# Every source except main.cpp (see KSCOPE_PORTED_SRCS above), with the generated
-# parser for saved call-tree files, the forms and the resources. The tests link it.
-add_library(kscope_ported OBJECT ${KSCOPE_PORTED_SRCS} ${BISON_dotparse_OUTPUTS}
+# --- Program code without main() (kscope_core) --------------------------------------
+# With the generated parser for saved call-tree files, the forms and the resources.
+set(kscope_core_SRCS ${kscope_SRCS})
+list(REMOVE_ITEM kscope_core_SRCS main.cpp)
+add_library(kscope_core OBJECT ${kscope_core_SRCS} ${BISON_dotparse_OUTPUTS}
     ${FLEX_dotscan_OUTPUTS} ${kscope_UI_HDRS} ${KSCOPE_RESOURCES})
-set_target_properties(kscope_ported PROPERTIES AUTOMOC ON AUTOUIC OFF AUTORCC ON)
-target_include_directories(kscope_ported PUBLIC
+set_target_properties(kscope_core PROPERTIES AUTOMOC ON AUTOUIC OFF AUTORCC ON)
+target_include_directories(kscope_core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR} ${PROJECT_BINARY_DIR})
 # TRANSLATION_DOMAIN: i18n() and the forms' tr2i18n() use the "kscope" catalogue, also
 # in the tests (which do not call setApplicationDomain()).
-target_compile_definitions(kscope_ported PUBLIC HAVE_CONFIG_H TRANSLATION_DOMAIN="kscope")
-# Direct dependencies: the ADR-0001 allow-list only.
-target_link_libraries(kscope_ported PUBLIC
+target_compile_definitions(kscope_core PUBLIC HAVE_CONFIG_H TRANSLATION_DOMAIN="kscope")
+# Direct dependencies: no others without a good reason (docs/building.md).
+target_link_libraries(kscope_core PUBLIC
     Qt6::Widgets
     KF6::TextEditor
     KF6::ConfigCore
@@ -164,9 +114,8 @@ set_target_properties(kscope PROPERTIES AUTOMOC ON AUTOUIC OFF)
 target_include_directories(kscope PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR} ${PROJECT_BINARY_DIR})
 target_compile_definitions(kscope PRIVATE HAVE_CONFIG_H)
-# Same direct dependencies as kscope_ported (ADR-0001 allow-list).
 target_link_libraries(kscope PRIVATE
-    kscope_ported
+    kscope_core
     Qt6::Widgets
     KF6::TextEditor
     KF6::ConfigCore
@@ -188,7 +137,6 @@ endif()
 install(PROGRAMS kscope_config DESTINATION ${KDE_INSTALL_DATADIR}/kscope)
 install(FILES net.sourceforge.kscope.desktop DESTINATION ${KDE_INSTALL_APPDIR})
 install(FILES net.sourceforge.kscope.metainfo.xml DESTINATION ${KDE_INSTALL_METAINFODIR})
-# KDE 3 named these hi16-app-kscope.png etc.; ECM only accepts freedesktop groups
-# ("apps"). The locolor lo16/lo32 icons are obsolete and not installed.
+# ECM only accepts freedesktop groups ("apps") in the file names.
 ecm_install_icons(ICONS 16-apps-kscope.png 32-apps-kscope.png
                   DESTINATION ${KDE_INSTALL_ICONDIR})

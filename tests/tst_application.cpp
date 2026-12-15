@@ -519,8 +519,8 @@ private:
 };
 
 /**
- * A copy of the sample with a project in <root>/.cscope (P-std of the
- * checklist), and a main window working on it.
+ * A copy of the sample with a project in <root>/.cscope, and a main
+ * window working on it.
  */
 class Sandbox
 {
@@ -710,7 +710,7 @@ bool Sandbox::create()
 
 /**
  * Replaces the project by the one that KScope 1.6.2 saved for the sample, with
- * its session (docs/baseline/reference-build.md).
+ * its session (tests/fixtures/saved-1.6).
  * @return	true if successful
  */
 bool Sandbox::useSavedProject()
@@ -4392,7 +4392,7 @@ void TestApplication::projectOf162()
 	QVERIFY(box.findTab(QStringLiteral("Definition of log_msg")) >= 0);
 	QVERIFY(box.findTab(QStringLiteral("History 1")) >= 0);
 
-	// The same query gives the same records as in 1.6.2 (a restored page is
+	// The same query gives the saved records (a restored page is
 	// sorted by function)
 	QVERIFY(box.query(CscopeFrontend::Reference, QStringLiteral("log_msg")));
 	QList<Record> listQueried = box.records(box.currentView());

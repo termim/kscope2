@@ -56,8 +56,7 @@ void TestEncoder::roundTrip_data()
 
 	QTest::newRow("empty") << QString();
 	QTest::newRow("printable ascii") << printable;
-	// ':' (0x3A), 'J' (0x4A), 'Z' (0x5A), 'j' (0x6A), 'z' (0x7A) have an 'A' nibble,
-	// the case 1.6.2 decoded wrongly.
+	// ':' (0x3A), 'J' (0x4A), 'Z' (0x5A), 'j' (0x6A), 'z' (0x7A) have an 'A' nibble
 	QTest::newRow("A nibbles") << QStringLiteral(":JZjz");
 	QTest::newRow("source line") << QStringLiteral("\tlog_msg(\"total\", total);");
 }
@@ -108,13 +107,13 @@ void TestEncoder::nonAsciiRoundTrip()
 	// Latin-1 "Gr\u00fc\u00dfe" = 47 72 FC DF 65. encode() shifts a signed char, so a
 	// byte >= 0x80 has a high nibble of -1, written as '/' instead of 'F'. decode()
 	// reverses that consistently, so the round trip still works, but the encoded text
-	// is not standard hex (1.6.2 behavior, kept).
+	// is not standard hex (kept for the saved files).
 	Encoder enc;
 	const QString sPlain = QStringLiteral("Gr\u00fc\u00dfe");
 	const QString sEncoded = QString::fromLatin1(enc.encode(sPlain));
 	QCOMPARE(QString::fromLatin1(enc.decode(sEncoded)), sPlain);
 
-	QEXPECT_FAIL("", "1.6.2 encode() writes '/' for the high nibble of bytes >= 0x80",
+	QEXPECT_FAIL("", "encode() writes '/' for the high nibble of bytes >= 0x80",
 		Continue);
 	QCOMPARE(sEncoded, QStringLiteral("4772FCDF65"));
 }

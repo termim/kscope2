@@ -17,21 +17,21 @@ set_tests_properties(tool-output PROPERTIES
 # --- Tests of the program -------------------------------------------------------------------
 find_package(Qt6 REQUIRED COMPONENTS Test)
 
-# Encoder (src/encoder.cpp, compiled in kscope_ported).
+# Encoder (src/encoder.cpp, compiled in kscope_core).
 add_executable(tst_encoder tst_encoder.cpp)
 set_target_properties(tst_encoder PROPERTIES AUTOMOC ON)
-target_link_libraries(tst_encoder PRIVATE kscope_ported Qt6::Test)
+target_link_libraries(tst_encoder PRIVATE kscope_core Qt6::Test)
 add_test(NAME encoder COMMAND tst_encoder)
 set_tests_properties(encoder PROPERTIES LABELS unit ENVIRONMENT "${_test_env}")
 
-# Tool back-ends (src/*frontend.cpp, compiled in kscope_ported): parsers over both
-# fixture sets, argument mapping, and end-to-end cscope/make runs on the sample.
+# Tool back-ends (src/*frontend.cpp, compiled in kscope_core): parsers over
+# recorded output, argument mapping, and end-to-end cscope/make runs on the sample.
 add_executable(tst_frontends tst_frontends.cpp)
 set_target_properties(tst_frontends PROPERTIES AUTOMOC ON)
 target_include_directories(tst_frontends PRIVATE ${PROJECT_SOURCE_DIR}/src)
 target_compile_definitions(tst_frontends PRIVATE
     KSCOPE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
-target_link_libraries(tst_frontends PRIVATE kscope_ported Qt6::Test)
+target_link_libraries(tst_frontends PRIVATE kscope_core Qt6::Test)
 add_test(NAME frontends COMMAND tst_frontends)
 set_tests_properties(frontends PROPERTIES LABELS unit ENVIRONMENT "${_test_env}")
 
@@ -43,7 +43,7 @@ target_include_directories(tst_project PRIVATE ${PROJECT_SOURCE_DIR}/src
                                                ${PROJECT_SOURCE_DIR}/tests)
 target_compile_definitions(tst_project PRIVATE
     KSCOPE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
-target_link_libraries(tst_project PRIVATE kscope_ported Qt6::Test)
+target_link_libraries(tst_project PRIVATE kscope_core Qt6::Test)
 add_test(NAME project COMMAND tst_project)
 set_tests_properties(project PROPERTIES LABELS unit ENVIRONMENT "${_test_env}")
 
@@ -51,7 +51,7 @@ set_tests_properties(project PROPERTIES LABELS unit ENVIRONMENT "${_test_env}")
 add_executable(tst_dirscanner tst_dirscanner.cpp)
 set_target_properties(tst_dirscanner PROPERTIES AUTOMOC ON)
 target_include_directories(tst_dirscanner PRIVATE ${PROJECT_SOURCE_DIR}/src)
-target_link_libraries(tst_dirscanner PRIVATE kscope_ported Qt6::Test)
+target_link_libraries(tst_dirscanner PRIVATE kscope_core Qt6::Test)
 add_test(NAME dirscanner COMMAND tst_dirscanner)
 set_tests_properties(dirscanner PROPERTIES LABELS unit ENVIRONMENT "${_test_env}")
 
@@ -68,18 +68,18 @@ set_tests_properties(forms-format PROPERTIES LABELS unit ENVIRONMENT "${_test_en
 add_executable(tst_formwidgets tst_formwidgets.cpp)
 set_target_properties(tst_formwidgets PROPERTIES AUTOMOC ON)
 target_include_directories(tst_formwidgets PRIVATE ${PROJECT_SOURCE_DIR}/src)
-target_link_libraries(tst_formwidgets PRIVATE kscope_ported Qt6::Test)
+target_link_libraries(tst_formwidgets PRIVATE kscope_core Qt6::Test)
 add_test(NAME formwidgets COMMAND tst_formwidgets)
 set_tests_properties(formwidgets PROPERTIES
     LABELS unit
     ENVIRONMENT "${_test_env};QT_QPA_PLATFORM=offscreen")
 
-# Forms set up through their Ui:: classes and the dialogs compiled in kscope_ported
+# Forms set up through their Ui:: classes and the dialogs compiled in kscope_core
 # (new project, search results, scan progress, cscope messages, welcome).
 add_executable(tst_forms tst_forms.cpp)
 set_target_properties(tst_forms PROPERTIES AUTOMOC ON)
 target_include_directories(tst_forms PRIVATE ${PROJECT_SOURCE_DIR}/src)
-target_link_libraries(tst_forms PRIVATE kscope_ported Qt6::Test)
+target_link_libraries(tst_forms PRIVATE kscope_core Qt6::Test)
 add_test(NAME forms COMMAND tst_forms)
 set_tests_properties(forms PROPERTIES
     LABELS unit
@@ -88,7 +88,7 @@ set_tests_properties(forms PROPERTIES
 add_executable(tst_queryviews tst_queryviews.cpp)
 set_target_properties(tst_queryviews PROPERTIES AUTOMOC ON)
 target_include_directories(tst_queryviews PRIVATE ${PROJECT_SOURCE_DIR}/src)
-target_link_libraries(tst_queryviews PRIVATE kscope_ported Qt6::Test)
+target_link_libraries(tst_queryviews PRIVATE kscope_core Qt6::Test)
 target_compile_definitions(tst_queryviews PRIVATE
     KSCOPE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 add_test(NAME queryviews COMMAND tst_queryviews)
@@ -99,7 +99,7 @@ set_tests_properties(queryviews PROPERTIES
 add_executable(tst_querywidget tst_querywidget.cpp)
 set_target_properties(tst_querywidget PROPERTIES AUTOMOC ON)
 target_include_directories(tst_querywidget PRIVATE ${PROJECT_SOURCE_DIR}/src)
-target_link_libraries(tst_querywidget PRIVATE kscope_ported Qt6::Test)
+target_link_libraries(tst_querywidget PRIVATE kscope_core Qt6::Test)
 target_compile_definitions(tst_querywidget PRIVATE
     KSCOPE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 add_test(NAME querywidget COMMAND tst_querywidget)
@@ -111,7 +111,7 @@ add_executable(tst_mainwindow tst_mainwindow.cpp)
 set_target_properties(tst_mainwindow PROPERTIES AUTOMOC ON)
 target_include_directories(tst_mainwindow PRIVATE ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(tst_mainwindow PRIVATE
-    kscope_ported Qt6::Test KF6::TextEditor KF6::XmlGui)
+    kscope_core Qt6::Test KF6::TextEditor KF6::XmlGui)
 target_compile_definitions(tst_mainwindow PRIVATE
     KSCOPE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 add_test(NAME mainwindow COMMAND tst_mainwindow)
@@ -126,7 +126,7 @@ add_executable(tst_application tst_application.cpp)
 set_target_properties(tst_application PROPERTIES AUTOMOC ON)
 target_include_directories(tst_application PRIVATE ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(tst_application PRIVATE
-    kscope_ported Qt6::Test KF6::TextEditor KF6::XmlGui)
+    kscope_core Qt6::Test KF6::TextEditor KF6::XmlGui)
 target_compile_definitions(tst_application PRIVATE
     KSCOPE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 add_test(NAME application COMMAND tst_application)
@@ -140,7 +140,7 @@ add_executable(tst_i18n tst_i18n.cpp)
 set_target_properties(tst_i18n PROPERTIES AUTOMOC ON)
 target_include_directories(tst_i18n PRIVATE ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(tst_i18n PRIVATE
-    kscope_ported Qt6::Test KF6::TextEditor KF6::XmlGui KF6::I18n)
+    kscope_core Qt6::Test KF6::TextEditor KF6::XmlGui KF6::I18n)
 target_compile_definitions(tst_i18n PRIVATE
     KSCOPE_SOURCE_DIR="${PROJECT_SOURCE_DIR}"
     KSCOPE_LOCALE_DIR="${PROJECT_BINARY_DIR}/locale")
@@ -152,7 +152,7 @@ set_tests_properties(i18n PROPERTIES LABELS unit TIMEOUT 120
 add_executable(tst_lists tst_lists.cpp)
 set_target_properties(tst_lists PROPERTIES AUTOMOC ON)
 target_include_directories(tst_lists PRIVATE ${PROJECT_SOURCE_DIR}/src)
-target_link_libraries(tst_lists PRIVATE kscope_ported Qt6::Test)
+target_link_libraries(tst_lists PRIVATE kscope_core Qt6::Test)
 target_compile_definitions(tst_lists PRIVATE
     KSCOPE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 add_test(NAME lists COMMAND tst_lists)
@@ -163,7 +163,7 @@ set_tests_properties(lists PROPERTIES
 add_executable(tst_callgraph tst_callgraph.cpp)
 set_target_properties(tst_callgraph PROPERTIES AUTOMOC ON)
 target_include_directories(tst_callgraph PRIVATE ${PROJECT_SOURCE_DIR}/src)
-target_link_libraries(tst_callgraph PRIVATE kscope_ported Qt6::Test)
+target_link_libraries(tst_callgraph PRIVATE kscope_core Qt6::Test)
 target_compile_definitions(tst_callgraph PRIVATE
     KSCOPE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 add_test(NAME callgraph COMMAND tst_callgraph)
@@ -174,7 +174,7 @@ set_tests_properties(callgraph PROPERTIES
 add_executable(tst_calltree tst_calltree.cpp)
 set_target_properties(tst_calltree PROPERTIES AUTOMOC ON)
 target_include_directories(tst_calltree PRIVATE ${PROJECT_SOURCE_DIR}/src)
-target_link_libraries(tst_calltree PRIVATE kscope_ported Qt6::Test)
+target_link_libraries(tst_calltree PRIVATE kscope_core Qt6::Test)
 target_compile_definitions(tst_calltree PRIVATE
     KSCOPE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 add_test(NAME calltree COMMAND tst_calltree)
@@ -186,7 +186,7 @@ set_tests_properties(calltree PROPERTIES
 add_executable(tst_editor tst_editor.cpp)
 set_target_properties(tst_editor PROPERTIES AUTOMOC ON)
 target_include_directories(tst_editor PRIVATE ${PROJECT_SOURCE_DIR}/src)
-target_link_libraries(tst_editor PRIVATE kscope_ported Qt6::Test KF6::TextEditor)
+target_link_libraries(tst_editor PRIVATE kscope_core Qt6::Test KF6::TextEditor)
 target_compile_definitions(tst_editor PRIVATE
     KSCOPE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 add_test(NAME editor COMMAND tst_editor)
@@ -197,7 +197,7 @@ set_tests_properties(editor PROPERTIES
 add_executable(tst_editortabs tst_editortabs.cpp)
 set_target_properties(tst_editortabs PROPERTIES AUTOMOC ON)
 target_include_directories(tst_editortabs PRIVATE ${PROJECT_SOURCE_DIR}/src)
-target_link_libraries(tst_editortabs PRIVATE kscope_ported Qt6::Test KF6::TextEditor)
+target_link_libraries(tst_editortabs PRIVATE kscope_core Qt6::Test KF6::TextEditor)
 target_compile_definitions(tst_editortabs PRIVATE
     KSCOPE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 add_test(NAME editortabs COMMAND tst_editortabs)
@@ -210,7 +210,7 @@ add_executable(tst_kscopeconfig tst_kscopeconfig.cpp cfgcase.cpp)
 set_target_properties(tst_kscopeconfig PROPERTIES AUTOMOC ON)
 target_include_directories(tst_kscopeconfig PRIVATE ${PROJECT_SOURCE_DIR}/src
     ${PROJECT_SOURCE_DIR}/tests)
-target_link_libraries(tst_kscopeconfig PRIVATE kscope_ported Qt6::Test)
+target_link_libraries(tst_kscopeconfig PRIVATE kscope_core Qt6::Test)
 target_compile_definitions(tst_kscopeconfig PRIVATE
     KSCOPE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 add_test(NAME kscopeconfig COMMAND tst_kscopeconfig)
@@ -222,7 +222,7 @@ set_tests_properties(kscopeconfig PROPERTIES
 add_executable(tst_preferences tst_preferences.cpp)
 set_target_properties(tst_preferences PROPERTIES AUTOMOC ON)
 target_include_directories(tst_preferences PRIVATE ${PROJECT_SOURCE_DIR}/src)
-target_link_libraries(tst_preferences PRIVATE kscope_ported Qt6::Test)
+target_link_libraries(tst_preferences PRIVATE kscope_core Qt6::Test)
 target_compile_definitions(tst_preferences PRIVATE
     KSCOPE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 add_test(NAME preferences COMMAND tst_preferences)

@@ -1,7 +1,4 @@
-# KScope: CMake + ECM build for the Qt 6 port.
-#
-# Target stack and its build-system consequences: docs/adr-0001-target-stack.md.
-# Build instructions: docs/building.md.
+# KScope: CMake + ECM build. Instructions and design notes: docs/building.md.
 cmake_minimum_required(VERSION 3.16)
 
 project(kscope VERSION 2.0.0 LANGUAGES CXX)
@@ -15,14 +12,14 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 #
 # Deliberately NOT included: KDECompilerSettings (and KDECMakeSettings, which pulls it
 # in). It defines QT_NO_KEYWORDS, and KScope's headers use the bare Qt keywords
-# signals/slots/emit (ADR-0001, "Build system"). Renaming them to Q_SIGNALS/Q_SLOTS/
+# signals/slots/emit (docs/building.md). Renaming them to Q_SIGNALS/Q_SLOTS/
 # Q_EMIT can be a later, separate change.
 find_package(ECM 6.0 REQUIRED NO_MODULE)
 list(APPEND CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
 include(KDEInstallDirs)
 include(ECMInstallIcons)
 
-# --- Dependencies (ADR-0001 allow-list) --------------------------------------
+# --- Dependencies ------------------------------------------------------------
 find_package(Qt6 6.6 REQUIRED COMPONENTS Core Widgets)  # 6.6: QRegularExpression::NonPathWildcardConversion
 find_package(KF6 REQUIRED COMPONENTS TextEditor Config I18n XmlGui CoreAddons)
 find_package(FLEX REQUIRED)

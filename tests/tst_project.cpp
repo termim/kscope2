@@ -432,7 +432,7 @@ void TestProject::temporaryProject()
 	QCOMPARE(proj.getSourceRoot(), QFileInfo(sFile).absolutePath());
 }
 
-// Representative real artifact: the baseline sample project, created, scanned
+// The sample project, created, scanned
 // with DirScanner, stored and reopened through ProjectManager
 void TestProject::sampleProjectEndToEnd()
 {

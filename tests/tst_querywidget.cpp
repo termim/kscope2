@@ -379,9 +379,8 @@ void TestQueryWidget::menuWithoutPage()
 }
 
 /**
- * Query and history pages saved by KScope 1.6.2
- * (docs/baseline/reference-build.md) come back locked and sorted by function,
- * as in 1.6.2, and are saved again under the same names without any loss.
+ * Query and history pages saved by KScope 1.6.2 (tests/fixtures/saved-1.6)
+ * come back locked and sorted by function, and are saved again under the same names without any loss.
  */
 void TestQueryWidget::pagesOf162()
 {

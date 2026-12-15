@@ -11,7 +11,7 @@
 #   VERBOSE=0   only print errors (default 1: log every step to stderr)
 #   CSCOPE, CTAGS, DOT, MAKE, CC   override the tool commands
 #
-# Each tool is run with the exact arguments KScope uses (see docs/baseline/formats.md):
+# Each tool is run with the exact arguments KScope uses (see docs/formats.md):
 #   cscope  src/cscopefrontend.cpp run()/query()/rebuild()
 #   ctags   src/ctagsfrontend.cpp run(), with DEF_CTAGS_COMMAND from src/projectbase.h
 #   dot     src/dotfrontend.cpp run(), input in the GraphWidget::write() format
