@@ -25,7 +25,7 @@ Build and install
     cmake --build build
     sudo cmake --install build
 
-More in the file INSTALL and in docs/port/building.md.
+More in the file INSTALL and in docs/building.md.
 
 Getting started
 ---------------

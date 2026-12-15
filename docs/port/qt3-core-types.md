@@ -8,12 +8,12 @@ milestones (see [the KDE 3 API inventory](kde-api-inventory.md)).
 ## Checking for leftovers
 
 ```sh
-tests/port/check-qt3-core.sh            # every remaining hit, with a replacement hint
-tests/port/check-qt3-core.sh --summary  # counts per pattern
+tests/check-qt3-core.sh            # every remaining hit, with a replacement hint
+tests/check-qt3-core.sh --summary  # counts per pattern
 ```
 
 Exit code 0 means no Qt 3 core API is left in `src/`. The patterns live in
-`tests/port/qt3-core-apis.txt` (`<grep -E pattern> => <hint>`); CTest runs the check as
+`tests/qt3-core-apis.txt` (`<grep -E pattern> => <hint>`); CTest runs the check as
 `qt3-core-apis`. On the 1.6.2 sources it reports 172 hits; on the port, 0.
 
 Only names that exist **solely** in Qt 3 are scanned. Names that also exist in Qt 6
@@ -78,7 +78,7 @@ explicitly where Qt 3 did it implicitly:
 | `symbolcompletion`, `symboldlg`                                     | unanchored                     | `capturedTexts().first()` → `captured(0)`                                                                  |                                                                                |
 
 The make regexes were checked against every line of
-`tests/baseline/fixtures/make/broken.out`, comparing old and new behavior. In
+`tests/tooldata/fixtures/make/broken.out`, comparing old and new behavior. In
 `QRegularExpression`, `.` still matches `\r`, so CRLF output behaves as before.
 
 ## Behavior differences to know about
@@ -99,7 +99,7 @@ The make regexes were checked against every line of
 
 `src/encoder.cpp` (hex encoding of call text in saved call-tree files) is the first
 fully ported file. It compiles in the `kscope_ported` library and has a Qt Test
-(`tests/port/tst_encoder.cpp`, CTest `encoder`).
+(`tests/tst_encoder.cpp`, CTest `encoder`).
 
 - **Fixed:** 1.6.2 decoded the hex digit `A` as 17 (`HEX_TO_CHAR` used `> 'A'`). Saved
   files containing a byte with an `A` nibble (`:` is 0x3A) were read back wrongly; the

@@ -129,7 +129,7 @@ in the handbook" concern behaviour that the handbook does not mention, so its te
 correct. The behaviour changes of this page are the handbook's own and are not listed.
 
 The screenshots were replaced for 2.0.0: they show the port with the Breeze style and the
-sample project of `tests/baseline/sample`, without window frames.
+sample project of `tests/tooldata/sample`, without window frames.
 
 | Port document         | Change                                                                 | Handbook page / section                                                               |
 |-----------------------|------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
@@ -269,11 +269,11 @@ With `--prefix` pointing elsewhere this prints `cmake -E touch: failed to update
 | Test             | Label       | What it checks                                                                        |
 |------------------|-------------|---------------------------------------------------------------------------------------|
 | `i18n-catalog`   | `packaging` | `tools/i18n/messages.sh check`: the template is current, every catalogue compiles     |
-| `desktop-file`   | `packaging` | `tests/port/check-packaging.sh desktop`: `desktop-file-validate` prints nothing       |
-| `appstream`      | `packaging` | `tests/port/check-packaging.sh appstream`: `appstreamcli validate --no-net` passes    |
-| `handbook-links` | `packaging` | `tests/port/check-handbook.py doc/en`: links, anchors, images, no DocBook left        |
-| `install-layout` | `packaging` | `tests/port/check-install.sh`: installed files equal the list above                   |
-| `i18n`           | `port`      | `tests/port/tst_i18n.cpp`: `i18n()`, forms and XMLGUI menus use the Chinese catalogue |
+| `desktop-file`   | `packaging` | `tests/check-packaging.sh desktop`: `desktop-file-validate` prints nothing       |
+| `appstream`      | `packaging` | `tests/check-packaging.sh appstream`: `appstreamcli validate --no-net` passes    |
+| `handbook-links` | `packaging` | `tests/check-handbook.py doc/en`: links, anchors, images, no DocBook left        |
+| `install-layout` | `packaging` | `tests/check-install.sh`: installed files equal the list above                   |
+| `i18n`           | `port`      | `tests/tst_i18n.cpp`: `i18n()`, forms and XMLGUI menus use the Chinese catalogue |
 | `mainwindow`     | `port`      | `helpContentsOpensHandbook`, `helpContentsMissing`: Help > KScope Handbook            |
 
 The packaging checks exit with 2 (reported as skipped) when their validator is missing.

@@ -12,20 +12,20 @@ comparison.
 | Behavior checklist         | [checklist.md](checklist.md)             | 134 `BL-NNN` items: steps, expected result, source reference |
 | Formats and tool contracts | [formats.md](formats.md)                 | On-disk formats, exact tool command lines, known 1.6.2 bugs  |
 | Reference build            | [reference-build.md](reference-build.md) | Running original 1.6.2 in a Debian lenny container           |
-| Sample project             | `tests/baseline/sample/`                 | Deterministic C project; constructs S01–S15 in its README    |
-| Cscope queries             | `tests/baseline/queries.txt`             | Query list used for the cscope fixtures                      |
-| Graph input                | `tests/baseline/graph/callgraph.dot`     | DOT input in KScope's `GraphWidget` format                   |
-| Capture script             | `tests/baseline/capture-fixtures.sh`     | Runs cscope/ctags/dot/make/kscope_config like KScope does    |
-| Check script               | `tests/baseline/check-fixtures.sh`       | Regenerates fixtures and diffs them against the golden set   |
-| Current-tool fixtures      | `tests/baseline/fixtures/`               | Golden output from the host tools (checked)                  |
-| 2008-tool fixtures         | `tests/baseline/fixtures-2008/`          | Frozen output from lenny's tools (not checked)               |
+| Sample project             | `tests/tooldata/sample/`                 | Deterministic C project; constructs S01–S15 in its README    |
+| Cscope queries             | `tests/tooldata/queries.txt`             | Query list used for the cscope fixtures                      |
+| Graph input                | `tests/tooldata/graph/callgraph.dot`     | DOT input in KScope's `GraphWidget` format                   |
+| Capture script             | `tests/tooldata/capture-fixtures.sh`     | Runs cscope/ctags/dot/make/kscope_config like KScope does    |
+| Check script               | `tests/tooldata/check-fixtures.sh`       | Regenerates fixtures and diffs them against the golden set   |
+| Current-tool fixtures      | `tests/tooldata/fixtures/`               | Golden output from the host tools (checked)                  |
+| 2008-tool fixtures         | `tests/tooldata/fixtures-2008/`          | Frozen output from lenny's tools (not checked)               |
 | Reference container        | `tools/reference/`                       | `Dockerfile`, `run.sh` (X11, VNC or shell)                   |
 
 ## Quick use
 
 ```sh
-tests/baseline/check-fixtures.sh       # exit 0: fixtures match, 1: drift, 2: tool missing
-tests/baseline/capture-fixtures.sh     # regenerate tests/baseline/fixtures/ after a deliberate change
+tests/tooldata/check-fixtures.sh       # exit 0: fixtures match, 1: drift, 2: tool missing
+tests/tooldata/capture-fixtures.sh     # regenerate tests/tooldata/fixtures/ after a deliberate change
 tools/reference/run.sh --vnc           # run the original 1.6.2; VNC on localhost:5900
 ```
 
@@ -69,12 +69,12 @@ Host paths are replaced by `$SAMPLE`, `$WORK`, `$REPO`, `$CSCOPE_PATH`, `$CTAGS_
 ### How the 2.0 release was verified
 
 - An item counts as covered where a Qt Test checks everything under "Expected". Most of
-  these tests are in `tests/port/tst_parity.cpp`; they drive the main window on the sample
+  these tests are in `tests/tst_parity.cpp`; they drive the main window on the sample
   project with the real tools.
 - The remaining parts were run in the application.
 - The reference build was used where an expectation was doubtful or the port differed. The
   observation is in the item's "Reference result".
-- `tests/port/check-parity.py . --release` passes when no item is open or failed.
+- `tests/check-parity.py . --release` passes when no item is open or failed.
 
 ## Known gaps and findings
 

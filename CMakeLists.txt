@@ -1,7 +1,7 @@
 # KScope: CMake + ECM build for the Qt 6 port.
 #
-# Target stack and its build-system consequences: docs/port/adr-0001-target-stack.md.
-# Build instructions: docs/port/building.md.
+# Target stack and its build-system consequences: docs/adr-0001-target-stack.md.
+# Build instructions: docs/building.md.
 cmake_minimum_required(VERSION 3.16)
 
 project(kscope VERSION 2.0.0 LANGUAGES CXX)
@@ -42,7 +42,7 @@ add_subdirectory(src)
 
 # Translations: compiles po/<lang>/kscope.po into <build>/locale/<lang>/LC_MESSAGES/
 # kscope.mo and installs it under KDE_INSTALL_LOCALEDIR. Update the catalogues with
-# tools/i18n/messages.sh (see docs/port/i18n-packaging.md).
+# tools/i18n/messages.sh (see docs/packaging.md).
 ki18n_install(po)
 
 # The handbook (Markdown + screenshots), shown by Help > KScope Handbook.

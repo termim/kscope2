@@ -61,7 +61,7 @@ tools/reference/run.sh --shell    # bash in the container
 ```
 
 The repository is mounted at `/repo`; the baseline sample is at
-`/repo/tests/baseline/sample`. KScope's settings (`/root/.kde`) persist in the Docker
+`/repo/tests/tooldata/sample`. KScope's settings (`/root/.kde`) persist in the Docker
 volume `kscope-reference-home`. Remove the volume to start from default settings:
 `docker volume rm kscope-reference-home`.
 
@@ -76,7 +76,7 @@ volume `kscope-reference-home`. Remove the volume to start from default settings
 
 ## 2008-era tool fixtures
 
-`tests/baseline/fixtures-2008/` was produced by running the same capture script inside
+`tests/tooldata/fixtures-2008/` was produced by running the same capture script inside
 this image (the image ID is recorded in its `VERSIONS` file). This step mounts the
 **working tree**, not the 1.6.2 tag; that still works after the port because it only uses
 `tests/` and `src/kscope_config`:
@@ -85,11 +85,11 @@ this image (the image ID is recorded in its `VERSIONS` file). This step mounts t
 docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":/repo \
     -e REFERENCE_IMAGE="kscope-reference:1.6.2 <image id>" \
     kscope-reference:1.6.2 \
-    sh /repo/tests/baseline/capture-fixtures.sh /repo/tests/baseline/fixtures-2008
+    sh /repo/tests/tooldata/capture-fixtures.sh /repo/tests/tooldata/fixtures-2008
 ```
 
 This set is frozen; `check-fixtures.sh` does not compare it. Notable differences from the
-current-tool set in `tests/baseline/fixtures/`:
+current-tool set in `tests/tooldata/fixtures/`:
 
 | Area   | 2008 tools                                                                | Current tools                                                                         |
 |--------|---------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
@@ -118,7 +118,7 @@ left out. To capture the files again, work under `/root`: it is the only directo
 survives the container, because `run.sh` uses `--rm`.
 
 1. In `tools/reference/run.sh --shell`, run
-   `cp -r /repo/tests/baseline/sample /root/kscope-sample`.
+   `cp -r /repo/tests/tooldata/sample /root/kscope-sample`.
 2. Start KScope with `tools/reference/run.sh` and create a project: name `baseline`, path
    `/root`, source root `/root/kscope-sample`. Add all 8 files with Tree...
 3. Run "References to `log_msg`" and lock the page. Run "Definition of `log_msg`" and lock
@@ -128,7 +128,7 @@ survives the container, because `run.sh` uses `--rm`.
    `process_items` in the called tree, look at the calling tree, and return to the graph.
 5. Project > Close Project writes the files to `/root/baseline`.
 6. In `run.sh --shell`, copy every file except `cscope*.out` with
-   `sed 's|/root/kscope-sample|$SAMPLE|g'` to `/repo/tests/baseline/fixtures-2008/saved/`,
+   `sed 's|/root/kscope-sample|$SAMPLE|g'` to `/repo/tests/fixtures/saved-1.6/`,
    and run `chown -R <uid>:<gid>` on it, because the container runs as root.
 
 Reopening the project in 1.6.2 sorts loaded query pages and call trees by function, in the

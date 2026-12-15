@@ -228,7 +228,7 @@ void writeIntList(KConfigGroup& g, const char* pKey, const QList<int>& list)
 
 /**
  * Reads a colour like KDE 3 KConfigBase::readColorEntry() (results confirmed
- * by tests/port/fixtures/kscoperc/kde3/oddvalues):
+ * by tests/fixtures/kscoperc/kde3/oddvalues):
  * - a missing or empty entry gives the default;
  * - a value starting with '#' is a colour name ("#102030"); an unparsable one
  *   ("#zzzzzz") gives an invalid colour, not the default;

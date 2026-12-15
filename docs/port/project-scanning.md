@@ -59,20 +59,20 @@ from `tools/reference/` ([details](../baseline/reference-build.md)).
 
 | Piece                                          | Role                                                                 |
 |------------------------------------------------|----------------------------------------------------------------------|
-| `tests/port/fixtures/project/cases/*.in`       | 10 cases: what to write (name, options, session, raw entries)        |
-| `tests/port/kde3/kde3projtool.cpp`             | KDE 3 helper: the 1.6.2 project code, copied, in `write`/`read` mode |
-| `tests/port/kde3/kde3projtool.sh`              | Builds and runs the helper in the image (exit 2 without Docker)      |
-| `tests/port/kde3/generate-project-fixtures.sh` | Regenerates the committed KDE 3 fixtures                             |
-| `tests/port/fixtures/project/kde3/<case>/`     | `cscope.proj` written by KDE 3                                       |
-| `tests/port/fixtures/project/kde3/<case>.out`  | Dump of that file as read by KDE 3                                   |
-| `tests/port/projcase.h/.cpp`, `projtool.cpp`   | The same case/dump format for the port                               |
-| `tests/port/kde3/check-project-roundtrip.sh`   | KDE 3 reads files written by the port (CTest `project-kde3`)         |
+| `tests/fixtures/project/cases/*.in`       | 10 cases: what to write (name, options, session, raw entries)        |
+| `tests/kde3/kde3projtool.cpp`             | KDE 3 helper: the 1.6.2 project code, copied, in `write`/`read` mode |
+| `tests/kde3/kde3projtool.sh`              | Builds and runs the helper in the image (exit 2 without Docker)      |
+| `tests/kde3/generate-project-fixtures.sh` | Regenerates the committed KDE 3 fixtures                             |
+| `tests/fixtures/project/kde3/<case>/`     | `cscope.proj` written by KDE 3                                       |
+| `tests/fixtures/project/kde3/<case>.out`  | Dump of that file as read by KDE 3                                   |
+| `tests/projcase.h/.cpp`, `projtool.cpp`   | The same case/dump format for the port                               |
+| `tests/kde3/check-project-roundtrip.sh`   | KDE 3 reads files written by the port (CTest `project-kde3`)         |
 
 A **case** file has one `key=value` per line: `version`, `name`, `options=yes`,
 `opt.<field>`, `session=yes`, `sess.<field>` and `raw.<Group>/<Key>`. Values escape
 `\\`, `\n`, `\t` and `\s` (space). A **dump** is `open=error`, or `open=ok` followed by
 the name, the raw `FileTypes` string, every option and every session value; lists are
-written as `<name>.count=N` plus N `<name>[]=` lines. `tests/port/projcase.h` has the
+written as `<name>.count=N` plus N `<name>[]=` lines. `tests/projcase.h` has the
 full description.
 
 The cases are `new-fast`, `new-slow-ctags`, `session`, `special-values`,
@@ -88,7 +88,7 @@ No differences are known. To regenerate the fixtures after adding a case (needs 
 `kscope-reference:1.6.2` image):
 
 ```sh
-tests/port/kde3/generate-project-fixtures.sh
+tests/kde3/generate-project-fixtures.sh
 ```
 
 ## Behaviour changes
@@ -152,11 +152,11 @@ QT_LOGGING_RULES="kscope.project*.debug=true" kscope
 
 | Test (CTest)   | Label       | Source                                       | Covers                                                                |
 |----------------|-------------|----------------------------------------------|-----------------------------------------------------------------------|
-| `project`      | `port`      | `tests/port/tst_project.cpp`                 | KDE 3 fixtures both ways, error messages, `ProjectManager::create()`  |
+| `project`      | `port`      | `tests/tst_project.cpp`                 | KDE 3 fixtures both ways, error messages, `ProjectManager::create()`  |
 |                |             |                                              | cases, `setOptions()`, `cscope.files`, profiles, temporary projects,  |
 |                |             |                                              | the baseline sample scanned and stored end to end                     |
-| `dirscanner`   | `port`      | `tests/port/tst_dirscanner.cpp`              | Flat, recursive, snapshot, `;` filters, symlink loop, cancel, destroy |
-| `project-kde3` | `reference` | `tests/port/kde3/check-project-roundtrip.sh` | KDE 3 reads the port's files (`projtool`); skipped without Docker     |
+| `dirscanner`   | `port`      | `tests/tst_dirscanner.cpp`              | Flat, recursive, snapshot, `;` filters, symlink loop, cancel, destroy |
+| `project-kde3` | `reference` | `tests/kde3/check-project-roundtrip.sh` | KDE 3 reads the port's files (`projtool`); skipped without Docker     |
 
 ## See also
 

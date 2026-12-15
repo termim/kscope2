@@ -1,0 +1,649 @@
+/*
+ * tst_frontends: Qt Test for the tool back-ends (src/*frontend.cpp). Parser tests
+ * feed recorded tool output (tests/tooldata/fixtures, and tests/fixtures/old-tools
+ * for make before 4.0 and Exuberant Ctags) through the real parsers, in 1-byte, 7-byte
+ * and whole chunks.
+ *
+ * Technique: run() / query() set up the parser state and start a process. With the
+ * program set to /bin/true the process prints nothing, so the test feeds fixture
+ * bytes synchronously before the event loop delivers the exit. The same call lets the
+ * test check program() / arguments().
+ *
+ * See docs/front-ends.md.
+ */
+
+#include <QDir>
+#include <QFile>
+#include <QRegularExpression>
+#include <QSignalSpy>
+#include <QStandardPaths>
+#include <QTemporaryDir>
+#include <QtTest>
+#include <KLocalizedString>
+
+#include "configfrontend.h"
+#include "cscopefrontend.h"
+#include "ctagsfrontend.h"
+#include "dotfrontend.h"
+#include "makefrontend.h"
+
+#ifndef KSCOPE_SOURCE_DIR
+#error "KSCOPE_SOURCE_DIR must be defined by the build"
+#endif
+
+namespace {
+
+const QString sSourceDir = QStringLiteral(KSCOPE_SOURCE_DIR);
+const QString sTrue = QStringLiteral("/bin/true");
+
+// Exposes the protected feeding entry points of each front-end.
+struct TCscope : CscopeFrontend { using Frontend::feedStdout; };
+struct TCtags : CtagsFrontend { using Frontend::feedStdout; };
+struct TDot : DotFrontend { using Frontend::feedStdout; };
+struct TMake : MakeFrontend { using Frontend::feedStdout; };
+struct TConfig : ConfigFrontend { using Frontend::feedStdout; };
+
+QByteArray readFile(const QString &sPath)
+{
+	QFile file(sPath);
+	if (!file.open(QIODevice::ReadOnly))
+		qFatal("cannot read %s", qPrintable(sPath));
+	return file.readAll();
+}
+
+// Output recorded from the current tools.
+const QString sRecorded = sSourceDir + QStringLiteral("/tests/tooldata/fixtures");
+
+// Output of tools with an older format that the parsers accept, too.
+const QString sOldTools = sSourceDir + QStringLiteral("/tests/fixtures/old-tools");
+
+QStringList fixtureDirs()
+{
+	return { sRecorded, sOldTools };
+}
+
+// Feeds bytes in chunks of nChunk (0 = all at once).
+template <typename F>
+void feedChunks(F &frontend, const QByteArray &baData, int nChunk)
+{
+	if (nChunk <= 0) {
+		frontend.feedStdout(baData);
+		return;
+	}
+	for (qsizetype i = 0; i < baData.size(); i += nChunk)
+		frontend.feedStdout(baData.mid(i, nChunk));
+}
+
+QList<QStringList> collectRecords(Frontend &frontend, QList<QStringList> *pRecords,
+	int nRecordSize)
+{
+	QObject::connect(&frontend, &Frontend::dataReady, &frontend,
+		[pRecords, nRecordSize](FrontendToken *pToken) {
+			QStringList slRecord;
+			for (int i = 0; i < nRecordSize && pToken; i++) {
+				slRecord += pToken->getData();
+				pToken = pToken->getNext();
+			}
+			pRecords->append(slRecord);
+		});
+	return *pRecords;
+}
+
+void waitDone(Frontend &frontend)
+{
+	if (frontend.isRunning())
+		frontend.waitForFinished(5000);
+	QCoreApplication::processEvents();
+}
+
+// Expected cscope records from a fixture: "file func line text".
+QList<QStringList> expectedCscope(const QByteArray &baData)
+{
+	QList<QStringList> result;
+	for (const QString &sLine : QString::fromUtf8(baData).split('\n')) {
+		if (sLine.isEmpty() || sLine.startsWith(QLatin1String("cscope:")))
+			continue;
+		const QStringList sl = sLine.split(QLatin1Char(' '), Qt::SkipEmptyParts);
+		const int nTextStart = sLine.indexOf(sl.at(2), sLine.indexOf(sl.at(1))
+			+ sl.at(1).size()) + sl.at(2).size();
+		QString sText = sLine.mid(nTextStart);
+		while (sText.startsWith(QLatin1Char(' ')) || sText.startsWith(QLatin1Char('\t')))
+			sText.remove(0, 1);
+		result.append({ sl.at(0), sl.at(1), sl.at(2), sText });
+	}
+	return result;
+}
+
+// Expected ctags records from a fixture: "name\tfile\tline;\"\tkind[\t...]".
+QList<QStringList> expectedCtags(const QByteArray &baData)
+{
+	QList<QStringList> result;
+	for (const QString &sLine : QString::fromUtf8(baData).split('\n')) {
+		if (sLine.isEmpty())
+			continue;
+		const QStringList sl = sLine.split(QLatin1Char('\t'));
+		QString sLineNo = sl.at(2);
+		sLineNo.chop(2); // ;"
+		result.append({ sl.at(0), sLineNo, sl.at(3) });
+	}
+	return result;
+}
+
+} // namespace
+
+class TestFrontends : public QObject
+{
+	Q_OBJECT
+
+private Q_SLOTS:
+	void initTestCase();
+
+	void cscopeQuery_data();
+	void cscopeQuery();
+	void cscopeBuildProgress();
+	void cscopeArguments();
+
+	void ctags_data();
+	void ctags();
+	void ctagsSplitDefaultCommand();
+	void ctagsArguments();
+
+	void dot_data();
+	void dot();
+
+	void make_data();
+	void make();
+	void makeShellArguments();
+
+	void config_data();
+	void config();
+
+	void utf8SplitAcrossChunks();
+
+	void cscopeEndToEnd();
+	void makeEndToEnd();
+};
+
+void TestFrontends::initTestCase()
+{
+	// Messages are not translated in tests; setting the domain silences KI18n.
+	KLocalizedString::setApplicationDomain("kscope");
+	QVERIFY2(QFile::exists(sTrue), "/bin/true is required");
+	for (const QString &sDir : fixtureDirs())
+		QVERIFY2(QDir(sDir).exists(), qPrintable(sDir));
+}
+
+// --- cscope -------------------------------------------------------------------
+
+void TestFrontends::cscopeQuery_data()
+{
+	QTest::addColumn<QString>("sFile");
+	QTest::addColumn<int>("nChunk");
+	for (const QString &sName : QDir(sRecorded + "/cscope").entryList(
+			{ QStringLiteral("query-*.out") }, QDir::Files, QDir::Name)) {
+		for (int nChunk : { 0, 1, 7 })
+			QTest::addRow("%s/chunk%d", qPrintable(sName), nChunk)
+				<< sRecorded + "/cscope/" + sName << nChunk;
+	}
+}
+
+void TestFrontends::cscopeQuery()
+{
+	QFETCH(QString, sFile);
+	QFETCH(int, nChunk);
+	const QByteArray baData = readFile(sFile);
+
+	CscopeFrontend::setProgramPath(sTrue);
+	CscopeFrontend::init(QDir::tempPath(), 0);
+	TCscope cs;
+	QList<QStringList> records;
+	collectRecords(cs, &records, CSCOPE_RECORD_SIZE);
+	cs.query(CscopeFrontend::Definition, QStringLiteral("x"));
+	feedChunks(cs, baData, nChunk);
+	waitDone(cs);
+
+	QCOMPARE(records, expectedCscope(baData));
+}
+
+void TestFrontends::cscopeBuildProgress()
+{
+	// Progress lines are filtered from the captured fixtures (they depend on
+	// timing), so this one is hand-written.
+	const QByteArray baData = readFile(sSourceDir
+		+ QStringLiteral("/tests/fixtures/cscope-progress.out"));
+	for (int nChunk : { 0, 1, 7 }) {
+		CscopeFrontend::setProgramPath(sTrue);
+		TCscope cs;
+		QList<QPair<int, int>> progress;
+		connect(&cs, &Frontend::progress, &cs,
+			[&progress](int n, int t) { progress.append({ n, t }); });
+		cs.rebuild();
+		feedChunks(cs, baData, nChunk);
+		waitDone(cs);
+		// rebuild() itself reports (0, 1) before any output.
+		const QList<QPair<int, int>> expected { { 0, 1 }, { 5, 28 }, { 15, 28 },
+			{ 28, 28 } };
+		QCOMPARE(progress, expected);
+	}
+}
+
+void TestFrontends::cscopeArguments()
+{
+	CscopeFrontend::setProgramPath(sTrue);
+	CscopeFrontend::init(QDir::tempPath(), 0);
+	TCscope cs;
+	cs.query(CscopeFrontend::Calling, QStringLiteral("log_msg"), false);
+	QCOMPARE(cs.program(), sTrue);
+	QCOMPARE(cs.arguments().mid(0, 4), (QStringList { QStringLiteral("-L3"),
+		QStringLiteral("log_msg"), QStringLiteral("-d"), QStringLiteral("-C") }));
+	QCOMPARE(cs.workingDirectory(), QDir::tempPath());
+	waitDone(cs);
+
+	// Project options; -D only if this cscope supports it
+	const uint nAll = CscopeFrontend::Kernel | CscopeFrontend::InvIndex |
+		CscopeFrontend::NoCompression | CscopeFrontend::SlowPathDef;
+	QStringList slExpected = {QStringLiteral("-b"), QStringLiteral("-k"),
+		QStringLiteral("-q"), QStringLiteral("-c")};
+	CscopeFrontend::init(QDir::tempPath(), nAll);
+	TCscope csStock;
+	csStock.rebuild();
+	QCOMPARE(csStock.arguments(), slExpected);
+	waitDone(csStock);
+
+	CscopeFrontend::setSupArgs(CscopeFrontend::SlowPathDef);
+	TCscope csPatched;
+	csPatched.rebuild();
+	CscopeFrontend::setSupArgs(0);
+	CscopeFrontend::init(QDir::tempPath(), 0);
+	slExpected << QStringLiteral("-D");
+	QCOMPARE(csPatched.arguments(), slExpected);
+	waitDone(csPatched);
+}
+
+// --- ctags --------------------------------------------------------------------
+
+void TestFrontends::ctags_data()
+{
+	QTest::addColumn<QString>("sFile");
+	QTest::addColumn<int>("nChunk");
+	QStringList slFiles { sOldTools + "/ctags-exuberant-5.7.out" };
+	for (const QString &sName : QDir(sRecorded + "/ctags").entryList(
+			{ QStringLiteral("*.out") }, QDir::Files, QDir::Name))
+		slFiles += sRecorded + "/ctags/" + sName;
+	for (const QString &sFile : std::as_const(slFiles)) {
+		for (int nChunk : { 0, 1, 7 })
+			QTest::addRow("%s/chunk%d", qPrintable(QFileInfo(sFile).fileName()),
+				nChunk) << sFile << nChunk;
+	}
+}
+
+void TestFrontends::ctags()
+{
+	QFETCH(QString, sFile);
+	QFETCH(int, nChunk);
+	const QByteArray baData = readFile(sFile);
+
+	CtagsFrontend::setProgramPath(sTrue);
+	CtagsFrontend::setExtraArgs(QString());
+	TCtags ct;
+	QList<QStringList> records;
+	collectRecords(ct, &records, CTAGS_RECORD_SIZE);
+	QVERIFY(ct.run(QStringLiteral("file.c")));
+	feedChunks(ct, baData, nChunk);
+	waitDone(ct);
+
+	QCOMPARE(records, expectedCtags(baData));
+}
+
+void TestFrontends::ctagsSplitDefaultCommand()
+{
+	// DEF_CTAGS_COMMAND (src/projectbase.h); read from the
+	// source so the test follows any change to the default.
+	const QString sHeader = QString::fromUtf8(readFile(sSourceDir
+		+ QStringLiteral("/src/projectbase.h")));
+	const int nStart = sHeader.indexOf(QLatin1String("#define DEF_CTAGS_COMMAND"));
+	QVERIFY(nStart >= 0);
+	QString sMacro = sHeader.mid(nStart);
+	sMacro = sMacro.left(sMacro.indexOf(QLatin1String("\n\n")));
+	// Concatenate the C string literals of the macro body.
+	QString sCommand;
+	static const QRegularExpression reLiteral(QStringLiteral("\"((?:[^\"\\\\]|\\\\.)*)\""));
+	for (auto it = reLiteral.globalMatch(sMacro); it.hasNext();) {
+		QString sPart = it.next().captured(1);
+		sPart.replace(QLatin1String("\\\\"), QLatin1String("\x01"));
+		sPart.replace(QLatin1String("\\\""), QLatin1String("\""));
+		sPart.replace(QLatin1String("\x01"), QLatin1String("\\"));
+		sCommand += sPart;
+	}
+
+	// The three arguments after shell splitting (identical to the
+	// ones tests/tooldata/capture-fixtures.sh passes to ctags).
+	const QStringList expected {
+		QStringLiteral("--regex-c=/^[ \\t]*([_a-zA-Z][_a-zA-Z0-9]*):/\\1/l,label/"),
+		QStringLiteral("--regex-c=/^[ \\t]*#[ \\t]*include[ \\t]*[\"<]"
+			"([_a-zA-Z0-9\\.\\/]*)[\">]/\\1/i,include/"),
+		QStringLiteral("--regex-c++=/^[ \\t]*#[ \\t]*include[ \\t]*[\"<]"
+			"([_a-zA-Z0-9\\.\\/]*)[\">]/\\1/i,include/") };
+	QCOMPARE(CtagsFrontend::splitShellArgs(sCommand), expected);
+
+	// QProcess::splitCommand() does not handle the backslash escapes.
+	QVERIFY(QProcess::splitCommand(sCommand) != expected);
+}
+
+void TestFrontends::ctagsArguments()
+{
+	CtagsFrontend::setProgramPath(sTrue);
+	CtagsFrontend::setExtraArgs(QStringLiteral("--fields=+n 'a b'"));
+	TCtags ct;
+	QVERIFY(ct.run(QStringLiteral("src/main.c")));
+	QCOMPARE(ct.program(), sTrue);
+	QCOMPARE(ct.arguments(), (QStringList { QStringLiteral("--excmd=n"),
+		QStringLiteral("-u"), QStringLiteral("-f"), QStringLiteral("-"),
+		QStringLiteral("--fields=+n"), QStringLiteral("a b"),
+		QStringLiteral("src/main.c") }));
+	waitDone(ct);
+	CtagsFrontend::setExtraArgs(QString());
+}
+
+// --- dot ----------------------------------------------------------------------
+
+void TestFrontends::dot_data()
+{
+	QTest::addColumn<QString>("sFile");
+	QTest::addColumn<int>("nChunk");
+	for (int nChunk : { 0, 1, 7 })
+		QTest::addRow("chunk%d", nChunk) << sRecorded + "/dot/callgraph.out" << nChunk;
+}
+
+void TestFrontends::dot()
+{
+	QFETCH(QString, sFile);
+	QFETCH(int, nChunk);
+	const QByteArray baData = readFile(sFile);
+	const double dDpi = 72.0;
+	const int nPad = 5;
+
+	// Expected values, computed independently from the -Tplain text.
+	QSize expectedSize;
+	QList<QPair<QString, QRect>> expectedNodes;
+	QList<QStringList> expectedEdges; // head, tail, points as "x,y ..."
+	for (const QString &sLine : QString::fromUtf8(baData).split('\n')) {
+		const QStringList sl = sLine.split(QLatin1Char(' '), Qt::SkipEmptyParts);
+		if (sl.isEmpty())
+			continue;
+		if (sl.at(0) == QLatin1String("graph")) {
+			expectedSize = QSize(int(sl.at(2).toDouble() * dDpi) + nPad * 2,
+				int(sl.at(3).toDouble() * dDpi) + nPad * 2);
+		}
+		else if (sl.at(0) == QLatin1String("node")) {
+			const int nX = int(sl.at(2).toDouble() * dDpi) + nPad;
+			const int nY = int(sl.at(3).toDouble() * dDpi) + nPad;
+			const int nW = int(sl.at(4).toDouble() * dDpi);
+			const int nH = int(sl.at(5).toDouble() * dDpi);
+			expectedNodes.append({ sl.at(1),
+				QRect(nX - nW / 2, nY - nH / 2, nW, nH) });
+		}
+		else if (sl.at(0) == QLatin1String("edge")) {
+			QStringList slEdge { sl.at(1), sl.at(2) };
+			const int nPoints = sl.at(3).toInt();
+			QStringList slPoints;
+			for (int i = 0; i < nPoints; i++) {
+				slPoints += QStringLiteral("%1,%2")
+					.arg(int(sl.at(4 + 2 * i).toDouble() * dDpi) + nPad)
+					.arg(int(sl.at(5 + 2 * i).toDouble() * dDpi) + nPad);
+			}
+			slEdge += slPoints.join(QLatin1Char(' '));
+			expectedEdges.append(slEdge);
+		}
+	}
+	QVERIFY(!expectedNodes.isEmpty());
+	QVERIFY(!expectedEdges.isEmpty());
+
+	DotFrontend::setProgramPath(sTrue);
+	TDot dt;
+	QSize size;
+	QList<QPair<QString, QRect>> nodes;
+	QList<QStringList> edges;
+	connect(&dt, &DotFrontend::graphSize, &dt,
+		[&size](int w, int h) { size = QSize(w, h); });
+	connect(&dt, &DotFrontend::nodeReady, &dt,
+		[&nodes](const QString &s, const QRect &r) { nodes.append({ s, r }); });
+	connect(&dt, &DotFrontend::edgeReady, &dt,
+		[&edges](const QString &h, const QString &t, const QPolygon &curve) {
+			QStringList slPoints;
+			for (const QPoint &pt : curve)
+				slPoints += QStringLiteral("%1,%2").arg(pt.x()).arg(pt.y());
+			edges.append({ h, t, slPoints.join(QLatin1Char(' ')) });
+		});
+	QVERIFY(dt.run(QStringLiteral("graph.dot"), dDpi, dDpi));
+	feedChunks(dt, baData, nChunk);
+	waitDone(dt);
+
+	QCOMPARE(size, expectedSize);
+	QCOMPARE(nodes, expectedNodes);
+	QCOMPARE(edges, expectedEdges);
+}
+
+// --- make ---------------------------------------------------------------------
+
+void TestFrontends::make_data()
+{
+	QTest::addColumn<QString>("sFile");
+	QTest::addColumn<int>("nChunk");
+	for (const QString &sFile : { sRecorded + "/make/broken.out",
+			sOldTools + "/make-3.81.out" }) {
+		for (int nChunk : { 0, 1, 7 })
+			QTest::addRow("%s/chunk%d", qPrintable(QFileInfo(sFile).fileName()),
+				nChunk) << sFile << nChunk;
+	}
+}
+
+void TestFrontends::make()
+{
+	QFETCH(QString, sFile);
+	QFETCH(int, nChunk);
+	// The fixtures use the placeholder $SAMPLE, which PATH_ELEM does not match;
+	// it becomes an existing directory because the process starts in it.
+	QTemporaryDir dir;
+	QVERIFY(dir.isValid());
+	const QString sRoot = dir.path();
+	QByteArray baData = readFile(sFile);
+	baData.replace("$SAMPLE", sRoot.toUtf8());
+
+	TMake mk;
+	QList<QStringList> links;
+	connect(&mk, qOverload<const QString&, const QString&, const QString&>(
+			&MakeFrontend::error), &mk,
+		[&links](const QString &f, const QString &l, const QString &) {
+			links.append({ f, l });
+		});
+	QVERIFY(mk.run(QStringLiteral("make"), { sTrue }, sRoot));
+	feedChunks(mk, baData, nChunk);
+	waitDone(mk);
+
+	// Both the make 3.81 (`dir') and make 4.x ('dir') quoting resolve the
+	// relative file name against the entered directory; after "Leaving
+	// directory" names resolve against the top directory again (make 4.x
+	// prints "[Makefile:7: broken]" inside src/util, "[Makefile:15: broken]"
+	// at the top).
+	QVERIFY2(!links.isEmpty(), "no error/warning links");
+	for (const QStringList &link : links) {
+		if (link.at(0).endsWith(QLatin1String("/broken.c")))
+			QCOMPARE(link.at(0), sRoot + QStringLiteral("/src/util/broken.c"));
+		else if (link.at(1) == QLatin1String("7"))
+			QCOMPARE(link.at(0), sRoot + QStringLiteral("/src/util/Makefile"));
+		else
+			QCOMPARE(link, (QStringList { sRoot + "/Makefile", QStringLiteral("15") }));
+	}
+	QVERIFY(links.contains(QStringList { sRoot + "/src/util/broken.c",
+		QStringLiteral("8") }));
+	QVERIFY(links.contains(QStringList { sRoot + "/src/util/broken.c",
+		QStringLiteral("6") }));
+}
+
+void TestFrontends::makeShellArguments()
+{
+	TMake mk;
+	QVERIFY(mk.run(QStringLiteral("make"), { sTrue, QStringLiteral("broken") },
+		QDir::tempPath()));
+	QCOMPARE(mk.program(), QStringLiteral("/bin/sh"));
+	QCOMPARE(mk.arguments(), (QStringList { QStringLiteral("-c"),
+		QStringLiteral("/bin/true broken 2>&1") }));
+	waitDone(mk);
+}
+
+// --- kscope_config ------------------------------------------------------------
+
+void TestFrontends::config_data()
+{
+	QTest::addColumn<QString>("sFile");
+	QTest::addColumn<bool>("bCscopeOnly");
+	QTest::newRow("full") << sRecorded + "/config/full.out" << false;
+	QTest::newRow("cscope-only") << sRecorded + "/config/cscope-only.out" << true;
+}
+
+void TestFrontends::config()
+{
+	QFETCH(QString, sFile);
+	QFETCH(bool, bCscopeOnly);
+	const QByteArray baData = readFile(sFile);
+
+	// ConfigFrontend locates kscope/kscope_config in the generic data
+	// directories: provide an empty script so the real one does not run.
+	QTemporaryDir dir;
+	QVERIFY(QDir(dir.path()).mkpath(QStringLiteral("kscope")));
+	QFile script(dir.path() + QStringLiteral("/kscope/kscope_config"));
+	QVERIFY(script.open(QIODevice::WriteOnly));
+	script.close();
+	qputenv("XDG_DATA_DIRS", dir.path().toUtf8());
+
+	TConfig cf;
+	QList<QPair<uint, QString>> results;
+	connect(&cf, &ConfigFrontend::result, &cf,
+		[&results](uint n, const QString &s) { results.append({ n, s }); });
+	QVERIFY(cf.run(QStringLiteral("cscope"), QStringLiteral("ctags"),
+		QStringLiteral("dot"), bCscopeOnly));
+	QCOMPARE(cf.program(), QStringLiteral("/bin/sh"));
+	feedChunks(cf, baData, 0);
+	waitDone(cf);
+
+	// Every line is one result, in kscope_config's fixed order
+	// (formats.md).
+	const QStringList slLines = QString::fromUtf8(baData).split('\n',
+		Qt::SkipEmptyParts);
+	QCOMPARE(results.size(), slLines.size());
+	for (int i = 0; i < results.size(); i++) {
+		QCOMPARE(results.at(i).first, uint(i));
+		QCOMPARE(results.at(i).second, slLines.at(i));
+	}
+}
+
+// --- encoding -----------------------------------------------------------------
+
+void TestFrontends::utf8SplitAcrossChunks()
+{
+	// Output is decoded with the locale (UTF-8) once a token is complete, so a
+	// multi-byte character split between chunks survives.
+	const QByteArray baData = QStringLiteral(
+		"cscope: 1 lines\n/s/log.c log_msg 2 Gr\u00fc\u00dfe \u041f\u0440\u0438\u0432\u0435\u0442\n")
+		.toUtf8();
+	for (int nChunk : { 0, 1, 3 }) {
+		CscopeFrontend::setProgramPath(sTrue);
+		TCscope cs;
+		QList<QStringList> records;
+		collectRecords(cs, &records, CSCOPE_RECORD_SIZE);
+		cs.query(CscopeFrontend::Text, QStringLiteral("x"));
+		feedChunks(cs, baData, nChunk);
+		waitDone(cs);
+		QCOMPARE(records.size(), 1);
+		QCOMPARE(records.first().at(3),
+			QStringLiteral("Gr\u00fc\u00dfe \u041f\u0440\u0438\u0432\u0435\u0442"));
+	}
+}
+
+// --- end to end ----------------------------------------------------------------
+
+void TestFrontends::cscopeEndToEnd()
+{
+	const QString sCscope = QStandardPaths::findExecutable(QStringLiteral("cscope"));
+	if (sCscope.isEmpty())
+		QSKIP("cscope not installed");
+
+	// Copy the sample and build its database like capture-fixtures.sh does.
+	QTemporaryDir dir;
+	const QString sSample = sSourceDir + QStringLiteral("/tests/tooldata/sample");
+	QProcess cp;
+	cp.start(QStringLiteral("cp"), { QStringLiteral("-R"), sSample + "/.", dir.path() });
+	QVERIFY(cp.waitForFinished());
+	QStringList slFiles;
+	for (const QString &sSub : { QStringLiteral("include"), QStringLiteral("src"),
+			QStringLiteral("src/util") }) {
+		for (const QString &sName : QDir(dir.path() + "/" + sSub).entryList(
+				{ QStringLiteral("*.c"), QStringLiteral("*.h") }, QDir::Files))
+			slFiles += dir.path() + "/" + sSub + "/" + sName;
+	}
+	slFiles.sort();
+	QFile files(dir.path() + QStringLiteral("/cscope.files"));
+	QVERIFY(files.open(QIODevice::WriteOnly));
+	files.write(slFiles.join(QLatin1Char('\n')).toUtf8() + '\n');
+	files.close();
+	QProcess build;
+	build.setWorkingDirectory(dir.path());
+	build.start(sCscope, { QStringLiteral("-b") });
+	QVERIFY(build.waitForFinished());
+
+	CscopeFrontend::setProgramPath(sCscope);
+	CscopeFrontend::setSupArgs(CscopeFrontend::VerboseOut);
+	CscopeFrontend::init(dir.path(), 0);
+	CscopeFrontend cs;
+	QList<QStringList> records;
+	collectRecords(cs, &records, CSCOPE_RECORD_SIZE);
+	QSignalSpy finished(&cs, SIGNAL(finished(uint)));
+	cs.query(CscopeFrontend::Calling, QStringLiteral("log_msg"));
+	QVERIFY(finished.wait(10000));
+	CscopeFrontend::setSupArgs(0);
+
+	QByteArray baExpected = readFile(sSourceDir
+		+ QStringLiteral("/tests/tooldata/fixtures/cscope/query-L3-log_msg.out"));
+	baExpected.replace("$SAMPLE", dir.path().toUtf8());
+	QCOMPARE(records, expectedCscope(baExpected));
+}
+
+void TestFrontends::makeEndToEnd()
+{
+	if (QStandardPaths::findExecutable(QStringLiteral("make")).isEmpty() ||
+		QStandardPaths::findExecutable(QStringLiteral("cc")).isEmpty())
+		QSKIP("make or cc not installed");
+
+	QTemporaryDir dir;
+	QProcess cp;
+	cp.start(QStringLiteral("cp"), { QStringLiteral("-R"),
+		sSourceDir + QStringLiteral("/tests/tooldata/sample/."), dir.path() });
+	QVERIFY(cp.waitForFinished());
+
+	MakeFrontend mk;
+	QList<QStringList> links;
+	connect(&mk, qOverload<const QString&, const QString&, const QString&>(
+			&MakeFrontend::error), &mk,
+		[&links](const QString &f, const QString &l, const QString &) {
+			links.append({ f, l });
+		});
+	QSignalSpy finished(&mk, SIGNAL(finished(uint)));
+	// Real make (4.x on current systems: straight quotes), through /bin/sh -c
+	// with 2>&1 so compiler diagnostics reach the parser.
+	QVERIFY(mk.run(QStringLiteral("make"), { QStringLiteral("make"),
+		QStringLiteral("broken"), QStringLiteral("CFLAGS=-fdiagnostics-color=never") },
+		dir.path()));
+	QVERIFY(finished.wait(60000));
+
+	const QString sExpected = QFileInfo(dir.path()).canonicalFilePath()
+		+ QStringLiteral("/src/util/broken.c");
+	QStringList slFiles;
+	for (const QStringList &link : links)
+		slFiles += QFileInfo(link.at(0)).canonicalFilePath();
+	QVERIFY2(slFiles.contains(sExpected), qPrintable(slFiles.join(", ")));
+}
+
+QTEST_GUILESS_MAIN(TestFrontends)
+
+#include "tst_frontends.moc"

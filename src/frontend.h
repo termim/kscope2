@@ -80,7 +80,7 @@ protected:
  * Qt 6 port: the process is a QProcess. Following the 1.6.2 (KProcess)
  * convention, the first element of the argument list given to run() is the
  * program to execute. Output is decoded with the locale's encoding, one complete
- * token at a time. See docs/port/backends.md.
+ * token at a time. See docs/front-ends.md.
  * @author Elad Lahav
  */
 

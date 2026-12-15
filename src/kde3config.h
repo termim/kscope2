@@ -44,7 +44,7 @@
  * from KF6 KConfig. These functions read and write the plain string entries of
  * KF6 KConfig with the KDE 3 rules, so that files move between 1.6.2 and the
  * port without a change in meaning. The rules are taken from KDE 3 itself
- * (tests/port/fixtures/project and tests/port/fixtures/kscoperc, generated in
+ * (tests/fixtures/project and tests/fixtures/kscoperc, generated in
  * the reference image).
  * The functions are pure: they do not log; callers report the results.
  */

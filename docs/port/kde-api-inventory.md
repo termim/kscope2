@@ -104,7 +104,7 @@ The "Main window & actions" milestone ported the last KDE 3 uses in `src/`
 | `KIconLoader`, `KGlobal`                 | Qt resources (`:/kscope/pics/`) and `QIcon::fromTheme()`                  |
 
 The other rows of the inventory were ported by the earlier milestones; the Qt 3
-core-API scanner (`tests/port/check-qt3-core.sh`) finds no Qt 3 core API in `src/`.
+core-API scanner (`tests/check-qt3-core.sh`) finds no Qt 3 core API in `src/`.
 
 ## Observations for the decision
 

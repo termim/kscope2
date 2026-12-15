@@ -145,15 +145,15 @@ QT_LOGGING_RULES="kscope.calltree.*.debug=true" QT_FORCE_STDERR_LOGGING=1 \
 
 | CTest name  | Label  | Source                         | Checks                                                                                                                                 |
 |-------------|--------|--------------------------------|----------------------------------------------------------------------------------------------------------------------------------------|
-| `callgraph` | `port` | `tests/port/tst_callgraph.cpp` | Graph items, layout from recorded and real dot output, menus, tooltip, zoom, rotation, export and session format, colours              |
-| `calltree`  | `port` | `tests/port/tst_calltree.cpp`  | Saved-file round trip and formats.md example, bad files, views, dialog lifetime, manager save/load, graph preferences, progress dialog |
+| `callgraph` | `port` | `tests/tst_callgraph.cpp` | Graph items, layout from recorded and real dot output, menus, tooltip, zoom, rotation, export and session format, colours              |
+| `calltree`  | `port` | `tests/tst_calltree.cpp`  | Saved-file round trip and formats.md example, bad files, views, dialog lifetime, manager save/load, graph preferences, progress dialog |
 
 `tst_callgraph` functions:
 
 | Function                    | Baseline       | Fixture                                                              |
 |-----------------------------|----------------|----------------------------------------------------------------------|
 | `edgeGeometry`, `nodeRect`  |                | —                                                                    |
-| `layoutFromDot`             |                | `tests/baseline/graph/callgraph.dot`, `fixtures/dot/callgraph.out`   |
+| `layoutFromDot`             |                | `tests/tooldata/graph/callgraph.dot`, `fixtures/dot/callgraph.out`   |
 | `realDot`                   |                | `callgraph.dot` with the installed `dot`; skipped when none is found |
 | `showCalledOneEdgePerPair`  | BL-081, BL-082 | `query-L2-run_app.out`                                               |
 | `selfLoopAndCycle`          | BL-083, BL-084 | `query-L3-factorial.out`                                             |
@@ -171,7 +171,7 @@ QT_LOGGING_RULES="kscope.calltree.*.debug=true" QT_FORCE_STDERR_LOGGING=1 \
 | Function                    | Baseline       | Fixture                               |
 |-----------------------------|----------------|---------------------------------------|
 | `storeLoadRoundTrip`        | BL-078         | written by the test                   |
-| `loadDocExample`            | BL-078         | `tests/port/fixtures/calltree/main1`  |
+| `loadDocExample`            | BL-078         | `tests/fixtures/calltree/main1`  |
 | `loadBadVersion`            |                | `VERSION=4` file                      |
 | `loadAfterParseError`       |                | a truncated file, then `main1`        |
 | `viewSwitch`                | BL-070, BL-077 | —                                     |
@@ -184,10 +184,10 @@ BL-087 (List of called or calling functions) opens the modal `QueryViewDlg`, whi
 covered in `tst_queryviews`.
 
 Both tests run on the `offscreen` platform; the tooltip check works there, so no
-fallback is needed. `tests/port/fixtures/fake-dot.sh` stands in for dot: it prints the
+fallback is needed. `tests/fixtures/fake-dot.sh` stands in for dot: it prints the
 file named by `KSCOPE_FAKE_DOT_OUT`. The tests write small `-Tplain` layouts for the
 functions in use. Queries run `fake-cscope.sh` on the recorded cscope output.
-`tests/port/fixtures/calltree/main1` is the formats.md example, byte for byte.
+`tests/fixtures/calltree/main1` is the formats.md example, byte for byte.
 
 ```sh
 ctest --test-dir build -R "callgraph|calltree" --output-on-failure

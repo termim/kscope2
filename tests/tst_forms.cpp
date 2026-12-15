@@ -1,0 +1,524 @@
+/*
+ * tst_forms: Qt Test for the Designer forms. Sets up every form that
+ * has no custom widget, checks its key widgets and the connections kept in the
+ * forms, and exercises the simple dialogs: NewProjectDlg (with AutoCompletionDlg), SearchResultsDlg,
+ * ScanProgressDlg, CscopeMsgDlg and WelcomeDlg.
+ *
+ * See docs/forms.md.
+ */
+
+#include <functional>
+#include <memory>
+#include <QApplication>
+#include <QDir>
+#include <QRegularExpression>
+#include <QSignalSpy>
+#include <QTimer>
+#include <QtTest>
+#include <KLocalizedString>
+
+#include "cscopemsgdlg.h"
+#include "historycombo.h"
+#include "newprojectdlg.h"
+#include "scanprogressdlg.h"
+#include "searchresultsdlg.h"
+#include "urlrequester.h"
+#include "welcomedlg.h"
+
+#include "ui_autocompletionlayout.h"
+#include "ui_cscopemsglayout.h"
+#include "ui_graphpreflayout.h"
+#include "ui_newprojectlayout.h"
+#include "ui_openprojectlayout.h"
+#include "ui_prefcolorlayout.h"
+#include "ui_preffontlayout.h"
+#include "ui_preffrontendlayout.h"
+#include "ui_prefoptlayout.h"
+#include "ui_projectfileslayout.h"
+#include "ui_scanprogresslayout.h"
+#include "ui_searchresultslayout.h"
+#include "ui_symbollayout.h"
+#include "ui_welcomelayout.h"
+
+using FormFactory = std::function<QWidget*()>;
+Q_DECLARE_METATYPE(FormFactory)
+
+namespace {
+
+// Builds the form F on a new widget of class Base
+template <class Base, class F>
+FormFactory form()
+{
+	return [] {
+		Base* pWidget = new Base();
+		F ui;
+		ui.setupUi(pWidget);
+		return static_cast<QWidget*>(pWidget);
+	};
+}
+
+// Closes the modal window (a message box) opened by the next blocking call
+void closeNextModal()
+{
+	QTimer::singleShot(0, [] {
+		if (QWidget* pWidget = QApplication::activeModalWidget())
+			pWidget->close();
+	});
+}
+
+// Returns the child of pParent named sName if it is of class sClass
+QWidget* child(QWidget* pParent, const char* szName, const char* szClass)
+{
+	QWidget* pChild = pParent->findChild<QWidget*>(QLatin1String(szName));
+	if (pChild == nullptr || !pChild->inherits(szClass))
+		return nullptr;
+	return pChild;
+}
+
+int countItems(QListWidget* pList, const QString& sText)
+{
+	return pList->findItems(sText,
+		Qt::MatchExactly | Qt::MatchCaseSensitive).size();
+}
+
+} // namespace
+
+class TestForms : public QObject
+{
+	Q_OBJECT
+
+private slots:
+	void initTestCase();
+	void setupAll_data();
+	void setupAll();
+	void keptConnections();
+	void newProjectDefaults();
+	void newProjectTextFits();
+	void newProjectRoundTrip();
+	void newProjectTypes();
+	void newProjectProperties();
+	void newProjectAccept();
+	void searchResultsPersist();
+	void scanProgress();
+	void cscopeMsg();
+	void welcome();
+};
+
+void TestForms::initTestCase()
+{
+	KLocalizedString::setApplicationDomain("kscope");
+}
+
+void TestForms::setupAll_data()
+{
+	QTest::addColumn<FormFactory>("factory");
+	QTest::addColumn<QString>("formClass");
+	// "name:Class" pairs that must exist
+	QTest::addColumn<QStringList>("keyWidgets");
+
+	QTest::newRow("autocompletion")
+		<< form<QDialog, Ui::AutoCompletionLayout>() << "AutoCompletionLayout"
+		<< QStringList({"m_pMinCharsSpin:QSpinBox", "m_pOKButton:QPushButton"});
+	QTest::newRow("cscopemsg")
+		<< form<QDialog, Ui::CscopeMsgLayout>() << "CscopeMsgLayout"
+		<< QStringList({"m_pMsgText:QPlainTextEdit"});
+	QTest::newRow("graphpref")
+		<< form<QDialog, Ui::GraphPrefLayout>() << "GraphPrefLayout"
+		<< QStringList({"m_pMaxDegSpin:QSpinBox"});
+	QTest::newRow("newproject")
+		<< form<QDialog, Ui::NewProjectLayout>() << "NewProjectLayout"
+		<< QStringList({"m_pTypesList:QListWidget",
+			"m_pAvailTypesList:QListWidget", "m_pPathRequester:UrlRequester",
+			"m_pSrcRootRequester:UrlRequester",
+			"m_pCtagsCmdEdit:QPlainTextEdit", "m_pDetailsPage:QWidget",
+			"m_pFileTypesPage:QWidget", "m_pOptionsPage:QWidget",
+			"m_pAdvancedPage:QWidget"});
+	QTest::newRow("openproject")
+		<< form<QDialog, Ui::OpenProjectLayout>() << "OpenProjectLayout"
+		<< QStringList({"m_pRecentList:QListWidget",
+			"m_pProjPathRequester:UrlRequester"});
+	QTest::newRow("prefcolor")
+		<< form<QWidget, Ui::PrefColorLayout>() << "PrefColorLayout"
+		<< QStringList({"m_pList:QTreeWidget"});
+	QTest::newRow("preffont")
+		<< form<QWidget, Ui::PrefFontLayout>() << "PrefFontLayout"
+		<< QStringList({"m_pList:QTreeWidget"});
+	QTest::newRow("preffrontend")
+		<< form<QWidget, Ui::PrefFrontendLayout>() << "PrefFrontendLayout"
+		<< QStringList({"m_pCscopeURL:UrlRequester", "m_pCtagsURL:UrlRequester",
+			"m_pDotURL:UrlRequester", "m_pScriptText:QTextEdit"});
+	QTest::newRow("prefopt")
+		<< form<QWidget, Ui::PrefOptLayout>() << "PrefOptLayout"
+		<< QStringList({"m_pExtEditorEdit:QLineEdit"});
+	QTest::newRow("projectfiles")
+		<< form<QDialog, Ui::ProjectFilesLayout>() << "ProjectFilesLayout"
+		<< QStringList({"m_pFileList:QTreeWidget"});
+	QTest::newRow("scanprogress")
+		<< form<QDialog, Ui::ScanProgressLayout>() << "ScanProgressLayout"
+		<< QStringList({"m_pText:QLabel", "m_pCancelButton:QPushButton"});
+	QTest::newRow("searchresults")
+		<< form<QDialog, Ui::SearchResultsLayout>() << "SearchResultsLayout"
+		<< QStringList({"m_pColumnCB:QComboBox", "m_pSearchEdit:QLineEdit"});
+	QTest::newRow("symbol")
+		<< form<QDialog, Ui::SymbolLayout>() << "SymbolLayout"
+		<< QStringList({"m_pSymbolHC:HistoryCombo", "m_pHintList:QTreeWidget",
+			"m_pHintGroup:QGroupBox"});
+	QTest::newRow("welcome")
+		<< form<QDialog, Ui::WelcomeLayout>() << "WelcomeLayout"
+		<< QStringList({"m_pBrowser:QTextBrowser",
+			"m_pCloseButton:QPushButton"});
+}
+
+void TestForms::setupAll()
+{
+	QFETCH(FormFactory, factory);
+	QFETCH(QString, formClass);
+	QFETCH(QStringList, keyWidgets);
+
+	std::unique_ptr<QWidget> pForm(factory());
+	QCOMPARE(pForm->objectName(), formClass);
+
+	// No Qt 3 or KDE 3 class name anywhere in the widget tree
+	static const QRegularExpression reOld("^(Q3|K[A-Z])");
+	const QList<QWidget*> listChildren = pForm->findChildren<QWidget*>();
+	for (QWidget* pChild : listChildren) {
+		const QString sClass = QLatin1String(pChild->metaObject()->className());
+		QVERIFY2(!reOld.match(sClass).hasMatch(), qPrintable(sClass));
+	}
+
+	for (const QString& sKey : keyWidgets) {
+		const QByteArray name = sKey.section(':', 0, 0).toLatin1();
+		const QByteArray cls = sKey.section(':', 1, 1).toLatin1();
+		QVERIFY2(child(pForm.get(), name.constData(), cls.constData()),
+			qPrintable(sKey));
+	}
+
+	if (formClass == "PrefColorLayout") {
+		auto* pList = pForm->findChild<QTreeWidget*>("m_pList");
+		QCOMPARE(pList->columnCount(), 2);
+	}
+	if (formClass == "WelcomeLayout") {
+		auto* pBrowser = pForm->findChild<QTextBrowser*>("m_pBrowser");
+		QVERIFY(!pBrowser->toPlainText().isEmpty());
+	}
+}
+
+void TestForms::keptConnections()
+{
+	QDialog dlg;
+	Ui::NewProjectLayout ui;
+	ui.setupUi(&dlg);
+
+	ui.m_pAutoRebuildCheck->setChecked(true);
+	QVERIFY(ui.m_pAutoRebuildSpin->isEnabled());
+	QVERIFY(ui.m_pAutoRebuildLabel->isEnabled());
+	ui.m_pAutoRebuildCheck->setChecked(false);
+	QVERIFY(!ui.m_pAutoRebuildSpin->isEnabled());
+	QVERIFY(!ui.m_pAutoRebuildLabel->isEnabled());
+
+	ui.m_pHiddenDirCheck->setChecked(false);
+	QVERIFY(ui.m_pPathRequester->isEnabled());
+	ui.m_pHiddenDirCheck->setChecked(true);
+	QVERIFY(!ui.m_pPathRequester->isEnabled());
+}
+
+/**
+ * The pages, texts and defaults of a new project, with the Fast and the Slow
+ * system profile.
+ */
+void TestForms::newProjectDefaults()
+{
+	const auto texts = [](const QListWidget* pList) {
+		QStringList slTexts;
+		for (int i = 0; i < pList->count(); i++)
+			slTexts << pList->item(i)->text();
+		return slTexts;
+	};
+
+	NewProjectDlg dlg(true);
+	QCOMPARE(dlg.windowTitle(), QString("Create Project"));
+	QStringList slPages;
+	for (int i = 0; i < dlg.tabWidget2->count(); i++)
+		slPages << dlg.tabWidget2->tabText(i).remove('&');
+	QCOMPARE(slPages, QStringList({"Details", "File Types", "Options",
+		"Advanced"}));
+	QCOMPARE(dlg.m_pCreateButton->text().remove('&'), QString("Create"));
+	QCOMPARE(dlg.m_pCancelButton->text().remove('&'), QString("Cancel"));
+
+	QVERIFY(dlg.m_pNameEdit->text().isEmpty());
+	QVERIFY(dlg.m_pPathRequester->url().isEmpty());
+	QVERIFY(!dlg.m_pHiddenDirCheck->isChecked());
+	QCOMPARE(dlg.m_pSrcRootRequester->url(), QString("/"));
+	QCOMPARE(texts(dlg.m_pTypesList), QStringList({"*.c", "*.h"}));
+	QCOMPARE(texts(dlg.m_pAvailTypesList), QStringList({"*.c", "*.h", "*.l",
+		"*.y", "*.S", "*.cc", "*.cpp", "*.cxx", "*.C", "*.hh", "*.hpp",
+		"*.hxx", "*.H"}));
+
+	QVERIFY(!dlg.m_pKernelCheck->isChecked());
+	QVERIFY(dlg.m_pInvCheck->isChecked());
+	QVERIFY(!dlg.m_pNoCompCheck->isChecked());
+	QVERIFY(!dlg.m_pSlowPathCheck->isChecked());
+	QVERIFY(dlg.m_pAutoRebuildCheck->isChecked());
+	QCOMPARE(dlg.m_pAutoRebuildSpin->value(), 10);
+	QVERIFY(dlg.m_pACCheck->isChecked());
+	QVERIFY(dlg.m_pACButton->isEnabled());
+	QVERIFY(!dlg.m_pTabWidthCheck->isChecked());
+
+	// Shows and stores an empty ctags command for a new project
+	QVERIFY(dlg.m_pCtagsCmdEdit->toPlainText().isEmpty());
+
+	// Options... next to the auto-completion check box
+	int nMinChars = -1, nDelay = -1, nMaxEntries = -1;
+	QString sTitle;
+	QTimer::singleShot(0, &dlg, [&]() {
+		auto* pDlg = qobject_cast<AutoCompletionDlg*>(
+			QApplication::activeModalWidget());
+		if (pDlg == nullptr)
+			return;
+
+		sTitle = pDlg->windowTitle();
+		nMinChars = pDlg->m_pMinCharsSpin->value();
+		nDelay = pDlg->m_pDelaySpin->value();
+		nMaxEntries = pDlg->m_pMaxEntriesSpin->value();
+		pDlg->reject();
+	});
+	dlg.m_pACButton->click();
+	QCOMPARE(sTitle, QString("Auto-Completion Properties"));
+	QCOMPARE(nMinChars, 3);
+	QCOMPARE(nDelay, 500);
+	QCOMPARE(nMaxEntries, 100);
+
+	ProjectBase::setFastProfileDefaults(false);
+	NewProjectDlg dlgSlow(true);
+	ProjectBase::setFastProfileDefaults(true);
+	QVERIFY(!dlgSlow.m_pAutoRebuildCheck->isChecked());
+	QVERIFY(!dlgSlow.m_pACCheck->isChecked());
+}
+
+/**
+ * The explanation on the Details page is shown in full, also with a font
+ * larger than the usual 10 points.
+ */
+void TestForms::newProjectTextFits()
+{
+	NewProjectDlg dlg(true);
+	QFont font = dlg.font();
+	font.setPointSize(11);
+	dlg.setFont(font);
+	dlg.show();
+	QVERIFY(QTest::qWaitForWindowExposed(&dlg));
+
+	const QLabel* pLabel = dlg.textLabel1_3;
+	const int nNeeded = pLabel->heightForWidth(pLabel->width());
+	QVERIFY2(pLabel->height() >= nNeeded, qPrintable(QStringLiteral(
+		"height %1, needed %2").arg(pLabel->height()).arg(nNeeded)));
+}
+
+void TestForms::newProjectRoundTrip()
+{
+	ProjectBase::Options opt;
+	opt.sSrcRootPath = QDir(QDir::tempPath()).absolutePath();
+	opt.slFileTypes = QStringList({"*.c", "*.y"});
+	opt.bKernel = true;
+	opt.bInvIndex = true;
+	opt.bNoCompress = true;
+	opt.bSlowPathDef = true;
+	opt.nAutoRebuildTime = 30;
+	opt.bACEnabled = true;
+	opt.nACMinChars = 4;
+	opt.nACDelay = 600;
+	opt.nACMaxEntries = 77;
+	opt.nTabWidth = 4;
+	opt.sCtagsCmd = "--a --b";
+
+	NewProjectDlg dlg(true);
+	// The new-project dialog starts with the default types; start empty
+	dlg.m_pTypesList->clear();
+	dlg.setProperties("p", "/tmp/x", opt);
+
+	// The file types are collected when the dialog is accepted
+	static_cast<QDialog&>(dlg).accept();
+	QCOMPARE(dlg.result(), int(QDialog::Accepted));
+
+	ProjectBase::Options res;
+	dlg.getOptions(res);
+	QCOMPARE(dlg.getName(), QString("p"));
+	QCOMPARE(res.sSrcRootPath, opt.sSrcRootPath);
+	QCOMPARE(res.slFileTypes, opt.slFileTypes);
+	QCOMPARE(res.bKernel, opt.bKernel);
+	QCOMPARE(res.bInvIndex, opt.bInvIndex);
+	QCOMPARE(res.bNoCompress, opt.bNoCompress);
+	QCOMPARE(res.bSlowPathDef, opt.bSlowPathDef);
+	QCOMPARE(res.nAutoRebuildTime, opt.nAutoRebuildTime);
+	QCOMPARE(res.bACEnabled, opt.bACEnabled);
+	QCOMPARE(res.nACMinChars, opt.nACMinChars);
+	QCOMPARE(res.nACDelay, opt.nACDelay);
+	QCOMPARE(res.nACMaxEntries, opt.nACMaxEntries);
+	QCOMPARE(res.nTabWidth, opt.nTabWidth);
+	QCOMPARE(res.sCtagsCmd, opt.sCtagsCmd);
+}
+
+void TestForms::newProjectTypes()
+{
+	NewProjectDlg dlg(true);
+
+	// Add a type: once, and the edit box is cleared
+	dlg.m_pTypesEdit->setText("*.zz");
+	dlg.m_pAddButton->click();
+	QCOMPARE(countItems(dlg.m_pTypesList, "*.zz"), 1);
+	QVERIFY(dlg.m_pTypesEdit->text().isEmpty());
+	dlg.m_pTypesEdit->setText("*.zz");
+	dlg.m_pAddButton->click();
+	QCOMPARE(countItems(dlg.m_pTypesList, "*.zz"), 1);
+
+	// An invalid type is rejected with a message box
+	dlg.m_pTypesEdit->setText("a b");
+	closeNextModal();
+	dlg.m_pAddButton->click();
+	QCOMPARE(countItems(dlg.m_pTypesList, "a b"), 0);
+
+	// Removing a type moves it to the list of available types
+	QListWidgetItem* pItem = dlg.m_pTypesList->findItems("*.zz",
+		Qt::MatchExactly).value(0);
+	QVERIFY(pItem != nullptr);
+	dlg.m_pTypesList->setCurrentItem(pItem);
+	dlg.m_pRemoveButton->click();
+	QCOMPARE(countItems(dlg.m_pTypesList, "*.zz"), 0);
+	QCOMPARE(countItems(dlg.m_pAvailTypesList, "*.zz"), 1);
+
+	// Selecting an available type copies it to the edit box
+	QVERIFY(dlg.m_pAvailTypesList->count() > 1);
+	dlg.m_pAvailTypesList->setCurrentRow(1);
+	QCOMPARE(dlg.m_pTypesEdit->text(), dlg.m_pAvailTypesList->item(1)->text());
+	dlg.m_pAvailTypesList->setCurrentRow(0);
+	QCOMPARE(dlg.m_pTypesEdit->text(), dlg.m_pAvailTypesList->item(0)->text());
+}
+
+void TestForms::newProjectProperties()
+{
+	NewProjectDlg dlg(false);
+	QCOMPARE(dlg.windowTitle(), i18n("Project Properties"));
+	QVERIFY(!dlg.m_pNameEdit->isEnabled());
+	QVERIFY(!dlg.m_pPathRequester->isEnabled());
+	QCOMPARE(dlg.m_pCreateButton->text(), i18n("OK"));
+}
+
+void TestForms::newProjectAccept()
+{
+	{
+		// A name with whitespace is rejected; the dialog stays open
+		NewProjectDlg dlg(true);
+		dlg.m_pNameEdit->setText("a b");
+		closeNextModal();
+		static_cast<QDialog&>(dlg).accept();
+		QVERIFY(dlg.result() != QDialog::Accepted);
+	}
+	{
+		// A missing source root becomes "/"
+		NewProjectDlg dlg(true);
+		dlg.m_pNameEdit->setText("ok");
+		dlg.m_pSrcRootRequester->setUrl("/no/such/dir");
+		static_cast<QDialog&>(dlg).accept();
+		QCOMPARE(dlg.result(), int(QDialog::Accepted));
+		ProjectBase::Options opt;
+		dlg.getOptions(opt);
+		QCOMPARE(opt.sSrcRootPath, QString("/"));
+	}
+	{
+		// A hidden project directory goes below the source root
+		NewProjectDlg dlg(true);
+		dlg.m_pSrcRootRequester->setUrl("/tmp/sr");
+		dlg.m_pHiddenDirCheck->setChecked(true);
+		QCOMPARE(dlg.getPath(), QString("/tmp/sr/.cscope"));
+	}
+}
+
+void TestForms::searchResultsPersist()
+{
+	{
+		SearchResultsDlg dlg;
+		dlg.m_pRegExpRadio->setChecked(true);
+		dlg.m_pCaseSenCheck->setChecked(false);
+		dlg.m_pNegateCheck->setChecked(true);
+		dlg.m_pSearchEdit->setText("x");
+		static_cast<QDialog&>(dlg).accept();
+		QCOMPARE(dlg.result(), int(QDialog::Accepted));
+	}
+	{
+		// The next dialog shows the last settings
+		SearchResultsDlg dlg;
+		QVERIFY(dlg.m_pRegExpRadio->isChecked());
+		QVERIFY(!dlg.m_pCaseSenCheck->isChecked());
+		QVERIFY(dlg.m_pNegateCheck->isChecked());
+		QVERIFY(dlg.isNegated());
+
+		dlg.m_pSearchEdit->setText("a.b");
+		QRegularExpression re;
+		dlg.getPattern(re);
+		QCOMPARE(re.pattern(), QString("a.b"));
+		QVERIFY(re.patternOptions() & QRegularExpression::CaseInsensitiveOption);
+
+		dlg.setColumn(2);
+		QCOMPARE(dlg.getColumn(), 2);
+	}
+	{
+		// An empty search text rejects the dialog
+		SearchResultsDlg dlg;
+		dlg.m_pSearchEdit->clear();
+		static_cast<QDialog&>(dlg).accept();
+		QCOMPARE(dlg.result(), int(QDialog::Rejected));
+	}
+	{
+		// Restore the defaults for other tests
+		SearchResultsDlg dlg;
+		dlg.m_pTextRadio->setChecked(true);
+		dlg.m_pCaseSenCheck->setChecked(true);
+		dlg.m_pNegateCheck->setChecked(false);
+		dlg.m_pSearchEdit->setText("x");
+		static_cast<QDialog&>(dlg).accept();
+		QCOMPARE(dlg.result(), int(QDialog::Accepted));
+	}
+}
+
+void TestForms::scanProgress()
+{
+	ScanProgressDlg dlg;
+	const QString sInitial = dlg.m_pText->text();
+
+	// The text changes only after more than 100 new files
+	dlg.addFiles(50);
+	QCOMPARE(dlg.m_pText->text(), sInitial);
+	dlg.addFiles(60);
+	QCOMPARE(dlg.m_pText->text(),
+		QString::asprintf(qUtf8Printable(i18n("Scanned %d files...")), 110));
+
+	QSignalSpy spy(&dlg, &ScanProgressDlg::cancelled);
+	dlg.m_pCancelButton->click();
+	QCOMPARE(spy.count(), 1);
+}
+
+void TestForms::cscopeMsg()
+{
+	CscopeMsgDlg dlg;
+	dlg.addText("one");
+	dlg.addText("two");
+	QVERIFY(dlg.isVisible());
+	QCOMPARE(dlg.m_pMsgText->toPlainText(), QString("one\ntwo"));
+
+	dlg.m_pClearButton->click();
+	QVERIFY(dlg.m_pMsgText->toPlainText().isEmpty());
+
+	dlg.m_pHideButton->click();
+	QVERIFY(!dlg.isVisible());
+}
+
+void TestForms::welcome()
+{
+	WelcomeDlg dlg;
+	QCOMPARE(dlg.m_pBrowser->palette().color(QPalette::Base), QColor(Qt::white));
+	dlg.m_pCloseButton->click();
+	QCOMPARE(dlg.result(), int(QDialog::Accepted));
+}
+
+QTEST_MAIN(TestForms)
+#include "tst_forms.moc"

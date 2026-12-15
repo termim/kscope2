@@ -137,19 +137,19 @@ QT_LOGGING_RULES="kscope.query.*=true;kscope.project.*=true" kscope
 
 | CTest name   | Label  | Source                          | Checks                                                                                                                                                                                                                                                                                               |
 |--------------|--------|---------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `queryviews` | `port` | `tests/port/tst_queryviews.cpp` | Query results from a cscope fixture, numeric Line sort, unsorted while running, filter and Show All, 0 and 1 results, next/previous, copy, saved page bytes and load, colours and font, history order, truncation, duplicates and no sorting, lazy call tree, call-tree save format, make error list |
-| `lists`      | `port` | `tests/port/tst_lists.cpp`      | Search order and keys, file list root and both sort modes, file tree on `tests/baseline/sample`, project files Remove Directory / Remove Tree and filter, tag list from a ctags fixture with icons and `gotoLine()`, remembered tag sort, symbol hints                                               |
+| `queryviews` | `port` | `tests/tst_queryviews.cpp` | Query results from a cscope fixture, numeric Line sort, unsorted while running, filter and Show All, 0 and 1 results, next/previous, copy, saved page bytes and load, colours and font, history order, truncation, duplicates and no sorting, lazy call tree, call-tree save format, make error list |
+| `lists`      | `port` | `tests/tst_lists.cpp`      | Search order and keys, file list root and both sort modes, file tree on `tests/tooldata/sample`, project files Remove Directory / Remove Tree and filter, tag list from a ctags fixture with icons and `gotoLine()`, remembered tag sort, symbol hints                                               |
 
 Both run on the `offscreen` platform. The query driver tests feed the recorded output
 to an injected front-end. Widgets that start their own cscope run
-`tests/port/fixtures/fake-cscope.sh`, which prints the file named by
+`tests/fixtures/fake-cscope.sh`, which prints the file named by
 `KSCOPE_FAKE_CSCOPE_OUT` and logs each call to `KSCOPE_FAKE_CSCOPE_LOG`.
 
 Real fixtures used:
 
-- `tests/baseline/fixtures/cscope/query-L0-log_msg.out` (8 records)
-- `tests/baseline/fixtures/cscope/query-L2-run_app.out` (9 records)
-- `tests/baseline/fixtures/ctags/src_main.c.out` (7 tags)
+- `tests/tooldata/fixtures/cscope/query-L0-log_msg.out` (8 records)
+- `tests/tooldata/fixtures/cscope/query-L2-run_app.out` (9 records)
+- `tests/tooldata/fixtures/ctags/src_main.c.out` (7 tags)
 
 ```sh
 ctest --test-dir build -R "queryviews|lists" --output-on-failure

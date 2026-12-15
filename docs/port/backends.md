@@ -7,7 +7,7 @@ parsers are unchanged; the port changed how processes start, how output is decod
 how the back-ends talk to the rest of KScope.
 
 The front-ends are compiled in the default build as part of `kscope_ported`
-([building](building.md)) and are covered by `tests/port/tst_frontends.cpp`.
+([building](building.md)) and are covered by `tests/tst_frontends.cpp`.
 
 ## Process model
 
@@ -114,23 +114,23 @@ QT_LOGGING_RULES="kscope.frontend*.debug=true" QT_FORCE_STDERR_LOGGING=1 \
 
 ## Tests
 
-`tests/port/tst_frontends.cpp` (CTest `frontends`, label `port`) feeds the recorded
-tool output of **both** fixture sets, `tests/baseline/fixtures` (current tools) and
-`tests/baseline/fixtures-2008` (the tools 1.6.2 was written against), through the
+`tests/tst_frontends.cpp` (CTest `frontends`, label `port`) feeds the recorded
+tool output of **both** fixture sets, `tests/tooldata/fixtures` (current tools) and
+`tests/tooldata/fixtures-2008` (the tools 1.6.2 was written against), through the
 real parsers in 1-byte, 7-byte and whole chunks. The program is set to `/bin/true`, so
 the test can also check `program()` and `arguments()`.
 
 | Test function           | Checks                                                                 |
 |-------------------------|------------------------------------------------------------------------|
 | `cscopeQuery`           | 17 query fixtures per set → `file func line text` records              |
-| `cscopeBuildProgress`   | Build progress from `tests/port/fixtures/cscope-progress.out`          |
+| `cscopeBuildProgress`   | Build progress from `tests/fixtures/cscope-progress.out`          |
 | `ctags`                 | 8 ctags fixtures per set → `name line kind` records                    |
 | `dot`                   | Graph size, node rectangles and edge splines from `-Tplain` output     |
 | `make`                  | Error links resolve against the entered directory (both quote styles)  |
 | `config`                | Every kscope_config line → `result(type, text)` in order               |
 | `utf8SplitAcrossChunks` | Multi-byte characters split between reads                              |
 | `*Arguments`            | argv mapping, shell mode and ctags extra arguments                     |
-| `cscopeEndToEnd`        | Real cscope query on a copy of `tests/baseline/sample` (skips if none) |
+| `cscopeEndToEnd`        | Real cscope query on a copy of `tests/tooldata/sample` (skips if none) |
 | `makeEndToEnd`          | Real `make broken` in a copy of the sample (skips without make/cc)     |
 
 Reverting the make quoting fix makes the three make 4.x cases fail, while the 2008

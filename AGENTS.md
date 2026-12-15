@@ -32,7 +32,7 @@ kscope-1.6.2/
 │                        #   DocBook; shown by Help > KScope Handbook)
 ├── docs/baseline/       # 1.6.2 behavior baseline: checklist, formats, reference build
 ├── docs/port/           # Qt 6 port decisions: ADR-0001 target stack, KDE API inventory
-├── tests/port/          # Qt 3 core-API scanner (check-qt3-core.sh), form checks
+├── tests/          # Qt 3 core-API scanner (check-qt3-core.sh), form checks
 │                        #   (check-forms.sh), Qt Tests of ported code (encoder,
 │                        #   front-ends, project, scanner, form widgets, dialogs,
 │                        #   query views, lists, call graph, call tree dialog,
@@ -46,7 +46,7 @@ kscope-1.6.2/
 │                        #   fixtures/kscoperc/: KDE 3 kscoperc cases and dumps,
 │                        #   fixtures/calltree/: saved call-tree example),
 │                        #   kde3/ (KDE 3 KConfig helper scripts)
-├── tests/baseline/      # Sample C project, tool-output fixtures (current + 2008 tools),
+├── tests/tooldata/      # Sample C project, tool-output fixtures (current + 2008 tools),
 │                        #   capture-fixtures.sh / check-fixtures.sh
 ├── tools/i18n/          # Message extraction (messages.sh, extract_ui_rc.py)
 ├── tools/handbook/      # One-shot DocBook → Markdown converter (docbook2md.py)
@@ -93,8 +93,8 @@ kscope-1.6.2/
 | CMakeLists.txt            | Top-level build: ECM, Qt 6/KF6 packages, options, CTest               |
 | src/CMakeLists.txt        | Module source lists, flex/bison, moc, `kscope` target, install        |
 | tests/CMakeLists.txt      | CTest tests: baseline fixtures, stack probe, port tests               |
-| tests/port/               | Qt 3 core-API scanner and Qt Tests of ported code                     |
-| tests/port/kde3/          | KDE 3 project/kscoperc helpers, fixture generators, round trips       |
+| tests/               | Qt 3 core-API scanner and Qt Tests of ported code                     |
+| tests/kde3/          | KDE 3 project/kscoperc helpers, fixture generators, round trips       |
 
 ## Documentation
 

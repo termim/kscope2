@@ -181,8 +181,8 @@ QT_LOGGING_RULES="kscope.editor.*.debug=true" QT_FORCE_STDERR_LOGGING=1 \
 
 | CTest name   | Label  | Source                          | Checks                                                                                             |
 |--------------|--------|---------------------------------|----------------------------------------------------------------------------------------------------|
-| `editor`     | `port` | `tests/port/tst_editor.cpp`     | Editor manager, editor pages and symbol completion on a real KTextEditor 6 document (27 functions) |
-| `editortabs` | `port` | `tests/port/tst_editortabs.cpp` | Tab widget and editor tabs (17 functions)                                                          |
+| `editor`     | `port` | `tests/tst_editor.cpp`     | Editor manager, editor pages and symbol completion on a real KTextEditor 6 document (27 functions) |
+| `editortabs` | `port` | `tests/tst_editortabs.cpp` | Tab widget and editor tabs (17 functions)                                                          |
 
 `tst_editor` functions:
 
@@ -222,10 +222,10 @@ QT_LOGGING_RULES="kscope.editor.*.debug=true" QT_FORCE_STDERR_LOGGING=1 \
 
 Both tests run on the `offscreen` platform with `QStandardPaths` test mode, so
 KTextEditor reads no user configuration. They open temporary copies of
-`tests/baseline/sample/src/main.c` and `shapes.c`. Message boxes are answered by the
-test. `tests/port/fixtures/fake-ctags.sh` stands in for ctags: it prints the file named
-by `KSCOPE_FAKE_CTAGS_OUT` (`tests/baseline/fixtures/ctags/src_main.c.out`). Completion
-queries run `fake-cscope.sh` on `tests/port/fixtures/editor/complete-log.out` (two
+`tests/tooldata/sample/src/main.c` and `shapes.c`. Message boxes are answered by the
+test. `tests/fixtures/fake-ctags.sh` stands in for ctags: it prints the file named
+by `KSCOPE_FAKE_CTAGS_OUT` (`tests/tooldata/fixtures/ctags/src_main.c.out`). Completion
+queries run `fake-cscope.sh` on `tests/fixtures/editor/complete-log.out` (two
 `log_` symbols plus a duplicate) and `complete-none.out` (`cscope: 0 lines`).
 `dropSignal` is skipped when the installed KTextEditor has no `dropEventPass` signal;
 with KTextEditor 6.33 it passes.

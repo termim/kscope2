@@ -45,7 +45,7 @@ once (info message `migrated settings from ...`). The KDE 3 file is never change
 `kscoperc` is read and written with the KDE 3 rules through the `Kde3Config` functions.
 Lists, booleans and numbers follow the same rules as `cscope.proj`
 ([project-scanning.md](project-scanning.md#the-cscopeproj-contract)). Each rule below is
-taken from the KDE 3 fixtures in `tests/port/fixtures/kscoperc/kde3/`:
+taken from the KDE 3 fixtures in `tests/fixtures/kscoperc/kde3/`:
 
 | Value                  | Written                                        | Read                                                                                                | Fixture evidence                                      |
 |------------------------|------------------------------------------------|-----------------------------------------------------------------------------------------------------|-------------------------------------------------------|
@@ -64,17 +64,17 @@ the Qt 3 `AnyStyle` (5) are written as 5.
 
 | Piece                                         | What it does                                                                                      |
 |-----------------------------------------------|---------------------------------------------------------------------------------------------------|
-| `tests/port/fixtures/kscoperc/cases/*.in`     | Four cases: `custom`, `defaults`, `empty-programs`, `oddvalues` (raw entries, odd values)         |
-| `tests/port/kde3/kde3cfgtool.cpp`, `.sh`      | 1.6.2 `KScopeConfig` code on KDE 3 `KConfig`, built and run in the `kscope-reference:1.6.2` image |
-| `tests/port/fixtures/kscoperc/kde3/`          | KDE 3 output: `<case>/kscoperc` (written by KDE 3) and `<case>.out` (KDE 3 read dump)             |
-| `tests/port/cfgtool.cpp`, `cfgcase.cpp`       | The port's side: the same case and dump format through the port's `KScopeConfig`                  |
-| `tests/port/kde3/check-kscoperc-roundtrip.sh` | CTest `kscoperc-kde3`: the port writes each case, KDE 3 reads it, dump must equal `<case>.out`    |
+| `tests/fixtures/kscoperc/cases/*.in`     | Four cases: `custom`, `defaults`, `empty-programs`, `oddvalues` (raw entries, odd values)         |
+| `tests/kde3/kde3cfgtool.cpp`, `.sh`      | 1.6.2 `KScopeConfig` code on KDE 3 `KConfig`, built and run in the `kscope-reference:1.6.2` image |
+| `tests/fixtures/kscoperc/kde3/`          | KDE 3 output: `<case>/kscoperc` (written by KDE 3) and `<case>.out` (KDE 3 read dump)             |
+| `tests/cfgtool.cpp`, `cfgcase.cpp`       | The port's side: the same case and dump format through the port's `KScopeConfig`                  |
+| `tests/kde3/check-kscoperc-roundtrip.sh` | CTest `kscoperc-kde3`: the port writes each case, KDE 3 reads it, dump must equal `<case>.out`    |
 
 To regenerate the KDE 3 fixtures after a case change (needs Docker and the reference
 image):
 
 ```sh
-tests/port/kde3/generate-kscoperc-fixtures.sh   # exit 2: Docker or image missing
+tests/kde3/generate-kscoperc-fixtures.sh   # exit 2: Docker or image missing
 ```
 
 The port read all four KDE 3 files exactly as KDE 3 did, and KDE 3 read all four
@@ -174,9 +174,9 @@ Enable the debug messages with `QT_LOGGING_RULES="kscope.config*.debug=true"`.
 
 | CTest test      | File                                          | What it covers                                                                                                                                                                                            |
 |-----------------|-----------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `kscopeconfig`  | `tests/port/tst_kscopeconfig.cpp`             | 12 functions: KDE 3 value helpers, reading the four KDE 3 fixtures, port round trip, defaults, recent list, fonts written only when changed, invalid enums, migration (3 cases), workspace state          |
-| `preferences`   | `tests/port/tst_preferences.cpp`              | 7 functions: start page, Apply state, invalid Ctags and Dot paths keep the dialogue open, colour and font lists, Defaults (both when the default tools exist and when not), default options, options page |
-| `kscoperc-kde3` | `tests/port/kde3/check-kscoperc-roundtrip.sh` | KDE 3 reads the port's files like its own; skipped without Docker or the reference image                                                                                                                  |
+| `kscopeconfig`  | `tests/tst_kscopeconfig.cpp`             | 12 functions: KDE 3 value helpers, reading the four KDE 3 fixtures, port round trip, defaults, recent list, fonts written only when changed, invalid enums, migration (3 cases), workspace state          |
+| `preferences`   | `tests/tst_preferences.cpp`              | 7 functions: start page, Apply state, invalid Ctags and Dot paths keep the dialogue open, colour and font lists, Defaults (both when the default tools exist and when not), default options, options page |
+| `kscoperc-kde3` | `tests/kde3/check-kscoperc-roundtrip.sh` | KDE 3 reads the port's files like its own; skipped without Docker or the reference image                                                                                                                  |
 
 The tests never touch `~/.config` or `~/.kde`: Qt test-mode paths, temporary
 directories and `KDEHOME` set to an empty temporary directory.

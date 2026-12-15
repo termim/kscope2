@@ -1,7 +1,7 @@
 Installing KScope
 =================
 
-KScope is built with CMake and KDE's Extra CMake Modules. The file docs/port/building.md
+KScope is built with CMake and KDE's Extra CMake Modules. The file docs/building.md
 lists the required packages, the options and the tests.
 
 Configure and build:
