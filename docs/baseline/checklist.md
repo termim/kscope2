@@ -1361,7 +1361,8 @@ KTextEditor part (Kate).
   a green "Success". Make is disabled and Stop enabled while the build runs.
 - Source: `doc/en/projects.docbook#projects-build`, `src/kscope.cpp:1158`,
   `src/project.cpp:90`, `src/makedlg.cpp:161`, `src/makedlg.cpp:213`
-- Reference result:
+- Reference result: OK (2026-12-15): the output is the `cc` command line and a green
+  "Success". The focus starts in Root Directory.
 
 ### BL-131 Failing build output (S14)
 
@@ -1375,7 +1376,9 @@ KTextEditor part (Kate).
   numbers and columns depend on the compiler.
 - Source: `doc/en/projects.docbook#projects-build`, `src/makefrontend.cpp:33`,
   `src/makefrontend.cpp:92`
-- Reference result:
+- Reference result: OK (2026-12-15) with make 3.81 and the old compiler of the container:
+  links for `broken.c:8` (three lines), `:6` and `:9`, no links in the make lines (no
+  `Makefile:N` there), both directory phrases in bold, a red "Error" at the end.
 
 ### BL-132 Errors and Warnings list (S14)
 
@@ -1385,7 +1388,8 @@ KTextEditor part (Kate).
   (warning: unused variable `unused_variable`). Non-ASCII quotes from gcc are decoded
   with the locale codec.
 - Source: `doc/en/projects.docbook#projects-build`, `src/makedlg.cpp:258`
-- Reference result:
+- Reference result: OK (2026-12-15): five rows with absolute paths, one for every link,
+  sorted by line. The compiler of the container prints ASCII quotes.
 
 ### BL-133 Jump to the error location (S14)
 
@@ -1399,7 +1403,8 @@ KTextEditor part (Kate).
   root from the stack. Record the make version and the actual behaviour.
 - Source: `doc/en/projects.docbook#projects-build`, `src/makedlg.cpp:234`,
   `src/makefrontend.cpp:37`, `src/makefrontend.cpp:92`
-- Reference result:
+- Reference result: OK (2026-12-15) for the link: it opens `src/util/broken.c` at line 8,
+  as make 3.81 uses the old quoting. The double click in the list was not tried.
 
 ### BL-134 Stop, and closing while running
 
@@ -1411,7 +1416,9 @@ KTextEditor part (Kate).
   leaves it running, Cancel keeps the window open.
 - Source: `doc/en/projects.docbook#projects-build`, `src/makedlg.cpp:130`,
   `src/makedlg.cpp:189`
-- Reference result:
+- Reference result: Differs (2026-12-15): after Stop the output ends with a green
+  "Success", not with "Error". Closing while the process runs asks as described, and Yes
+  closes the window. No and Cancel were not tried.
 
 ### BL-135 Remake (Ctrl+Shift+M)
 
@@ -1427,7 +1434,8 @@ KTextEditor part (Kate).
   drop-down.
 - Expected: The drop-down holds each command once (no duplicates).
 - Source: `src/makedlg.cpp:79`, `src/makedlg.cpp:178`
-- Reference result:
+- Reference result: OK (2026-12-15): `make` and `make broken` are listed once each. While
+  typing, a list under the Command box offers the commands that start with the typed text.
 
 ## Preferences
 
