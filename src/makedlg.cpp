@@ -41,12 +41,10 @@ Q_LOGGING_CATEGORY(lcMake, "kscope.make", QtInfoMsg)
 
 /**
  * Class constructor.
- * The dialogue is a separate window with a title bar but without the minimise,
- * maximise and close buttons, as in 1.6.2.
+ * The dialogue is a separate window with the usual title bar buttons.
  * @param	pParent	The parent widget
  */
-MakeDlg::MakeDlg(QWidget* pParent) :
-	QWidget(pParent, Qt::Window | Qt::CustomizeWindowHint | Qt::WindowTitleHint)
+MakeDlg::MakeDlg(QWidget* pParent) : QWidget(pParent, Qt::Window)
 {
 	setupUi(this);
 

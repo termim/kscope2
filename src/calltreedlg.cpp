@@ -67,13 +67,11 @@ static CallTreeIcons& sharedIcons()
 
 /**
  * Class constructor.
- * The window has a title bar but no minimise, maximise and close buttons, as
- * in 1.6.2. It is not deleted when closed: the owner deletes it after the
- * closed() signal.
+ * The dialogue is a separate window with the usual title bar buttons. It is not
+ * deleted when closed: the owner deletes it after the closed() signal.
  * @param	pParent	The parent widget
  */
-CallTreeDlg::CallTreeDlg(QWidget* pParent) :
-	QWidget(pParent, Qt::Window | Qt::CustomizeWindowHint | Qt::WindowTitleHint)
+CallTreeDlg::CallTreeDlg(QWidget* pParent) : QWidget(pParent, Qt::Window)
 {
 	setupUi(this);
 

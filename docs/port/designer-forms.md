@@ -264,10 +264,10 @@ XDlg::XDlg(QWidget* pParent) : QDialog(pParent)
 
 Qt 3 window flags:
 
-| Qt 3                                                      | Qt 6                                                                                                           |
-|-----------------------------------------------------------|----------------------------------------------------------------------------------------------------------------|
-| `WStyle_Customize \| WStyle_NormalBorder \| WStyle_Title` | `Qt::Window \| Qt::CustomizeWindowHint \| Qt::WindowTitleHint` (title bar, no minimise/maximise/close buttons) |
-| `WDestructiveClose`                                       | `setAttribute(Qt::WA_DeleteOnClose)`                                                                           |
+| Qt 3                                                      | Qt 6                                                                                            |
+|-----------------------------------------------------------|-------------------------------------------------------------------------------------------------|
+| `WStyle_Customize \| WStyle_NormalBorder \| WStyle_Title` | `Qt::Window` (title bar with minimise, maximise and close buttons, as 1.6.2 shows under KWin 3) |
+| `WDestructiveClose`                                       | `setAttribute(Qt::WA_DeleteOnClose)`                                                            |
 
 API mapping for form widgets whose class changed:
 

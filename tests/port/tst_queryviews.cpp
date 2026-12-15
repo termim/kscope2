@@ -649,6 +649,7 @@ void TestQueryViews::treeSave()
 void TestQueryViews::makeErrors()
 {
 	MakeDlg dlg;
+	QVERIFY(dlg.windowFlags().testFlag(Qt::WindowCloseButtonHint));
 	QSignalSpy spyFile(&dlg, &MakeDlg::fileRequested);
 
 	QVERIFY(dlg.m_pErrorView->isColumnHidden(0));
