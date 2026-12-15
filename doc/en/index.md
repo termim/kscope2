@@ -46,4 +46,4 @@ Documentation copyright 2007-2006 Elad Lahav elad\_lahav@users.sourceforge.net
 
 This documentation is licensed under the terms of the GNU Free Documentation License.
 
-This program is licensed under the terms of the BSD licence (see the file COPYING).
+This program is licensed under the terms of the BSD licence (see the file LICENSE).
