@@ -28,6 +28,7 @@
 #include <QCheckBox>
 #include <QGroupBox>
 #include <QLabel>
+#include <QLineEdit>
 #include <QLoggingCategory>
 #include <QPushButton>
 #include <QRadioButton>
@@ -122,11 +123,13 @@ void SymbolDlg::setType(uint nType)
 }
 
 /**
+ * Suggests a symbol. The text is selected, so that typing replaces it.
  * @param	sSymbol	The initial text of the combo-box
  */
 void SymbolDlg::setSymbol(const QString& sSymbol)
 {
 	m_pSymbolHC->setCurrentText(sSymbol);
+	m_pSymbolHC->lineEdit()->selectAll();
 }
 
 /**

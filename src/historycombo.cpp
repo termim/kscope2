@@ -33,7 +33,9 @@ Q_LOGGING_CATEGORY(lcHistoryCombo, "kscope.app.historycombo", QtInfoMsg)
 /**
  * Class constructor.
  * Creates an editable combo box that keeps at most 50 items and does not insert
- * typed text by itself: items are added through addToHistory() only.
+ * typed text by itself: items are added through addToHistory() only. Typed text
+ * is never changed to match an item: QComboBox's own completer would complete it
+ * in place and ignore the case, which matters for symbols.
  * @param	pParent	The parent widget
  */
 HistoryCombo::HistoryCombo(QWidget* pParent) : QComboBox(pParent),
@@ -42,6 +44,7 @@ HistoryCombo::HistoryCombo(QWidget* pParent) : QComboBox(pParent),
 	setEditable(true);
 	setMaxCount(50);
 	setInsertPolicy(QComboBox::NoInsert);
+	setCompleter(nullptr);
 
 	connect(lineEdit(), &QLineEdit::returnPressed, this,
 		&HistoryCombo::returnPressed);

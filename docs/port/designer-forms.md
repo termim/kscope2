@@ -198,7 +198,9 @@ An unknown `~user` is also left unchanged.
 ### HistoryCombo (for KHistoryCombo)
 
 An editable `QComboBox` with `maxCount() = 50` and insert policy `NoInsert`: items are
-added only by `addToHistory()`.
+added only by `addToHistory()`. It has no completer. The default one of `QComboBox`
+completes in place and ignores the case, so typing `count` or `Count_Items` after a query
+for `count_items` queried `count_items` again.
 
 | API                                             | Behaviour                                                                                                                                                |
 |-------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|

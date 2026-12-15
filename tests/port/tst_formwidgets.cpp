@@ -31,6 +31,8 @@ private slots:
 	void historyLimit();
 	void historySet();
 	void historyReturnPressed();
+	void historyKeepsTypedText_data();
+	void historyKeepsTypedText();
 };
 
 void TestFormWidgets::initTestCase()
@@ -174,6 +176,41 @@ void TestFormWidgets::historyReturnPressed()
 	QSignalSpy spy(&combo, &HistoryCombo::returnPressed);
 	QTest::keyClick(&combo, Qt::Key_Return);
 	QCOMPARE(spy.count(), 1);
+}
+
+void TestFormWidgets::historyKeepsTypedText_data()
+{
+	QTest::addColumn<QString>("sTyped");
+
+	QTest::newRow("other case") << "Count_Items";
+	QTest::newRow("prefix") << "count";
+	QTest::newRow("prefix, other case") << "COUNT";
+	QTest::newRow("same") << "count_items";
+}
+
+/**
+ * Typed text is used as it is: the history must neither complete it in the
+ * box nor replace it by an item that differs in case only (BL-057).
+ */
+void TestFormWidgets::historyKeepsTypedText()
+{
+	QFETCH(QString, sTyped);
+	HistoryCombo combo;
+	combo.setDuplicatesEnabled(false);
+	combo.setHistoryItems({"count_items", "log_msg"});
+	combo.show();
+	QVERIFY(QTest::qWaitForWindowExposed(&combo));
+
+	QTest::keyClicks(&combo, sTyped);
+	QCOMPARE(combo.currentText(), sTyped);
+	QTest::keyClick(&combo, Qt::Key_Return);
+	QCOMPARE(combo.currentText(), sTyped);
+
+	// Leaving the box does not change it either
+	combo.lineEdit()->setModified(true);
+	emit combo.lineEdit()->editingFinished();
+	QCOMPARE(combo.currentText(), sTyped);
+	QCOMPARE(combo.historyItems(), (QStringList{"count_items", "log_msg"}));
 }
 
 QTEST_MAIN(TestFormWidgets)
