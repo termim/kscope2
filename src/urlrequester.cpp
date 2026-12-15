@@ -60,6 +60,9 @@ UrlRequester::UrlRequester(QWidget* pParent) : QWidget(pParent),
 	m_pButton->setToolTip(i18n("Open file dialog"));
 	pLayout->addWidget(m_pButton);
 
+	// Without a focus policy QWidget::setTabOrder() ignores this widget, and
+	// the forms lose their tab order
+	setFocusPolicy(Qt::StrongFocus);
 	setFocusProxy(m_pEdit);
 
 	connect(m_pEdit, &QLineEdit::textChanged, this, &UrlRequester::textChanged);

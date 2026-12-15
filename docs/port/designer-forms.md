@@ -157,7 +157,9 @@ use only Qt and `KLocalizedString`, and keep the KDE 3 API names KScope uses, ex
 
 ### UrlRequester (for KURLRequester)
 
-A `QLineEdit` with a `QToolButton` that opens a Qt file dialog.
+A `QLineEdit` with a `QToolButton` that opens a Qt file dialog. The line edit is its focus
+proxy. The widget also needs a focus policy, as `QWidget::setTabOrder()` ignores widgets
+without one and the form would lose its tab order.
 
 | API                                 | Behaviour                                                               |
 |-------------------------------------|-------------------------------------------------------------------------|

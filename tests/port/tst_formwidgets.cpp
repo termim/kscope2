@@ -25,6 +25,7 @@ private slots:
 	void expandPath_data();
 	void expandPath();
 	void urlRequesterApi();
+	void tabOrder();
 	void historyDefaults();
 	void historyAdd();
 	void historyDedupFirst();
@@ -100,6 +101,21 @@ void TestFormWidgets::urlRequesterApi()
 	QCOMPARE(req.mode(), UrlRequester::Directory);
 	req.setFilter("cscope.proj");
 	QCOMPARE(req.filter(), QString("cscope.proj"));
+}
+
+/**
+ * The requester takes part in the tab order of a form (BL-130).
+ */
+void TestFormWidgets::tabOrder()
+{
+	QWidget form;
+	QLineEdit second(&form);
+	UrlRequester first(&form);
+	QWidget::setTabOrder(&first, &second);
+	form.show();
+	form.activateWindow();
+	QVERIFY(QTest::qWaitForWindowActive(&form));
+	QCOMPARE(QApplication::focusWidget(), first.lineEdit());
 }
 
 void TestFormWidgets::historyDefaults()
