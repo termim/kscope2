@@ -1615,7 +1615,10 @@ KTextEditor part (Kate).
   option off, no project is opened.
 - Source: `doc/en/config_dlg.docbook#config-opts`, `src/main.cpp`,
   `src/kscope.cpp:795`
-- Reference result:
+- Reference result: OK (2026-12-15): started without arguments, it reopens the project
+  with its session. If the last project was given as a relative `cscope.out`, the list
+  holds it as typed, and a start in another directory opens nothing. The option was not
+  turned off.
 
 ### BL-161 Command-line arguments (code-derived)
 
@@ -1626,7 +1629,9 @@ KTextEditor part (Kate).
   `main.c` in an editor without a project. Non-existent arguments are skipped. When
   arguments are given, the last project is not reopened.
 - Source: `src/kscope.cpp:898`, `src/main.cpp`, `doc/en/projects.docbook#projects-temp`
-- Reference result:
+- Reference result: OK (2026-12-15) for `cscope.proj`, `cscope.out`, an absolute source
+  file and a missing file, which is skipped. A relative source file (`kscope src/main.c`)
+  gives an empty page without a name. The project directory was not tried.
 
 ### BL-162 Open files and cursor positions are restored
 
@@ -1641,7 +1646,9 @@ KTextEditor part (Kate).
 - Source: `doc/en/projects.docbook#project-open`, `src/kscope.cpp:820`,
   `src/kscope.cpp:990`, `src/project.cpp:200`, `src/project.cpp:234`,
   `src/editortabs.cpp:324`
-- Reference result:
+- Reference result: OK (2026-12-15) for the saved project of the reference container: both
+  files are open again, `main.c` is active and its cursor is at 19:16. Missing files were
+  not tried.
 
 ### BL-163 Bookmarks are restored
 

@@ -1090,6 +1090,11 @@ private slots:
 	void dockLayoutRestored();
 	void lockedPageRestored();
 	void sessionRestored();
+	void sessionMissingFiles();
+	void sessionLeftovers();
+	void makeSettingsRestored();
+	void lastProject();
+	void commandLine();
 	void temporaryProject();
 	void projectOf162();
 	void createHiddenProject();
@@ -4062,6 +4067,17 @@ void TestParity::sessionRestored()
 	qDeleteAll(fllMarks);
 	slRestoredMarks.sort();
 	QCOMPARE(slRestoredMarks, slMarks);
+	QObject context;
+	onDialog<BookmarksDlg>(&context, [&box](BookmarksDlg* pDlg) {
+		QList<Record> listMarks = box.records(pDlg->getView());
+		std::sort(listMarks.begin(), listMarks.end());
+		QCOMPARE(listMarks, QList<Record>({
+			{"", "src/main.c", "19", "static int run_app(void)"},
+			{"", "src/util/log.c", "7",
+				"void log_msg(const char *msg, int value)"}}));
+		pDlg->m_pCloseButton->click();
+	});
+	box.action("go_bookmarks")->trigger();
 
 	const int nRestored = box.findTab(QStringLiteral("History 1"));
 	QVERIFY(nRestored >= 0);
@@ -4090,6 +4106,186 @@ void TestParity::sessionRestored()
 		QTRY_COMPARE(box.cursor(), QStringLiteral("%1:%2:%3").arg(
 			QLatin1String(file.szFile)).arg(file.nLine).arg(file.nCol));
 	}
+}
+
+/**
+ * Files of a session that no longer exist are skipped; without the last active
+ * file, the last one of the list becomes active (BL-162).
+ */
+void TestParity::sessionMissingFiles()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.openAt("src/main.c", 28, 5));
+	QVERIFY(box.openAt("src/util/log.c", 7, 1));
+	QVERIFY(box.openAt("src/shapes.c", 24, 1));
+	QVERIFY(box.closeProject());
+	const QStringList slOpen = box.session().readEntry("OpenFiles",
+		QStringList());
+	QCOMPARE(slOpen.size(), 3);
+
+	// Of the remaining files, the one that comes last in the list
+	QStringList slLeft = slOpen.filter(QRegularExpression(
+		QStringLiteral("/(main|log)\\.c:")));
+	QCOMPARE(slLeft.size(), 2);
+	QVERIFY2(slOpen.constLast() == slLeft.constLast() ||
+		slOpen.constLast().contains(QLatin1String("shapes.c")),
+		qPrintable(slOpen.join(' ')));
+	QVERIFY(QFile::remove(box.path("src/shapes.c")));
+
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QCOMPARE(box.editors()->count(), 2);
+	QVERIFY(box.editors()->findEditorPage(box.path("src/shapes.c")) == nullptr);
+	QTRY_COMPARE(box.root() + '/' + box.cursor(), slLeft.constLast());
+}
+
+/**
+ * An unlocked history page, an unlocked query page and a closed call graph do
+ * not come back (BL-164).
+ */
+void TestParity::sessionLeftovers()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.openAt("src/main.c", 11, 1));
+	QVERIFY(box.query(CscopeFrontend::Definition, QStringLiteral("log_msg")));
+	QTRY_COMPARE(box.cursor(), QStringLiteral("src/util/log.c:7:1"));
+	QVERIFY(box.findTab(QStringLiteral("History 1")) >= 0);
+
+	CallTreeDlg* pGraph = box.m_pWindow->findChild<CallTreeManager*>()
+		->addDialog();
+	pGraph->setRoot(QStringLiteral("run_app"));
+	pGraph->show();
+	QCOMPARE(box.callTrees().size(), 1);
+	pGraph->close();
+	QTRY_COMPARE(box.callTrees().size(), 0);
+	const QStringList slFilesBefore = QDir(box.projDir()).entryList(QDir::Files);
+
+	QVERIFY(box.closeProject());
+	QCOMPARE(box.session().readEntry("QueryFiles", QStringList()),
+		QStringList());
+	QCOMPARE(box.session().readEntry("CallTreeFiles", QStringList()),
+		QStringList());
+	QCOMPARE(QDir(box.projDir()).entryList(QDir::Files), slFilesBefore);
+
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QCOMPARE(box.editors()->count(), 2);
+	QCOMPARE(box.queryTabs()->count(), 1);
+	QCOMPARE(box.queryTabs()->tabText(0), QStringLiteral("Query"));
+	QCOMPARE(box.callTrees().size(), 0);
+}
+
+/**
+ * The Make window opens with the command and the directory of the last session;
+ * a session without the window keeps them (BL-165).
+ */
+void TestParity::makeSettingsRestored()
+{
+	const QString sCommand = QStringLiteral("make broken");
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(box.copyMakefiles());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	MakeDlg* pDlg = box.makeWindow();
+	QVERIFY(pDlg != nullptr);
+	pDlg->m_pCommandHistory->setCurrentText(sCommand);
+	pDlg->m_pMakeButton->click();
+	QTRY_VERIFY_WITH_TIMEOUT(pDlg->m_pMakeButton->isEnabled(), TIMEOUT);
+	pDlg->m_pCloseButton->click();
+
+	// The second session does not open the window
+	for (int i = 0; i < 2; i++) {
+		QVERIFY(box.closeProject());
+		QCOMPARE(box.session().readEntry("MakeCommand", QString()), sCommand);
+		QCOMPARE(box.session().readEntry("MakeRoot", QString()), box.root());
+		QVERIFY(box.openWindow());
+		QVERIFY(box.openProject());
+	}
+
+	pDlg = box.makeWindow();
+	QVERIFY(pDlg != nullptr);
+	QCOMPARE(pDlg->getCommand(), sCommand);
+	QCOMPARE(pDlg->getDir(), box.root());
+}
+
+/**
+ * The first recent project opens again after a restart, also if it is a
+ * cscope.out file (BL-160; main() checks the option).
+ */
+void TestParity::lastProject()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(Config().getLoadLastProj());
+
+	// Quit with the project open
+	const auto restart = [&box]() {
+		const bool bClosed = box.m_pWindow->close();
+		QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+		box.m_pWindow = nullptr;
+		Config().load();
+		return bClosed && box.openWindow();
+	};
+	QVERIFY(restart());
+	QCOMPARE(Config().getRecentProjects().value(0), box.projDir());
+	box.m_pWindow->openLastProject();
+	QVERIFY(box.waitBuilt());
+	QVERIFY2(box.m_pWindow->windowTitle().startsWith(QLatin1String("sample")),
+		qPrintable(box.m_pWindow->windowTitle()));
+
+	const QString sDb = box.projDir() + QStringLiteral("/cscope.out");
+	QVERIFY(box.m_pWindow->openCscopeOut(sDb));
+	QVERIFY(restart());
+	QCOMPARE(Config().getRecentProjects().value(0), sDb);
+	box.m_pWindow->openLastProject();
+	QVERIFY2(box.m_pWindow->windowTitle().startsWith(sDb),
+		qPrintable(box.m_pWindow->windowTitle()));
+}
+
+/**
+ * The command line opens a project directory, a cscope.proj file, a cscope.out
+ * file or a source file; missing files are skipped (BL-161).
+ */
+void TestParity::commandLine()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	const QString sMissing = box.path(QStringLiteral("missing.c"));
+	const QString sDb = box.projDir() + QStringLiteral("/cscope.out");
+
+	for (const QString& sArg : {box.projDir(),
+		box.projDir() + QStringLiteral("/cscope.proj")}) {
+		QTest::ignoreMessage(QtWarningMsg,
+			QRegularExpression(QStringLiteral("ignoring missing argument")));
+		box.m_pWindow->parseCmdLine({sMissing, sArg});
+		QVERIFY(box.waitBuilt());
+		QVERIFY2(box.m_pWindow->windowTitle().startsWith(
+			QLatin1String("sample")), qPrintable(sArg));
+		QVERIFY(box.openWindow());
+	}
+
+	box.m_pWindow->parseCmdLine({sDb});
+	QVERIFY2(box.m_pWindow->windowTitle().startsWith(sDb),
+		qPrintable(box.m_pWindow->windowTitle()));
+	QVERIFY(box.openWindow());
+
+	QTest::ignoreMessage(QtWarningMsg,
+		QRegularExpression(QStringLiteral("not a cscope.out file")));
+	box.m_pWindow->parseCmdLine({box.path(QStringLiteral("src/main.c"))});
+	QCOMPARE(box.editors()->count(), 1);
+	QCOMPARE(box.editors()->getCurrentPage()->getFilePath(),
+		box.path(QStringLiteral("src/main.c")));
+	QVERIFY(!box.action("project_close")->isEnabled());
 }
 
 /**
