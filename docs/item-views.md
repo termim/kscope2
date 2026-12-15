@@ -1,0 +1,98 @@
+# Lists and query pages
+
+All lists of KScope are `QTreeWidget`s, except for the file tree, which is a `QTreeView`
+on a `QFileSystemModel`.
+
+| Class                      | What it shows                                                                            |
+|----------------------------|------------------------------------------------------------------------------------------|
+| `SearchList`               | A list with an edit field that searches it; base of `FileList` and `CtagsList`           |
+| `FileList`                 | The files of the project                                                                 |
+| `FileView`                 | The file list and the file tree on two tabs                                              |
+| `CtagsList`                | The tags of the current file                                                             |
+| `QueryView`                | Query results, with a filter; base of `HistoryView` and `TreeWidget`                     |
+| `TreeWidget`               | A tree of called or calling functions ([call trees](call-graph.md))                      |
+| `QueryPage`, `HistoryPage` | A page of the query window; both can be saved ([format](formats.md#4-saved-query-pages)) |
+| `QueryWidget`              | The query window: pages on tabs, page menu, lock and close                               |
+| `QueryViewDriver`          | Runs a cscope query and adds the records to a view                                       |
+| `QueryResultsMenu`         | The context menu of query results                                                        |
+
+Dialogues with such lists are `QueryViewDlg`, `SymbolDlg`, `BookmarksDlg`, `MakeDlg` and
+`ProjectFilesDlg`.
+
+## Behaviour
+
+- **Sorting.** Items compare in `operator<()`, so that line numbers sort as numbers. Query
+  results keep the order of cscope until the user clicks a header
+  (`enableSortOnHeaderClick()`), and sorting is suspended while a query runs. History
+  pages are never sorted.
+- **Column widths.** `fitColumnsToContents()` makes a column as wide as its title and its
+  longest entry. It grows when longer entries arrive and does not shrink by itself. A list
+  that is too narrow scrolls sideways.
+- **Searching.** `SearchList::findItem()` ignores the case, starts at the current item and
+  wraps around. An exact match wins over a match at the start, and that over a match
+  inside the text. Up and Down in the edit field move between the rows that start with the
+  text.
+- **File tree.** `FileTreeProxy` hides everything beside the root directory, so that the
+  root is the single top node. `QFileSystemModel` reads a directory only when it is shown.
+- **Call trees** query a function when its node is opened for the first time.
+
+The helpers are in `src/listprefs.h`.
+
+## Settings
+
+The lists do not read the configuration. `KScope::applyViewSettings()` passes the settings
+to static setters (that of `FileView` is not static) at start-up and after the preferences
+change; see [Settings flow](configuration.md#settings-flow).
+
+| Setter                                               | Sets                                              |
+|------------------------------------------------------|---------------------------------------------------|
+| `QueryPageBase::setDefaultPrefs(ListPrefs)`          | Colours and font of query and history pages       |
+| `FileList::setDefaultPrefs(ListPrefs)`               | Colours and font of the file list                 |
+| `FileList::setAutoSortFiles(bool)`                   | Sort by File, or keep the order of `cscope.files` |
+| `CtagsList::setDefaultPrefs(ListPrefs)`              | Colours and font of the tag list                  |
+| `CtagsList::setDefaultSortOrder(int, Qt::SortOrder)` | Sort column and order of new tag lists            |
+| `CtagsList::setTypeIcons(QList<QIcon>)`              | Icons of the tag types, by `CtagsList::TypeIcon`  |
+| `FileView::setTabIcons(QIcon, QIcon)`                | Icons of the File List and File Tree tabs         |
+| `QueryWidget::setTabIcons(QIcon, QIcon)`             | Icons of unlocked and locked query pages          |
+| `QueryWidget::setBriefCaptions(bool)`                | Short captions of query pages                     |
+| `SymbolDlg::setFastProfile(bool)`                    | Whether the hint list starts by itself            |
+
+When the user clicks a header of the tag list, `CtagsList::sortOrderChanged()` reports the
+new order. `EditorPage` forwards the signal and `KScope` stores the order.
+
+## Logging
+
+| Category                   | Messages                                             |
+|----------------------------|------------------------------------------------------|
+| `kscope.app.searchlist`    | Searches, keys, selected items                       |
+| `kscope.query.view`        | Records added, sorting, filter, removed rows         |
+| `kscope.query.resultsmenu` | Menu shown, chosen action                            |
+| `kscope.query.driver`      | Start and end of queries                             |
+| `kscope.query.viewdlg`     | Queries of the results dialogue                      |
+| `kscope.query.page`        | Pages created, saved and loaded, bad files, history  |
+| `kscope.query.widget`      | Pages added and closed, page menu                    |
+| `kscope.query.symbol`      | Hint queries                                         |
+| `kscope.calltree.tree`     | Nodes queried, trees saved                           |
+| `kscope.make`              | Start of make, errors, failures to run               |
+| `kscope.editor.bookmarks`  | Selected bookmark                                    |
+| `kscope.editor.ctags`      | Tags loaded, sort order, search for the current line |
+| `kscope.project.filelist`  | Settings, sorting, root directory, requested files   |
+| `kscope.project`           | The Project Files dialogue                           |
+
+## Tests
+
+| Test          | Source                      | Checks                                                                                           |
+|---------------|-----------------------------|--------------------------------------------------------------------------------------------------|
+| `queryviews`  | `tests/tst_queryviews.cpp`  | Results, sorting, filter, next and previous, copy, saved pages, history, call trees, make errors |
+| `querywidget` | `tests/tst_querywidget.cpp` | Pages, captions, lock, closing, page menu                                                        |
+| `lists`       | `tests/tst_lists.cpp`       | Search order and keys, file list and tree, project files, tag list, symbol hints                 |
+
+Widgets that start cscope themselves run `tests/fixtures/fake-cscope.sh` in these tests.
+It prints the file named by `KSCOPE_FAKE_CSCOPE_OUT` and writes each call to
+`KSCOPE_FAKE_CSCOPE_LOG`.
+
+## See also
+
+- [Tool front-ends](front-ends.md): where the records come from
+- [Forms and dialogs](forms.md): the forms with these lists
+- [Main window](main-window.md): the docks with the query window and the file list

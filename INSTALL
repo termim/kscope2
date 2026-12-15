@@ -20,11 +20,4 @@ Install, by default below /usr/local:
 For another place, add for example -DCMAKE_INSTALL_PREFIX=$HOME/.local to the first
 command; "sudo" is then not needed.
 
-KScope 1.6.2
-------------
-
-The original KScope 1.6.2 (autotools, Qt 3 / KDE 3) is preserved in the git tag v1.6.2.
-To run it, use the reference container described in docs/baseline/reference-build.md:
-
-    git tag v1.6.2 d18840c        # only needed in a fresh clone without the tag
-    tools/reference/run.sh --build
+The original KScope 1.6.2 for Qt 3 and KDE 3 is kept in the git tag v1.6.2.

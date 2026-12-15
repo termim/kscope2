@@ -1,0 +1,121 @@
+# Forms and dialogs
+
+KScope has 20 Qt Designer forms, `src/*.ui`. Each is used by a class that inherits the
+generated `Ui::` class.
+
+## Dialog pattern
+
+```cpp
+// xdlg.h
+#include <QDialog>
+#include "ui_xlayout.h"
+
+class XDlg : public QDialog, public Ui::XLayout
+{
+	Q_OBJECT
+
+public:
+	explicit XDlg(QWidget* pParent = nullptr);
+};
+
+// xdlg.cpp
+XDlg::XDlg(QWidget* pParent) : QDialog(pParent)
+{
+	setupUi(this);
+	connect(m_pOKButton, &QPushButton::clicked, this, &QDialog::accept);
+}
+```
+
+- The base class is that of the form: `QDialog` (12 forms) or `QWidget` (8 forms:
+  `calltree`, `fileview`, `make`, `prefcolor`, `preffont`, `preffrontend`, `prefopt` and
+  `querywidget`).
+- The `Ui::` class is inherited publicly, because other classes use some widgets of a
+  form. For example, `PreferencesDlg` reads `m_pPrefFrontend->m_pCtagsURL`.
+- A form contains only connections between Qt classes, such as a Cancel button to
+  `reject()`. Connections to KScope's own slots are made in the constructor, where the
+  compiler checks them.
+- Forms contain only Qt classes, `HistoryCombo` and `UrlRequester`. Every widget has a
+  unique name. The test `forms-format` checks both.
+- `SymbolDlg` calls `setupUi()` in its member initialiser list, because its
+  `CscopeProgress` member needs a widget of the form when it is constructed.
+- The view buttons of the call tree window belong to a `QButtonGroup` that is created in
+  code; their ids are the page numbers of the stack.
+- Lists react to `itemActivated`. This is Enter and a double click, or a single click if
+  the desktop is configured so.
+
+The strings of the forms are translated with gettext, as `ki18n_wrap_ui` generates calls
+of `tr2i18n()`. `tools/i18n/messages.sh` extracts them
+([details](packaging.md#translations)).
+
+## UrlRequester
+
+A line edit with a button that opens a file dialogue (`src/urlrequester.h`).
+
+| Function or signal        | Behaviour                                                          |
+|---------------------------|--------------------------------------------------------------------|
+| `setUrl(s)`               | Sets the text as given                                             |
+| `url()`                   | The text, expanded by `expandPath()`                               |
+| `setMode(File/Directory)` | Selects the kind of file dialogue; the default is `File`           |
+| `setFilter(s)`            | The name filter of the file dialogue                               |
+| `lineEdit()`, `button()`  | The two child widgets                                              |
+| `selectUrl(s)`            | Sets the text and emits `urlSelected()`, as the file dialogue does |
+| `textChanged(s)`          | The text was changed; it is not expanded                           |
+| `urlSelected(s)`          | A path was chosen in the file dialogue                             |
+
+The file dialogue starts in the current path if that is a directory, else in its parent
+directory, else in the home directory. The line edit is the focus proxy. The widget also
+sets a focus policy: without one, `QWidget::setTabOrder()` ignores it.
+
+`expandPath()` expands only the start of the path:
+
+| Text                               | Result, with `HOME=/root`                                 |
+|------------------------------------|-----------------------------------------------------------|
+| `~`, `~/x`                         | `/root`, `/root/x`                                        |
+| `~root/x`                          | `/root/x`; an unknown user name is left unchanged         |
+| `$HOME`, `$HOME/y`                 | `/root`, `/root/y`; an unknown variable is left unchanged |
+| `file:/etc/d`, `file:///etc/e`     | `/etc/d`, `/etc/e`                                        |
+| `${HOME}/z`, `a/$HOME/b`, `/x/~/y` | Unchanged                                                 |
+| `/a//b/`, `rel/c`, `"  sp "`       | Unchanged: paths are neither cleaned nor trimmed          |
+
+## HistoryCombo
+
+An editable combo box with a history of up to 50 entries (`src/historycombo.h`).
+
+| Function or signal        | Behaviour                                                                                                                                                               |
+|---------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `addToHistory(s)`         | Puts `s` on top and makes it the current text. An empty text is ignored. Without duplicates, the first equal entry is removed. The oldest entries beyond 50 are dropped |
+| `historyItems()`          | The entries, newest first                                                                                                                                               |
+| `setHistoryItems(list)`   | Keeps the last 50 entries in their order; the current text becomes empty                                                                                                |
+| `setDuplicatesEnabled(b)` | The default is `true`                                                                                                                                                   |
+| `returnPressed()`         | Return was pressed in the line edit                                                                                                                                     |
+
+Only `addToHistory()` adds entries; pressing Return does not. The widget has no completer.
+That of `QComboBox` ignores the case and completes in place, so that typing `count` after
+a query for `count_items` would query `count_items` again. `MakeDlg` sets its own
+completer for the Command field, which shows a list and changes the text only when an
+entry is chosen.
+
+## Logging
+
+| Category                     | Messages                                               |
+|------------------------------|--------------------------------------------------------|
+| `kscope.app.urlrequester`    | Mode and filter, start and result of the file dialogue |
+| `kscope.app.historycombo`    | Entries added, history set                             |
+| `kscope.app.welcome`         | Clicked links of the Welcome message                   |
+| `kscope.query.cscopemsg`     | Size of each cscope message                            |
+| `kscope.query.searchresults` | Accepted settings of the Search Results dialogue       |
+| `kscope.project`             | The New Project and Scan Progress dialogues            |
+
+## Tests
+
+| Test           | Source                      | Checks                                                                                                                |
+|----------------|-----------------------------|-----------------------------------------------------------------------------------------------------------------------|
+| `forms-format` | `tests/check-forms.sh`      | Allowed classes, unique names, no messages from `uic`, `tr2i18n()` in the headers                                     |
+| `formwidgets`  | `tests/tst_formwidgets.cpp` | `expandPath()` and the history rules above                                                                            |
+| `forms`        | `tests/tst_forms.cpp`       | The forms and their connections, `NewProjectDlg`, `SearchResultsDlg`, `ScanProgressDlg`, `CscopeMsgDlg`, `WelcomeDlg` |
+
+## See also
+
+- [Building and testing](building.md): how the forms are built
+- [Lists and query pages](item-views.md): the lists on the forms
+- [Configuration](configuration.md): the preferences dialogue

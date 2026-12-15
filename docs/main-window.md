@@ -1,0 +1,120 @@
+# Main window
+
+| Class or file             | Task                                                         |
+|---------------------------|--------------------------------------------------------------|
+| `KScope`                  | The main window, a `KXmlGuiWindow`; connects all other parts |
+| `KScopeActions`           | The actions of the menus and the toolbar                     |
+| `KScopePixmaps`           | KScope's own pictures, and icons of the icon theme           |
+| `QueryWidget`, `FileView` | The contents of the two docks                                |
+| `OpenProjectDlg`          | Opens a project or removes it from the recent projects       |
+| `src/kscopeui.rc`         | The structure of the menus and the toolbar                   |
+| `src/main.cpp`            | Program data, command line, start                            |
+
+## Window structure
+
+The central widget is `EditorTabs`. Two `QDockWidget`s surround it:
+
+| Dock         | Object name    | Area   | Toggle action               | Shortcut |
+|--------------|----------------|--------|-----------------------------|----------|
+| Query Window | `QueryDock`    | bottom | `view_toggle_query_dock`    | `Ctrl+.` |
+| File List    | `FileViewDock` | right  | `view_toggle_filelist_dock` | `Ctrl+/` |
+
+The saved layout refers to the object names, so do not change them.
+
+`createGUI()` builds the menus and the toolbar from `kscopeui.rc`, which is embedded in
+the program. KXmlGui compares the `version` in this file with the user's copy, which holds
+changed shortcuts. **Raise the version whenever you change the menus or the toolbar.**
+
+The menus `window`, `query_popup` and those of the editor are looked up by name. If one is
+missing, a warning is logged and the feature is left out.
+
+## Actions
+
+`KScopeActions` creates the actions with `KActionCollection::setDefaultShortcut()`, so
+that the user can change the shortcuts with Settings > Configure Keyboard Shortcuts.
+
+| Group            | Enabled                 | Actions                                                                                                                  |
+|------------------|-------------------------|--------------------------------------------------------------------------------------------------------------------------|
+| `Group::Project` | While a project is open | `project_*` (except new and open), `cscope_*`, `query_*`, `go_prev_result`, `go_next_result`, `file_open_file_from_list` |
+| `Group::File`    | While a file is open    | `edit_external_editor`, `edit_goto_tag`, `edit_comp_symbol`                                                              |
+| `Group::None`    | Always                  | All others                                                                                                               |
+
+Standard actions, such as New and Quit, come from `KStandardAction`.
+
+- `view_toggle_tag_list` reacts to `triggered`, not to `toggled`: its state is set from
+  the configuration at start-up, which must not toggle the tag list again.
+- The query page menu also opens where there is no page. It then disables all actions
+  except `query_new` while it is open.
+
+## Saved state
+
+| What                                      | Where                                                 |
+|-------------------------------------------|-------------------------------------------------------|
+| Size, position and state of the window    | `$XDG_STATE_HOME/kscopestaterc`, group `[MainWindow]` |
+| Toolbar, menu bar and status bar settings | `~/.config/kscoperc`, group `[Qt6MainWindow]`         |
+| Layout of the docks                       | `~/.config/kscoperc`, key `Workspace/Qt6State`        |
+| Changed shortcuts                         | `~/.local/share/kxmlgui5/kscope/kscopeui.rc`          |
+
+KDE Frameworks write all except the layout of the docks, which `KScope::queryClose()`
+saves. At start-up it is restored last, so it decides. Without a saved layout, the query
+window is 220 pixels high and the file list 260 pixels wide.
+
+The groups `[MainWindow*]` and `[Shortcuts]`, the toolbar groups and the dock keys in
+`Workspace` of a file from KScope 1.6 are ignored and kept.
+
+## Start-up and command line
+
+```sh
+kscope [path...]     # a project directory, a cscope.proj, a cscope.out or source files
+kscope --version
+kscope --help
+```
+
+`main()` sets up the translations and `KAboutData`, parses the command line and shows the
+window. It then opens the given paths or, if there are none and the option is set, the
+last project. At last, `verifyCscope()` checks the cscope program. Relative paths on the
+command line are made absolute. A path that does not exist is logged and ignored.
+
+On the very first start, the window is maximised and the Welcome message and the
+preferences are shown. To see this again without losing your settings:
+
+```sh
+XDG_CONFIG_HOME=$(mktemp -d) KDEHOME=$(mktemp -d) build/src/kscope
+```
+
+## Other notes
+
+- **External editor.** The command runs with `/bin/sh -c`. `%F` is replaced by the quoted
+  path (`KScope::extEditorCommand()`), so that a file name cannot run commands. The user's
+  command must not put its own quotes around `%F`.
+- **Icons** have freedesktop names and come from the icon theme, except for ten pictures
+  that are embedded at `:/kscope/pics/`. A missing icon is logged.
+- **Drops.** Only local files are opened.
+- **Titles** of separate windows end with the name of the program, which Qt adds on X11.
+
+## Logging
+
+| Category              | Messages                                                       |
+|-----------------------|----------------------------------------------------------------|
+| `kscope.app`          | Menus built, dock layout restored or default, session restored |
+| `kscope.app.actions`  | Actions created, state of the action groups                    |
+| `kscope.app.pixmaps`  | Pictures and icons loaded, missing icons                       |
+| `kscope.app.main`     | Command line, languages, last project                          |
+| `kscope.project.open` | Recent projects listed and removed                             |
+
+## Tests
+
+| Test          | Source                      | Checks                                                                                                                                    |
+|---------------|-----------------------------|-------------------------------------------------------------------------------------------------------------------------------------------|
+| `mainwindow`  | `tests/tst_mainwindow.cpp`  | Menus, actions, shortcuts, docks, saved layout, command line, drops, icons, external editor, handbook                                     |
+| `application` | `tests/tst_application.cpp` | The whole program on the sample project with the real cscope, ctags, dot and make: queries, call graphs, editor, make, sessions, projects |
+
+Both start with an own `kscoperc` and own `XDG_*` directories, and delete the saved window
+state after each test. Otherwise a layout from an earlier test would hide docks in the
+next one. `application` is skipped if cscope or ctags is missing.
+
+## See also
+
+- [Configuration](configuration.md): settings and their flow
+- [Editor](editor.md): the tabs, the context menu and drops
+- [Translations and packaging](packaging.md): the handbook and the desktop entry

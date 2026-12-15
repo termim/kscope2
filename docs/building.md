@@ -1,0 +1,153 @@
+# Building and testing
+
+KScope builds with CMake and KDE's Extra CMake Modules (ECM).
+
+## Requirements
+
+| Tool / library                                   | Required   | Tested with                            | Used for                                |
+|--------------------------------------------------|------------|----------------------------------------|-----------------------------------------|
+| CMake                                            | 3.16       | 3.31.1                                 |                                         |
+| C++ compiler                                     | C++17      | GCC 14.3                               |                                         |
+| Qt 6 (Core, Widgets, Test)                       | 6.6        | 6.12.1                                 |                                         |
+| ECM (extra-cmake-modules)                        | 6.0        | 6.33.0                                 | Finding KF6, install directories, icons |
+| KF6 TextEditor, Config, I18n, XmlGui, CoreAddons | 6          | 6.33.0                                 | See [dependencies](#dependencies)       |
+| flex, bison                                      | any recent | 2.6.4, 3.8.2                           | The parser for saved call trees         |
+| Python 3                                         | 3          |                                        | Tests only                              |
+| cscope, ctags, dot, make, cc                     |            | see `tests/tooldata/fixtures/VERSIONS` | Running KScope, tests                   |
+
+## Configure, build, test
+
+```sh
+cmake -S . -B build
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
+
+Without installing it, start the program with `build/src/kscope`. Two things are found
+only in an installed copy or through `XDG_DATA_DIRS`: the handbook and the `kscope_config`
+script.
+
+| Option             | Default | Meaning                                              |
+|--------------------|---------|------------------------------------------------------|
+| `KSCOPE_BUILD_APP` | `ON`    | Build and install the `kscope` executable by default |
+| `BUILD_TESTING`    | `ON`    | Build and register the tests (standard CTest option) |
+
+With `-DKSCOPE_BUILD_APP=OFF` the executable can still be built with
+`cmake --build build --target kscope`. Add `--log-level=VERBOSE` to the configure step to
+see the number of sources per module.
+
+`cmake --install build` installs the files listed in
+[Translations and packaging](packaging.md#installed-files).
+
+## How the build is organised
+
+- All sources are in `src/`. `src/CMakeLists.txt` groups them by module
+  (`kscope_<module>_SRCS`). Configure fails if a `src/*.cpp` file is in no list or in more
+  than one, so add a new file to the list of its module.
+- Every source except `main.cpp` is compiled into the object library `kscope_core`. The
+  `kscope` executable is `main.cpp` linked with it, and the tests link it, too.
+- bison and flex generate the parser for saved call trees from `src/dotparse.ypp` and
+  `src/dotscan.lpp`.
+- `ki18n_wrap_ui` runs `uic` on the forms of `KSCOPE_UI_FORMS`, so that their strings go
+  through gettext. `AUTOUIC` is off for this reason.
+- `src/kscope.qrc` embeds `kscopeui.rc` (menus and toolbar) and KScope's own pictures, so
+  the program shows its full user interface without being installed.
+
+## Dependencies
+
+KScope links five KDE frameworks directly:
+
+| Framework         | Used for                                               |
+|-------------------|--------------------------------------------------------|
+| `KF6::TextEditor` | The embedded editor                                    |
+| `KF6::ConfigCore` | `cscope.proj` and `kscoperc`                           |
+| `KF6::I18n`       | `i18n()` and the gettext catalogues in `po/`           |
+| `KF6::XmlGui`     | `KXmlGuiWindow`, `kscopeui.rc`, the shortcuts dialogue |
+| `KF6::CoreAddons` | `KAboutData`, which the Help menu of XmlGui needs      |
+
+The rule is: use plain Qt, and a KDE framework only if KTextEditor loads it anyway **and**
+Qt has no equivalent. This keeps KScope easy to package, as the last four frameworks add
+nothing to what the editor brings in. `QSettings` is not an alternative to KConfig: it
+reads the list entries of project files wrongly (`a\,b.c` becomes `ab.c`).
+
+Message boxes, file dialogs, processes, tabs and icons therefore use Qt classes
+(`QMessageBox`, `QFileDialog`, `QProcess`, `QTabWidget`, `QIcon::fromTheme()`), not their
+KDE counterparts.
+
+`KDECompilerSettings` and `KDECMakeSettings` of ECM are left out on purpose. They define
+`QT_NO_KEYWORDS`, which does not allow the bare `signals`, `slots` and `emit` that the
+KScope sources use.
+
+KScope is developed and tested on Linux only. The shell script `kscope_config`, the make
+command and the external editor need `/bin/sh`.
+
+## Version number
+
+The version is set in one place, `project()` in `CMakeLists.txt`. After changing it, run
+`tools/i18n/messages.sh extract merge` and add a `<release>` entry with a date to
+`src/net.sourceforge.kscope.metainfo.xml`. The tests `i18n-catalog` and `appstream` check
+both files.
+
+## Tests
+
+The tests are Qt Tests and scripts in `tests/`. Those that show widgets run on Qt's
+`offscreen` platform and need no display. They use temporary directories and leave
+`~/.config` alone.
+
+| Test             | Label       | What it checks                                                                          |
+|------------------|-------------|-----------------------------------------------------------------------------------------|
+| `tool-output`    | `tools`     | The installed cscope, ctags, dot and make give the output recorded in `tests/tooldata/` |
+| `encoder`        | `unit`      | The encoding of text in saved call trees                                                |
+| `frontends`      | `unit`      | Command lines and parsers of the [front-ends](front-ends.md#tests)                      |
+| `project`        | `unit`      | [Project files](project.md#tests), also those written by KScope 1.6                     |
+| `dirscanner`     | `unit`      | The source tree scanner                                                                 |
+| `forms-format`   | `unit`      | The Designer forms are valid and their strings can be translated                        |
+| `formwidgets`    | `unit`      | `UrlRequester` and `HistoryCombo`                                                       |
+| `forms`          | `unit`      | The forms and the project, search, progress and Welcome dialogues                       |
+| `queryviews`     | `unit`      | Query views and pages, history, call trees, make errors                                 |
+| `querywidget`    | `unit`      | The query window: pages, captions, lock, closing, page menu                             |
+| `lists`          | `unit`      | Search list, file list and tree, project files, tag list, symbol hints                  |
+| `callgraph`      | `unit`      | The graph view, its menus and the layout by dot                                         |
+| `calltree`       | `unit`      | The call tree window, saved call trees, graph preferences                               |
+| `editor`         | `unit`      | Editor pages and symbol completion on a real KTextEditor document                       |
+| `editortabs`     | `unit`      | Tabs, Window menu, bookmarks, closing                                                   |
+| `kscopeconfig`   | `unit`      | Settings, also those written by KScope 1.6                                              |
+| `preferences`    | `unit`      | The preferences dialogue                                                                |
+| `mainwindow`     | `unit`      | Menus, actions, shortcuts, window state, command line                                   |
+| `application`    | `unit`      | The whole program on the sample project, with the real tools                            |
+| `i18n`           | `unit`      | The Chinese catalogue is used by code, forms and menus                                  |
+| `i18n-catalog`   | `packaging` | The translation template is current and the catalogues compile                          |
+| `desktop-file`   | `packaging` | `desktop-file-validate` accepts the desktop entry                                       |
+| `appstream`      | `packaging` | `appstreamcli` accepts the metainfo file                                                |
+| `handbook-links` | `packaging` | Links, anchors and pictures of the handbook                                             |
+| `install-layout` | `packaging` | Exactly the expected files are installed                                                |
+
+A test is reported as skipped when a tool that it needs is missing. Run a group with
+`ctest --test-dir build -L unit`, or one test with `-R '^editor$'`.
+
+Test data:
+
+| Directory                   | Contents                                                                        |
+|-----------------------------|---------------------------------------------------------------------------------|
+| `tests/tooldata/sample/`    | A small C project that the tools run on                                         |
+| `tests/tooldata/fixtures/`  | Recorded output of the tools for the sample                                     |
+| `tests/fixtures/`           | Project and settings files, saved pages, replacements for cscope, ctags and dot |
+| `tests/fixtures/saved-1.6/` | A project saved by KScope 1.6.2 with query pages and a call tree                |
+| `tests/fixtures/old-tools/` | Output of old make and ctags versions that the parsers still accept             |
+
+After an update of cscope, ctags, dot or make, the test `tool-output` can fail because the
+output changed. Look at the difference, then run `tests/tooldata/capture-fixtures.sh` to
+record the new output.
+
+## Log messages
+
+Every part of KScope has a `QLoggingCategory` named `kscope.<module>...`; each page of
+this documentation lists those of its part. Only information and warnings are shown by
+default. To see the rest:
+
+```sh
+QT_LOGGING_RULES="kscope.*.debug=true" QT_FORCE_STDERR_LOGGING=1 build/src/kscope
+```
+
+`QT_FORCE_STDERR_LOGGING` is needed when standard error is not a terminal, as Qt may write
+to the system journal instead.

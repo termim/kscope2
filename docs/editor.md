@@ -1,0 +1,101 @@
+# Editor
+
+KScope embeds KTextEditor, the editor component of Kate.
+
+| Class              | Task                                                                            |
+|--------------------|---------------------------------------------------------------------------------|
+| `EditorTabs`       | The tabs with the open files, the Window menu, bookmarks of all files           |
+| `EditorPage`       | One file: a KTextEditor document and view with the tag list beside it           |
+| `EditorManager`    | Creates and deletes the documents                                               |
+| `SymbolCompletion` | Completes symbols with a cscope query                                           |
+| `TabWidget`        | A `QTabWidget` with a button that lists the tabs; also used by the query window |
+
+Documents come from `KTextEditor::Editor::instance()`. If there is no editor component,
+KScope shows one message per window and opens nothing.
+
+## Behaviour
+
+- **Positions.** KScope counts lines and columns from 1, KTextEditor from 0. The columns
+  of KScope are those on the screen: a tab counts up to the next tab stop.
+  `EditorPage::getCursorPos()` and `setCursorPos()` convert with the tab width of the
+  document.
+- **Bookmarks** are marks of the document. A line can have other marks, too, so compare
+  the bookmark bit (`Document::markType01`), not the whole value. `Document::marks()` has
+  no order; KScope returns bookmarks in the order of their lines.
+- **Shortcuts.** Some default shortcuts of the editor, such as Ctrl+Space, are also used
+  by KScope. Qt runs neither of two actions with the same shortcut, so
+  `KScope::dropEditorShortcuts()` removes them from the actions of the editor. The actions
+  stay in the menus.
+- **Files changed on disk.** KTextEditor watches the files and shows a message in the
+  view. `EditorManager` switches this on or off for each document; Close All switches it
+  off first.
+- **Closing.** `EditorTabs::removeAllPages()` returns `false` if a page cannot be closed,
+  and the project then stays open.
+- **Drops on the text** use the private signal `dropEventPass(QDropEvent*)` of
+  KTextEditor. `EditorPage` connects it only if it exists. Without it, only drops on the
+  tabs work.
+
+The editor shows its own status bar, line numbers and mini-map, as KTextEditor does by
+default. The cursor position is therefore also shown in the status bar of the window.
+
+## Symbol completion
+
+`SymbolCompletion` is a `KTextEditor::CodeCompletionModel`. It is not registered with the
+view: `EditorPage` starts it with `View::startCompletion()` when the cscope query has
+finished.
+
+- The symbol is in the `Name` column and the line of the first record in `Postfix`.
+- Messages such as "No matching completion found..." are rows that insert nothing.
+- The list is filtered while the user types.
+- `EditorPage` must create the model **after** the view. The model is then deleted last;
+  otherwise the view disconnects from an object that no longer exists and crashes.
+
+## Settings
+
+These classes do not read the configuration. `KScope::applyViewSettings()` passes the
+settings to static setters ([Settings flow](configuration.md#settings-flow)).
+
+| Setter                                           | Default                                                  |
+|--------------------------------------------------|----------------------------------------------------------|
+| `EditorPage::setDefaultPrefs(EditorPrefs)`       | Not read-only; the tag at the cursor is highlighted      |
+| `EditorPage::setDefaultLayout(bool, QList<int>)` | Tag list shown, no sizes                                 |
+| `EditorManager::setWarnModifiedOnDisk(bool)`     | `true`                                                   |
+| `EditorTabs::setIcons(EditorTabIcons)`           | No icons                                                 |
+| `TabWidget::setListIcon(QIcon)`                  | No icon; call it before the first `TabWidget` is created |
+
+Changes that the user makes are reported by signals, and `KScope` stores them:
+
+| Signal                                    | Emitted by   | Setting           |
+|-------------------------------------------|--------------|-------------------|
+| `tagSortOrderChanged(int, Qt::SortOrder)` | `EditorPage` | `CtagSortOrder`   |
+| `layoutSizesChanged(const QList<int>&)`   | `EditorPage` | `Geometry/Editor` |
+| `tagListShownChanged(bool)`               | `EditorTabs` | `ShowTagList`     |
+
+## Logging
+
+| Category                   | Messages                                                   |
+|----------------------------|------------------------------------------------------------|
+| `kscope.editor.manager`    | Documents created and removed; no editor component         |
+| `kscope.editor.page`       | Open, save and close, bookmarks, layout, cursor, tab width |
+| `kscope.editor.tabs`       | Pages, Close All, bookmarks, Window menu, drags            |
+| `kscope.editor.completion` | Queries, filtering, insertion, automatic completion        |
+| `kscope.app.tabwidget`     | List button, start of a drag                               |
+
+The text of documents is never logged.
+
+## Tests
+
+| Test         | Source                     | Checks                                                                                             |
+|--------------|----------------------------|----------------------------------------------------------------------------------------------------|
+| `editor`     | `tests/tst_editor.cpp`     | Documents, positions, bookmarks, read-only mode, saving, tag list, context menu, completion, drops |
+| `editortabs` | `tests/tst_editortabs.cpp` | Tab list, captions and icons, Window menu, closing, bookmarks, drops                               |
+
+Both use real KTextEditor documents. `tests/fixtures/fake-ctags.sh` stands in for ctags
+and prints the file named by `KSCOPE_FAKE_CTAGS_OUT`. Completion queries run
+`fake-cscope.sh` on the files in `tests/fixtures/editor/`.
+
+## See also
+
+- [Main window](main-window.md): the window around the tabs
+- [Lists and query pages](item-views.md): the tag list
+- [Tool front-ends](front-ends.md): `CtagsFrontend` and `CscopeFrontend`

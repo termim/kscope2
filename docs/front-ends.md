@@ -1,0 +1,100 @@
+# Tool front-ends
+
+KScope runs cscope, ctags, dot, make and the `kscope_config` script as separate processes.
+Each has a front-end class that builds the command line, runs the process and parses its
+output. The command lines and output formats are described in
+[File formats and tools](formats.md#6-external-tools).
+
+| Class            | Tool                | Result                                            |
+|------------------|---------------------|---------------------------------------------------|
+| `CscopeFrontend` | cscope              | Query records, build progress                     |
+| `CscopeVerifier` | `kscope_config -co` | Whether cscope works, and the options it supports |
+| `CtagsFrontend`  | ctags               | Tag records of one file                           |
+| `DotFrontend`    | dot                 | Sizes and positions of a graph                    |
+| `MakeFrontend`   | make                | Output lines, errors with file and line           |
+| `ConfigFrontend` | `kscope_config`     | Paths and options of the tools                    |
+
+## Process model
+
+`Frontend` (`src/frontend.h`) is a `QProcess`. `run(name, args, workDir, block)` takes the
+program as the first element of `args` and returns `false` if the process does not start;
+`getRunError()` then holds the message. A front-end runs one process at a time.
+
+In shell mode (`setUseShell(true)`) the arguments are joined with spaces, **without
+quoting**, and run with `/bin/sh -c`. Only two classes use it:
+
+- `MakeFrontend`, so that the user's make command keeps its shell syntax
+- `ConfigFrontend`, for `sh <script> [-co]`
+
+| Signal                      | Meaning                                         |
+|-----------------------------|-------------------------------------------------|
+| `dataReady(FrontendToken*)` | A record is complete                            |
+| `progress(int, int)`        | Work done, and total                            |
+| `error(const QString&)`     | Text from standard error, or a failure to start |
+| `finished(uint)`            | The process ended; the number of records        |
+| `aborted()`                 | The process was killed                          |
+
+The destructor kills a process that is still running and waits up to one second for it. It
+first disconnects its own slots, because `~QProcess` would otherwise report the end of the
+process to an object that no longer exists.
+
+## Tokens
+
+`Frontend` splits standard output into tokens and passes each to `parseStdout()`, which
+the subclass implements as a state machine. It can change the delimiters in `m_delim`
+between tokens. Its return value decides what happens to the token:
+
+| Value          | Effect                                                   |
+|----------------|----------------------------------------------------------|
+| `DiscardToken` | The token is dropped                                     |
+| `AcceptToken`  | The token is added to the current record                 |
+| `RecordReady`  | The token completes the record; `dataReady()` is emitted |
+| `Abort`        | The process is killed and the rest of its output ignored |
+
+- Space, tab and newline are white space. White space before a token is skipped. Inside a
+  token it is kept, unless it is a current delimiter. Empty fields and blank lines are
+  therefore invisible to the parsers.
+- The tokenizer works on bytes and decodes a token only when it is complete, with the
+  encoding of the locale. A character that is split between two reads is decoded
+  correctly.
+- Output after the last delimiter does not become a token.
+
+## Independence from the user interface
+
+The front-ends neither read the configuration nor show dialogues.
+
+- `setProgramPath()` of `CscopeFrontend`, `CtagsFrontend` and `DotFrontend` sets the
+  program. The defaults are `cscope`, `ctags` and `dot`. `KScope::applyBackendSettings()`
+  calls the setters at start-up and after the preferences change.
+- `CtagsFrontend::verify()` and `DotFrontend::verify()` return `false` with a message; the
+  caller shows it.
+- `DotFrontend` reports the layout with the signals `graphSize()`, `nodeReady()` and
+  `edgeReady()`, and gets the resolution of the screen as an argument of `run()`.
+- `CscopeProgress` (`src/cscopeprogress.h`) shows the progress of a query. It belongs to
+  the query window, not to the front-ends.
+
+`CtagsFrontend::splitShellArgs()` splits the extra ctags arguments of a project with the
+quoting rules of the shell. `QProcess::splitCommand()` cannot do this: it does not treat a
+backslash as an escape and splits the default arguments (`DEF_CTAGS_COMMAND`) wrongly.
+
+## Logging
+
+| Category                  | Messages                                                               |
+|---------------------------|------------------------------------------------------------------------|
+| `kscope.frontend`         | Start and end of processes, arguments, program paths, parser decisions |
+| `kscope.frontend.records` | The running number of each record                                      |
+
+## Tests
+
+`tests/tst_frontends.cpp` feeds recorded tool output to the real parsers, in pieces of one
+byte, of seven bytes and as a whole. It also checks the arguments of each tool, and runs
+the real cscope and make on a copy of the sample project. The recorded output is in
+`tests/tooldata/fixtures/`; `tests/fixtures/old-tools/` has that of GNU make 3.81 and
+Exuberant Ctags 5.7, which differs from today's.
+
+## See also
+
+- [File formats and tools](formats.md): the command lines and output that the parsers
+  expect
+- [Call trees and call graphs](call-graph.md): the user of `DotFrontend`
+- [Building and testing](building.md): all tests
