@@ -1,6 +1,0 @@
-SHAPES_H	$SAMPLE/include/shapes.h	3;"	d
-config.h	$SAMPLE/include/shapes.h	5;"	i
-shape	$SAMPLE/include/shapes.h	7;"	s
-kind	$SAMPLE/include/shapes.h	8;"	m	struct:shape
-size	$SAMPLE/include/shapes.h	9;"	m	struct:shape
-area_fn	$SAMPLE/include/shapes.h	12;"	t

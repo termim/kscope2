@@ -1,3 +1,0 @@
-cscope: 2 lines
-$SAMPLE/src/main.c run_app 29 log_msg("factorial", factorial(5));
-$SAMPLE/src/shapes.c factorial 26 return n <= 1 ? 1 : n * factorial(n - 1);

@@ -1,2 +1,0 @@
-
-(process:281): GLib-WARNING **: getpwuid_r(): failed due to unknown user id (500)

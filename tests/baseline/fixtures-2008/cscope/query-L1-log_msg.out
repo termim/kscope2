@@ -1,2 +1,0 @@
-cscope: 1 lines
-$SAMPLE/src/util/log.c log_msg 7 void log_msg(const char *msg, int value)

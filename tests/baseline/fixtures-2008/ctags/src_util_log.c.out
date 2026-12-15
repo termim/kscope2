@@ -1,3 +1,0 @@
-stdio.h	$SAMPLE/src/util/log.c	4;"	i
-util.h	$SAMPLE/src/util/log.c	5;"	i
-log_msg	$SAMPLE/src/util/log.c	7;"	f

@@ -1,2 +1,0 @@
-cscope: 1 lines
-$SAMPLE/include/shapes.h area_fn 12 typedef int (*area_fn)(const struct shape *s);

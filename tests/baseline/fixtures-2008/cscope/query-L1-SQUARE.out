@@ -1,2 +1,0 @@
-cscope: 1 lines
-$SAMPLE/include/config.h SQUARE 6 #define SQUARE(x) ((x) * (x))

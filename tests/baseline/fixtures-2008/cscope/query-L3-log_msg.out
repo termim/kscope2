@@ -1,7 +1,0 @@
-cscope: 6 lines
-$SAMPLE/src/main.c process_items 11 log_msg("processing", n);
-$SAMPLE/src/main.c process_items 14 log_msg("total", total);
-$SAMPLE/src/main.c process_items 15 log_msg("marker " BASELINE_MARKER, 0);
-$SAMPLE/src/main.c run_app 28 log_msg(name, count_items(ids, 3) + Count_Items(ids, 3));
-$SAMPLE/src/main.c run_app 29 log_msg("factorial", factorial(5));
-$SAMPLE/src/main.c run_app 30 log_msg("parity", is_even(7));

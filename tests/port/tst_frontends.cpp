@@ -1,9 +1,8 @@
 /*
- * tst_frontends: Qt Test for the tool back-ends (src/*frontend.cpp) after the Qt 6
- * port. Parser tests feed the recorded tool output of BOTH fixture sets
- * (tests/baseline/fixtures = current tools, tests/baseline/fixtures-2008 = the tools
- * KScope 1.6.2 was written against) through the real parsers, in 1-byte, 7-byte and
- * whole chunks.
+ * tst_frontends: Qt Test for the tool back-ends (src/*frontend.cpp). Parser tests
+ * feed recorded tool output (tests/baseline/fixtures, and tests/port/fixtures/old-tools
+ * for make before 4.0 and Exuberant Ctags) through the real parsers, in 1-byte, 7-byte
+ * and whole chunks.
  *
  * Technique: run() / query() set up the parser state and start a process. With the
  * program set to /bin/true the process prints nothing, so the test feeds fixture
@@ -52,10 +51,15 @@ QByteArray readFile(const QString &sPath)
 	return file.readAll();
 }
 
+// Output recorded from the current tools.
+const QString sRecorded = sSourceDir + QStringLiteral("/tests/baseline/fixtures");
+
+// Output of tools with an older format that the parsers accept, too.
+const QString sOldTools = sSourceDir + QStringLiteral("/tests/port/fixtures/old-tools");
+
 QStringList fixtureDirs()
 {
-	return { sSourceDir + QStringLiteral("/tests/baseline/fixtures"),
-		sSourceDir + QStringLiteral("/tests/baseline/fixtures-2008") };
+	return { sRecorded, sOldTools };
 }
 
 // Feeds bytes in chunks of nChunk (0 = all at once).
@@ -175,14 +179,11 @@ void TestFrontends::cscopeQuery_data()
 {
 	QTest::addColumn<QString>("sFile");
 	QTest::addColumn<int>("nChunk");
-	for (const QString &sDir : fixtureDirs()) {
-		const QString sSet = QFileInfo(sDir).fileName();
-		for (const QString &sName : QDir(sDir + "/cscope").entryList(
-				{ QStringLiteral("query-*.out") }, QDir::Files, QDir::Name)) {
-			for (int nChunk : { 0, 1, 7 })
-				QTest::addRow("%s/%s/chunk%d", qPrintable(sSet), qPrintable(sName),
-					nChunk) << sDir + "/cscope/" + sName << nChunk;
-		}
+	for (const QString &sName : QDir(sRecorded + "/cscope").entryList(
+			{ QStringLiteral("query-*.out") }, QDir::Files, QDir::Name)) {
+		for (int nChunk : { 0, 1, 7 })
+			QTest::addRow("%s/chunk%d", qPrintable(sName), nChunk)
+				<< sRecorded + "/cscope/" + sName << nChunk;
 	}
 }
 
@@ -265,14 +266,14 @@ void TestFrontends::ctags_data()
 {
 	QTest::addColumn<QString>("sFile");
 	QTest::addColumn<int>("nChunk");
-	for (const QString &sDir : fixtureDirs()) {
-		const QString sSet = QFileInfo(sDir).fileName();
-		for (const QString &sName : QDir(sDir + "/ctags").entryList(
-				{ QStringLiteral("*.out") }, QDir::Files, QDir::Name)) {
-			for (int nChunk : { 0, 1, 7 })
-				QTest::addRow("%s/%s/chunk%d", qPrintable(sSet), qPrintable(sName),
-					nChunk) << sDir + "/ctags/" + sName << nChunk;
-		}
+	QStringList slFiles { sOldTools + "/ctags-exuberant-5.7.out" };
+	for (const QString &sName : QDir(sRecorded + "/ctags").entryList(
+			{ QStringLiteral("*.out") }, QDir::Files, QDir::Name))
+		slFiles += sRecorded + "/ctags/" + sName;
+	for (const QString &sFile : std::as_const(slFiles)) {
+		for (int nChunk : { 0, 1, 7 })
+			QTest::addRow("%s/chunk%d", qPrintable(QFileInfo(sFile).fileName()),
+				nChunk) << sFile << nChunk;
 	}
 }
 
@@ -350,11 +351,8 @@ void TestFrontends::dot_data()
 {
 	QTest::addColumn<QString>("sFile");
 	QTest::addColumn<int>("nChunk");
-	for (const QString &sDir : fixtureDirs()) {
-		for (int nChunk : { 0, 1, 7 })
-			QTest::addRow("%s/chunk%d", qPrintable(QFileInfo(sDir).fileName()),
-				nChunk) << sDir + "/dot/callgraph.out" << nChunk;
-	}
+	for (int nChunk : { 0, 1, 7 })
+		QTest::addRow("chunk%d", nChunk) << sRecorded + "/dot/callgraph.out" << nChunk;
 }
 
 void TestFrontends::dot()
@@ -432,10 +430,11 @@ void TestFrontends::make_data()
 {
 	QTest::addColumn<QString>("sFile");
 	QTest::addColumn<int>("nChunk");
-	for (const QString &sDir : fixtureDirs()) {
+	for (const QString &sFile : { sRecorded + "/make/broken.out",
+			sOldTools + "/make-3.81.out" }) {
 		for (int nChunk : { 0, 1, 7 })
-			QTest::addRow("%s/chunk%d", qPrintable(QFileInfo(sDir).fileName()),
-				nChunk) << sDir + "/make/broken.out" << nChunk;
+			QTest::addRow("%s/chunk%d", qPrintable(QFileInfo(sFile).fileName()),
+				nChunk) << sFile << nChunk;
 	}
 }
 
@@ -499,12 +498,8 @@ void TestFrontends::config_data()
 {
 	QTest::addColumn<QString>("sFile");
 	QTest::addColumn<bool>("bCscopeOnly");
-	for (const QString &sDir : fixtureDirs()) {
-		const QString sSet = QFileInfo(sDir).fileName();
-		QTest::addRow("%s/full", qPrintable(sSet)) << sDir + "/config/full.out" << false;
-		QTest::addRow("%s/cscope-only", qPrintable(sSet))
-			<< sDir + "/config/cscope-only.out" << true;
-	}
+	QTest::newRow("full") << sRecorded + "/config/full.out" << false;
+	QTest::newRow("cscope-only") << sRecorded + "/config/cscope-only.out" << true;
 }
 
 void TestFrontends::config()

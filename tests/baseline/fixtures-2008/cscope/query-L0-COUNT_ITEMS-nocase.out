@@ -1,7 +1,0 @@
-cscope: 6 lines
-$SAMPLE/include/util.h <global> 6 int count_items(const int *items, int n);
-$SAMPLE/include/util.h <global> 7 int Count_Items(const int *items, int n);
-$SAMPLE/src/main.c run_app 28 log_msg(name, count_items(ids, 3) + Count_Items(ids, 3));
-$SAMPLE/src/util/strutil.c count_items 5 int count_items(const int *items, int n)
-$SAMPLE/src/util/strutil.c Count_Items 16 int Count_Items(const int *items, int n)
-$SAMPLE/src/util/strutil.c Count_Items 18 return n - count_items(items, n);

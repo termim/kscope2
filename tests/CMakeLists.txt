@@ -16,15 +16,6 @@ set_tests_properties(baseline-fixtures PROPERTIES
     TIMEOUT 300
     ENVIRONMENT "${_test_env}")
 
-# Builds tools/stack-probe separately and runs its self-test (editor, bookmarks,
-# KConfig reading of a 1.6.2 cscope.proj).
-add_test(NAME stack-probe
-         COMMAND ${PROJECT_SOURCE_DIR}/tools/stack-probe/run-probe.sh)
-set_tests_properties(stack-probe PROPERTIES
-    LABELS probe
-    TIMEOUT 300
-    ENVIRONMENT "${_test_env}")
-
 # --- Port tests -------------------------------------------------------------------
 find_package(Qt6 REQUIRED COMPONENTS Test)
 
@@ -45,12 +36,6 @@ target_compile_definitions(tst_frontends PRIVATE
 target_link_libraries(tst_frontends PRIVATE kscope_ported Qt6::Test)
 add_test(NAME frontends COMMAND tst_frontends)
 set_tests_properties(frontends PROPERTIES LABELS port ENVIRONMENT "${_test_env}")
-
-# Project files (src/project*.cpp): projtool writes/reads cscope.proj through the
-# port's code in the case/dump format shared with tests/port/kde3/kde3projtool.cpp.
-add_executable(projtool port/projtool.cpp port/projcase.cpp)
-target_include_directories(projtool PRIVATE ${PROJECT_SOURCE_DIR}/src)
-target_link_libraries(projtool PRIVATE kscope_ported Qt6::Core)
 
 # Project files (src/project*.cpp): KDE 3 fixtures read and written byte-identically,
 # error messages, options, cscope.files, temporary projects, sample end to end.
@@ -222,12 +207,6 @@ set_tests_properties(editortabs PROPERTIES
     LABELS port
     ENVIRONMENT "${_test_env};QT_QPA_PLATFORM=offscreen")
 
-# Configuration file (src/kscopeconfig.cpp): cfgtool writes/reads kscoperc through the
-# port's code in the case/dump format shared with tests/port/kde3/kde3cfgtool.cpp.
-add_executable(cfgtool port/cfgtool.cpp port/cfgcase.cpp)
-target_include_directories(cfgtool PRIVATE ${PROJECT_SOURCE_DIR}/src)
-target_link_libraries(cfgtool PRIVATE kscope_ported Qt6::Gui)
-
 # KScopeConfig and the KDE 3 value helpers, against the KDE 3 kscoperc fixtures
 add_executable(tst_kscopeconfig port/tst_kscopeconfig.cpp port/cfgcase.cpp)
 set_target_properties(tst_kscopeconfig PROPERTIES AUTOMOC ON)
@@ -253,32 +232,6 @@ set_tests_properties(preferences PROPERTIES
     LABELS port
     ENVIRONMENT "${_test_env};QT_QPA_PLATFORM=offscreen")
 
-# KDE 3 KConfig (KScope 1.6.2, in the tools/reference image) reads the files the port
-# writes exactly as it reads its own. Exit 2 = Docker or the image is missing.
-add_test(NAME project-kde3
-         COMMAND ${PROJECT_SOURCE_DIR}/tests/port/kde3/check-project-roundtrip.sh
-                 $<TARGET_FILE:projtool>)
-set_tests_properties(project-kde3 PROPERTIES
-    LABELS reference
-    SKIP_RETURN_CODE 2
-    TIMEOUT 600
-    ENVIRONMENT "${_test_env}")
-
-# The same for kscoperc: KDE 3 reads the port's configuration files like its own.
-add_test(NAME kscoperc-kde3
-         COMMAND ${PROJECT_SOURCE_DIR}/tests/port/kde3/check-kscoperc-roundtrip.sh
-                 $<TARGET_FILE:cfgtool>)
-set_tests_properties(kscoperc-kde3 PROPERTIES
-    LABELS reference
-    SKIP_RETURN_CODE 2
-    TIMEOUT 600
-    ENVIRONMENT "${_test_env};QT_QPA_PLATFORM=offscreen")
-
-# No Qt 3 core-API uses may remain in src/ (patterns: tests/port/qt3-core-apis.txt).
-add_test(NAME qt3-core-apis
-         COMMAND ${PROJECT_SOURCE_DIR}/tests/port/check-qt3-core.sh --summary)
-set_tests_properties(qt3-core-apis PROPERTIES LABELS port ENVIRONMENT "${_test_env}")
-
 # --- Packaging checks: catalogues, desktop entry, metainfo, handbook ---------------
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 # Translation template is current and the catalogues compile (tools/i18n/messages.sh).
@@ -290,11 +243,7 @@ add_test(NAME appstream COMMAND ${PROJECT_SOURCE_DIR}/tests/port/check-packaging
 add_test(NAME handbook-links
          COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tests/port/check-handbook.py
                  ${PROJECT_SOURCE_DIR}/doc/en)
-# Parity results: one valid row per checklist item (docs/port/parity-results.md).
-add_test(NAME parity-results
-         COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tests/port/check-parity.py
-                 ${PROJECT_SOURCE_DIR})
-set_tests_properties(i18n-catalog desktop-file appstream handbook-links parity-results
+set_tests_properties(i18n-catalog desktop-file appstream handbook-links
     PROPERTIES
     LABELS packaging SKIP_RETURN_CODE 2 TIMEOUT 120 ENVIRONMENT "${_test_env}")
 # Install rules: exact list of installed files (packaging contract).

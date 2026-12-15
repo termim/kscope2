@@ -1,5 +1,0 @@
-string.h	$SAMPLE/src/util/strutil.c	2;"	i
-util.h	$SAMPLE/src/util/strutil.c	3;"	i
-count_items	$SAMPLE/src/util/strutil.c	5;"	f
-Count_Items	$SAMPLE/src/util/strutil.c	16;"	f
-str_reverse	$SAMPLE/src/util/strutil.c	21;"	f

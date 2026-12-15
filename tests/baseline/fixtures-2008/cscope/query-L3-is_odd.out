@@ -1,2 +1,0 @@
-cscope: 1 lines
-$SAMPLE/src/shapes.c is_even 32 return n == 0 ? 1 : is_odd(n - 1);

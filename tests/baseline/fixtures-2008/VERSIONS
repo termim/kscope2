@@ -1,7 +1,0 @@
-cscope: cscope: version 15.6
-ctags: Exuberant Ctags 5.7, Copyright (C) 1996-2007 Darren Hiebert
-dot: dot - Graphviz version 2.20.2 (Sun Oct 12 21:27:53 UTC 2008)
-cc: cc (Debian 4.3.2-1.1) 4.3.2
-make: GNU Make 3.81
-image: kscope-reference:1.6.2 sha256:56464026d81e0c35651736048b005820eb71226363e919fc1af01e2f573a369e
-sh: /bin/sh -> bash

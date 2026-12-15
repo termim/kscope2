@@ -1,3 +1,0 @@
-cscope: 2 lines
-$SAMPLE/src/util/strutil.c count_items 5 int count_items(const int *items, int n)
-$SAMPLE/src/util/strutil.c count_items 16 int Count_Items(const int *items, int n)

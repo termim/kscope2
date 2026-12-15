@@ -1,6 +1,0 @@
-cscope: 5 lines
-$SAMPLE/include/util.h <unknown> 6 int count_items(const int *items, int n);
-$SAMPLE/src/main.c <unknown> 28 	log_msg(name, count_items(ids, 3) + Count_Items(ids, 3));
-$SAMPLE/src/util/strutil.c <unknown> 5 int count_items(const int *items, int n)
-$SAMPLE/src/util/strutil.c <unknown> 15 /* Differs from count_items only by case (case-insensitive query target). */
-$SAMPLE/src/util/strutil.c <unknown> 18 	return n - count_items(items, n);

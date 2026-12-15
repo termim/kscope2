@@ -1,5 +1,0 @@
-cscope: 4 lines
-$SAMPLE/include/shapes.h <global> 18 int is_even(int n);
-$SAMPLE/src/main.c run_app 30 log_msg("parity", is_even(7));
-$SAMPLE/src/shapes.c is_even 30 int is_even(int n)
-$SAMPLE/src/shapes.c is_odd 37 return n == 0 ? 0 : is_even(n - 1);
