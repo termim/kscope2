@@ -20,11 +20,14 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QClipboard>
+#include <QColorDialog>
 #include <QDockWidget>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileDialog>
+#include <QFontDatabase>
+#include <QFontDialog>
 #include <QDialogButtonBox>
 #include <QCompleter>
 #include <QLineEdit>
@@ -37,6 +40,7 @@
 #include <QProcess>
 #include <QPushButton>
 #include <QRadioButton>
+#include <QScopeGuard>
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QStatusBar>
@@ -78,7 +82,10 @@
 #include "makedlg.h"
 #include "newprojectdlg.h"
 #include "openprojectdlg.h"
+#include "prefcolor.h"
 #include "preferencesdlg.h"
+#include "preffont.h"
+#include "preffrontend.h"
 #include "prefopt.h"
 #include "progressdlg.h"
 #include "project.h"
@@ -92,6 +99,7 @@
 #include "symboldlg.h"
 #include "treewidget.h"
 #include "urlrequester.h"
+#include "welcomedlg.h"
 
 #ifndef KSCOPE_SOURCE_DIR
 #error "KSCOPE_SOURCE_DIR must be defined by the build"
@@ -1073,6 +1081,13 @@ private slots:
 	void makeErrors();
 	void makeStop();
 	void makeHistory();
+	void firstRun();
+	void cscopeVerification();
+	void queryColoursAndFonts();
+	void unsortedFileList();
+	void slowProfile();
+	void editorPopupMenu();
+	void dockLayoutRestored();
 	void lockedPageRestored();
 	void sessionRestored();
 	void temporaryProject();
@@ -1111,6 +1126,14 @@ void TestParity::init()
 	Config().setReadOnlyMode(false);
 	Config().setWarnModifiedOnDisk(true);
 	Config().setExtEditor(QStringLiteral("kate --line %L %F"));
+	Config().setAutoSortFiles(true);
+	Config().setSysProfile(KScopeConfig::Fast);
+	ProjectBase::setFastProfileDefaults(true);
+	Config().setEditorPopup(KScopeConfig::Embedded);
+	Config().setColor(KScopeConfig::QueryWindowBack, Qt::white);
+	Config().setFont(KScopeConfig::QueryWindow,
+		QFontDatabase::systemFont(QFontDatabase::GeneralFont));
+	Config().setWorkspaceState(QByteArray());
 	Config().store();
 }
 
@@ -2478,8 +2501,8 @@ void TestParity::callGraphLimit()
 	QVERIFY(box.openWindow());
 	QCOMPARE(GraphWidget::maxNodeDegree(), 2);
 
-	// Cscope reports the number of records in verbose mode only
-	CscopeFrontend::setSupArgs(CscopeFrontend::VerboseOut);
+	// Cscope reports the number of records in verbose mode only, which the
+	// check at start-up enables
 	QVERIFY(box.openProject());
 	QCOMPARE(box.callTrees().size(), 1);
 	GraphWidget* pGraph = box.callTrees().at(0)->m_pGraphWidget;
@@ -3574,6 +3597,334 @@ void TestParity::makeHistory()
 	QTest::keyClicks(pCombo, QStringLiteral("M"));
 	QCOMPARE(pCombo->currentText(), QStringLiteral("M"));
 	QVERIFY(!pPopup->isVisible());
+}
+
+/**
+ * Without a configuration file, the window opens maximised, the Welcome message
+ * is shown and then the preferences, where Guess finds the tools; the next
+ * start shows neither (BL-140, BL-141).
+ */
+void TestParity::firstRun()
+{
+	const QString sTools = Config().getCscopePath() + '|' +
+		Config().getCtagsPath() + '|' + Config().getDotPath();
+	QTemporaryDir dirConf;
+	QObject context;
+	QStringList slShown;
+	QString sPaths, sScript;
+
+	const QString sFile = Config().getFilePath();
+	Config().setFilePath(dirConf.filePath(QStringLiteral("kscoperc")));
+	const auto guard = qScopeGuard([&sFile]() {
+		Config().setFilePath(sFile);
+		Config().load();
+	});
+
+	onDialog<WelcomeDlg>(&context, [&](WelcomeDlg* pDlg) {
+		slShown << QStringLiteral("welcome");
+		for (const QWidget* pWidget : QApplication::topLevelWidgets()) {
+			if (qobject_cast<const KScope*>(pWidget) != nullptr &&
+				pWidget->isMaximized()) {
+				slShown << QStringLiteral("maximised");
+			}
+		}
+
+		onDialog<PreferencesDlg>(&context, [&](PreferencesDlg* pPrefDlg) {
+			slShown << QStringLiteral("preferences");
+			auto* pPage = pPrefDlg->findChild<PrefFrontend*>();
+			QCOMPARE(pPrefDlg->currentPage(), PreferencesDlg::Frontend);
+			QVERIFY(pPage->m_pCscopeURL->url().isEmpty());
+			QVERIFY(pPage->m_pCtagsURL->url().isEmpty());
+			QVERIFY(pPage->m_pDotURL->url().isEmpty());
+
+			pPage->m_pGuessButton->click();
+			QTRY_COMPARE(pPage->m_pScriptText->toPlainText().count('\n'), 8);
+			sPaths = pPage->m_pCscopeURL->url() + '|' +
+				pPage->m_pCtagsURL->url() + '|' + pPage->m_pDotURL->url();
+			sScript = pPage->m_pScriptText->toPlainText();
+			pPrefDlg->reject();
+		});
+		pDlg->m_pCloseButton->click();
+	});
+	QPointer<KScope> pWindow = new KScope();
+	QVERIFY(pWindow->close());
+	QTRY_VERIFY(pWindow.isNull());
+	QCOMPARE(slShown, (QStringList{"welcome", "maximised", "preferences"}));
+
+	const QStringList slTools = sTools.split('|');
+	if (slTools.at(2).isEmpty())
+		QSKIP("dot not installed");
+	QCOMPARE(sPaths, sTools);
+	const QStringList slScript = sScript.split('\n');
+	QCOMPARE(slScript.at(0), QStringLiteral("Looking for Cscope...") +
+		slTools.at(0));
+	QVERIFY(slScript.at(1).startsWith(
+		QLatin1String("Checking Cscope version...15.")));
+	QVERIFY(slScript.at(2).startsWith(QLatin1String(
+		"Cscope support for line mode verbose output...")));
+	QVERIFY(slScript.at(3).startsWith(QLatin1String(
+		"Cscope support slow path definitions... ")));
+	QCOMPARE(slScript.at(4), QStringLiteral("Looking for Ctags...") +
+		slTools.at(1));
+	QCOMPARE(slScript.at(5), QStringLiteral(
+		"Ctags compatibilty with ctags-exuberant...Yes"));
+	QCOMPARE(slScript.at(6), QStringLiteral("Looking for Dot...") +
+		slTools.at(2));
+	QCOMPARE(slScript.at(7), QStringLiteral("Checking -Tplain...Yes"));
+
+	// A dialogue would block the constructor
+	int nDialogs = 0;
+	QTimer timer;
+	connect(&timer, &QTimer::timeout, &context, [&nDialogs]() {
+		if (auto* pDlg = qobject_cast<QDialog*>(
+			QApplication::activeModalWidget())) {
+			nDialogs++;
+			pDlg->reject();
+		}
+	});
+	timer.start(10);
+	delete new KScope();
+	QCOMPARE(nDialogs, 0);
+}
+
+/**
+ * A wrong Cscope path is reported after the preferences are closed, which then
+ * open again (BL-143).
+ */
+void TestParity::cscopeVerification()
+{
+	const QString sCscope = Config().getCscopePath();
+	Sandbox box;
+	QObject context;
+	QString sText, sStatus;
+	bool bAgain = false;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	const auto guard = qScopeGuard([&sCscope]() {
+		Config().setCscopePath(sCscope);
+		Config().store();
+		CscopeFrontend::setProgramPath(sCscope);
+	});
+
+	onDialog<PreferencesDlg>(&context, [](PreferencesDlg* pDlg) {
+		pDlg->findChild<PrefFrontend*>()->m_pCscopeURL->setUrl(
+			QStringLiteral("/no/such/cscope"));
+		pDlg->accept();
+	});
+	box.action("options_configure")->trigger();
+	sStatus = box.m_pWindow->statusBar()->currentMessage();
+	QCOMPARE(sStatus, QStringLiteral("Verifying Cscope installation..."));
+
+	onDialog<QMessageBox>(&context, [&](QMessageBox* pBox) {
+		sText = pBox->text();
+		onDialog<PreferencesDlg>(&context, [&](PreferencesDlg* pDlg) {
+			bAgain = true;
+			pDlg->reject();
+		});
+		pBox->button(QMessageBox::Ok)->click();
+	});
+	QTRY_VERIFY(bAgain);
+	QCOMPARE(sText, QStringLiteral("Cscope may not be properly installed on "
+		"this system.\nPlease check the Cscope path specified in KScope's "
+		"configuration dialogue."));
+}
+
+/**
+ * A new colour and font of the query window apply to the open query and history
+ * pages (BL-144, BL-145).
+ */
+void TestParity::queryColoursAndFonts()
+{
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.query(CscopeFrontend::Definition, QStringLiteral("main")));
+	QVERIFY(box.openAt("src/main.c", 3, 1));
+	QVERIFY(box.openAt("src/main.c", 28, 1));
+	QCOMPARE(box.queryTabs()->count(), 2);
+
+	QFont font = box.view(0)->font();
+	font.setPointSize(font.pointSize() + 6);
+	onDialog<PreferencesDlg>(&context, [&](PreferencesDlg* pDlg) {
+		auto* pPages = pDlg->findChild<QListWidget*>();
+		QTreeWidget* pColors = pDlg->findChild<PrefColor*>()->m_pList;
+		QTreeWidget* pFonts = pDlg->findChild<PrefFont*>()->m_pList;
+
+		pPages->setCurrentRow(PreferencesDlg::Colors);
+		onDialog<QColorDialog>(&context, [](QColorDialog* pColorDlg) {
+			pColorDlg->setCurrentColor(Qt::yellow);
+			static_cast<QDialog*>(pColorDlg)->accept();
+		});
+		QVERIFY(doubleClickText(pColors,
+			QStringLiteral("Query Window (Background)"), 0));
+
+		pPages->setCurrentRow(PreferencesDlg::Fonts);
+		onDialog<QFontDialog>(&context, [&font](QFontDialog* pFontDlg) {
+			pFontDlg->setCurrentFont(font);
+			static_cast<QDialog*>(pFontDlg)->accept();
+		});
+		QVERIFY(doubleClickText(pFonts, QStringLiteral("Query Page"), 0));
+
+		// Apply is enough
+		pDlg->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Apply)
+			->click();
+		for (int i = 0; i < 2; i++) {
+			QCOMPARE(box.view(i)->palette().color(QPalette::Base),
+				QColor(Qt::yellow));
+			QCOMPARE(box.view(i)->font().pointSize(), font.pointSize());
+		}
+		pDlg->reject();
+	});
+	box.action("options_configure")->trigger();
+	QCOMPARE(box.view(0)->palette().color(QPalette::Base), QColor(Qt::yellow));
+}
+
+/**
+ * Without sorting, the file list shows the order of cscope.files after a
+ * restart (BL-147).
+ */
+void TestParity::unsortedFileList()
+{
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+
+	// An order that is sorted neither way
+	QStringList slFiles = box.paths(s_slSources);
+	slFiles.swapItemsAt(0, 5);
+	slFiles.swapItemsAt(2, 7);
+	QFile file(box.projDir() + QStringLiteral("/cscope.files"));
+	QVERIFY(file.open(QIODevice::WriteOnly));
+	file.write(slFiles.join('\n').toUtf8() + '\n');
+	file.close();
+
+	const auto names = [&box]() {
+		const QTreeWidget* pList = box.m_pWindow->findChild<FileList*>()
+			->getList();
+		QStringList slNames;
+		for (int i = 0; i < pList->topLevelItemCount(); i++)
+			slNames << pList->topLevelItem(i)->text(1);
+		return slNames;
+	};
+	QStringList slStored;
+	for (const QString& sPath : slFiles)
+		slStored << QFileInfo(sPath).fileName();
+	QStringList slSorted = slStored;
+	slSorted.sort();
+
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QCOMPARE(names(), slSorted);
+
+	setOptions(&context, box.action("options_configure"), [](PrefOpt* pOpt) {
+		pOpt->m_pAutoSortCheck->setChecked(false);
+	});
+	QVERIFY(box.m_pWindow->close());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QCOMPARE(names(), slStored);
+}
+
+/**
+ * The Slow profile turns off the automatic features of new projects and the
+ * repeated hints (BL-148; tst_parity::queryHints() has the Fast profile).
+ */
+void TestParity::slowProfile()
+{
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+
+	QList<bool> listChecked;
+	const auto newProject = [&]() {
+		onDialog<NewProjectDlg>(&context, [&](NewProjectDlg* pDlg) {
+			listChecked << pDlg->m_pAutoRebuildCheck->isChecked()
+				<< pDlg->m_pACCheck->isChecked();
+			pDlg->reject();
+		});
+		box.action("project_new")->trigger();
+	};
+	newProject();
+	setOptions(&context, box.action("options_configure"), [](PrefOpt* pOpt) {
+		pOpt->m_pSysProfileCB->setCurrentIndex(1);
+	});
+	newProject();
+	QCOMPARE(listChecked, (QList<bool>{true, true, false, false}));
+
+	QVERIFY(box.openProject());
+	onDialog<SymbolDlg>(&context, [](SymbolDlg* pDlg) {
+		QTreeWidget* pList = pDlg->m_pHintList;
+		QTest::keyClicks(pDlg->m_pSymbolHC, QStringLiteral("area"));
+		pDlg->m_pHintButton->click();
+		QTRY_COMPARE(pList->topLevelItemCount(), 1);
+		pDlg->m_pContainRadio->click();
+		QTest::qWait(1000);
+		QCOMPARE(pList->topLevelItemCount(), 1);
+		pDlg->m_pHintButton->click();
+		QTRY_COMPARE(pList->topLevelItemCount(), 4);
+		pDlg->reject();
+	});
+	box.action("cscope_definition")->trigger();
+}
+
+/**
+ * The KScope Only menu has no entries of the editor; open editors keep their
+ * menu (BL-149; tst_parity::editorMenu() has the Embedded menu).
+ */
+void TestParity::editorPopupMenu()
+{
+	const QStringList slKScope = {"References...", "Definition...",
+		"Called Functions...", "Calling Functions...", "Find Text...",
+		"Find EGrep Pattern...", "Find File...", "Including Files...",
+		"Quick Definition", "Call Graph...", "Edit in External Editor",
+		"Close"};
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.openAt("src/main.c", 28, 12));
+	KTextEditor::View* pOld = box.editors()->getCurrentPage()->getView();
+	QVERIFY(menuTexts(pOld->contextMenu()).contains(QLatin1String("Cscope")));
+
+	setOptions(&context, box.action("options_configure"), [](PrefOpt* pOpt) {
+		pOpt->m_pEditorPopupCB->setCurrentIndex(1);
+	});
+	QVERIFY(box.openAt("src/shapes.c", 4, 1));
+	KTextEditor::View* pNew = box.editors()->getCurrentPage()->getView();
+	QCOMPARE(menuTexts(pNew->contextMenu()), slKScope);
+	QVERIFY(menuTexts(pOld->contextMenu()).contains(QLatin1String("Cscope")));
+}
+
+/**
+ * A hidden file list and the size of the query window survive a restart
+ * (BL-152).
+ */
+void TestParity::dockLayoutRestored()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	const auto dock = [&box](const char* szName) {
+		return box.m_pWindow->findChild<QDockWidget*>(QLatin1String(szName));
+	};
+
+	const int nOld = dock("QueryDock")->height();
+	box.action("view_toggle_filelist_dock")->trigger();
+	QVERIFY(!dock("FileViewDock")->isVisible());
+	box.m_pWindow->resizeDocks({dock("QueryDock")}, {nOld + 120},
+		Qt::Vertical);
+	QTRY_VERIFY(dock("QueryDock")->height() > nOld + 100);
+	const int nNew = dock("QueryDock")->height();
+
+	QVERIFY(box.m_pWindow->close());
+	QVERIFY(box.openWindow());
+	QVERIFY(!dock("FileViewDock")->isVisible());
+	QVERIFY(!box.action("view_toggle_filelist_dock")->isChecked());
+	QTRY_COMPARE(dock("QueryDock")->height(), nNew);
 }
 
 /**

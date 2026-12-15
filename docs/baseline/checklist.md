@@ -1448,7 +1448,9 @@ KTextEditor part (Kate).
   as false.
 - Source: `doc/en/config_dlg.docbook#config-dlg`, `src/kscope.cpp:74`,
   `src/kscopeconfig.cpp:236`
-- Reference result:
+- Reference result: OK (2026-12-15) with an empty `KDEROOTHOME`: a maximised window, the
+  Welcome dialog, then the configuration dialog on the Programmes page. Its three path
+  fields are empty. The second start was not tried.
 
 ### BL-141 Programmes page and Guess
 
@@ -1463,7 +1465,10 @@ KTextEditor part (Kate).
   does not exist in 1.6.2; verbose support is detected automatically (code-derived).
 - Source: `doc/en/config_dlg.docbook#config-progs`, `src/preffrontend.cpp:107`,
   `src/preffrontend.cpp:133`, `src/preffrontendlayout.ui`
-- Reference result:
+- Reference result: Differs (2026-12-15): the messages appear as described, but the Cscope
+  and Ctags fields get the debug prefix of the script, too ("Looking for
+  cscope.../usr/bin/cscope"), so these paths are unusable (formats.md, section 6.6). Guess
+  was clicked without clearing the paths.
 
 ### BL-142 Programme path validation (code-derived)
 
@@ -1499,7 +1504,8 @@ KTextEditor part (Kate).
   history pages have a yellow background. The editor's own colours are not affected.
 - Source: `doc/en/config_dlg.docbook#config-clrs`, `src/kscopeconfig.cpp:56`,
   `src/kscopeconfig.cpp:84`, `src/querypagebase.cpp:56`, `src/kscope.cpp:1632`
-- Reference result:
+- Reference result: OK (2026-12-15) for the list: the 10 entries with these colours,
+  sorted by name and shown in full. No colour was changed.
 
 ### BL-145 Fonts page
 
@@ -1511,7 +1517,8 @@ KTextEditor part (Kate).
   the next time a graph is drawn.
 - Source: `doc/en/config_dlg.docbook#config-fonts`, `src/kscopeconfig.cpp:72`,
   `src/preffont.cpp`, `src/graphwidget.cpp:656`
-- Reference result:
+- Reference result: OK (2026-12-15) for the list: the 4 entries with their samples, sorted
+  by name. No font was changed.
 
 ### BL-146 Options page defaults (code-derived)
 
@@ -1522,7 +1529,8 @@ KTextEditor part (Kate).
   List on, System Profile Fast, Editor Popup Menu Embedded.
 - Source: `doc/en/config_dlg.docbook#config-opts`, `src/kscopeconfig.cpp:84`,
   `src/prefoptlayout.ui`
-- Reference result:
+- Reference result: OK (2026-12-15), seen in the saved configuration of the reference
+  container.
 
 ### BL-147 Automatic file list sorting off (code-derived)
 
@@ -1554,7 +1562,8 @@ KTextEditor part (Kate).
   items. Editors opened before the change keep their old menu (code-derived).
 - Source: `doc/en/config_dlg.docbook#config-opts`, `src/kscopeui.rc`,
   `src/kscopeconfig.cpp:682`, `src/kscope.cpp:1307`
-- Reference result:
+- Reference result: OK (2026-12-15) for Embedded: the editor's menu ends with the Cscope
+  submenu, "Edit in External Editor" and Close. KScope Only was not tried.
 
 ### BL-150 Defaults button (code-derived)
 
@@ -1565,7 +1574,7 @@ KTextEditor part (Kate).
   them at once, as Apply does; Cancel afterwards does not undo them.
 - Source: `src/preferencesdlg.cpp:184`, `src/kscopeconfig.cpp:219`,
   `src/kscopeconfig.cpp:84`
-- Reference result:
+- Reference result: OK (2026-12-15) for the question. It was not answered with Yes.
 
 ### BL-151 Default keyboard shortcuts
 
