@@ -1020,7 +1020,10 @@ void KScope::parseCmdLine(const QStringList& slArgs)
 			continue;
 		}
 		
-		qCDebug(lcApp) << "command-line argument" << sArg;
+		// Relative paths refer to the current directory of this process only,
+		// but the path of a database is stored for the next start
+		const QString sPath = QDir::cleanPath(fi.absoluteFilePath());
+		qCDebug(lcApp) << "command-line argument" << sArg << "path" << sPath;
 			
 		// Handle the current argument
 		if (fi.isFile()) {
@@ -1028,16 +1031,16 @@ void KScope::parseCmdLine(const QStringList& slArgs)
 				// Open a project file
 				openProject(fi.absolutePath());
 				return;
-			} else if (openCscopeOut(sArg)) {
+			} else if (openCscopeOut(sPath)) {
 				// Opened the file as a cross-reference database
 				return;
 			} else {
 				// Assume this is a source file
-				slotShowEditor(sArg, 0);
+				slotShowEditor(sPath, 0);
 			}
 		} else if (fi.isDir()) {
 			// Treat the given path as a project directory
-			openProject(fi.absoluteFilePath());
+			openProject(sPath);
 			return;
 		}
 	}

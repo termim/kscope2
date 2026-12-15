@@ -1095,6 +1095,7 @@ private slots:
 	void makeSettingsRestored();
 	void lastProject();
 	void commandLine();
+	void relativeArguments();
 	void temporaryProject();
 	void projectOf162();
 	void createHiddenProject();
@@ -4286,6 +4287,41 @@ void TestParity::commandLine()
 	QCOMPARE(box.editors()->getCurrentPage()->getFilePath(),
 		box.path(QStringLiteral("src/main.c")));
 	QVERIFY(!box.action("project_close")->isEnabled());
+}
+
+/**
+ * Relative arguments refer to the working directory: an editor gets the full
+ * path, and a cscope.out file is found again from another directory (BL-160,
+ * BL-161; 1.6.2 kept the argument as it was).
+ */
+void TestParity::relativeArguments()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.closeProject());
+
+	const QString sOldDir = QDir::currentPath();
+	const auto restore = qScopeGuard([&sOldDir]() {
+		QDir::setCurrent(sOldDir);
+	});
+	QVERIFY(QDir::setCurrent(box.path(QStringLiteral("include"))));
+	QTest::ignoreMessage(QtWarningMsg,
+		QRegularExpression(QStringLiteral("not a cscope.out file")));
+	box.m_pWindow->parseCmdLine({QStringLiteral("../src/main.c")});
+	QCOMPARE(box.editors()->count(), 1);
+	QCOMPARE(box.editors()->getCurrentPage()->getFilePath(),
+		box.path(QStringLiteral("src/main.c")));
+
+	QVERIFY(box.openWindow());
+	box.m_pWindow->parseCmdLine({QStringLiteral("../.cscope/cscope.out")});
+	QCOMPARE(Config().getRecentProjects().value(0),
+		box.projDir() + QStringLiteral("/cscope.out"));
+	QVERIFY(box.closeProject());
+	QVERIFY(QDir::setCurrent(sOldDir));
+	box.m_pWindow->openLastProject();
+	QVERIFY(box.action("project_close")->isEnabled());
 }
 
 /**

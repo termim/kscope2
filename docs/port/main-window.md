@@ -112,6 +112,9 @@ KDE 3 groups in `kscoperc` because it is a separate file.
   docks were sized relative to the window.
 - **Window titles** end with the application name, for example "Call Graph — KScope":
   Qt adds it on X11. 1.6.2 showed "Call Graph" only.
+- **Relative paths on the command line** are made absolute. 1.6.2 opened an empty page
+  for a relative source file. It also listed a relative `cscope.out` as typed, so the
+  next start from another directory did not find it.
 - **Unknown command-line options** make `QCommandLineParser` print an error and exit
   with code 1.
 - **Icons** come from the icon theme under freedesktop names (`view-list-details`,

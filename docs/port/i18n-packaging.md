@@ -187,6 +187,7 @@ Screenshots show KScope 1.6.2 and are to be replaced in the release milestone.
 | `item-views.md`       | Message boxes use Qt's standard buttons                                | not described in the handbook                                                         |
 | `main-window.md`      | KDE 3 window groups are ignored                                        | not described in the handbook                                                         |
 | `main-window.md`      | Default dock sizes are 220 and 260 pixels                              | not described in the handbook                                                         |
+| `main-window.md`      | Relative command-line paths are made absolute                          | not described in the handbook                                                         |
 | `main-window.md`      | Unknown command-line options exit with code 1                          | not described in the handbook                                                         |
 | `main-window.md`      | Icons come from the icon theme                                         | not described in the handbook                                                         |
 | `main-window.md`      | Dialogs are `QMessageBox` and `QFileDialog`                            | not described in the handbook                                                         |
