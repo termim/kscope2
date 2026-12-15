@@ -29,6 +29,7 @@
 #define WELCOMEDLG_H
 
 #include <QDialog>
+#include <QUrl>
 #include "ui_welcomelayout.h"
 
 /**
@@ -43,6 +44,19 @@ class WelcomeDlg : public QDialog, public Ui::WelcomeLayout
 
 public:
 	explicit WelcomeDlg(QWidget* pParent = nullptr);
+
+	static QString handbookPage(const QUrl& url);
+
+signals:
+	/**
+	 * Emitted when a link to the handbook is clicked.
+	 * @param	sPage	The page to show, relative to the handbook's directory,
+	 *					with an optional "#section"
+	 */
+	void handbookRequested(const QString& sPage);
+
+private slots:
+	void slotLinkClicked(const QUrl& url);
 };
 
 #endif

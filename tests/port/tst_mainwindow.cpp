@@ -60,6 +60,7 @@
 #include "projectbase.h"
 #include "projectmanager.h"
 #include "querywidget.h"
+#include "welcomedlg.h"
 
 #ifndef KSCOPE_SOURCE_DIR
 #error "KSCOPE_SOURCE_DIR must be defined by the build"
@@ -156,6 +157,7 @@ private slots:
 	void actionsCreated();
 	void defaultShortcuts_data();
 	void defaultShortcuts();
+	void noShortcuts();
 	void projectGroup();
 	void dockObjectNames();
 	void dockToggles();
@@ -169,6 +171,7 @@ private slots:
 	void openProjectDlg();
 	void helpContentsOpensHandbook();
 	void helpContentsMissing();
+	void welcomeLinks();
 
 private:
 	/** XDG_CONFIG_HOME: kscoperc. */
@@ -371,6 +374,26 @@ void TestMainWindow::defaultShortcuts()
 	QVERIFY(pAction != nullptr);
 	QVERIFY(!seq.isEmpty());
 	QCOMPARE(pAction->shortcut(), seq);
+	delete w;
+}
+
+/**
+ * The other KScope actions have no shortcut (BL-151).
+ */
+void TestMainWindow::noShortcuts()
+{
+	QPointer<KScope> w = new KScope();
+
+	for (const char* szName : {"cscope_rebuild", "project_new", "project_open",
+		"project_cscope_out", "project_add_rem_files", "project_properties",
+		"project_close", "window_close_all", "query_new", "query_refresh",
+		"query_toggle_locked", "query_close", "help_welcome"}) {
+		const QAction* pAction = w->actionCollection()->action(
+			QLatin1String(szName));
+		QVERIFY2(pAction != nullptr, szName);
+		QVERIFY2(pAction->shortcuts().isEmpty(), szName);
+	}
+
 	delete w;
 }
 
@@ -748,6 +771,71 @@ void TestMainWindow::helpContentsMissing()
 	QVERIFY(bShown);
 	QVERIFY(w->findChild<HandbookDlg*>() == nullptr);
 
+	delete w;
+}
+
+/**
+ * The links of the Welcome message open pages of the handbook, which stays open
+ * after the message is closed; the message keeps its text.
+ */
+void TestMainWindow::welcomeLinks()
+{
+	const QString sHandbook = m_dirData.filePath(
+		QStringLiteral("doc/kscope/handbook"));
+	auto guard = qScopeGuard([&sHandbook]() {
+		QDir(sHandbook).removeRecursively();
+	});
+	QVERIFY(QDir().mkpath(sHandbook));
+	const QDir dirSource(s_sSourceDir + QStringLiteral("/doc/en"));
+	for (const QString& sFile : dirSource.entryList(
+		{QStringLiteral("*.md")}, QDir::Files)) {
+		QVERIFY(QFile::copy(dirSource.filePath(sFile),
+			sHandbook + QLatin1Char('/') + sFile));
+	}
+
+	QPointer<KScope> w = new KScope();
+	const QList<std::pair<QString, QString>> listLinks = {
+		{"Configure", "config_dlg.md"}, {"Create", "projects.md"},
+		{"Populate", "projects.md"}, {"Browse", "query_system.md"},
+		{"edit", "editing.md"}, {"manual", "index.md"}};
+	QStringList slPages;
+	bool bKept = false, bChild = false;
+	QTimer::singleShot(0, w, [&]() {
+		auto* pDlg = qobject_cast<WelcomeDlg*>(
+			QApplication::activeModalWidget());
+		if (pDlg == nullptr)
+			return;
+
+		QTextBrowser* pBrowser = pDlg->m_pBrowser;
+		const QString sText = pBrowser->toPlainText();
+		for (const auto& link : listLinks) {
+			const QTextCursor cur = pBrowser->document()->find(link.first, 0,
+				QTextDocument::FindCaseSensitively |
+				QTextDocument::FindWholeWords);
+			QTest::mouseClick(pBrowser->viewport(), Qt::LeftButton, {},
+				pBrowser->cursorRect(cur).center() - QPoint(5, 0));
+			const auto* pBook = pDlg->findChild<HandbookDlg*>();
+			slPages << (pBook == nullptr ? QString() :
+				pBook->browser()->source().fileName());
+		}
+
+		bKept = !sText.isEmpty() && pBrowser->toPlainText() == sText;
+		bChild = pDlg->findChildren<HandbookDlg*>().size() == 1;
+		pDlg->reject();
+	});
+	w->actionCollection()->action(QStringLiteral("help_welcome"))->trigger();
+
+	QStringList slExpected;
+	for (const auto& link : listLinks)
+		slExpected << link.second;
+	QCOMPARE(slPages, slExpected);
+	QVERIFY(bKept);
+	QVERIFY(bChild);
+
+	const HandbookDlg* pBook = w->findChild<HandbookDlg*>();
+	QVERIFY(pBook != nullptr);
+	QVERIFY(pBook->isVisible());
+	QVERIFY(!pBook->browser()->toPlainText().isEmpty());
 	delete w;
 }
 

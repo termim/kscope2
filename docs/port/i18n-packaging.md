@@ -109,6 +109,9 @@ would open `help:/kscope`, which exists only for DocTools handbooks.
 - If it is not found, a message box lists the searched directories and the
   `kscope.app.handbook` category logs a warning.
 - One viewer exists per main window; choosing the entry again raises it.
+- The links of the Welcome message open the viewer, too. The message and its translations
+  keep the `help:/kscope/...` addresses of 1.6.2; `WelcomeDlg::handbookPage()` finds the
+  Markdown page for each.
 - Qt's Markdown viewer ignores `#anchor` targets: a link to a section opens the top of
   its page.
 
@@ -133,6 +136,7 @@ Screenshots show KScope 1.6.2 and are to be replaced in the release milestone.
 | `backends.md`         | make path stack not popped when empty                                  | not described in the handbook                                                         |
 | `backends.md`         | ctags extra arguments split with POSIX quoting                         | not described in the handbook                                                         |
 | `backends.md`         | `kscope_config` located with `QStandardPaths`                          | not described in the handbook                                                         |
+| `backends.md`         | `kscope_config` prints bare values, so `-v` is used                    | `query_system.md` / Running a Query stays valid                                       |
 | `backends.md`         | Tool paths passed in `QProcessEnvironment`                             | not described in the handbook                                                         |
 | `backends.md`         | `CscopeVerifier` deleted with `deleteLater()`                          | not described in the handbook                                                         |
 | `backends.md`         | A running tool is killed when its front-end is deleted                 | not described in the handbook                                                         |
@@ -156,6 +160,7 @@ Screenshots show KScope 1.6.2 and are to be replaced in the release milestone.
 | `configuration.md`    | C6 KDE 3 window layout is not migrated                                 | not described in the handbook                                                         |
 | `configuration.md`    | C7 group and key order may differ                                      | not described in the handbook                                                         |
 | `configuration.md`    | C8 default fonts are the system font                                   | not described in the handbook                                                         |
+| `configuration.md`    | C9 Guess fills in plain paths                                          | `config_dlg.md` / The Programmes Page stays valid                                     |
 | `designer-forms.md`   | File dialogs are `QFileDialog`                                         | not described in the handbook                                                         |
 | `designer-forms.md`   | Lists activate through `itemActivated` (single click where configured) | not described in the handbook; double click and Enter stay valid by default           |
 | `designer-forms.md`   | History combos do not insert typed text on Enter                       | not described in the handbook                                                         |

@@ -194,6 +194,7 @@ private:
 	inline bool isAutoRebuildEnabled();
 	void restoreSession();
 	void toggleQueryWindow(bool);
+	bool showHandbook(QWidget*);
 	
 	friend class KScopeActions;
 	

@@ -111,6 +111,16 @@ HandbookDlg::HandbookDlg(const QString& sIndexPath, QWidget* pParent) :
 }
 
 /**
+ * Shows a page of the handbook.
+ * @param	sPage	The file name of the page, with an optional "#section"
+ */
+void HandbookDlg::showPage(const QString& sPage)
+{
+	// All pages are in one directory
+	m_pBrowser->setSource(m_pBrowser->source().resolved(QUrl(sPage)));
+}
+
+/**
  * Finds the installed handbook.
  * Searches the generic data directories ($XDG_DATA_HOME, then $XDG_DATA_DIRS)
  * for doc/kscope/handbook/index.md.

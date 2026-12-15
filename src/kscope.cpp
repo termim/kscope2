@@ -1255,37 +1255,65 @@ void KScope::slotCompleteSymbol()
 void KScope::slotShowWelcome()
 {
 	WelcomeDlg dlg;
+
+	// The message is modal, so a handbook window opened from it can only be
+	// used as its child
+	connect(&dlg, &WelcomeDlg::handbookRequested, this,
+		[this, &dlg](const QString& sPage) {
+			if (showHandbook(&dlg))
+				m_pHandbookDlg->showPage(sPage);
+		});
 	dlg.exec();
+
+	// Keep the handbook open after the message is closed
+	if (m_pHandbookDlg && m_pHandbookDlg->isVisible())
+		showHandbook(this);
 }
 
 /**
  * Handles the "Help->KScope Handbook" menu command.
- * Shows the installed Markdown handbook in a HandbookDlg window; an open window
- * is raised instead of creating a second one. If the handbook is not installed,
- * a message box names the directories that were searched.
  */
 void KScope::slotHelpContents()
 {
+	showHandbook(this);
+}
+
+/**
+ * Shows the installed Markdown handbook in a HandbookDlg window; an open window
+ * is raised instead of creating a second one. If the handbook is not installed,
+ * a message box names the directories that were searched.
+ * @param	pParent	The window the handbook belongs to
+ * @return	true if the handbook is shown, false if it is not installed
+ */
+bool KScope::showHandbook(QWidget* pParent)
+{
 	if (m_pHandbookDlg) {
+		if (m_pHandbookDlg->parentWidget() != pParent) {
+			const QPoint ptPos = m_pHandbookDlg->pos();
+			m_pHandbookDlg->setParent(pParent, m_pHandbookDlg->windowFlags());
+			m_pHandbookDlg->move(ptPos);
+		}
+
 		m_pHandbookDlg->show();
 		m_pHandbookDlg->raise();
 		m_pHandbookDlg->activateWindow();
-		return;
+		return true;
 	}
 
 	QString sIndex = HandbookDlg::locateIndex();
 	if (sIndex.isEmpty()) {
-		QMessageBox::warning(this, i18n("KScope Handbook"),
+		QMessageBox::warning(pParent, i18n("KScope Handbook"),
 			i18n("The KScope handbook is not installed.\nIt is searched for as "
 				"doc/kscope/handbook/index.md in:\n%1",
 				QStandardPaths::standardLocations(
 					QStandardPaths::GenericDataLocation).join(QLatin1Char('\n'))));
-		return;
+		return false;
 	}
 
-	m_pHandbookDlg = new HandbookDlg(sIndex, this);
+	m_pHandbookDlg = new HandbookDlg(sIndex, pParent);
 	m_pHandbookDlg->show();
 	qCInfo(lcApp) << "handbook opened:" << sIndex;
+	return true;
 }
 
 /**

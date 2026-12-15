@@ -49,6 +49,8 @@ public:
 
 	static QString locateIndex();
 
+	void showPage(const QString& sPage);
+
 	/**
 	 * @return	The browser that shows the pages
 	 */

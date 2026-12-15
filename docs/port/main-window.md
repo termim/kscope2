@@ -181,10 +181,10 @@ Enable them with `QT_LOGGING_RULES="kscope.*=true"`. Query texts are not logged.
 
 ## Tests
 
-| Test          | File                             | Functions | What it checks                                                                                                                              |
-|---------------|----------------------------------|-----------|---------------------------------------------------------------------------------------------------------------------------------------------|
-| `querywidget` | `tests/port/tst_querywidget.cpp` | 8         | Pages, history, brief captions, lock icon, closing (locked asks), Close All, menu without a page                                            |
-| `mainwindow`  | `tests/port/tst_mainwindow.cpp`  | 15        | GUI and rc actions, 47 action names, shortcuts, groups, docks, state round trip, command line, drops, icon release, external editor quoting |
+| Test          | File                             | Functions | What it checks                                                                                                                                                          |
+|---------------|----------------------------------|-----------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `querywidget` | `tests/port/tst_querywidget.cpp` | 8         | Pages, history, brief captions, lock icon, closing (locked asks), Close All, menu without a page                                                                        |
+| `mainwindow`  | `tests/port/tst_mainwindow.cpp`  | 19        | GUI and rc actions, 47 action names, shortcuts, groups, docks, state round trip, command line, drops, icon release, external editor quoting, handbook and Welcome links |
 
 Both run offscreen. `tst_mainwindow` points `XDG_CONFIG_HOME`, `XDG_DATA_HOME`,
 `XDG_STATE_HOME`, `XDG_CACHE_HOME` and `KDEHOME` to temporary directories, writes a
