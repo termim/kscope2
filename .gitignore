@@ -74,3 +74,6 @@ Testing/
 .devin/
 .vscode/
 
+# Test data: recorded tool output and the makefiles of the sample project
+!/tests/**/*.out
+!/tests/**/Makefile
