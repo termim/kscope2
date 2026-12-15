@@ -26,6 +26,7 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QDialogButtonBox>
+#include <QCompleter>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
@@ -41,6 +42,8 @@
 #include <QStatusBar>
 #include <QTabBar>
 #include <QTemporaryDir>
+#include <QTextBlock>
+#include <QTextBrowser>
 #include <QTimer>
 #include <QToolButton>
 #include <QTreeView>
@@ -71,6 +74,8 @@
 #include "graphwidget.h"
 #include "kscope.h"
 #include "kscopeconfig.h"
+#include "historycombo.h"
+#include "makedlg.h"
 #include "newprojectdlg.h"
 #include "openprojectdlg.h"
 #include "preferencesdlg.h"
@@ -520,6 +525,7 @@ public:
 	~Sandbox() { delete m_pWindow; }
 
 	bool copySample();
+	bool copyMakefiles();
 	bool create();
 	bool useSavedProject();
 	bool openWindow();
@@ -562,6 +568,7 @@ public:
 	QStringList treeRoots() const;
 	QList<CallTreeDlg*> callTrees() const;
 	CallTreeDlg* callTree(QObject* pContext, const QString& sFunc);
+	MakeDlg* makeWindow();
 
 	/** The main window. */
 	KScope* m_pWindow = nullptr;
@@ -590,6 +597,44 @@ bool Sandbox::copySample()
 	}
 
 	return true;
+}
+
+/**
+ * Copies the makefiles of the sample, which are no part of the project.
+ * @return	true if successful
+ */
+bool Sandbox::copyMakefiles()
+{
+	const QString sSample = s_sSourceDir +
+		QStringLiteral("/tests/baseline/sample/");
+
+	for (const char* szFile : {"Makefile", "src/util/Makefile"}) {
+		const QString sFile = QLatin1String(szFile);
+		if (!QFile::copy(sSample + sFile, path(sFile)))
+			return false;
+	}
+
+	return true;
+}
+
+/**
+ * Shows the Make window with Ctrl+M.
+ * @return	The window, nullptr if it did not open
+ */
+MakeDlg* Sandbox::makeWindow()
+{
+	m_pWindow->activateWindow();
+	if (!QTest::qWaitForWindowActive(m_pWindow))
+		return nullptr;
+
+	QTest::keyClick(m_pWindow, Qt::Key_M, Qt::ControlModifier);
+	for (QWidget* pWidget : QApplication::topLevelWidgets()) {
+		auto* pDlg = qobject_cast<MakeDlg*>(pWidget);
+		if (pDlg != nullptr && pDlg->isVisible())
+			return QTest::qWaitForWindowExposed(pDlg) ? pDlg : nullptr;
+	}
+
+	return nullptr;
 }
 
 /**
@@ -1024,6 +1069,10 @@ private slots:
 	void windowMenu();
 	void openFileDialog();
 	void projectTabWidth();
+	void makeProject();
+	void makeErrors();
+	void makeStop();
+	void makeHistory();
 	void lockedPageRestored();
 	void sessionRestored();
 	void temporaryProject();
@@ -3273,6 +3322,258 @@ void TestParity::projectTabWidth()
 	QTRY_COMPARE(box.positionText(), QStringLiteral(" Line: 8 Col: 3 "));
 	QVERIFY(box.query(CscopeFrontend::Definition, QStringLiteral("factorial")));
 	QTRY_COMPARE(box.cursor(), QStringLiteral("src/shapes.c:24:1"));
+}
+
+/**
+ * Project > Make Project builds in the source root; the buttons follow the
+ * process (BL-130).
+ */
+void TestParity::makeProject()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(box.copyMakefiles());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+
+	MakeDlg* pDlg = box.makeWindow();
+	QVERIFY(pDlg != nullptr);
+	QVERIFY(!pDlg->isModal());
+	QVERIFY(pDlg->windowTitle().startsWith(QStringLiteral("KScope - Make")));
+	QCOMPARE(pDlg->getDir(), box.root());
+	QCOMPARE(pDlg->getCommand(), QStringLiteral("make"));
+	QVERIFY(!pDlg->m_pStopButton->isEnabled());
+
+	// The focus starts in the directory field and Tab reaches the command
+	QVERIFY(pDlg->m_pRootURL->isAncestorOf(pDlg->focusWidget()));
+	for (int i = 0; i < 2 && !pDlg->m_pCommandHistory->hasFocus(); i++)
+		QTest::keyClick(pDlg->focusWidget(), Qt::Key_Tab);
+	QVERIFY(pDlg->m_pCommandHistory->hasFocus());
+
+	pDlg->m_pMakeButton->click();
+	QVERIFY(!pDlg->m_pMakeButton->isEnabled());
+	QVERIFY(pDlg->m_pStopButton->isEnabled());
+	QTRY_VERIFY_WITH_TIMEOUT(pDlg->m_pMakeButton->isEnabled(), TIMEOUT);
+	QVERIFY(!pDlg->m_pStopButton->isEnabled());
+	const QStringList slLines = pDlg->m_pOutputBrowser->toPlainText()
+		.split('\n');
+	QVERIFY2(slLines.constFirst().contains(QStringLiteral("-o sample")),
+		qPrintable(slLines.constFirst()));
+	QCOMPARE(slLines.constLast(), QStringLiteral("Success"));
+	QVERIFY(pDlg->m_pOutputBrowser->toHtml().contains(
+		QStringLiteral("color:#008000")));
+	QVERIFY(QFile::exists(box.path("sample")));
+
+	pDlg->m_pCloseButton->click();
+	QVERIFY(!pDlg->isVisible());
+}
+
+/**
+ * A failing build shows links and a list of errors that lead to the source;
+ * Ctrl+Shift+M runs it again (BL-131 to BL-133, BL-135).
+ */
+void TestParity::makeErrors()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(box.copyMakefiles());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.openAt("src/main.c", 1, 1));
+
+	MakeDlg* pDlg = box.makeWindow();
+	QVERIFY(pDlg != nullptr);
+	const auto run = [pDlg]() {
+		return QTest::qWaitFor([pDlg]() {
+			return pDlg->m_pMakeButton->isEnabled(); }, TIMEOUT);
+	};
+	QTextBrowser* pOutput = pDlg->m_pOutputBrowser;
+	pDlg->m_pCommandHistory->setCurrentText(QStringLiteral("make broken"));
+	// The combo box has the focus and passes the keys on to its line edit
+	QTest::keyClick(pDlg->m_pCommandHistory, Qt::Key_Return);
+	QVERIFY(run());
+	const QStringList slLines = pOutput->toPlainText().split('\n');
+	QCOMPARE(slLines.constLast(), QStringLiteral("Error"));
+	QVERIFY(pOutput->toHtml().contains(QStringLiteral("color:#ff0000")));
+
+	// One row for every link
+	QStringList slLinks;
+	int nLinkPos = -1;
+	bool bBoldEnter = false, bBoldLeave = false;
+	for (QTextBlock block = pOutput->document()->begin(); block.isValid();
+		block = block.next()) {
+		for (auto itr = block.begin(); !itr.atEnd(); ++itr) {
+			const QTextFragment frag = itr.fragment();
+			const bool bBold = frag.charFormat().fontWeight() >= QFont::Bold;
+			bBoldEnter |= bBold && frag.text() == QLatin1String(
+				"Entering directory");
+			bBoldLeave |= bBold && frag.text() == QLatin1String(
+				"Leaving directory");
+			if (!frag.charFormat().isAnchor())
+				continue;
+			slLinks << frag.charFormat().anchorHref();
+			if (nLinkPos < 0 && frag.text() == QLatin1String("broken.c:8"))
+				nLinkPos = frag.position();
+		}
+	}
+	QVERIFY(bBoldEnter);
+	QVERIFY(bBoldLeave);
+	QVERIFY(nLinkPos >= 0);
+	const QString sBroken = box.path("src/util/broken.c");
+	QVERIFY(slLinks.contains(sBroken + "&8"));
+	QVERIFY(slLinks.contains(sBroken + "&6"));
+	QStringList slRows;
+	QString sError, sWarning;
+	QueryView* pErrors = pDlg->m_pErrorView;
+	for (int i = 0; i < pErrors->topLevelItemCount(); i++) {
+		const QTreeWidgetItem* pItem = pErrors->topLevelItem(i);
+		slRows << pItem->text(1) + '&' + pItem->text(2);
+		if (pItem->text(2) == QLatin1String("8") && sError.isEmpty())
+			sError = pItem->text(3);
+		if (pItem->text(2) == QLatin1String("6") && sWarning.isEmpty())
+			sWarning = pItem->text(3);
+	}
+	slRows.sort();
+	slLinks.sort();
+	QCOMPARE(slRows, slLinks);
+	QVERIFY2(sError.contains(QStringLiteral("undeclared_symbol")),
+		qPrintable(sError));
+	QVERIFY2(sWarning.contains(QStringLiteral("unused_variable")),
+		qPrintable(sWarning));
+
+	// Click the link, then double-click the warning
+	QTextCursor cursor(pOutput->document());
+	cursor.setPosition(nLinkPos + 2);
+	pOutput->setTextCursor(cursor);
+	const QPoint ptLink = pOutput->cursorRect().center();
+	QTest::mouseMove(pOutput->viewport(), ptLink);
+	QTest::mouseClick(pOutput->viewport(), Qt::LeftButton, {}, ptLink);
+	QTRY_COMPARE(box.cursor(), QStringLiteral("src/util/broken.c:8:1"));
+	pDlg->findChild<QTabWidget*>()->setCurrentWidget(pDlg->m_pErrorsPage);
+	QVERIFY(doubleClickText(pErrors, QStringLiteral("6"), 2));
+	QTRY_COMPARE(box.cursor(), QStringLiteral("src/util/broken.c:6:1"));
+
+	// The quotes of the compiler survive (UTF-8 bytes in the output)
+	const QString sQuoted = QStringLiteral("error: \u2018x\u2019");
+	pDlg->m_pCommandHistory->setCurrentText(QStringLiteral(
+		"printf 'a.c:1:\\040error:\\040\\342\\200\\230x\\342\\200\\231\\n'"));
+	pDlg->m_pMakeButton->click();
+	QVERIFY(run());
+	QCOMPARE(pErrors->topLevelItemCount(), 1);
+	QCOMPARE(pErrors->topLevelItem(0)->text(3), sQuoted);
+	QVERIFY(pOutput->toPlainText().startsWith("a.c:1: " + sQuoted));
+
+	// Remake
+	pDlg->m_pCommandHistory->setCurrentText(QStringLiteral("make broken"));
+	pDlg->close();
+	pOutput->clear();
+	QTest::keyClick(box.editorFocus(), Qt::Key_M,
+		Qt::ControlModifier | Qt::ShiftModifier);
+	QVERIFY(pDlg->isVisible());
+	QVERIFY(!pDlg->m_pMakeButton->isEnabled());
+	QCOMPARE(pDlg->getCommand(), QStringLiteral("make broken"));
+	QCOMPARE(pDlg->getDir(), box.root());
+	QVERIFY(run());
+	QVERIFY(pOutput->toPlainText().endsWith(QStringLiteral("Error")));
+	QCOMPARE(pErrors->topLevelItemCount(), slRows.size());
+}
+
+/**
+ * Stop kills the process; closing the window while it runs asks (BL-134).
+ */
+void TestParity::makeStop()
+{
+	Sandbox box;
+	QObject context;
+	QString sText;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	MakeDlg* pDlg = box.makeWindow();
+	QVERIFY(pDlg != nullptr);
+	const auto isRunning = [pDlg]() { return pDlg->m_pStopButton->isEnabled(); };
+
+	pDlg->m_pCommandHistory->setCurrentText(QStringLiteral("sleep 30"));
+	pDlg->m_pMakeButton->click();
+	QVERIFY(isRunning());
+	QTest::qWait(200);
+	pDlg->m_pStopButton->click();
+	QTRY_VERIFY(!isRunning());
+	QCOMPARE(pDlg->m_pOutputBrowser->toPlainText(), QStringLiteral("Error"));
+
+	pDlg->m_pMakeButton->click();
+	answerMessageBox(&context, QMessageBox::Cancel, &sText);
+	pDlg->close();
+	QCOMPARE(sText, QStringLiteral(
+		"A make process is running. Would you like to stop it first?"));
+	QVERIFY(pDlg->isVisible());
+	QVERIFY(isRunning());
+
+	answerMessageBox(&context, QMessageBox::No, &sText);
+	pDlg->close();
+	QVERIFY(!pDlg->isVisible());
+	QTest::qWait(200);
+	QVERIFY(isRunning());
+
+	QCOMPARE(box.makeWindow(), pDlg);
+	answerMessageBox(&context, QMessageBox::Yes, &sText);
+	pDlg->close();
+	QVERIFY(!pDlg->isVisible());
+	QTRY_VERIFY(!isRunning());
+}
+
+/**
+ * The Command box keeps every command once and offers matching ones while
+ * typing, without changing the text (BL-136).
+ */
+void TestParity::makeHistory()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(box.copyMakefiles());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	MakeDlg* pDlg = box.makeWindow();
+	QVERIFY(pDlg != nullptr);
+	HistoryCombo* pCombo = pDlg->m_pCommandHistory;
+	for (const char* szCommand : {"make", "make broken", "make"}) {
+		pCombo->setCurrentText(QLatin1String(szCommand));
+		pDlg->m_pMakeButton->click();
+		QTRY_VERIFY_WITH_TIMEOUT(pDlg->m_pMakeButton->isEnabled(), TIMEOUT);
+	}
+	QCOMPARE(pCombo->historyItems(), QStringList({"make", "make broken"}));
+
+	pDlg->activateWindow();
+	QLineEdit* pEdit = pCombo->lineEdit();
+	pCombo->setFocus();
+	QTRY_VERIFY(pCombo->hasFocus());
+	pEdit->selectAll();
+	QTest::keyClicks(pCombo, QStringLiteral("make b"));
+	QVERIFY(pCombo->completer() != nullptr);
+	QAbstractItemView* pPopup = pCombo->completer()->popup();
+	QTRY_VERIFY(pPopup->isVisible());
+	QCOMPARE(pPopup->model()->rowCount(), 1);
+	QCOMPARE(pPopup->model()->index(0, 0).data().toString(),
+		QStringLiteral("make broken"));
+	QCOMPARE(pCombo->currentText(), QStringLiteral("make b"));
+	QTest::keyClick(pPopup, Qt::Key_Down);
+	QCOMPARE(pCombo->currentText(), QStringLiteral("make broken"));
+
+	// Enter takes the entry and starts the command once (a second start
+	// would report an error)
+	QSignalSpy spyReturn(pCombo, &HistoryCombo::returnPressed);
+	QTest::keyClick(pPopup, Qt::Key_Return);
+	QCOMPARE(spyReturn.count(), 1);
+	QVERIFY(!pPopup->isVisible());
+	QVERIFY(!pDlg->m_pMakeButton->isEnabled());
+	QTRY_VERIFY_WITH_TIMEOUT(pDlg->m_pMakeButton->isEnabled(), TIMEOUT);
+	QCOMPARE(pCombo->historyItems(), QStringList({"make broken", "make"}));
+
+	// The case matters
+	pEdit->selectAll();
+	QTest::keyClicks(pCombo, QStringLiteral("M"));
+	QCOMPARE(pCombo->currentText(), QStringLiteral("M"));
+	QVERIFY(!pPopup->isVisible());
 }
 
 /**

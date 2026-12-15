@@ -26,9 +26,9 @@
  ***************************************************************************/
 
 #include <QCloseEvent>
+#include <QCompleter>
 #include <QLoggingCategory>
 #include <QMessageBox>
-#include <QStringDecoder>
 #include <QTextBrowser>
 #include <KLocalizedString>
 #include "historycombo.h"
@@ -77,6 +77,13 @@ MakeDlg::MakeDlg(QWidget* pParent) : QWidget(pParent, Qt::Window)
 		
 	// Do not allow duplicates in the command history
 	m_pCommandHistory->setDuplicatesEnabled(false);
+	
+	// Offer matching commands of the history in a list while typing; the
+	// typed text only changes when an entry is chosen
+	QCompleter* pCompleter = new QCompleter(m_pCommandHistory->model(), this);
+	pCompleter->setCompletionMode(QCompleter::PopupCompletion);
+	pCompleter->setCaseSensitivity(Qt::CaseSensitive);
+	m_pCommandHistory->setCompleter(pCompleter);
 }
 
 /**
@@ -204,14 +211,9 @@ void MakeDlg::slotStop()
  */
 void MakeDlg::slotShowOutput(FrontendToken* pToken)
 {
-	QString sData;
-	QStringDecoder decoder(QStringDecoder::System);
-	
-	// GCC uses unicode quote characters - this should ensure that they are
-	// treated correctly by the text browser widget
-	// (1.6.2 passed the Latin-1 bytes of the token to the locale codec)
-	sData = decoder.decode(pToken->getData().toLatin1());
-	m_pOutputBrowser->append(sData);
+	// The front-end has already decoded the text with the locale encoding,
+	// which keeps the unicode quote characters of GCC (1.6.2 did it here)
+	m_pOutputBrowser->append(pToken->getData());
 }
 
 /**
@@ -220,8 +222,14 @@ void MakeDlg::slotShowOutput(FrontendToken* pToken)
  */
 void MakeDlg::slotFinished(uint)
 {
+	const bool bSuccess = (m_pMake->exitStatus() == QProcess::NormalExit) &&
+		(m_pMake->exitCode() == 0);
+
+	qCDebug(lcMake) << "make finished, exit code" << m_pMake->exitCode()
+		<< m_pMake->exitStatus();
+
 	// Add "Success" or "Error" at the end of the output
-	if (m_pMake->exitStatus() == 0) {
+	if (bSuccess) {
 		m_pOutputBrowser->append("<font color=\"#008000\"><b>Success</b>"
 			"</font>");
 	}
@@ -267,12 +275,7 @@ void MakeDlg::slotBrowserClicked(const QString& sURL)
 void MakeDlg::slotAddError(const QString& sFile, const QString& sLine,
 	const QString& sText)
 {
-	QString sUniText;
-	QStringDecoder decoder(QStringDecoder::System);
-	
-	// Decode the Latin-1 bytes with the locale encoding (as in 1.6.2)
-	sUniText = decoder.decode(sText.toLatin1());
 	qCDebug(lcMake) << "error record added:" << sFile << sLine;
-	m_pErrorView->addRecord("", sFile, sLine, sUniText);
+	m_pErrorView->addRecord("", sFile, sLine, sText);
 }
 

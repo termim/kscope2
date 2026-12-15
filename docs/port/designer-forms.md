@@ -202,7 +202,9 @@ An unknown `~user` is also left unchanged.
 An editable `QComboBox` with `maxCount() = 50` and insert policy `NoInsert`: items are
 added only by `addToHistory()`. It has no completer. The default one of `QComboBox`
 completes in place and ignores the case, so typing `count` or `Count_Items` after a query
-for `count_items` queried `count_items` again.
+for `count_items` queried `count_items` again. `MakeDlg` sets its own completer for the
+Command box: as in 1.6.2, a list offers the matching commands while typing, and the typed
+text changes only when an entry is chosen.
 
 | API                                             | Behaviour                                                                                                                                                |
 |-------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
