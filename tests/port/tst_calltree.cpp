@@ -90,6 +90,7 @@ private slots:
 	void cleanup();
 	void storeLoadRoundTrip();
 	void loadDocExample();
+	void load162File();
 	void loadBadVersion();
 	void loadAfterParseError();
 	void viewSwitch();
@@ -229,6 +230,62 @@ void TestCallTree::loadDocExample()
 	checkDocExample(d);
 	QVERIFY(spy.wait(5000));
 	QVERIFY(d.m_pGraphWidget->getNodes().value(QStringLiteral("init"))->isVisible());
+}
+
+/**
+ * A file written by KScope 1.6.2 (docs/baseline/reference-build.md): loading
+ * and storing it keeps every call of the trees and the graph.
+ */
+void TestCallTree::load162File()
+{
+	const QString sName = QStringLiteral("run_app1");
+	QTemporaryDir dir;
+	QVERIFY(dir.isValid());
+	const QByteArray baSaved = readFile(fixture(QStringLiteral(
+		"tests/baseline/fixtures-2008/saved/run_app1")));
+	QVERIFY(baSaved.startsWith("VERSION=5\n"));
+	QVERIFY(writeFile(dir.filePath(sName), baSaved));
+
+	CallTreeDlg d;
+	QVERIFY(d.load(dir.path(), sName));
+	QCOMPARE(d.m_pCalledWidget->topLevelItem(0)->childCount(), 9);
+	QCOMPARE(d.m_pCallingWidget->topLevelItem(0)->childCount(), 1);
+	QCOMPARE(d.m_pGraphWidget->getNodes().size(), 8);
+	GraphNode* pRoot = d.m_pGraphWidget->getNodes().value(
+		QStringLiteral("run_app"));
+	QVERIFY(pRoot != nullptr);
+	QCOMPARE(pRoot->getOutEdges().size(), 7);
+	GraphEdge* pEdge = pRoot->getOutEdges().value(QStringLiteral("str_reverse"));
+	QVERIFY(pEdge != nullptr);
+	QCOMPARE(pEdge->getFile(), QStringLiteral("$SAMPLE/src/main.c"));
+	QCOMPARE(pEdge->getLine(), 27u);
+	QCOMPARE(pEdge->getText(), QStringLiteral("str_reverse(name);"));
+
+	// Loaded calls are sorted by function, as 1.6.2 does; calls of the same
+	// function keep their order
+	QList<QTreeWidgetItem*> listItems = d.m_pCalledWidget->findItems(
+		QStringLiteral("process_items"), Qt::MatchExactly | Qt::MatchRecursive);
+	QCOMPARE(listItems.size(), 1);
+	QVERIFY(listItems.at(0)->isExpanded());
+	QStringList slCalls;
+	for (int i = 0; i < listItems.at(0)->childCount(); i++) {
+		slCalls << listItems.at(0)->child(i)->text(0) + ':' +
+			listItems.at(0)->child(i)->text(2);
+	}
+	QCOMPARE(slCalls, (QStringList{"compute_area:13", "log_msg:11",
+		"log_msg:14", "log_msg:15"}));
+
+	// Storing loses nothing. The font of the "node [...]" line is a preference.
+	d.store(dir.path());
+	auto sortedLines = [](const QByteArray& ba) {
+		QList<QByteArray> list = ba.split('\n');
+		list.removeIf([](const QByteArray& baLine) {
+			return baLine.startsWith("\tnode [");
+		});
+		std::sort(list.begin(), list.end());
+		return list;
+	};
+	QCOMPARE(sortedLines(readFile(dir.filePath(sName))), sortedLines(baSaved));
 }
 
 void TestCallTree::loadBadVersion()

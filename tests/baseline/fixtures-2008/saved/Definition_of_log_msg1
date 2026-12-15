@@ -1,0 +1,8 @@
+VERSION=2
+Definition of log_msg
+1
+log_msg
+log_msg
+$SAMPLE/src/util/log.c
+7
+void log_msg(const char *msg, int value)

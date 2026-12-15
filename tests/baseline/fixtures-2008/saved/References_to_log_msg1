@@ -1,0 +1,36 @@
+VERSION=2
+References to log_msg
+0
+log_msg
+<global>
+$SAMPLE/include/util.h
+5
+void log_msg(const char *msg, int value);
+process_items
+$SAMPLE/src/main.c
+11
+log_msg("processing", n);
+process_items
+$SAMPLE/src/main.c
+14
+log_msg("total", total);
+process_items
+$SAMPLE/src/main.c
+15
+log_msg("marker " BASELINE_MARKER, 0);
+run_app
+$SAMPLE/src/main.c
+28
+log_msg(name, count_items(ids, 3) + Count_Items(ids, 3));
+run_app
+$SAMPLE/src/main.c
+29
+log_msg("factorial", factorial(5));
+run_app
+$SAMPLE/src/main.c
+30
+log_msg("parity", is_even(7));
+log_msg
+$SAMPLE/src/util/log.c
+7
+void log_msg(const char *msg, int value)

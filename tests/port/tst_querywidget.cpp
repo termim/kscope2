@@ -20,7 +20,9 @@
 #include <QMessageBox>
 #include <QPixmap>
 #include <QTabBar>
+#include <QTemporaryDir>
 #include <QTimer>
+#include <QTreeWidget>
 #include <QtTest>
 #include <KLocalizedString>
 #include <memory>
@@ -115,6 +117,7 @@ private slots:
 	void closeLockedPrompts();
 	void closeAllResets();
 	void menuWithoutPage();
+	void pagesOf162();
 
 private:
 	/** Icon passed for unlocked pages. */
@@ -318,6 +321,68 @@ void TestQueryWidget::menuWithoutPage()
 	QVERIFY(pNew->isEnabled());
 	QVERIFY(pClose->isEnabled());
 	QVERIFY(pLock->isEnabled());
+}
+
+/**
+ * Query and history pages saved by KScope 1.6.2
+ * (docs/baseline/reference-build.md) come back locked and sorted by function,
+ * as in 1.6.2, and are saved again under the same names without any loss.
+ */
+void TestQueryWidget::pagesOf162()
+{
+	const QString sSaved = QStringLiteral(KSCOPE_SOURCE_DIR
+		"/tests/baseline/fixtures-2008/saved/");
+	const QStringList slFiles = {"References_to_log_msg1",
+		"Definition_of_log_msg1", "History_1"};
+	const QStringList slCaptions = {"References to log_msg",
+		"Definition of log_msg", "History 1"};
+	const int nRecords[] = {8, 1, 1};
+	QTemporaryDir dir;
+	QueryWidget widget;
+	QStringList slStored;
+
+	// Loading deletes the files
+	QVERIFY(dir.isValid());
+	for (const QString& sFile : slFiles)
+		QVERIFY(QFile::copy(sSaved + sFile, dir.filePath(sFile)));
+
+	widget.loadPages(dir.path(), slFiles);
+	QCOMPARE(widget.m_pQueryTabs->count(), 3);
+	for (int i = 0; i < 3; i++) {
+		auto* pPage = qobject_cast<QueryPageBase*>(
+			widget.m_pQueryTabs->widget(i));
+		QVERIFY(pPage != nullptr);
+		QCOMPARE(pPage->getCaption(), slCaptions.at(i));
+		QVERIFY(pPage->isLocked());
+		QCOMPARE(pPage->findChild<QTreeWidget*>()->topLevelItemCount(),
+			nRecords[i]);
+		QVERIFY(!QFile::exists(dir.filePath(slFiles.at(i))));
+	}
+
+	QStringList slRecords;
+	auto* pView = widget.m_pQueryTabs->widget(0)->findChild<QTreeWidget*>();
+	for (int i = 0; i < pView->topLevelItemCount(); i++) {
+		slRecords << pView->topLevelItem(i)->text(0) + ':' +
+			pView->topLevelItem(i)->text(2);
+	}
+	QCOMPARE(slRecords, (QStringList{"<global>:5", "log_msg:7",
+		"process_items:11", "process_items:14", "process_items:15",
+		"run_app:28", "run_app:29", "run_app:30"}));
+
+	auto sortedLines = [](QFile& file) {
+		QList<QByteArray> list = file.readAll().split('\n');
+		std::sort(list.begin(), list.end());
+		return list;
+	};
+	widget.savePages(dir.path(), slStored);
+	QCOMPARE(slStored, slFiles);
+	for (const QString& sFile : slFiles) {
+		QFile fileSaved(sSaved + sFile);
+		QFile fileStored(dir.filePath(sFile));
+		QVERIFY(fileSaved.open(QIODevice::ReadOnly));
+		QVERIFY(fileStored.open(QIODevice::ReadOnly));
+		QCOMPARE(sortedLines(fileStored), sortedLines(fileSaved));
+	}
 }
 
 QTEST_MAIN(TestQueryWidget)

@@ -44,6 +44,7 @@
 #include "editorpage.h"
 #include "editortabs.h"
 #include "filelist.h"
+#include "graphwidget.h"
 #include "kscope.h"
 #include "progressdlg.h"
 #include "project.h"
@@ -187,6 +188,7 @@ public:
 	~Sandbox() { delete m_pWindow; }
 
 	bool create();
+	bool useSavedProject();
 	bool openWindow();
 	bool openProject();
 	bool closeProject();
@@ -259,6 +261,32 @@ bool Sandbox::create()
 	const bool bStored = mgr.curProject()->storeFileList(&source);
 	mgr.close();
 	return bStored;
+}
+
+/**
+ * Replaces the project by the one that KScope 1.6.2 saved for the sample, with
+ * its session (docs/baseline/reference-build.md).
+ * @return	true if successful
+ */
+bool Sandbox::useSavedProject()
+{
+	const QDir dirSaved(s_sSourceDir +
+		QStringLiteral("/tests/baseline/fixtures-2008/saved"));
+	const QStringList slFiles = dirSaved.entryList(QDir::Files);
+
+	if (!QDir(projDir()).removeRecursively() || !QDir().mkpath(projDir()))
+		return false;
+
+	for (const QString& sFile : slFiles) {
+		QFile file(projDir() + '/' + sFile);
+		if (!file.open(QIODevice::WriteOnly))
+			return false;
+
+		file.write(readFile(dirSaved.filePath(sFile)).replace(
+			QLatin1String("$SAMPLE"), m_sRoot).toUtf8());
+	}
+
+	return !slFiles.isEmpty();
 }
 
 /**
@@ -432,6 +460,7 @@ private slots:
 	void lockedPageRestored();
 	void sessionRestored();
 	void temporaryProject();
+	void projectOf162();
 
 private:
 	/** XDG_CONFIG_HOME, XDG_DATA_HOME, XDG_STATE_HOME, XDG_CACHE_HOME and
@@ -899,6 +928,59 @@ void TestParity::temporaryProject()
 	QCOMPARE(box.editors()->count(), 0);
 	QCOMPARE(box.queryTabs()->count(), 1);
 	QCOMPARE(box.queryTabs()->tabText(0), QStringLiteral("Query"));
+}
+
+/**
+ * A project written by KScope 1.6.2 opens with its session: files, cursors,
+ * locked pages and the call graph dialogue (BL-162, BL-164).
+ */
+void TestParity::projectOf162()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(box.useSavedProject());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.m_pWindow->windowTitle().startsWith(
+		QLatin1String("baseline")));
+	QCOMPARE(box.m_pWindow->findChild<FileList*>()->getList()
+		->topLevelItemCount(), s_slSources.size());
+
+	QCOMPARE(box.editors()->count(), 2);
+	QTRY_COMPARE(box.cursor(), QStringLiteral("src/main.c:19:16"));
+	QVERIFY(box.editors()->findEditorPage(box.path("src/util/log.c"), true)
+		!= nullptr);
+	QTRY_COMPARE(box.cursor(), QStringLiteral("src/util/log.c:7:1"));
+
+	QCOMPARE(box.queryTabs()->count(), 3);
+	for (int i = 0; i < 3; i++) {
+		QVERIFY(qobject_cast<QueryPageBase*>(box.queryTabs()->widget(i))
+			->isLocked());
+	}
+	const int nRefs = box.findTab(QStringLiteral("References to log_msg"));
+	QVERIFY(nRefs >= 0);
+	QList<Record> listSaved = box.records(box.view(nRefs));
+	QCOMPARE(listSaved.size(), 8);
+	QVERIFY(box.findTab(QStringLiteral("Definition of log_msg")) >= 0);
+	QVERIFY(box.findTab(QStringLiteral("History 1")) >= 0);
+
+	// The same query gives the same records as in 1.6.2 (a restored page is
+	// sorted by function)
+	QVERIFY(box.query(CscopeFrontend::Reference, QStringLiteral("log_msg")));
+	QList<Record> listQueried = box.records(box.currentView());
+	std::sort(listQueried.begin(), listQueried.end());
+	std::sort(listSaved.begin(), listSaved.end());
+	QCOMPARE(listQueried, listSaved);
+
+	QList<CallTreeDlg*> listGraphs;
+	for (QWidget* pWidget : QApplication::topLevelWidgets()) {
+		auto* pDlg = qobject_cast<CallTreeDlg*>(pWidget);
+		if (pDlg != nullptr && pDlg->isVisible())
+			listGraphs << pDlg;
+	}
+	QCOMPARE(listGraphs.size(), 1);
+	QCOMPARE(listGraphs.at(0)->getFileName(), QStringLiteral("run_app1"));
+	QCOMPARE(listGraphs.at(0)->m_pGraphWidget->getNodes().size(), 8);
 }
 
 QTEST_MAIN(TestParity)

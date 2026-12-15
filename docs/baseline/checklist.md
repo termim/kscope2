@@ -403,7 +403,7 @@ log_msg        src/util/log.c:7      void log_msg(const char *msg, int value)
 
 - Source: `doc/en/query_system.docbook#queries`, `src/kscopeactions.cpp:165`,
   `src/cscopefrontend.cpp:116`
-- Reference result:
+- Reference result: OK (2026-12-14, cscope 15.6): the same 8 records in this order.
 
 ### BL-032 Definition query (type 1) and single-result auto-selection (S07)
 
@@ -413,7 +413,7 @@ log_msg        src/util/log.c:7      void log_msg(const char *msg, int value)
   one result, it is selected automatically: `src/util/log.c` opens with the cursor at the
   start of line 7.
 - Source: `doc/en/query_system.docbook#query-window`, `src/queryview.cpp:204`
-- Reference result:
+- Reference result: OK (2026-12-14, cscope 15.6).
 
 ### BL-033 Called functions query (type 2) (S01, S05)
 
@@ -759,7 +759,10 @@ log_msg       src/main.c:15  log_msg("marker " BASELINE_MARKER, 0);
 - Source: `doc/en/query_system.docbook#query-window`, `src/querywidget.cpp:126`,
   `src/querywidget.cpp:158`, `src/querypagebase.cpp:73`, `src/querypagebase.cpp:146`,
   `src/querypage.cpp:147`
-- Reference result:
+- Reference result: 2026-12-14, cscope 15.6: the locked pages were saved and listed as
+  expected, and came back locked after reopening. The reopened page is sorted by Function
+  (`log_msg` second), not in the saved order. Not observed: the unlocked page and the
+  deletion of the files.
 
 ### BL-063 Non-ASCII text in results (S12) (code-derived)
 

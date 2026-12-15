@@ -99,21 +99,44 @@ current-tool set in `tests/baseline/fixtures/`:
 | gcc    | 4.3: one line per diagnostic                                         | 14: adds source and caret lines                                                       |
 | config | `kscope_config` prints its debug prefixes in both (see `formats.md`) |                                                                                       |
 
-### Not yet captured: saved files (`fixtures-2008/saved/`)
+### Saved project (`fixtures-2008/saved/`)
 
-Saved query pages and call-tree/graph files can only be produced through the GUI, and
-the container has no GUI automation. To capture them manually:
+A project directory written by KScope 1.6.2 itself, with a session: the query pages
+"References to `log_msg`" and "Definition of `log_msg`" and the history page, all locked;
+`log.c` and `main.c` open; and a call graph dialogue for `run_app` with both call trees.
+The tests `querywidget`, `calltree` and `parity` load these files.
 
-1. `tools/reference/run.sh --vnc` and connect a VNC viewer to `localhost:5900`.
-2. Project > New Project: name `baseline`, location `/tmp`, source root
-   `/repo/tests/baseline/sample`; add all files.
-3. Run "References to `log_msg`" and "Definition of `log_msg`", and lock both pages.
-4. Open "Functions called by `run_app`" (called tree), "Functions calling `log_msg`"
-   (calling tree) and a call graph for `run_app`; expand a few nodes.
-5. Project > Close Project, so the pages and trees are written to `/tmp/baseline/`.
-6. `run.sh --shell`, then copy every file from `/tmp/baseline/` except `cscope.*` into
-   `/repo/tests/baseline/fixtures-2008/saved/`. Run `chown -R <uid>:<gid>` on it,
-   because the container runs as root.
+| File                                               | Content                                  |
+|----------------------------------------------------|------------------------------------------|
+| `cscope.proj`, `cscope.files`                      | The project, its `[Session]`, file list  |
+| `References_to_log_msg1`, `Definition_of_log_msg1` | Query pages                              |
+| `History_1`                                        | Position history page                    |
+| `run_app1`                                         | Called tree, calling tree and call graph |
+
+The container's sample path is replaced by `$SAMPLE`; the database (`cscope*.out`) is
+left out. To capture the files again, work under `/root`: it is the only directory that
+survives the container, because `run.sh` uses `--rm`.
+
+1. In `tools/reference/run.sh --shell`, run
+   `cp -r /repo/tests/baseline/sample /root/kscope-sample`.
+2. Start KScope with `tools/reference/run.sh` and create a project: name `baseline`, path
+   `/root`, source root `/root/kscope-sample`. Add all 8 files with Tree...
+3. Run "References to `log_msg`" and lock the page. Run "Definition of `log_msg`" and lock
+   it, then lock the page "History 1".
+4. Open `main.c` from the file list and click on `run_app` in line 19. Choose Cscope >
+   Call Graph..., and in the graph choose Called Functions > Show for `run_app`. Expand
+   `process_items` in the called tree, look at the calling tree, and return to the graph.
+5. Project > Close Project writes the files to `/root/baseline`.
+6. In `run.sh --shell`, copy every file except `cscope*.out` with
+   `sed 's|/root/kscope-sample|$SAMPLE|g'` to `/repo/tests/baseline/fixtures-2008/saved/`,
+   and run `chown -R <uid>:<gid>` on it, because the container runs as root.
+
+Reopening the project in 1.6.2 sorts loaded query pages and call trees by function, in the
+order of the locale (the container has only `C`). It also shows the `Encoder` bug from
+[formats.md](formats.md): `:` in a call's text becomes `1`.
+
+`run.sh --vnc` is not reliable for this: lenny's x11vnc crashes when a client disconnects
+or types, and Xvfb starts without a keyboard layout in this image.
 
 ## Filling in the checklist
 

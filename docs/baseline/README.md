@@ -49,6 +49,9 @@ cscope's `-v` progress lines (`> Building symbol database N of M`) appear depend
 elapsed time, so `capture-fixtures.sh` removes them from the `cscope/build*` cases.
 KScope parses them for its progress bar; parser tests need a hand-written fixture.
 
+`fixtures-2008/saved/` is different: it is a project directory with a session, saved by
+KScope 1.6.2 itself ([details](reference-build.md#saved-project-fixtures-2008saved)).
+
 Host paths are replaced by `$SAMPLE`, `$WORK`, `$REPO`, `$CSCOPE_PATH`, `$CTAGS_PATH` and
 `$DOT_PATH`. `VERSIONS` records the tool versions and the `/bin/sh` target.
 
@@ -63,11 +66,8 @@ Host paths are replaced by `$SAMPLE`, `$WORK`, `$REPO`, `$CSCOPE_PATH`, `$CTAGS_
 
 ## Known gaps and findings
 
-- `tests/baseline/fixtures-2008/saved/` (saved query pages and call-tree files from the
-  reference app) is not captured yet. It needs a manual GUI session; the steps are in
-  [reference-build.md](reference-build.md#not-yet-captured-saved-files-fixtures-2008saved).
-- The "Reference result" fields in the checklist are empty until someone runs it on the
-  reference build.
+- The "Reference result" fields in the checklist are empty for items that nobody has run
+  on the reference build.
 - 1.6.2 issues found while building the baseline, documented in [formats.md](formats.md):
   `RE_ENTER_DIR` does not match GNU make 4.x quoting; `Encoder` decodes the hex digit
   `A` wrongly; `kscope_config` always prints its debug prefixes; Universal Ctags warns

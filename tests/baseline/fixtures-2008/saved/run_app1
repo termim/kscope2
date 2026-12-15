@@ -1,0 +1,73 @@
+VERSION=5
+View=0
+calltree {
+run_app
+{
+str_reverse [ kscope_file="$SAMPLE/src/main.c", kscope_line=27, kscope_text="7374725F72657665727365286E616D65293B"]
+{
+}
+log_msg [ kscope_file="$SAMPLE/src/main.c", kscope_line=28, kscope_text="6C6F675F6D7367286E616D652C20636F756E745F6974656D73286964732C203329202B20436F756E745F4974656D73286964732C203329293B"]
+{
+}
+count_items [ kscope_file="$SAMPLE/src/main.c", kscope_line=28, kscope_text="6C6F675F6D7367286E616D652C20636F756E745F6974656D73286964732C203329202B20436F756E745F4974656D73286964732C203329293B"]
+{
+}
+Count_Items [ kscope_file="$SAMPLE/src/main.c", kscope_line=28, kscope_text="6C6F675F6D7367286E616D652C20636F756E745F6974656D73286964732C203329202B20436F756E745F4974656D73286964732C203329293B"]
+{
+}
+log_msg [ kscope_file="$SAMPLE/src/main.c", kscope_line=29, kscope_text="6C6F675F6D73672822666163746F7269616C222C20666163746F7269616C283529293B"]
+{
+}
+factorial [ kscope_file="$SAMPLE/src/main.c", kscope_line=29, kscope_text="6C6F675F6D73672822666163746F7269616C222C20666163746F7269616C283529293B"]
+{
+}
+log_msg [ kscope_file="$SAMPLE/src/main.c", kscope_line=30, kscope_text="6C6F675F6D73672822706172697479222C2069735F6576656E283729293B"]
+{
+}
+is_even [ kscope_file="$SAMPLE/src/main.c", kscope_line=30, kscope_text="6C6F675F6D73672822706172697479222C2069735F6576656E283729293B"]
+{
+}
+process_items [ kscope_file="$SAMPLE/src/main.c", kscope_line=31, kscope_text="72657475726E2070726F636573735F6974656D73286974656D732C2033293B"]
+{
+log_msg [ kscope_file="$SAMPLE/src/main.c", kscope_line=11, kscope_text="6C6F675F6D7367282270726F63657373696E67222C206E293B"]
+{
+}
+compute_area [ kscope_file="$SAMPLE/src/main.c", kscope_line=13, kscope_text="746F74616C202B3D20636F6D707574655F6172656128266974656D735B695D293B"]
+{
+}
+log_msg [ kscope_file="$SAMPLE/src/main.c", kscope_line=14, kscope_text="6C6F675F6D73672822746F74616C222C20746F74616C293B"]
+{
+}
+log_msg [ kscope_file="$SAMPLE/src/main.c", kscope_line=15, kscope_text="6C6F675F6D736728226D61726B6572202220424153454C494E455F4D41524B45522C2030293B"]
+{
+}
+}
+}
+}
+callingtree {
+run_app
+{
+main [ kscope_file="$SAMPLE/src/main.c", kscope_line=36, kscope_text="72657475726E2072756E5F6170702829203E2030203F2030203A20313B"]
+{
+}
+}
+}
+digraph G {
+	graph [rankdir=TB, kscope_zoom=1];
+	node [shape=box, height="0.01", style=filled, fillcolor="#c0ff80", fontcolor="#000000", fontname="Sans Serif", fontsize=10];
+	log_msg;
+	str_reverse;
+	run_app;
+	run_app->log_msg [kscope_file="$SAMPLE/src/main.c",kscope_line=30,kscope_text="6C6F675F6D73672822706172697479222C2069735F6576656E283729293B"];
+	run_app->str_reverse [kscope_file="$SAMPLE/src/main.c",kscope_line=27,kscope_text="7374725F72657665727365286E616D65293B"];
+	run_app->factorial [kscope_file="$SAMPLE/src/main.c",kscope_line=29,kscope_text="6C6F675F6D73672822666163746F7269616C222C20666163746F7269616C283529293B"];
+	run_app->process_items [kscope_file="$SAMPLE/src/main.c",kscope_line=31,kscope_text="72657475726E2070726F636573735F6974656D73286974656D732C2033293B"];
+	run_app->Count_Items [kscope_file="$SAMPLE/src/main.c",kscope_line=28,kscope_text="6C6F675F6D7367286E616D652C20636F756E745F6974656D73286964732C203329202B20436F756E745F4974656D73286964732C203329293B"];
+	run_app->count_items [kscope_file="$SAMPLE/src/main.c",kscope_line=28,kscope_text="6C6F675F6D7367286E616D652C20636F756E745F6974656D73286964732C203329202B20436F756E745F4974656D73286964732C203329293B"];
+	run_app->is_even [kscope_file="$SAMPLE/src/main.c",kscope_line=30,kscope_text="6C6F675F6D73672822706172697479222C2069735F6576656E283729293B"];
+	factorial;
+	process_items;
+	Count_Items;
+	count_items;
+	is_even;
+}

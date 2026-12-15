@@ -1,0 +1,8 @@
+$SAMPLE/include/config.h
+$SAMPLE/include/shapes.h
+$SAMPLE/include/util.h
+$SAMPLE/src/main.c
+$SAMPLE/src/shapes.c
+$SAMPLE/src/util/broken.c
+$SAMPLE/src/util/log.c
+$SAMPLE/src/util/strutil.c
