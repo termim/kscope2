@@ -107,6 +107,7 @@ The flow is unchanged: OK and Apply check the Ctags and Dot paths first (Cscope 
 checked by `KScope` after the dialogue closes); a bad path shows a message, selects the
 Programmes page and keeps the dialogue open. Defaults asks first, then loads the
 built-in defaults into every page and applies them at once, as Apply does (BL-150).
+The colour and font lists are sorted by name, as 1.6.2's list views were.
 The dialogue never writes the file; `KScope` stores it on exit.
 
 ## Settings flow
@@ -137,6 +138,7 @@ values to the feature modules through their static setters (`.ai-factory/RULES.m
 | C6 | The KDE 3 window layout is not migrated; the first start of the port uses the default layout ([workspace state](#workspace-state))           |
 | C7 | Groups and keys may be in another order in the file; compatibility is at value level, checked by `kscoperc-kde3`                             |
 | C8 | Default fonts are `QFontDatabase::systemFont(GeneralFont)` instead of `KGlobalSettings::generalFont()`                                       |
+| C9 | Guess fills in plain paths; 1.6.2 put the debug prefixes of the `kscope_config` script in front of the Cscope and Ctags paths                |
 
 ## Hand-off to "Main window & actions"
 
@@ -170,11 +172,11 @@ Enable the debug messages with `QT_LOGGING_RULES="kscope.config*.debug=true"`.
 
 ## Tests
 
-| CTest test      | File                                          | What it covers                                                                                                                                                                                   |
-|-----------------|-----------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `kscopeconfig`  | `tests/port/tst_kscopeconfig.cpp`             | 12 functions: KDE 3 value helpers, reading the four KDE 3 fixtures, port round trip, defaults, recent list, fonts written only when changed, invalid enums, migration (3 cases), workspace state |
-| `preferences`   | `tests/port/tst_preferences.cpp`              | 5 functions: start page, Apply state, invalid Ctags path keeps the dialogue open, Defaults (both when the default tools exist and when not), options page                                        |
-| `kscoperc-kde3` | `tests/port/kde3/check-kscoperc-roundtrip.sh` | KDE 3 reads the port's files like its own; skipped without Docker or the reference image                                                                                                         |
+| CTest test      | File                                          | What it covers                                                                                                                                                                                            |
+|-----------------|-----------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `kscopeconfig`  | `tests/port/tst_kscopeconfig.cpp`             | 12 functions: KDE 3 value helpers, reading the four KDE 3 fixtures, port round trip, defaults, recent list, fonts written only when changed, invalid enums, migration (3 cases), workspace state          |
+| `preferences`   | `tests/port/tst_preferences.cpp`              | 7 functions: start page, Apply state, invalid Ctags and Dot paths keep the dialogue open, colour and font lists, Defaults (both when the default tools exist and when not), default options, options page |
+| `kscoperc-kde3` | `tests/port/kde3/check-kscoperc-roundtrip.sh` | KDE 3 reads the port's files like its own; skipped without Docker or the reference image                                                                                                                  |
 
 The tests never touch `~/.config` or `~/.kde`: Qt test-mode paths, temporary
 directories and `KDEHOME` set to an empty temporary directory.

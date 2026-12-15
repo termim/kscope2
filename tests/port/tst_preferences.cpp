@@ -57,8 +57,11 @@ private slots:
 	void startPage_data();
 	void startPage();
 	void applyButtonState();
-	void invalidCtagsPath();
+	void invalidPaths_data();
+	void invalidPaths();
+	void elementLists();
 	void defaultsApplied();
+	void defaultOptions();
 	void optionsPage();
 
 private:
@@ -66,8 +69,12 @@ private:
 	QTemporaryDir m_kdeHome;
 	QString m_sDot;
 	
-	/** Answers message boxes: Yes to a question, closes anything else. */
-	QTimer* startBoxHandler(int* pBoxes);
+	/** Compares the Options page with the defaults of 1.6.2. */
+	void checkDefaultOptions(const PrefOpt* pOpt);
+	
+	/** Answers message boxes: Yes to a question, closes anything else.
+		Collects their texts. */
+	QTimer* startBoxHandler(QStringList* pTexts);
 };
 
 void TestPreferences::initTestCase()
@@ -95,17 +102,17 @@ void TestPreferences::init()
 	Config().setDotPath(m_sDot);
 }
 
-QTimer* TestPreferences::startBoxHandler(int* pBoxes)
+QTimer* TestPreferences::startBoxHandler(QStringList* pTexts)
 {
 	auto* pTimer = new QTimer(this);
 	
 	pTimer->setInterval(50);
-	connect(pTimer, &QTimer::timeout, this, [pBoxes]() {
+	connect(pTimer, &QTimer::timeout, this, [pTexts]() {
 		auto* pBox = qobject_cast<QMessageBox*>(
 			QApplication::activeModalWidget());
 		if (!pBox)
 			return;
-		(*pBoxes)++;
+		*pTexts << pBox->text();
 		if (QAbstractButton* pYes = pBox->button(QMessageBox::Yes))
 			pYes->click();
 		else
@@ -154,29 +161,105 @@ void TestPreferences::applyButtonState()
 	QCOMPARE(Config().getReadOnlyMode(), pOpt->m_pReadOnlyCheck->isChecked());
 }
 
-void TestPreferences::invalidCtagsPath()
+void TestPreferences::invalidPaths_data()
 {
-	PreferencesDlg dlg;
+	QTest::addColumn<QString>("sCtags");
+	QTest::addColumn<QString>("sDot");
+	QTest::addColumn<QString>("sError");
+	
+	// An empty path stands for the valid one
+	const QString sCtagsError = QStringLiteral(
+		"Ctags cannot be found in the given path");
+	const QString sDotError = QStringLiteral(
+		"Dot cannot be found in the given path");
+	QTest::newRow("no ctags") << "/nonexistent/ctags" << "" << sCtagsError;
+	QTest::newRow("other name") << "/bin/true" << "" << sCtagsError;
+	QTest::newRow("no dot") << "" << "/nonexistent/dot" << sDotError;
+	QTest::newRow("not named dot") << "" << QStringLiteral(KSCOPE_SOURCE_DIR
+		"/tests/port/fixtures/fake-dot.sh") << sDotError;
+}
+
+/**
+ * A wrong Ctags or Dot path is reported, and nothing is applied (BL-142).
+ */
+void TestPreferences::invalidPaths()
+{
+	QFETCH(QString, sCtags);
+	QFETCH(QString, sDot);
+	QFETCH(QString, sError);
+	PreferencesDlg dlg(PreferencesDlg::Options);
 	QSignalSpy spy(&dlg, &PreferencesDlg::applyPref);
 	auto* pFrontend = dlg.findChild<PrefFrontend*>();
-	int nBoxes = 0;
+	QStringList slTexts;
 	
 	QVERIFY(pFrontend);
 	dlg.show();
 	QVERIFY(QTest::qWaitForWindowExposed(&dlg));
-	pFrontend->m_pCtagsURL->lineEdit()->setText(
-		QStringLiteral("/nonexistent/ctags"));
+	if (!sCtags.isEmpty())
+		pFrontend->m_pCtagsURL->lineEdit()->setText(sCtags);
+	if (!sDot.isEmpty())
+		pFrontend->m_pDotURL->lineEdit()->setText(sDot);
+	dlg.findChild<PrefOpt*>()->m_pReadOnlyCheck->setChecked(true);
 	
-	QTimer* pTimer = startBoxHandler(&nBoxes);
+	QTimer* pTimer = startBoxHandler(&slTexts);
 	dialogButton(dlg, QDialogButtonBox::Ok)->click();
 	pTimer->stop();
 	delete pTimer;
 	
-	QCOMPARE(nBoxes, 1);
+	QCOMPARE(slTexts, QStringList{sError});
 	QVERIFY(dlg.isVisible());
 	QCOMPARE(spy.count(), 0);
 	QCOMPARE(Config().getCtagsPath(), s_sFakeCtags);
+	QCOMPARE(Config().getDotPath(), m_sDot);
+	QVERIFY(!Config().getReadOnlyMode());
 	QCOMPARE(dlg.currentPage(), PreferencesDlg::Frontend);
+}
+
+/**
+ * The colour and font lists are sorted by name and show the names in full, as
+ * in 1.6.2 (BL-144, BL-145).
+ */
+void TestPreferences::elementLists()
+{
+	const QStringList slColors = {"Call Graph (Background)",
+		"Call Graph (Multi-Call Nodes)", "Call Graph (Nodes)",
+		"Call Graph (Text)", "File List (Background)",
+		"File List (Foreground)", "Query Window (Background)",
+		"Query Window (Foreground)", "Tag List (Background)",
+		"Tag List (Foreground)"};
+	const QStringList slValues = {"#c0c0c0", "#ff8000", "#c0ff80", "#000000",
+		"#ffffff", "#000000", "#ffffff", "#000000", "#ffffff", "#000000"};
+	const QStringList slFonts = {"Call Graph", "File List", "Query Page",
+		"Tag List"};
+	PreferencesDlg dlg(PreferencesDlg::Colors);
+	QTreeWidget* pColors = dlg.findChild<PrefColor*>()->m_pList;
+	QTreeWidget* pFonts = dlg.findChild<PrefFont*>()->m_pList;
+	
+	const auto column = [](const QTreeWidget* pList, int nCol) {
+		QStringList slTexts;
+		for (int i = 0; i < pList->topLevelItemCount(); i++)
+			slTexts << pList->topLevelItem(i)->text(nCol);
+		return slTexts;
+	};
+	QCOMPARE(column(pColors, 0), slColors);
+	for (int i = 0; i < slValues.size(); i++) {
+		QCOMPARE(pColors->topLevelItem(i)->background(1).color().name(),
+			slValues.at(i));
+	}
+	QCOMPARE(column(pFonts, 0), slFonts);
+	QCOMPARE(column(pFonts, 1), QStringList(4, QStringLiteral("Sample")));
+	
+	dlg.show();
+	QVERIFY(QTest::qWaitForWindowExposed(&dlg));
+	for (QTreeWidget* pList : {pColors, pFonts}) {
+		for (int i = 0; i < pList->topLevelItemCount(); i++) {
+			const QTreeWidgetItem* pItem = pList->topLevelItem(i);
+			QVERIFY2(pList->visualItemRect(pItem).isValid() &&
+				pList->columnWidth(0) >=
+				pList->fontMetrics().horizontalAdvance(pItem->text(0)),
+				qPrintable(pItem->text(0)));
+		}
+	}
 }
 
 void TestPreferences::defaultsApplied()
@@ -186,20 +269,38 @@ void TestPreferences::defaultsApplied()
 	const bool bToolsOk =
 		CtagsFrontend::verify(QStringLiteral("/usr/bin/ctags")) &&
 		DotFrontend::verify(QStringLiteral("/usr/bin/dot"));
-	int nBoxes = 0;
+	QStringList slTexts;
 	
 	Config().setColor(KScopeConfig::GraphBack, QColor(Qt::red));
+	Config().setReadOnlyMode(true);
+	Config().setLoadLastProj(false);
+	Config().setAutoTagHl(false);
+	Config().setUseBriefQueryCaptions(true);
+	Config().setWarnModifiedOnDisk(false);
+	Config().setAutoSortFiles(false);
+	Config().setSysProfile(KScopeConfig::Slow);
+	Config().setEditorPopup(KScopeConfig::KScopeOnly);
+	Config().setExtEditor(QStringLiteral("vi"));
 	PreferencesDlg dlg;
 	QSignalSpy spy(&dlg, &PreferencesDlg::applyPref);
 	dlg.show();
 	QVERIFY(QTest::qWaitForWindowExposed(&dlg));
 	
-	QTimer* pTimer = startBoxHandler(&nBoxes);
+	QTimer* pTimer = startBoxHandler(&slTexts);
 	dialogButton(dlg, QDialogButtonBox::RestoreDefaults)->click();
 	pTimer->stop();
 	delete pTimer;
 	
-	QCOMPARE(nBoxes, bToolsOk ? 1 : 2);
+	QCOMPARE(slTexts.size(), bToolsOk ? 1 : 2);
+	QCOMPARE(slTexts.at(0).simplified(), QStringLiteral("This would reset all "
+		"your configuration settings! Continue?"));
+	
+	// All pages show the defaults (BL-146, BL-150)
+	const auto* pFrontend = dlg.findChild<PrefFrontend*>();
+	QCOMPARE(pFrontend->m_pCscopeURL->url(), QStringLiteral("/usr/bin/cscope"));
+	QCOMPARE(pFrontend->m_pCtagsURL->url(), QStringLiteral("/usr/bin/ctags"));
+	QCOMPARE(pFrontend->m_pDotURL->url(), QStringLiteral("/usr/bin/dot"));
+	checkDefaultOptions(dlg.findChild<PrefOpt*>());
 	QCOMPARE(Config().getColor(KScopeConfig::GraphBack),
 		QColor(0xc0, 0xc0, 0xc0));
 	QCOMPARE(dlg.findChild<PrefColor*>()->m_pList->topLevelItemCount(), 10);
@@ -207,6 +308,29 @@ void TestPreferences::defaultsApplied()
 	QCOMPARE(spy.count(), bToolsOk ? 1 : 0);
 	QCOMPARE(dialogButton(dlg, QDialogButtonBox::Apply)->isEnabled(),
 		!bToolsOk);
+}
+
+void TestPreferences::checkDefaultOptions(const PrefOpt* pOpt)
+{
+	QCOMPARE(pOpt->m_pExtEditorEdit->text(), QStringLiteral("kate --line %L %F"));
+	QVERIFY(!pOpt->m_pReadOnlyCheck->isChecked());
+	QVERIFY(pOpt->m_pLastProjCheck->isChecked());
+	QVERIFY(pOpt->m_pTagHlCheck->isChecked());
+	QVERIFY(!pOpt->m_pBriefQueryCaptCheck->isChecked());
+	QVERIFY(pOpt->m_pWarnModifiedOnDiskCheck->isChecked());
+	QVERIFY(pOpt->m_pAutoSortCheck->isChecked());
+	QCOMPARE(pOpt->m_pSysProfileCB->currentText(), QStringLiteral("Fast"));
+	QCOMPARE(pOpt->m_pEditorPopupCB->currentText(), QStringLiteral("Embedded"));
+}
+
+/**
+ * The Options page of an empty configuration (BL-146).
+ */
+void TestPreferences::defaultOptions()
+{
+	PreferencesDlg dlg(PreferencesDlg::Options);
+	
+	checkDefaultOptions(dlg.findChild<PrefOpt*>());
 }
 
 void TestPreferences::optionsPage()

@@ -89,6 +89,7 @@ private:
 PrefFont::PrefFont(QWidget* pParent) : QWidget(pParent)
 {
 	setupUi(this);
+	m_pList->setRootIsDecorated(false);
 
 	// Edit an element when it is double-clicked or Enter is pressed
 	connect(m_pList, &QTreeWidget::itemActivated, this,
@@ -118,6 +119,10 @@ void PrefFont::load()
 	m_pList->clear();
 	for (i = 0; i <= KScopeConfig::LAST_FONT; i++)
 		new FontListItem(m_pList, (KScopeConfig::FontElement)i);
+
+	// Sorted by name, as 1.6.2's list view did by default
+	m_pList->sortItems(0, Qt::AscendingOrder);
+	m_pList->resizeColumnToContents(0);
 }
 
 /**
