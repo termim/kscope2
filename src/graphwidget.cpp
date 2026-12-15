@@ -714,7 +714,6 @@ void GraphWidget::write(QTextStream& str, const QString& sType,
 	const QString& sEdge, bool bWriteCall)
 {
 	QFont font;
-	QHash<QString, GraphNode*>::const_iterator itr;
 	GraphEdge* pEdge;
 	Encoder enc;
 	
@@ -738,18 +737,21 @@ void GraphWidget::write(QTextStream& str, const QString& sType,
 		<< "fontsize=" << QString::number(font.pointSize())
 		<< "];\n";
 	
-	// Iterate over all nodes
-	for (itr = m_dictNodes.constBegin(); itr != m_dictNodes.constEnd();
-		++itr) {
+	// Iterate over all nodes, in the order of their names: the layout depends
+	// on the order, and that of QHash is different in every process
+	QStringList slNodes = m_dictNodes.keys();
+	slNodes.sort();
+	for (const QString& sNode : std::as_const(slNodes)) {
 		// Write a node
-		str << "\t" << (*itr)->getFunc() << ";\n";
+		GraphNode* pNode = m_dictNodes.value(sNode);
+		str << "\t" << pNode->getFunc() << ";\n";
 		
 		// Iterate over all edges leaving this node		
-		const QHash<QString, GraphEdge*>& dictEdges = (*itr)->getOutEdges();
-		QHash<QString, GraphEdge*>::const_iterator itrEdge;
-		for (itrEdge = dictEdges.constBegin(); itrEdge != dictEdges.constEnd();
-			++itrEdge) {
-			pEdge = *itrEdge;
+		const QHash<QString, GraphEdge*>& dictEdges = pNode->getOutEdges();
+		QStringList slEdges = dictEdges.keys();
+		slEdges.sort();
+		for (const QString& sEdgeKey : std::as_const(slEdges)) {
+			pEdge = dictEdges.value(sEdgeKey);
 			str << "\t" << pEdge->getHead()->getFunc() << sEdge
 				<< pEdge->getTail()->getFunc();
 				

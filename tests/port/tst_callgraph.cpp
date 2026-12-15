@@ -675,11 +675,14 @@ void TestCallGraph::saveExport()
 	g.addCall({ QStringLiteral("main"), QStringLiteral("init"),
 		QStringLiteral("/src/main.c"), QStringLiteral("12"),
 		QStringLiteral("\tinit();") });
+	g.addCall({ QStringLiteral("main"), QStringLiteral("done"),
+		QStringLiteral("/src/main.c"), QStringLiteral("14"),
+		QStringLiteral("\tdone();") });
 
 	const QString sPath = m_dir.filePath(QStringLiteral("export.dot"));
 	g.save(sPath);
 	QStringList sl = readLines(sPath);
-	QCOMPARE(sl.size(), 7);
+	QCOMPARE(sl.size(), 9);
 	QCOMPARE(sl.first(), QStringLiteral("digraph G {"));
 	QCOMPARE(sl.at(1), QStringLiteral("\tgraph [rankdir=TB, kscope_zoom=1];"));
 	QCOMPARE(sl.at(2), QStringLiteral("\tnode [shape=box, height=\"0.01\", "
@@ -687,11 +690,9 @@ void TestCallGraph::saveExport()
 		"fontname=\"%1\", fontsize=10];").arg(prefs.font.family()));
 	QCOMPARE(sl.last(), QStringLiteral("}"));
 
-	const QStringList slBody = sl.mid(3, 3);
-	QCOMPARE(QSet<QString>(slBody.begin(), slBody.end()),
-		(QSet<QString> { "\tmain;", "\tmain->init;", "\tinit;" }));
-	QCOMPARE(slBody.at(slBody.indexOf(QStringLiteral("\tmain;")) + 1),
-		QStringLiteral("\tmain->init;"));
+	// Sorted by name: dot's layout depends on the order
+	QCOMPARE(sl.mid(3, 5), (QStringList { "\tdone;", "\tinit;", "\tmain;",
+		"\tmain->done;", "\tmain->init;" }));
 }
 
 void TestCallGraph::saveSession()

@@ -120,6 +120,10 @@ disconnects its own slots and kills and waits for a process that is still runnin
 Before, closing a call tree dialog while its tree view ran a cscope query crashed:
 `~QProcess` reported the end of the process to a `Frontend` that no longer existed.
 
+The parity checks brought another fix. `GraphWidget::write()` writes nodes and edges in
+the order of their names. The order of `QHash` is different in every process and dot's
+layout depends on it, so the same graph looked different after each start.
+
 ## Logging
 
 | Category                  | Class                                | Logs                                                                                                                                                                                                                                      |
