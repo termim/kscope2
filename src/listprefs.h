@@ -33,6 +33,7 @@
 #include <QFont>
 #include <QHeaderView>
 #include <QPalette>
+#include <QTimer>
 #include <QTreeWidget>
 
 /**
@@ -87,6 +88,52 @@ inline void enableSortOnHeaderClick(QTreeWidget* pList)
 			pList->setSortingEnabled(true);
 			pList->sortByColumn(nCol, Qt::AscendingOrder);
 		});
+}
+
+/**
+ * Makes the columns of a list as wide as their contents, as a Qt 3 QListView
+ * did: they start with the width of their titles and grow when items are added
+ * or changed, but never shrink by themselves. If they do not fit the list, it
+ * scrolls. Call this after the columns were created.
+ * @param	pList	The list to change
+ */
+inline void fitColumnsToContents(QTreeWidget* pList)
+{
+	QTimer* pTimer = new QTimer(pList);
+
+	pList->header()->setStretchLastSection(false);
+	for (int i = 0; i < pList->columnCount(); i++)
+		pList->resizeColumnToContents(i);
+
+	// Adjust the columns once for all items added in one go
+	pTimer->setSingleShot(true);
+	pTimer->setInterval(0);
+	QObject::connect(pTimer, &QTimer::timeout, pList, [pList]() {
+		for (int i = 0; i < pList->columnCount(); i++) {
+			if (pList->isColumnHidden(i))
+				continue;
+
+			const int nWidth = pList->columnWidth(i);
+			pList->resizeColumnToContents(i);
+			if (pList->columnWidth(i) < nWidth)
+				pList->setColumnWidth(i, nWidth);
+		}
+	});
+
+	const auto adjust = [pTimer]() {
+		if (!pTimer->isActive())
+			pTimer->start();
+	};
+	QObject::connect(pList->model(), &QAbstractItemModel::rowsInserted, pTimer,
+		adjust);
+	QObject::connect(pList->model(), &QAbstractItemModel::dataChanged, pTimer,
+		adjust);
+	QObject::connect(pList, &QTreeWidget::itemExpanded, pTimer, adjust);
+
+	// The sort arrow needs room in the title; it may be shown after this call
+	QObject::connect(pList->header(), &QHeaderView::sortIndicatorChanged,
+		pTimer, adjust);
+	adjust();
 }
 
 #endif

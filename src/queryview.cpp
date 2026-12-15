@@ -31,6 +31,7 @@
 #include <QRegularExpression>
 #include <KLocalizedString>
 #include "queryview.h"
+#include "listprefs.h"
 #include "queryresultsmenu.h"
 #include "queryviewdlg.h"
 #include "cscopefrontend.h"
@@ -103,6 +104,7 @@ QueryView::QueryView(QWidget* pParent) :
 	setHeaderLabels(QStringList() << i18n("Function") << i18n("File")
 		<< i18n("Line") << i18n("Text"));
 	headerItem()->setTextAlignment(LINE_COL, Qt::AlignRight | Qt::AlignVCenter);
+	fitColumnsToContents(this);
 	setRootIsDecorated(false);
 	setAllColumnsShowFocus(true);
 	setUniformRowHeights(true);

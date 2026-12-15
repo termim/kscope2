@@ -7,14 +7,14 @@ query-page and call-tree formats. List colours, fonts and icons no longer come f
 
 ## Scope
 
-| What                                                                                                                                                                            | State after this milestone                                             |
-|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------|
-| `SearchList`, `QueryView`, `QueryResultsMenu`, `QueryViewDriver`, `QueryPageBase`, `QueryPage`, `HistoryView`, `HistoryPage`, `TreeWidget`, `FileList`, `FileView`, `CtagsList` | Ported; compiled in `kscope_ported`                                    |
-| `BookmarksDlg`, `QueryViewDlg`, `MakeDlg`, `ProjectFilesDlg`, `SymbolDlg` (dialogs on these views)                                                                              | Ported; compiled in `kscope_ported`                                    |
-| `src/listprefs.h` (new)                                                                                                                                                         | `ListPrefs`, `applyListPrefs()`, `enableSortOnHeaderClick()`           |
-| `PrefColor`, `PrefFont`                                                                                                                                                         | Item code ported, not compiled: `kscopeconfig.h` (`KDockWidget`)       |
-| `dotparse.ypp`                                                                                                                                                                  | Compiled by the [Call graph port](call-graph.md#saved-call-tree-files) |
-| `KScope`, `EditorPage`, `KScopeConfig`                                                                                                                                          | Settings and icon calls added (below), not compiled yet                |
+| What                                                                                                                                                                            | State after this milestone                                                             |
+|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------|
+| `SearchList`, `QueryView`, `QueryResultsMenu`, `QueryViewDriver`, `QueryPageBase`, `QueryPage`, `HistoryView`, `HistoryPage`, `TreeWidget`, `FileList`, `FileView`, `CtagsList` | Ported; compiled in `kscope_ported`                                                    |
+| `BookmarksDlg`, `QueryViewDlg`, `MakeDlg`, `ProjectFilesDlg`, `SymbolDlg` (dialogs on these views)                                                                              | Ported; compiled in `kscope_ported`                                                    |
+| `src/listprefs.h` (new)                                                                                                                                                         | `ListPrefs`, `applyListPrefs()`, `enableSortOnHeaderClick()`, `fitColumnsToContents()` |
+| `PrefColor`, `PrefFont`                                                                                                                                                         | Item code ported, not compiled: `kscopeconfig.h` (`KDockWidget`)                       |
+| `dotparse.ypp`                                                                                                                                                                  | Compiled by the [Call graph port](call-graph.md#saved-call-tree-files)                 |
+| `KScope`, `EditorPage`, `KScopeConfig`                                                                                                                                          | Settings and icon calls added (below), not compiled yet                                |
 
 The milestone adds 17 sources to `KSCOPE_PORTED_SRCS`: 36 of 60 sources are now
 ported (19 before). No compile unit of the `kscope` target stops at a Qt 3 widget
@@ -55,11 +55,17 @@ directories lazily, when a shown view lays them out.
 | `compare()`                                                    | `operator<()`                                                              |
 | `findItem(s, col, flags)`                                      | `findItems(s, flags, col)`; `SearchList::findItem()` keeps the 1.6.2 order |
 | `setColumnWidthMode(col, Manual)` + `setColumnWidth(col, 0)`   | `setColumnHidden(col, true)`                                               |
+| column width mode `Maximum` (the default)                      | `fitColumnsToContents()` in `listprefs.h`                                  |
 | `setPaletteBackgroundColor`, `setPaletteForegroundColor`       | `QPalette::Base` / `QPalette::Text` (`applyListPrefs()`)                   |
 
 `SearchList::findItem()` searches case-insensitively, starting at the current item and
 wrapping: an exact match wins over a prefix match, and a prefix match over a substring
 match. Up and Down in the edit box move between rows that start with the typed text.
+
+`fitColumnsToContents()` gives query results, call trees, the file list, the tag list and
+the Project Files list the column widths of 1.6.2: a column is as wide as its title and
+its longest entry, grows when longer entries arrive, and never shrinks by itself. A list
+that is too narrow for its columns scrolls sideways.
 
 ## Settings without `Config()`
 

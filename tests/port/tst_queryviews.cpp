@@ -19,6 +19,7 @@
 #include <QDir>
 #include <QFile>
 #include <QHeaderView>
+#include <QScrollBar>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTimer>
@@ -136,6 +137,7 @@ class TestQueryViews : public QObject
 private slots:
 	void initTestCase();
 	void queryResultsFromFixture();
+	void columnsGrow();
 	void querySortNumericLine();
 	void queryUnsortedWhileRunning();
 	void queryFilterShowAll();
@@ -173,6 +175,32 @@ void TestQueryViews::queryResultsFromFixture()
 		"$SAMPLE/include/util.h", "5",
 		"void log_msg(const char *msg, int value);" }));
 	QCOMPARE(view.topLevelItem(7)->text(1), QStringLiteral("$SAMPLE/src/util/log.c"));
+}
+
+// Columns start as wide as their titles and only grow; a hidden one stays so.
+void TestQueryViews::columnsGrow()
+{
+	QueryView view;
+	view.setColumnHidden(0, true);
+	view.resize(300, 200);
+	view.show();
+	QVERIFY(QTest::qWaitForWindowExposed(&view));
+	QVERIFY(view.columnWidth(1) < 100);
+	QTRY_VERIFY(view.columnWidth(1) >= view.header()->sectionSizeHint(1));
+
+	const QString sLong = QStringLiteral("/a/rather/long/path/").repeated(5);
+	QTreeWidgetItem* pItem = view.addRecord("f", sLong, "7", "text", nullptr);
+	const int nText = view.fontMetrics().horizontalAdvance(sLong);
+	QTRY_VERIFY(view.columnWidth(1) >= nText);
+	const int nWidth = view.columnWidth(1);
+	QTRY_VERIFY(view.horizontalScrollBar()->maximum() > 0);
+
+	delete pItem;
+	pItem = view.addRecord("f", "short", "7", "text", nullptr);
+	pItem->setText(3, sLong);
+	QTRY_VERIFY(view.columnWidth(3) >= nText);
+	QCOMPARE(view.columnWidth(1), nWidth);
+	QVERIFY(view.isColumnHidden(0));
 }
 
 void TestQueryViews::querySortNumericLine()

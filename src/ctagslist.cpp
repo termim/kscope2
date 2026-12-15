@@ -96,6 +96,7 @@ CtagsList::CtagsList(QWidget* pParent) :
 		<< i18n("Type"));
 	m_pList->headerItem()->setTextAlignment(1, Qt::AlignRight |
 		Qt::AlignVCenter);
+	fitColumnsToContents(m_pList);
 
 	// Sort by the last order chosen by the user
 	m_pList->header()->setSortIndicatorShown(true);

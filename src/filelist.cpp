@@ -45,6 +45,7 @@ FileList::FileList(QWidget* pParent) :
 	m_pList->setColumnCount(3);
 	m_pList->setHeaderLabels(QStringList() << "" << i18n("File")
 		<< i18n("Path"));
+	fitColumnsToContents(m_pList);
 
 	// Sort only when asked to by the user
 	if (autoSortFiles()) {

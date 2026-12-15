@@ -64,6 +64,7 @@ ProjectFilesDlg::ProjectFilesDlg(Project* pProj, QWidget* pParent) :
 	// Initialise the list view
 	m_pFileList->setColumnCount(1);
 	m_pFileList->setHeaderLabels(QStringList() << i18n("File Path"));
+	fitColumnsToContents(m_pFileList);
 	m_pFileList->setRootIsDecorated(false);
 	m_pFileList->setSelectionMode(QAbstractItemView::ExtendedSelection);
 
