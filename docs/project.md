@@ -49,7 +49,8 @@ settings do not mix in. Values are read with the rules of KDE 3 through `Kde3Con
 - A directory that was already visited through a symbolic link is skipped.
 - The destructor cancels the scan and waits for the thread.
 
-`check()` uses the same thread for the Update button of the Project Files dialogue:
+`check()` uses the same thread for the Update button of the Project Files dialogue, and
+for the [check when a project opens](main-window.md#check-of-the-file-list):
 
 - `getFiles()` gives the files under the source root that are not listed. `scanDone()`
   gives their number, or always -1 after a cancel.
@@ -64,6 +65,11 @@ settings do not mix in. Values are read with the rules of KDE 3 through `Kde3Con
 - An entry is missing only if it exists neither relative to the project directory, as
   cscope reads it, nor relative to the source root, as KScope reads it. Entries that are
   not valid UTF-8 are never missing, because their real path is unknown.
+
+`ProjectBase::containsHome()` is true for `/`, the home directory and every directory
+above it; symbolic links are resolved. The check when a project opens does not search such
+a source root for new files, as this could take very long. Update does, because the user
+asks for it and can cancel.
 
 ## Logging
 

@@ -40,6 +40,10 @@ XDlg::XDlg(QWidget* pParent) : QDialog(pParent)
   `CscopeProgress` member needs a widget of the form when it is constructed.
 - The view buttons of the call tree window belong to a `QButtonGroup` that is created in
   code; their ids are the page numbers of the stack.
+- `CscopeMsgDlg` also shows missing and new files of the project. `setFileActions()` shows
+  the two buttons for them, which only emit `removeMissingRequested()` and
+  `addNewRequested()`; `KScope` changes the project
+  ([details](main-window.md#check-of-the-file-list)).
 - Lists react to `itemActivated`. This is Enter and a double click, or a single click if
   the desktop is configured so.
 
@@ -129,15 +133,15 @@ entry is chosen.
 
 ## Logging
 
-| Category                     | Messages                                                 |
-|------------------------------|----------------------------------------------------------|
-| `kscope.app.urlrequester`    | Mode and filter, file dialogue, completion               |
-| `kscope.app.historycombo`    | Entries added, history set                               |
-| `kscope.app.welcome`         | Clicked links of the Welcome message                     |
-| `kscope.query.cscopemsg`     | Size of each cscope message                              |
-| `kscope.query.searchresults` | Accepted settings of the Search Results dialogue         |
-| `kscope.project`             | The New Project and Scan Progress dialogues              |
-| `kscope.project.open`        | Recent projects, `cscope.proj` replaced by its directory |
+| Category                     | Messages                                                      |
+|------------------------------|---------------------------------------------------------------|
+| `kscope.app.urlrequester`    | Mode and filter, file dialogue, completion                    |
+| `kscope.app.historycombo`    | Entries added, history set                                    |
+| `kscope.app.welcome`         | Clicked links of the Welcome message                          |
+| `kscope.query.cscopemsg`     | Size of each message, buttons shown for missing and new files |
+| `kscope.query.searchresults` | Accepted settings of the Search Results dialogue              |
+| `kscope.project`             | The New Project and Scan Progress dialogues                   |
+| `kscope.project.open`        | Recent projects, `cscope.proj` replaced by its directory      |
 
 ## Tests
 

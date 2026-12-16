@@ -67,6 +67,7 @@
 #include "cscopefrontend.h"
 #include "cscopemsgdlg.h"
 #include "ctagslist.h"
+#include "dirscanner.h"
 #include "editorpage.h"
 #include "editortabs.h"
 #include "filelist.h"
@@ -635,6 +636,8 @@ public:
 	bool openProject();
 	bool closeProject();
 	bool waitBuilt();
+	bool waitChecked();
+	bool setProjectEntry(const char* szKey, const QString& sValue);
 	bool query(uint nType, const QString& sText, bool bCase = true);
 	bool waitQuery();
 	bool openAt(const QString& sFile, uint nLine, uint nCol);
@@ -656,6 +659,15 @@ public:
 
 	QueryWidget* queries() const { return m_pWindow->findChild<QueryWidget*>(); }
 	QTabWidget* queryTabs() const { return queries()->m_pQueryTabs; }
+	CscopeMsgDlg* messages() const
+	{
+		return m_pWindow->findChild<CscopeMsgDlg*>();
+	}
+	QString messageText() const
+	{
+		return messages()->m_pMsgText->toPlainText();
+	}
+	QString fileButtons() const;
 	EditorTabs* editors() const { return m_pWindow->findChild<EditorTabs*>(); }
 	QueryView* view(int nTab) const
 	{
@@ -892,6 +904,50 @@ bool Sandbox::waitBuilt()
 		return m_pWindow->statusBar()->currentMessage().endsWith(
 			QLatin1String("database...Done!"));
 	}, TIMEOUT);
+}
+
+/**
+ * Waits for the end of the comparison of the file list with the disk. The
+ * scanner is a child of the window only while it runs.
+ * @return	true if no comparison runs
+ */
+bool Sandbox::waitChecked()
+{
+	return QTest::qWaitFor([this]() {
+		return m_pWindow->findChild<DirScanner*>(QString(),
+			Qt::FindDirectChildrenOnly) == nullptr;
+	}, TIMEOUT);
+}
+
+/**
+ * Changes an entry of the closed project.
+ * @param	szKey	The key in the group "Project" of cscope.proj
+ * @param	sValue	The new value
+ * @return	true if successful
+ */
+bool Sandbox::setProjectEntry(const char* szKey, const QString& sValue)
+{
+	KConfig conf(projDir() + QStringLiteral("/cscope.proj"),
+		KConfig::SimpleConfig);
+
+	conf.group(QStringLiteral("Project")).writeEntry(szKey, sValue);
+	return syncConfig(conf);
+}
+
+/**
+ * @return	The visible buttons for files in the error dialogue: "", "remove",
+ *			"add" or "remove add"
+ */
+QString Sandbox::fileButtons() const
+{
+	QStringList slButtons;
+
+	if (messages()->m_pRemoveButton->isVisibleTo(messages()))
+		slButtons << QStringLiteral("remove");
+	if (messages()->m_pAddButton->isVisibleTo(messages()))
+		slButtons << QStringLiteral("add");
+
+	return slButtons.join(' ');
 }
 
 /**
@@ -1201,6 +1257,19 @@ private slots:
 	void createNamedProject();
 	void projectFilesDialog();
 	void projectFilesUpdate();
+	void fileCheckNothing();
+	void fileCheckNew();
+	void fileCheckMissing();
+	void fileCheckBoth();
+	void fileCheckBack();
+	void fileCheckAllGone();
+	void fileCheckNoBuild();
+	void fileCheckHome();
+	void fileCheckClosed();
+	void fileCheckChanged();
+	void fileCheckProperties_data();
+	void fileCheckProperties();
+	void fileCheckFails();
 	void closeProjectActions();
 	void openProjectDialog();
 	void projectProperties();
@@ -5153,6 +5222,417 @@ void TestApplication::projectFilesUpdate()
 	QCOMPARE(box.storedFiles(), slUpdated);
 	QVERIFY(box.listedFiles().contains(QStringLiteral("src/new.c")));
 	QVERIFY(!box.listedFiles().contains(QStringLiteral("src/util/broken.c")));
+}
+
+/**
+ * No window opens if the file list is in step with the disk, also for a project
+ * of KScope 1.6.2.
+ */
+void TestApplication::fileCheckNothing()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.waitChecked());
+	QVERIFY(!box.messages()->isVisible());
+	QCOMPARE(box.fileButtons(), QString());
+
+	QVERIFY(box.closeProject());
+	QVERIFY(box.useSavedProject());
+	QVERIFY(box.openProject());
+	QVERIFY(box.waitChecked());
+	QVERIFY2(!box.messages()->isVisible(), qPrintable(box.messageText()));
+	QCOMPARE(box.fileButtons(), QString());
+}
+
+/**
+ * New files: only those with a file type of the project are reported, and Add
+ * New Files adds them.
+ */
+void TestApplication::fileCheckNew()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	const QString sNew = box.path("src/new.c");
+	QVERIFY(createFile(sNew));
+	QVERIFY(createFile(box.path("src/upper.C")));
+	QVERIFY(createFile(box.path("src/notes.txt")));
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.waitChecked());
+
+	QVERIFY(box.messages()->isVisible());
+	QVERIFY(!box.messages()->isModal());
+	const QString sText = box.messageText();
+	QVERIFY2(sText.contains(QStringLiteral("One new source file is not in the "
+		"project \"sample\":\n") + sNew), qPrintable(sText));
+	QVERIFY(!sText.contains(QLatin1String("upper.C")));
+	QVERIFY(!sText.contains(QLatin1String("notes.txt")));
+	QCOMPARE(box.fileButtons(), QStringLiteral("add"));
+
+	box.m_pWindow->statusBar()->clearMessage();
+	box.messages()->m_pAddButton->click();
+	QCOMPARE(box.fileButtons(), QString());
+	QVERIFY(box.waitBuilt());
+	QStringList slExpected = box.paths(s_slSources) << sNew;
+	slExpected.sort();
+	QCOMPARE(box.storedFiles(), slExpected);
+	QVERIFY(box.listedFiles().contains(QStringLiteral("src/new.c")));
+}
+
+/**
+ * Missing files: Remove Missing Files asks first, and keeps the options in the
+ * file list.
+ */
+void TestApplication::fileCheckMissing()
+{
+	Sandbox box;
+	QObject context;
+	QString sText;
+	QVERIFY(box.create());
+	const QString sList = box.projDir() + QStringLiteral("/cscope.files");
+	const QString sBroken = box.path("src/util/broken.c");
+	const QString sStored = readFile(sList);
+	{
+		QFile file(sList);
+		QVERIFY(file.open(QIODevice::WriteOnly));
+		file.write("-k\n" + sStored.toUtf8());
+	}
+	QVERIFY(QFile::remove(sBroken));
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.waitChecked());
+
+	QVERIFY(box.messages()->isVisible());
+	QVERIFY2(box.messageText().contains(QStringLiteral("One file of the project "
+		"\"sample\" does not exist:\n") + sBroken),
+		qPrintable(box.messageText()));
+	QCOMPARE(box.fileButtons(), QStringLiteral("remove"));
+
+	onDialog<QMessageBox>(&context, [&sText](QMessageBox* pBox) {
+		sText = pBox->text();
+		QCOMPARE(pBox->defaultButton(), pBox->button(QMessageBox::No));
+		pBox->button(QMessageBox::No)->click();
+	});
+	box.messages()->m_pRemoveButton->click();
+	QCOMPARE(sText, QStringLiteral("Would you like to remove the missing file "
+		"from the project?"));
+	QCOMPARE(readFile(sList), QStringLiteral("-k\n") + sStored);
+	QCOMPARE(box.fileButtons(), QStringLiteral("remove"));
+
+	box.m_pWindow->statusBar()->clearMessage();
+	answerMessageBox(&context, QMessageBox::Yes, &sText);
+	box.messages()->m_pRemoveButton->click();
+	QCOMPARE(box.fileButtons(), QString());
+	QVERIFY(box.waitBuilt());
+	QCOMPARE(readFile(sList), QStringLiteral("-k\n") +
+		QString(sStored).remove(sBroken + '\n'));
+	QCOMPARE(box.listedFiles().size(), s_slSources.size() - 1);
+	QVERIFY(!box.listedFiles().contains(QStringLiteral("src/util/broken.c")));
+
+	// The problem is solved
+	box.messages()->m_pClearButton->click();
+	box.messages()->m_pHideButton->click();
+	QVERIFY(box.closeProject());
+	box.m_pWindow->openProject(box.projDir());
+	QVERIFY(box.waitChecked());
+	QVERIFY2(!box.messages()->isVisible(), qPrintable(box.messageText()));
+}
+
+/**
+ * Missing and new files: each button does its part.
+ */
+void TestApplication::fileCheckBoth()
+{
+	Sandbox box;
+	QObject context;
+	QString sText;
+	QVERIFY(box.create());
+	const QString sBroken = box.path("src/util/broken.c");
+	const QString sNew = box.path("src/new.c");
+	QVERIFY(QFile::remove(sBroken));
+	QVERIFY(createFile(sNew));
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.waitChecked());
+	QCOMPARE(box.fileButtons(), QStringLiteral("remove add"));
+	QVERIFY2(box.messageText().contains(QStringLiteral("does not exist:\n%1\n\n"
+		"One new source file is not in the project \"sample\":\n%2")
+		.arg(sBroken, sNew)), qPrintable(box.messageText()));
+
+	box.m_pWindow->statusBar()->clearMessage();
+	box.messages()->m_pAddButton->click();
+	QCOMPARE(box.fileButtons(), QStringLiteral("remove"));
+	QVERIFY(box.waitBuilt());
+	QVERIFY(box.storedFiles().contains(sNew));
+	QVERIFY(box.storedFiles().contains(sBroken));
+
+	box.m_pWindow->statusBar()->clearMessage();
+	answerMessageBox(&context, QMessageBox::Yes, &sText);
+	box.messages()->m_pRemoveButton->click();
+	QCOMPARE(box.fileButtons(), QString());
+	QVERIFY(box.waitBuilt());
+	QVERIFY(!box.storedFiles().contains(sBroken));
+}
+
+/**
+ * A missing file that is back is not removed.
+ */
+void TestApplication::fileCheckBack()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	const QString sBroken = box.path("src/util/broken.c");
+	QVERIFY(QFile::remove(sBroken));
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.waitChecked());
+	QCOMPARE(box.fileButtons(), QStringLiteral("remove"));
+
+	QVERIFY(createFile(sBroken));
+	box.messages()->m_pRemoveButton->click();
+	QCOMPARE(box.m_pWindow->statusBar()->currentMessage(),
+		QStringLiteral("The missing files exist again"));
+	QCOMPARE(box.fileButtons(), QString());
+	QCOMPARE(box.storedFiles(), box.paths(s_slSources));
+}
+
+/**
+ * If no file of the project is found, the question has a warning.
+ */
+void TestApplication::fileCheckAllGone()
+{
+	Sandbox box;
+	QObject context;
+	QString sText;
+	QVERIFY(box.create());
+	QVERIFY(box.setProjectEntry("AutoRebuildTime", QStringLiteral("-1")));
+	for (const char* szDir : {"include", "src"}) {
+		QVERIFY(QDir().rename(box.path(QLatin1String(szDir)),
+			box.root() + '-' + QLatin1String(szDir)));
+	}
+	QVERIFY(box.openWindow());
+	box.m_pWindow->openProject(box.projDir());
+	QVERIFY(box.waitChecked());
+	QCOMPARE(box.fileButtons(), QStringLiteral("remove"));
+	QVERIFY(box.messageText().contains(QStringLiteral(
+		"8 files of the project \"sample\" do not exist:")));
+
+	onDialog<QMessageBox>(&context, [&sText](QMessageBox* pBox) {
+		sText = pBox->text();
+		QCOMPARE(pBox->defaultButton(), pBox->button(QMessageBox::No));
+		pBox->button(QMessageBox::No)->click();
+	});
+	box.messages()->m_pRemoveButton->click();
+	QCOMPARE(sText, QStringLiteral("Would you like to remove 8 missing files "
+		"from the project?\nNone of the files of the project was found. Please "
+		"check first that the disk with the files is available."));
+	QCOMPARE(box.storedFiles(), box.paths(s_slSources));
+}
+
+/**
+ * Without automatic rebuilding cscope does not run, but the files are checked.
+ */
+void TestApplication::fileCheckNoBuild()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(box.setProjectEntry("AutoRebuildTime", QStringLiteral("-1")));
+	QVERIFY(QFile::remove(box.path("src/util/broken.c")));
+	QVERIFY(box.openWindow());
+	box.m_pWindow->openProject(box.projDir());
+	QVERIFY(box.waitChecked());
+	QVERIFY(box.messages()->isVisible());
+	QCOMPARE(box.fileButtons(), QStringLiteral("remove"));
+	QVERIFY(!QFile::exists(box.projDir() + QStringLiteral("/cscope.out")));
+}
+
+/**
+ * New files are not searched in a source root that contains the home directory.
+ */
+void TestApplication::fileCheckHome()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(QFile::remove(box.path("src/util/broken.c")));
+	QVERIFY(createFile(box.path("src/new.c")));
+
+	const QByteArray oldHome = qgetenv("HOME");
+	const auto restore = qScopeGuard([&oldHome]() { qputenv("HOME", oldHome); });
+	qputenv("HOME", QFile::encodeName(box.path("src")));
+
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.waitChecked());
+	QCOMPARE(box.fileButtons(), QStringLiteral("remove"));
+	QVERIFY(box.messageText().contains(QLatin1String("broken.c")));
+	QVERIFY(!box.messageText().contains(QLatin1String("new.c")));
+}
+
+/**
+ * The result of a check is dropped if its project was closed.
+ */
+void TestApplication::fileCheckClosed()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(box.setProjectEntry("AutoRebuildTime", QStringLiteral("-1")));
+	for (int i = 0; i < 300; i++)
+		QVERIFY(createFile(box.path(QStringLiteral("many/d%1/x.c").arg(i))));
+	QVERIFY(box.openWindow());
+
+	// No events are processed before the project is closed
+	box.m_pWindow->openProject(box.projDir());
+	QVERIFY(box.closeProject());
+	box.m_pWindow->openProject(box.projDir());
+	QVERIFY(box.waitChecked());
+	QCOMPARE(box.messageText().count(QStringLiteral(
+		"300 new source files are not in the project \"sample\":")), 1);
+	QCOMPARE(box.fileButtons(), QStringLiteral("add"));
+
+	QVERIFY(box.closeProject());
+	QCOMPARE(box.fileButtons(), QString());
+	box.messages()->m_pClearButton->click();
+	box.messages()->m_pHideButton->click();
+	box.m_pWindow->openProject(box.projDir());
+	QVERIFY(box.closeProject());
+	QTest::qWait(300);
+	QVERIFY(!box.messages()->isVisible());
+	QCOMPARE(box.messageText(), QString());
+
+	// Deleting the window stops the check
+	box.m_pWindow->openProject(box.projDir());
+	delete box.m_pWindow;
+	box.m_pWindow = nullptr;
+	QTest::qWait(100);
+}
+
+/**
+ * Files that were added in another way are not offered (again).
+ */
+void TestApplication::fileCheckChanged()
+{
+	Sandbox box;
+	QObject context;
+	QString sText, sDetails;
+	QVERIFY(box.create());
+	QVERIFY(box.setProjectEntry("AutoRebuildTime", QStringLiteral("-1")));
+	const QString sNew = box.path("src/new.c");
+	QVERIFY(createFile(sNew));
+	QVERIFY(box.openWindow());
+
+	// During the check: no events are processed before the list has changed
+	const QString sList = box.projDir() + QStringLiteral("/cscope.files");
+	box.m_pWindow->openProject(box.projDir());
+	{
+		QFile file(sList);
+		QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Append));
+		file.write(sNew.toUtf8() + '\n');
+	}
+	QVERIFY(QMetaObject::invokeMethod(box.m_pWindow, "slotProjectFilesChanged"));
+	QVERIFY(box.waitChecked());
+	QVERIFY2(!box.messages()->isVisible(), qPrintable(box.messageText()));
+	QCOMPARE(box.fileButtons(), QString());
+	QVERIFY(box.closeProject());
+
+	// After the check: a saved file
+	const QString sNew2 = box.path("src/new2.c");
+	const QString sNew3 = box.path("src/new3.c");
+	QVERIFY(createFile(sNew2));
+	QVERIFY(createFile(sNew3));
+	box.m_pWindow->openProject(box.projDir());
+	QVERIFY(box.waitChecked());
+	QCOMPARE(box.fileButtons(), QStringLiteral("add"));
+	answerMessageBox(&context, QMessageBox::Yes, &sText);
+	QVERIFY(QMetaObject::invokeMethod(box.m_pWindow, "slotFileSaved",
+		Q_ARG(QString, sNew2), Q_ARG(bool, true)));
+	QVERIFY(box.storedFiles().contains(sNew2));
+	QVERIFY(box.waitBuilt());
+	QCOMPARE(box.fileButtons(), QStringLiteral("add"));
+
+	// After the check: the Project Files dialogue
+	onDialog<ProjectFilesDlg>(&context, [&](ProjectFilesDlg* pDlg) {
+		answerFileQuestion(&context, QMessageBox::Yes, &sText, &sDetails);
+		pDlg->m_pUpdateButton->click();
+		QTRY_COMPARE(sDetails, sNew3);
+		pDlg->m_pOKButton->click();
+	});
+	box.action("project_add_rem_files")->trigger();
+	QVERIFY(box.storedFiles().contains(sNew3));
+	QCOMPARE(box.fileButtons(), QString());
+}
+
+void TestApplication::fileCheckProperties_data()
+{
+	QTest::addColumn<bool>("bTypes");
+
+	QTest::newRow("file types") << true;
+	QTest::newRow("source root") << false;
+}
+
+/**
+ * Project Properties drops the result of the check if the file types or the
+ * source root have changed, and only then.
+ */
+void TestApplication::fileCheckProperties()
+{
+	QFETCH(bool, bTypes);
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(QFile::remove(box.path("src/util/broken.c")));
+	QVERIFY(createFile(box.path("src/new.c")));
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.waitChecked());
+	QCOMPARE(box.fileButtons(), QStringLiteral("remove add"));
+
+	onDialog<NewProjectDlg>(&context, [](NewProjectDlg* pDlg) {
+		pDlg->m_pAutoRebuildSpin->setValue(5);
+		pDlg->m_pCreateButton->click();
+	});
+	box.action("project_properties")->trigger();
+	QCOMPARE(box.fileButtons(), QStringLiteral("remove add"));
+
+	onDialog<NewProjectDlg>(&context, [&](NewProjectDlg* pDlg) {
+		if (bTypes) {
+			delete pDlg->m_pTypesList->findItems(QStringLiteral("*.c"),
+				Qt::MatchFixedString | Qt::MatchCaseSensitive).value(0);
+		}
+		else {
+			pDlg->m_pSrcRootRequester->setUrl(box.path("include"));
+		}
+		pDlg->m_pCreateButton->click();
+	});
+	box.action("project_properties")->trigger();
+	QCOMPARE(box.fileButtons(), QString());
+	QCOMPARE(box.storedFiles(), box.paths(s_slSources));
+}
+
+/**
+ * A file list that cannot be written gives a message, and the user can try
+ * again.
+ */
+void TestApplication::fileCheckFails()
+{
+	Sandbox box;
+	QObject context;
+	QString sText;
+	QVERIFY(box.create());
+	QVERIFY(createFile(box.path("src/new.c")));
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.waitChecked());
+
+	// A directory, so that it fails for root
+	const QString sList = box.projDir() + QStringLiteral("/cscope.files");
+	QVERIFY(QFile::remove(sList));
+	QVERIFY(QDir().mkdir(sList));
+	answerMessageBox(&context, QMessageBox::Ok, &sText);
+	box.messages()->m_pAddButton->click();
+	QCOMPARE(sText, QStringLiteral("Failed to write the file list."));
+	QCOMPARE(box.fileButtons(), QStringLiteral("add"));
 }
 
 /**

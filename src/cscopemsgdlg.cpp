@@ -44,6 +44,13 @@ CscopeMsgDlg::CscopeMsgDlg(QWidget* pParent) : QDialog(pParent)
 	// Clear all messages when the "Clear" button is clicked
 	connect(m_pClearButton, &QPushButton::clicked, m_pMsgText,
 		&QPlainTextEdit::clear);
+
+	// The application removes and adds the files
+	connect(m_pRemoveButton, &QPushButton::clicked, this,
+		&CscopeMsgDlg::removeMissingRequested);
+	connect(m_pAddButton, &QPushButton::clicked, this,
+		&CscopeMsgDlg::addNewRequested);
+	setFileActions(false, false);
 }
 
 /**
@@ -65,3 +72,15 @@ void CscopeMsgDlg::addText(const QString& sText)
 	show();
 }
 
+/**
+ * Shows or hides the buttons for the files of the project.
+ * Does not show the dialogue itself.
+ * @param	bMissing	true to show the button that removes missing files
+ * @param	bNew		true to show the button that adds new files
+ */
+void CscopeMsgDlg::setFileActions(bool bMissing, bool bNew)
+{
+	qCDebug(lcCscopeMsg) << "file actions: missing" << bMissing << "new" << bNew;
+	m_pRemoveButton->setVisible(bMissing);
+	m_pAddButton->setVisible(bNew);
+}

@@ -50,6 +50,7 @@ class CscopeFrontend;
 class EditorPage;
 class ProgressDlg;
 class CscopeMsgDlg;
+class DirScanner;
 class MakeDlg;
 class CallTreeManager;
 class KScopeActions;
@@ -146,6 +147,19 @@ private:
 	/** A persistent dialog used to display error messages from Cscope. */
 	CscopeMsgDlg* m_pMsgDlg = nullptr;
 	
+	/** Compares the file list with the disk after a project was opened; null if
+		no check is running. */
+	DirScanner* m_pFileCheck = nullptr;
+	
+	/** Identifies the current check: results of older ones are ignored. */
+	int m_nFileCheck = 0;
+	
+	/** Files of the project that do not exist, as they are listed. */
+	QStringList m_slMissing;
+	
+	/** Source files that are not in the project. */
+	QStringList m_slNew;
+	
 	/** The path of the file currently being edited. */
 	QString m_sCurFilePath;
 	
@@ -214,6 +228,10 @@ private:
 	void clearBookmarksMenu();
 	bool showHandbook(QWidget*);
 	void runPostponedRebuild();
+	void startFileCheck();
+	void stopFileCheck();
+	void fileCheckDone();
+	void updateFileCheck();
 	
 	friend class KScopeActions;
 	
@@ -272,6 +290,8 @@ private slots:
 	void slotDropEvent(QDropEvent*);
 	void slotCscopeVerified(bool, uint);
 	void slotCscopeNotVerified();
+	void slotRemoveMissing();
+	void slotAddNew();
 };
 
 #endif

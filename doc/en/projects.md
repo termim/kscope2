@@ -230,6 +230,34 @@ When a project is closed, it saves session information, such as source files bei
 
 After the project has been opened, KScope will invoke Cscope, which, in turn, will check whether any files have been modified since the last time the project had been closed. If any files have changed, Cscope will rebuild the cross-reference database.
 
+### Missing and New Files
+
+When a project opens, KScope also compares its file list with the disk, in the background.
+If files of the project do not exist any more, or if there are source files in the source
+root and its sub-directories that are not in the project, the **Cscope Error Messages**
+window lists them. The same rules apply as for **Update** in the
+[Project Files](#adding-and-removing-project-files) dialogue. The window then has one or
+both of these buttons, which you can use as soon as the first build of the database has
+finished:
+
+- **Remove Missing Files...**
+
+  Removes the missing files from the project, after a question. Only the list of the
+  project changes; no files are deleted. If none of the files of the project was found,
+  check first that the disk with the files is available.
+
+- **Add New Files**
+
+  Adds the listed new files to the project.
+
+New files are not searched if the source root is `/`, your home directory or a directory
+above it, because this could take very long. Use **Update** in the **Project Files**
+dialogue in this case.
+
+Files that you have left out of the project on purpose are reported each time the project
+opens. To avoid this, choose a narrower source root or fewer file types in the
+[project properties](#changing-project-properties).
+
 ## Changing Project Properties
 
 The properties of an open project can be changed by choosing the **Project → Properties...** menu command. This command invokes the **Project Properties** dialogue, which is similar to the **New Project** dialogue, except that the name and path of the project cannot be changed.

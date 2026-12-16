@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kscope 2.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/termim/kscope2/issues\n"
-"POT-Creation-Date: 2026-12-16 15:05-0500\n"
+"POT-Creation-Date: 2026-12-16 15:16-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -46,7 +46,7 @@ msgstr ""
 #. i18n: file: src/projectfileslayout.ui:145
 #. i18n: file: src/searchresultslayout.ui:156
 #. i18n: file: src/symbollayout.ui:188
-#: rc.cpp:10 rc.cpp:332 rc.cpp:378 rc.cpp:412 src/newprojectdlg.cpp:85
+#: rc.cpp:10 rc.cpp:336 rc.cpp:382 rc.cpp:416 src/newprojectdlg.cpp:85
 #, kde-format
 msgid "OK"
 msgstr ""
@@ -56,7 +56,7 @@ msgstr ""
 #. i18n: file: src/scanprogresslayout.ui:69
 #. i18n: file: src/searchresultslayout.ui:163
 #. i18n: file: src/symbollayout.ui:202
-#: rc.cpp:12 rc.cpp:334 rc.cpp:350 rc.cpp:380 rc.cpp:416
+#: rc.cpp:12 rc.cpp:338 rc.cpp:354 rc.cpp:384 rc.cpp:420
 #, kde-format
 msgid "Cancel"
 msgstr ""
@@ -69,7 +69,7 @@ msgstr ""
 
 #. i18n: file: src/bookmarkslayout.ui:54
 #. i18n: file: src/welcomelayout.ui:79
-#: rc.cpp:16 rc.cpp:428
+#: rc.cpp:16 rc.cpp:432
 #, kde-format
 msgid "Close"
 msgstr ""
@@ -86,7 +86,7 @@ msgstr ""
 #. i18n: file: src/calltreelayout.ui:66
 #. i18n: file: src/graphpreflayout.ui:87
 #. i18n: file: src/graphpreflayout.ui:124
-#: rc.cpp:20 rc.cpp:24 rc.cpp:28 rc.cpp:72 rc.cpp:76
+#: rc.cpp:20 rc.cpp:24 rc.cpp:28 rc.cpp:76 rc.cpp:80
 #, kde-format
 msgid "..."
 msgstr ""
@@ -156,160 +156,172 @@ msgstr ""
 msgid "Cscope Error Messages"
 msgstr ""
 
-#. i18n: file: src/cscopemsglayout.ui:48
+#. i18n: file: src/cscopemsglayout.ui:32
 #: rc.cpp:56
+#, kde-format
+msgid "Remove Missing Files..."
+msgstr ""
+
+#. i18n: file: src/cscopemsglayout.ui:42
+#: rc.cpp:58
+#, kde-format
+msgid "Add New Files"
+msgstr ""
+
+#. i18n: file: src/cscopemsglayout.ui:68
+#: rc.cpp:60
 #, kde-format
 msgid "Clear"
 msgstr ""
 
-#. i18n: file: src/cscopemsglayout.ui:55
-#: rc.cpp:58 src/graphwidget.cpp:145 src/graphwidget.cpp:156
+#. i18n: file: src/cscopemsglayout.ui:75
+#: rc.cpp:62 src/graphwidget.cpp:145 src/graphwidget.cpp:156
 #, kde-format
 msgid "Hide"
 msgstr ""
 
 #. i18n: file: src/fileviewlayout.ui:17
-#: rc.cpp:60
+#: rc.cpp:64
 #, kde-format
 msgid "Form1"
 msgstr ""
 
 #. i18n: file: src/fileviewlayout.ui:45
-#: rc.cpp:62
+#: rc.cpp:66
 #, kde-format
 msgid "Project File List"
 msgstr ""
 
 #. i18n: file: src/fileviewlayout.ui:84
-#: rc.cpp:64
+#: rc.cpp:68
 #, kde-format
 msgid "File Tree"
 msgstr ""
 
 #. i18n: file: src/graphpreflayout.ui:17
-#: rc.cpp:66
+#: rc.cpp:70
 #, kde-format
 msgid "Call Graph Preferences"
 msgstr ""
 
 #. i18n: file: src/graphpreflayout.ui:28
-#: rc.cpp:68
+#: rc.cpp:72
 #, kde-format
 msgid "Maximal In/Out Node Degree"
 msgstr ""
 
 #. i18n: file: src/graphpreflayout.ui:61
-#: rc.cpp:70 src/preferencesdlg.cpp:86
+#: rc.cpp:74 src/preferencesdlg.cpp:86
 #, kde-format
 msgid "Colours"
 msgstr ""
 
 #. i18n: file: src/graphpreflayout.ui:98
-#: rc.cpp:74 src/preferencesdlg.cpp:89
+#: rc.cpp:78 src/preferencesdlg.cpp:89
 #, kde-format
 msgid "Fonts"
 msgstr ""
 
 #. i18n: file: src/graphpreflayout.ui:167
 #. i18n: file: src/queryviewlayout.ui:81
-#: rc.cpp:78 rc.cpp:340
+#: rc.cpp:82 rc.cpp:344
 #, kde-format
 msgid "&OK"
 msgstr ""
 
 #. i18n: file: src/graphpreflayout.ui:183
 #. i18n: file: src/queryviewlayout.ui:97
-#: rc.cpp:80 rc.cpp:342
+#: rc.cpp:84 rc.cpp:346
 #, kde-format
 msgid "&Cancel"
 msgstr ""
 
 #. i18n: file: src/makelayout.ui:17
-#: rc.cpp:82
+#: rc.cpp:86
 #, kde-format
 msgid "KScope - Make"
 msgstr ""
 
 #. i18n: file: src/makelayout.ui:25
-#: rc.cpp:84
+#: rc.cpp:88
 #, kde-format
 msgid "Root Directory:"
 msgstr ""
 
 #. i18n: file: src/makelayout.ui:50
-#: rc.cpp:86
+#: rc.cpp:90
 #, kde-format
 msgid "Command:"
 msgstr ""
 
 #. i18n: file: src/makelayout.ui:63
-#: rc.cpp:88
+#: rc.cpp:92
 #, kde-format
 msgid "Output"
 msgstr ""
 
 #. i18n: file: src/makelayout.ui:73
-#: rc.cpp:90
+#: rc.cpp:94
 #, kde-format
 msgid "Errors a&nd Warnings"
 msgstr ""
 
 #. i18n: file: src/makelayout.ui:104
-#: rc.cpp:92
+#: rc.cpp:96
 #, kde-format
 msgid "&Make"
 msgstr ""
 
 #. i18n: file: src/makelayout.ui:107
-#: rc.cpp:94
+#: rc.cpp:98
 #, kde-format
 msgid "Alt+M"
 msgstr ""
 
 #. i18n: file: src/makelayout.ui:120
-#: rc.cpp:96
+#: rc.cpp:100
 #, kde-format
 msgid "&Stop"
 msgstr ""
 
 #. i18n: file: src/makelayout.ui:123
-#: rc.cpp:98
+#: rc.cpp:102
 #, kde-format
 msgid "Alt+S"
 msgstr ""
 
 #. i18n: file: src/makelayout.ui:130
-#: rc.cpp:100 src/editortabs.cpp:840 src/kscopeactions.cpp:249
+#: rc.cpp:104 src/editortabs.cpp:840 src/kscopeactions.cpp:249
 #, kde-format
 msgid "&Close"
 msgstr ""
 
 #. i18n: file: src/makelayout.ui:133
-#: rc.cpp:102
+#: rc.cpp:106
 #, kde-format
 msgid "Alt+C"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:17
-#: rc.cpp:104
+#: rc.cpp:108
 #, kde-format
 msgid "Create Project"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:24
-#: rc.cpp:106
+#: rc.cpp:110
 #, kde-format
 msgid "Detai&ls"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:32
-#: rc.cpp:108 src/filelist.cpp:53
+#: rc.cpp:112 src/filelist.cpp:53
 #, kde-format
 msgid "Path"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:42
-#: rc.cpp:110
+#: rc.cpp:114
 #, kde-format
 msgid ""
 "Enter a name for this project.\n"
@@ -318,13 +330,13 @@ msgid ""
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:50
-#: rc.cpp:112 src/ctagslist.cpp:95
+#: rc.cpp:116 src/ctagslist.cpp:95
 #, kde-format
 msgid "Name"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:60
-#: rc.cpp:114
+#: rc.cpp:118
 #, kde-format
 msgid ""
 "The path to hold this project.\n"
@@ -334,26 +346,26 @@ msgid ""
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:71
-#: rc.cpp:116
+#: rc.cpp:120
 #, kde-format
 msgid "&Use a hidden folder under the source root directory"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:74
 #. i18n: file: src/newprojectlayout.ui:431
-#: rc.cpp:118 rc.cpp:202
+#: rc.cpp:122 rc.cpp:206
 #, kde-format
 msgid "Alt+U"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:83
-#: rc.cpp:120
+#: rc.cpp:124
 #, kde-format
 msgid "Source Root (Optional)"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:98
-#: rc.cpp:122
+#: rc.cpp:126
 #, kde-format
 msgid ""
 "<blockquote>A project consists of several files located in a directory\n"
@@ -365,190 +377,190 @@ msgid ""
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:132
-#: rc.cpp:124
+#: rc.cpp:128
 #, kde-format
 msgid "File T&ypes"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:138
-#: rc.cpp:126
+#: rc.cpp:130
 #, kde-format
 msgid "This Project"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:144
-#: rc.cpp:128
+#: rc.cpp:132
 #, kde-format
 msgid ""
 "KScope uses these filters to locate source files to include in this project."
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:172
-#: rc.cpp:130
+#: rc.cpp:134
 #, kde-format
 msgid "<< &Add"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:175
 #. i18n: file: src/symbollayout.ui:146
-#: rc.cpp:132 rc.cpp:408
+#: rc.cpp:136 rc.cpp:412
 #, kde-format
 msgid "Alt+A"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:178
-#: rc.cpp:134
+#: rc.cpp:138
 #, kde-format
 msgid "Adds the selected file type to the current project."
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:185
-#: rc.cpp:136
+#: rc.cpp:140
 #, kde-format
 msgid ">> &Remove"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:188
-#: rc.cpp:138
+#: rc.cpp:142
 #, kde-format
 msgid "Alt+R"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:191
-#: rc.cpp:140
+#: rc.cpp:144
 #, kde-format
 msgid "Remove the selected file type from the project."
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:216
-#: rc.cpp:142
+#: rc.cpp:146
 #, kde-format
 msgid "Available Types"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:222
-#: rc.cpp:144
+#: rc.cpp:148
 #, kde-format
 msgid "You can enter custom file types here."
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:229
-#: rc.cpp:146
+#: rc.cpp:150
 #, kde-format
 msgid "A list of standard file types."
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:233
-#: rc.cpp:148
+#: rc.cpp:152
 #, kde-format
 msgid "*.c"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:238
-#: rc.cpp:150
+#: rc.cpp:154
 #, kde-format
 msgid "*.h"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:243
-#: rc.cpp:152
+#: rc.cpp:156
 #, kde-format
 msgid "*.l"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:248
-#: rc.cpp:154
+#: rc.cpp:158
 #, kde-format
 msgid "*.y"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:253
-#: rc.cpp:156
+#: rc.cpp:160
 #, kde-format
 msgid "*.S"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:258
-#: rc.cpp:158
+#: rc.cpp:162
 #, kde-format
 msgid "*.cc"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:263
-#: rc.cpp:160
+#: rc.cpp:164
 #, kde-format
 msgid "*.cpp"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:268
-#: rc.cpp:162
+#: rc.cpp:166
 #, kde-format
 msgid "*.cxx"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:273
-#: rc.cpp:164
+#: rc.cpp:168
 #, kde-format
 msgid "*.C"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:278
-#: rc.cpp:166
+#: rc.cpp:170
 #, kde-format
 msgid "*.hh"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:283
-#: rc.cpp:168
+#: rc.cpp:172
 #, kde-format
 msgid "*.hpp"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:288
-#: rc.cpp:170
+#: rc.cpp:174
 #, kde-format
 msgid "*.hxx"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:293
-#: rc.cpp:172
+#: rc.cpp:176
 #, kde-format
 msgid "*.H"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:321
-#: rc.cpp:174
+#: rc.cpp:178
 #, kde-format
 msgid "&Options"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:327
-#: rc.cpp:176
+#: rc.cpp:180
 #, kde-format
 msgid "Kernel project (-k)"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:333
-#: rc.cpp:178
+#: rc.cpp:182
 #, kde-format
 msgid ""
 "For kernel projects, symbols are not looked up in the standard include path."
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:340
-#: rc.cpp:180
+#: rc.cpp:184
 #, kde-format
 msgid "Build inverted inde&x (-q)"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:343
-#: rc.cpp:182
+#: rc.cpp:186
 #, kde-format
 msgid "Alt+X"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:346
-#: rc.cpp:184
+#: rc.cpp:188
 #, kde-format
 msgid ""
 "An inverted index may greatly speed up searches in a large project. The "
@@ -556,43 +568,43 @@ msgid ""
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:353
-#: rc.cpp:186
+#: rc.cpp:190
 #, kde-format
 msgid "Do not compress the database (-c)"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:363
-#: rc.cpp:188
+#: rc.cpp:192
 #, kde-format
 msgid "Slower, but more accurate, function definition detection (-D)"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:372
-#: rc.cpp:190
+#: rc.cpp:194
 #, kde-format
 msgid "Refresh data&base automatically"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:375
-#: rc.cpp:192
+#: rc.cpp:196
 #, kde-format
 msgid "Alt+B"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:378
-#: rc.cpp:194
+#: rc.cpp:198
 #, kde-format
 msgid "Rebuild the database after changed files are saved to disk."
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:404
-#: rc.cpp:196
+#: rc.cpp:200
 #, kde-format
 msgid "(Seconds)"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:417
-#: rc.cpp:198
+#: rc.cpp:202
 #, kde-format
 msgid ""
 "Wait this number of seconds after the last save before rebuilding the "
@@ -600,98 +612,98 @@ msgid ""
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:428
-#: rc.cpp:200
+#: rc.cpp:204
 #, kde-format
 msgid "&Use symbol auto-completion"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:434
-#: rc.cpp:204
+#: rc.cpp:208
 #, kde-format
 msgid "As-you-type symbol completion."
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:460
-#: rc.cpp:206
+#: rc.cpp:210
 #, kde-format
 msgid "Options..."
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:471
-#: rc.cpp:208
+#: rc.cpp:212
 #, kde-format
 msgid "Override default tab width (Kate only)"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:474
-#: rc.cpp:210
+#: rc.cpp:214
 #, kde-format
 msgid "Overrides the editor's configured tab width"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:523
-#: rc.cpp:212
+#: rc.cpp:216
 #, kde-format
 msgid "&Advanced"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:529
-#: rc.cpp:214
+#: rc.cpp:218
 #, kde-format
 msgid "Ctags command line (Do not change unless you know what you are doing!)"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:565
-#: rc.cpp:216
+#: rc.cpp:220
 #, kde-format
 msgid "&Create"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:575
-#: rc.cpp:218
+#: rc.cpp:222
 #, kde-format
 msgid "Ca&ncel"
 msgstr ""
 
 #. i18n: file: src/openprojectlayout.ui:17
-#: rc.cpp:220
+#: rc.cpp:224
 #, kde-format
 msgid "Open Project"
 msgstr ""
 
 #. i18n: file: src/openprojectlayout.ui:23
-#: rc.cpp:222
+#: rc.cpp:226
 #, kde-format
 msgid "Project Path"
 msgstr ""
 
 #. i18n: file: src/openprojectlayout.ui:35
-#: rc.cpp:224
+#: rc.cpp:228
 #, kde-format
 msgid "Recent Projects"
 msgstr ""
 
 #. i18n: file: src/openprojectlayout.ui:62
 #. i18n: file: src/projectfileslayout.ui:83
-#: rc.cpp:226 rc.cpp:320 src/graphwidget.cpp:164 src/graphwidget.cpp:175
+#: rc.cpp:230 rc.cpp:324 src/graphwidget.cpp:164 src/graphwidget.cpp:175
 #, kde-format
 msgid "Remove"
 msgstr ""
 
 #. i18n: file: src/openprojectlayout.ui:92
-#: rc.cpp:228
+#: rc.cpp:232
 #, kde-format
 msgid "&Open"
 msgstr ""
 
 #. i18n: file: src/openprojectlayout.ui:95
-#: rc.cpp:230
+#: rc.cpp:234
 #, kde-format
 msgid "Alt+O"
 msgstr ""
 
 #. i18n: file: src/openprojectlayout.ui:105
-#: rc.cpp:232
+#: rc.cpp:236
 #, kde-format
 msgid "C&ancel"
 msgstr ""
@@ -699,62 +711,62 @@ msgstr ""
 #. i18n: file: src/prefcolorlayout.ui:17
 #. i18n: file: src/preffontlayout.ui:17
 #. i18n: file: src/prefoptlayout.ui:17
-#: rc.cpp:234 rc.cpp:240 rc.cpp:256
+#: rc.cpp:238 rc.cpp:244 rc.cpp:260
 #, kde-format
 msgid "Form4"
 msgstr ""
 
 #. i18n: file: src/prefcolorlayout.ui:24
 #. i18n: file: src/preffontlayout.ui:24
-#: rc.cpp:236 rc.cpp:242
+#: rc.cpp:240 rc.cpp:246
 #, kde-format
 msgid "GUI Element"
 msgstr ""
 
 #. i18n: file: src/prefcolorlayout.ui:29
-#: rc.cpp:238
+#: rc.cpp:242
 #, kde-format
 msgid "Colour"
 msgstr ""
 
 #. i18n: file: src/preffontlayout.ui:29
-#: rc.cpp:244
+#: rc.cpp:248
 #, kde-format
 msgid "Font"
 msgstr ""
 
 #. i18n: file: src/preffrontendlayout.ui:17
-#: rc.cpp:246
+#: rc.cpp:250
 #, kde-format
 msgid "Form3"
 msgstr ""
 
 #. i18n: file: src/preffrontendlayout.ui:35
-#: rc.cpp:248
+#: rc.cpp:252
 #, kde-format
 msgid "Cscope path:"
 msgstr ""
 
 #. i18n: file: src/preffrontendlayout.ui:53
-#: rc.cpp:250
+#: rc.cpp:254
 #, kde-format
 msgid "Ctags path:"
 msgstr ""
 
 #. i18n: file: src/preffrontendlayout.ui:63
-#: rc.cpp:252
+#: rc.cpp:256
 #, kde-format
 msgid "Dot path:"
 msgstr ""
 
 #. i18n: file: src/preffrontendlayout.ui:127
-#: rc.cpp:254
+#: rc.cpp:258
 #, kde-format
 msgid "G&uess"
 msgstr ""
 
 #. i18n: file: src/prefoptlayout.ui:20
-#: rc.cpp:258
+#: rc.cpp:262
 #, kde-format
 msgid ""
 "Determines whether KScope should automatically load the last project when "
@@ -762,25 +774,25 @@ msgid ""
 msgstr ""
 
 #. i18n: file: src/prefoptlayout.ui:31
-#: rc.cpp:260
+#: rc.cpp:264
 #, kde-format
 msgid "External Editor"
 msgstr ""
 
 #. i18n: file: src/prefoptlayout.ui:58
-#: rc.cpp:262
+#: rc.cpp:266
 #, kde-format
 msgid "Read-Onl&y Mode"
 msgstr ""
 
 #. i18n: file: src/prefoptlayout.ui:61
-#: rc.cpp:264
+#: rc.cpp:268
 #, kde-format
 msgid "Alt+Y"
 msgstr ""
 
 #. i18n: file: src/prefoptlayout.ui:64
-#: rc.cpp:266
+#: rc.cpp:270
 #, kde-format
 msgid ""
 "Forces all editor windows to work in a read-only mode, so that the user "
@@ -788,19 +800,19 @@ msgid ""
 msgstr ""
 
 #. i18n: file: src/prefoptlayout.ui:71
-#: rc.cpp:268
+#: rc.cpp:272
 #, kde-format
 msgid "Open Last Project on Start-Up"
 msgstr ""
 
 #. i18n: file: src/prefoptlayout.ui:78
-#: rc.cpp:270
+#: rc.cpp:274
 #, kde-format
 msgid "Automatic Tag Highlighting"
 msgstr ""
 
 #. i18n: file: src/prefoptlayout.ui:81
-#: rc.cpp:272
+#: rc.cpp:276
 #, kde-format
 msgid ""
 "Determines whether the tag list should highlight the relevant tag based on "
@@ -808,13 +820,13 @@ msgid ""
 msgstr ""
 
 #. i18n: file: src/prefoptlayout.ui:88
-#: rc.cpp:274
+#: rc.cpp:278
 #, kde-format
 msgid "Brief Tab Captions for &Query Pages"
 msgstr ""
 
 #. i18n: file: src/prefoptlayout.ui:91
-#: rc.cpp:276
+#: rc.cpp:280
 #, kde-format
 msgid ""
 "If set, the tab captions for query pages will be shortened, by using aliases "
@@ -822,13 +834,13 @@ msgid ""
 msgstr ""
 
 #. i18n: file: src/prefoptlayout.ui:98
-#: rc.cpp:278
+#: rc.cpp:282
 #, kde-format
 msgid "Warn When a File is Modified Outside KScope"
 msgstr ""
 
 #. i18n: file: src/prefoptlayout.ui:101
-#: rc.cpp:280
+#: rc.cpp:284
 #, kde-format
 msgid ""
 "If set, the user is prompted whenever the currently edited file is changed "
@@ -836,13 +848,13 @@ msgid ""
 msgstr ""
 
 #. i18n: file: src/prefoptlayout.ui:108
-#: rc.cpp:282
+#: rc.cpp:286
 #, kde-format
 msgid "Automatically Sort Files in the File List"
 msgstr ""
 
 #. i18n: file: src/prefoptlayout.ui:114
-#: rc.cpp:284
+#: rc.cpp:288
 #, kde-format
 msgid ""
 "Sorts files in the project's file list when a project is loaded. This may be "
@@ -850,351 +862,351 @@ msgid ""
 msgstr ""
 
 #. i18n: file: src/prefoptlayout.ui:123
-#: rc.cpp:286
+#: rc.cpp:290
 #, kde-format
 msgid "System Profile"
 msgstr ""
 
 #. i18n: file: src/prefoptlayout.ui:134
-#: rc.cpp:288
+#: rc.cpp:292
 #, kde-format
 msgid "Fast"
 msgstr ""
 
 #. i18n: file: src/prefoptlayout.ui:139
-#: rc.cpp:290
+#: rc.cpp:294
 #, kde-format
 msgid "Slow"
 msgstr ""
 
 #. i18n: file: src/prefoptlayout.ui:151
-#: rc.cpp:292
+#: rc.cpp:296
 #, kde-format
 msgid "Editor Popup Menu"
 msgstr ""
 
 #. i18n: file: src/prefoptlayout.ui:162
-#: rc.cpp:294
+#: rc.cpp:298
 #, kde-format
 msgid "Embedded"
 msgstr ""
 
 #. i18n: file: src/prefoptlayout.ui:167
-#: rc.cpp:296
+#: rc.cpp:300
 #, kde-format
 msgid "KScope Only"
 msgstr ""
 
 #. i18n: file: src/prefoptlayout.ui:179
-#: rc.cpp:298
+#: rc.cpp:302
 #, kde-format
 msgid "Toolbar Buttons"
 msgstr ""
 
 #. i18n: file: src/prefoptlayout.ui:190
-#: rc.cpp:300
+#: rc.cpp:304
 #, kde-format
 msgid "Desktop Default"
 msgstr ""
 
 #. i18n: file: src/prefoptlayout.ui:195
-#: rc.cpp:302
+#: rc.cpp:306
 #, kde-format
 msgid "Icons Only"
 msgstr ""
 
 #. i18n: file: src/prefoptlayout.ui:200
-#: rc.cpp:304
+#: rc.cpp:308
 #, kde-format
 msgid "Icons and Text"
 msgstr ""
 
 #. i18n: file: src/projectfileslayout.ui:17
-#: rc.cpp:306
+#: rc.cpp:310
 #, kde-format
 msgid "Project Files"
 msgstr ""
 
 #. i18n: file: src/projectfileslayout.ui:30
-#: rc.cpp:308
+#: rc.cpp:312
 #, kde-format
 msgid "Filter"
 msgstr ""
 
 #. i18n: file: src/projectfileslayout.ui:37
-#: rc.cpp:310
+#: rc.cpp:314
 #, kde-format
 msgid "Show All"
 msgstr ""
 
 #. i18n: file: src/projectfileslayout.ui:53
-#: rc.cpp:312
+#: rc.cpp:316
 #, kde-format
 msgid "Add"
 msgstr ""
 
 #. i18n: file: src/projectfileslayout.ui:59
-#: rc.cpp:314
+#: rc.cpp:318
 #, kde-format
 msgid "Files..."
 msgstr ""
 
 #. i18n: file: src/projectfileslayout.ui:66
 #. i18n: file: src/projectfileslayout.ui:96
-#: rc.cpp:316 rc.cpp:324
+#: rc.cpp:320 rc.cpp:328
 #, kde-format
 msgid "Directory..."
 msgstr ""
 
 #. i18n: file: src/projectfileslayout.ui:73
 #. i18n: file: src/projectfileslayout.ui:103
-#: rc.cpp:318 rc.cpp:326
+#: rc.cpp:322 rc.cpp:330
 #, kde-format
 msgid "Tree..."
 msgstr ""
 
 #. i18n: file: src/projectfileslayout.ui:89
-#: rc.cpp:322
+#: rc.cpp:326
 #, kde-format
 msgid "Selected"
 msgstr ""
 
 #. i18n: file: src/projectfileslayout.ui:113
-#: rc.cpp:328
+#: rc.cpp:332
 #, kde-format
 msgid "Find missing and new files in the source root of the project"
 msgstr ""
 
 #. i18n: file: src/projectfileslayout.ui:116
-#: rc.cpp:330
+#: rc.cpp:334
 #, kde-format
 msgid "Update"
 msgstr ""
 
 #. i18n: file: src/queryviewlayout.ui:17
-#: rc.cpp:336
+#: rc.cpp:340
 #, kde-format
 msgid "Query Results"
 msgstr ""
 
 #. i18n: file: src/queryviewlayout.ui:37
-#: rc.cpp:338
+#: rc.cpp:342
 #, kde-format
 msgid "Right-click inside the list for more options."
 msgstr ""
 
 #. i18n: file: src/querywidgetlayout.ui:17
-#: rc.cpp:344
+#: rc.cpp:348
 #, kde-format
 msgid "Form2"
 msgstr ""
 
 #. i18n: file: src/scanprogresslayout.ui:17
-#: rc.cpp:346
+#: rc.cpp:350
 #, kde-format
 msgid "Scanning Directory"
 msgstr ""
 
 #. i18n: file: src/scanprogresslayout.ui:25
-#: rc.cpp:348
+#: rc.cpp:352
 #, kde-format
 msgid "Scanned 0 files..."
 msgstr ""
 
 #. i18n: file: src/searchresultslayout.ui:17
-#: rc.cpp:352
+#: rc.cpp:356
 #, kde-format
 msgid "Filter Query Results"
 msgstr ""
 
 #. i18n: file: src/searchresultslayout.ui:25
-#: rc.cpp:354
+#: rc.cpp:358
 #, kde-format
 msgid "Search For:"
 msgstr ""
 
 #. i18n: file: src/searchresultslayout.ui:42
-#: rc.cpp:356
+#: rc.cpp:360
 #, kde-format
 msgid "Search In:"
 msgstr ""
 
 #. i18n: file: src/searchresultslayout.ui:69
-#: rc.cpp:358 src/ctagslist.cpp:215 src/queryview.cpp:148
+#: rc.cpp:362 src/ctagslist.cpp:215 src/queryview.cpp:148
 #, kde-format
 msgid "Function"
 msgstr ""
 
 #. i18n: file: src/searchresultslayout.ui:74
-#: rc.cpp:360 src/filelist.cpp:52 src/queryview.cpp:148
+#: rc.cpp:364 src/filelist.cpp:52 src/queryview.cpp:148
 #, kde-format
 msgid "File"
 msgstr ""
 
 #. i18n: file: src/searchresultslayout.ui:79
-#: rc.cpp:362 src/ctagslist.cpp:95 src/queryview.cpp:149
+#: rc.cpp:366 src/ctagslist.cpp:95 src/queryview.cpp:149
 #, kde-format
 msgid "Line"
 msgstr ""
 
 #. i18n: file: src/searchresultslayout.ui:84
-#: rc.cpp:364 src/queryview.cpp:149
+#: rc.cpp:368 src/queryview.cpp:149
 #, kde-format
 msgid "Text"
 msgstr ""
 
 #. i18n: file: src/searchresultslayout.ui:94
-#: rc.cpp:366
+#: rc.cpp:370
 #, kde-format
 msgid "Search Type"
 msgstr ""
 
 #. i18n: file: src/searchresultslayout.ui:100
-#: rc.cpp:368
+#: rc.cpp:372
 #, kde-format
 msgid "Plain Text"
 msgstr ""
 
 #. i18n: file: src/searchresultslayout.ui:107
-#: rc.cpp:370
+#: rc.cpp:374
 #, kde-format
 msgid "RegE&xp"
 msgstr ""
 
 #. i18n: file: src/searchresultslayout.ui:114
-#: rc.cpp:372
+#: rc.cpp:376
 #, kde-format
 msgid "Simplified RegExp"
 msgstr ""
 
 #. i18n: file: src/searchresultslayout.ui:124
-#: rc.cpp:374
+#: rc.cpp:378
 #, kde-format
 msgid "Case Sensitive"
 msgstr ""
 
 #. i18n: file: src/searchresultslayout.ui:131
-#: rc.cpp:376
+#: rc.cpp:380
 #, kde-format
 msgid "Negate Search"
 msgstr ""
 
 #. i18n: file: src/symbollayout.ui:17
-#: rc.cpp:382
+#: rc.cpp:386
 #, kde-format
 msgid "KScope Query"
 msgstr ""
 
 #. i18n: file: src/symbollayout.ui:35
-#: rc.cpp:384 src/ctagslist.cpp:96
+#: rc.cpp:388 src/ctagslist.cpp:96
 #, kde-format
 msgid "Type"
 msgstr ""
 
 #. i18n: file: src/symbollayout.ui:53
-#: rc.cpp:386
+#: rc.cpp:390
 #, kde-format
 msgid "Symbol"
 msgstr ""
 
 #. i18n: file: src/symbollayout.ui:76
-#: rc.cpp:388
+#: rc.cpp:392
 #, kde-format
 msgid "References to"
 msgstr ""
 
 #. i18n: file: src/symbollayout.ui:81
-#: rc.cpp:390
+#: rc.cpp:394
 #, kde-format
 msgid "Definition of"
 msgstr ""
 
 #. i18n: file: src/symbollayout.ui:86
-#: rc.cpp:392
+#: rc.cpp:396
 #, kde-format
 msgid "Functions called by"
 msgstr ""
 
 #. i18n: file: src/symbollayout.ui:91
-#: rc.cpp:394
+#: rc.cpp:398
 #, kde-format
 msgid "Functions calling"
 msgstr ""
 
 #. i18n: file: src/symbollayout.ui:96
-#: rc.cpp:396
+#: rc.cpp:400
 #, kde-format
 msgid "Find text"
 msgstr ""
 
 #. i18n: file: src/symbollayout.ui:101
-#: rc.cpp:398
+#: rc.cpp:402
 #, kde-format
 msgid "Find EGrep pattern"
 msgstr ""
 
 #. i18n: file: src/symbollayout.ui:106
-#: rc.cpp:400
+#: rc.cpp:404
 #, kde-format
 msgid "Find file"
 msgstr ""
 
 #. i18n: file: src/symbollayout.ui:111
-#: rc.cpp:402
+#: rc.cpp:406
 #, kde-format
 msgid "Files #including"
 msgstr ""
 
 #. i18n: file: src/symbollayout.ui:116
-#: rc.cpp:404
+#: rc.cpp:408
 #, kde-format
 msgid "Call graph for"
 msgstr ""
 
 #. i18n: file: src/symbollayout.ui:143
-#: rc.cpp:406
+#: rc.cpp:410
 #, kde-format
 msgid "Search for &a Sub-String"
 msgstr ""
 
 #. i18n: file: src/symbollayout.ui:153
-#: rc.cpp:410
+#: rc.cpp:414
 #, kde-format
 msgid "Case Insensitive"
 msgstr ""
 
 #. i18n: file: src/symbollayout.ui:195
-#: rc.cpp:414
+#: rc.cpp:418
 #, kde-format
 msgid "Hi&nt"
 msgstr ""
 
 #. i18n: file: src/symbollayout.ui:214
-#: rc.cpp:418
+#: rc.cpp:422
 #, kde-format
 msgid "Hint Options"
 msgstr ""
 
 #. i18n: file: src/symbollayout.ui:220
-#: rc.cpp:420
+#: rc.cpp:424
 #, kde-format
 msgid "S&ymbols Beginning With..."
 msgstr ""
 
 #. i18n: file: src/symbollayout.ui:227
-#: rc.cpp:422
+#: rc.cpp:426
 #, kde-format
 msgid "Sym&bols Containing..."
 msgstr ""
 
 #. i18n: file: src/welcomelayout.ui:17
-#: rc.cpp:424
+#: rc.cpp:428
 #, kde-format
 msgid "Welcome"
 msgstr ""
 
 #. i18n: file: src/welcomelayout.ui:23
-#: rc.cpp:426
+#: rc.cpp:430
 #, kde-format
 msgid ""
 "<h1>Welcome to <font color=\"#c00000\">KScope</font>!</h1>\n"
@@ -1231,97 +1243,97 @@ msgid ""
 msgstr ""
 
 #. i18n: file: src/kscopeui.rc:4
-#: rc.cpp:430
+#: rc.cpp:434
 #, kde-format
 msgid "&File"
 msgstr ""
 
 #. i18n: file: src/kscopeui.rc:7
-#: rc.cpp:432
+#: rc.cpp:436
 #, kde-format
 msgid "&Edit"
 msgstr ""
 
 #. i18n: file: src/kscopeui.rc:14
-#: rc.cpp:434
+#: rc.cpp:438
 #, kde-format
 msgid "&View"
 msgstr ""
 
 #. i18n: file: src/kscopeui.rc:21
-#: rc.cpp:436
+#: rc.cpp:440
 #, kde-format
 msgid "&Project"
 msgstr ""
 
 #. i18n: file: src/kscopeui.rc:33
-#: rc.cpp:438
+#: rc.cpp:442
 #, kde-format
 msgid "&Cscope"
 msgstr ""
 
 #. i18n: file: src/kscopeui.rc:48
-#: rc.cpp:440
+#: rc.cpp:444
 #, kde-format
 msgid "&Go"
 msgstr ""
 
 #. i18n: file: src/kscopeui.rc:58
-#: rc.cpp:442
+#: rc.cpp:446
 #, kde-format
 msgid "&Bookmarks"
 msgstr ""
 
 #. i18n: file: src/kscopeui.rc:62
-#: rc.cpp:444
+#: rc.cpp:448
 #, kde-format
 msgid "&Window"
 msgstr ""
 
 #. i18n: file: src/kscopeui.rc:68
-#: rc.cpp:446
+#: rc.cpp:450
 #, kde-format
 msgid "&Settings"
 msgstr ""
 
 #. i18n: file: src/kscopeui.rc:71
-#: rc.cpp:448
+#: rc.cpp:452
 #, kde-format
 msgid "&Help"
 msgstr ""
 
 #. i18n: file: src/kscopeui.rc:76
-#: rc.cpp:450
+#: rc.cpp:454
 #, kde-format
 msgid "&Query"
 msgstr ""
 
 #. i18n: file: src/kscopeui.rc:85
-#: rc.cpp:452
+#: rc.cpp:456
 #, kde-format
 msgid "Cscope"
 msgstr ""
 
 #. i18n: file: src/kscopeui.rc:120
-#: rc.cpp:454
+#: rc.cpp:458
 #, kde-format
 msgid "Project"
 msgstr ""
 
 #. i18n: file: src/kscopeui.rc:124
-#: rc.cpp:456
+#: rc.cpp:460
 #, kde-format
 msgid "Navigation"
 msgstr ""
 
 #. i18n: file: src/kscopeui.rc:130
-#: rc.cpp:458
+#: rc.cpp:462
 #, kde-format
 msgid "Query"
 msgstr ""
 
 #. i18n: file: src/kscopeui.rc:139
-#: rc.cpp:460
+#: rc.cpp:464
 #, kde-format
 msgid "Workspace"
 msgstr ""
@@ -1569,11 +1581,12 @@ msgstr ""
 msgid "Open Call"
 msgstr ""
 
-#: src/graphwidget.cpp:373 src/graphwidget.cpp:961 src/kscope.cpp:442
-#: src/kscope.cpp:463 src/kscope.cpp:512 src/kscope.cpp:545 src/kscope.cpp:726
-#: src/kscope.cpp:851 src/kscope.cpp:927 src/kscope.cpp:1406
-#: src/kscope.cpp:1431 src/kscope.cpp:1678 src/kscope.cpp:2038
-#: src/kscope.cpp:2223 src/kscope.cpp:2229 src/main.cpp:55
+#: src/graphwidget.cpp:373 src/graphwidget.cpp:961 src/kscope.cpp:447
+#: src/kscope.cpp:468 src/kscope.cpp:517 src/kscope.cpp:550 src/kscope.cpp:739
+#: src/kscope.cpp:865 src/kscope.cpp:944 src/kscope.cpp:1426
+#: src/kscope.cpp:1451 src/kscope.cpp:1698 src/kscope.cpp:2058
+#: src/kscope.cpp:2385 src/kscope.cpp:2394 src/kscope.cpp:2419
+#: src/kscope.cpp:2447 src/kscope.cpp:2453 src/main.cpp:55
 #, kde-format
 msgid "KScope"
 msgstr ""
@@ -1592,7 +1605,7 @@ msgid ""
 "can be adjusted by clicking the dialogue's \"Preferences\" button"
 msgstr ""
 
-#: src/handbookdlg.cpp:71 src/kscope.cpp:1365
+#: src/handbookdlg.cpp:71 src/kscope.cpp:1385
 #, kde-format
 msgid "KScope Handbook"
 msgstr ""
@@ -1622,55 +1635,55 @@ msgstr ""
 msgid "History "
 msgstr ""
 
-#: src/kscope.cpp:163
+#: src/kscope.cpp:167
 #, kde-format
 msgid "Query Window"
 msgstr ""
 
-#: src/kscope.cpp:167
+#: src/kscope.cpp:171
 #, kde-format
 msgid "File List Window"
 msgstr ""
 
-#: src/kscope.cpp:345
+#: src/kscope.cpp:350
 #, kde-format
 msgid " Line: N/A Col: N/A "
 msgstr ""
 
-#: src/kscope.cpp:443
+#: src/kscope.cpp:448
 #, kde-format
 msgid ""
 "The current project needs to be closed before a new one is created.\n"
 "Would you like to close it now?"
 msgstr ""
 
-#: src/kscope.cpp:512
+#: src/kscope.cpp:517
 #, kde-format
 msgid "The Add/Remove Files dialogue is not available for temporary projects."
 msgstr ""
 
-#: src/kscope.cpp:545
+#: src/kscope.cpp:550
 #, kde-format
 msgid ""
 "The Project Properties dialogue is not available for temporary projects."
 msgstr ""
 
-#: src/kscope.cpp:587
+#: src/kscope.cpp:600
 #, kde-format
 msgid "Open Cscope.out"
 msgstr ""
 
-#: src/kscope.cpp:726
+#: src/kscope.cpp:739
 #, kde-format
 msgid "Please wait while KScope builds the database"
 msgstr ""
 
-#: src/kscope.cpp:1113
+#: src/kscope.cpp:1130
 #, kde-format
 msgid "Verifying Cscope installation..."
 msgstr ""
 
-#: src/kscope.cpp:1366
+#: src/kscope.cpp:1386
 #, kde-format
 msgid ""
 "The KScope handbook is not installed.\n"
@@ -1678,19 +1691,19 @@ msgid ""
 "%1"
 msgstr ""
 
-#: src/kscope.cpp:1398
+#: src/kscope.cpp:1418
 #, kde-format
 msgid "Verifying Cscope installation...Done"
 msgstr ""
 
-#: src/kscope.cpp:1406
+#: src/kscope.cpp:1426
 #, kde-format
 msgid ""
 "Cscope may not be properly installed on this system.\n"
 "Please check the Cscope path specified in KScope's configuration dialogue."
 msgstr ""
 
-#: src/kscope.cpp:1432
+#: src/kscope.cpp:1452
 #, kde-format
 msgid ""
 "KScope cannot run the kscope_config script, so it did not check Cscope.\n"
@@ -1699,39 +1712,39 @@ msgid ""
 "%1"
 msgstr ""
 
-#: src/kscope.cpp:1679
+#: src/kscope.cpp:1699
 #, kde-format
 msgid ""
 "Files cannot be opened: no text editor component is available.\n"
 "Please check the KTextEditor (Kate) installation."
 msgstr ""
 
-#: src/kscope.cpp:1923
+#: src/kscope.cpp:1943
 #, kde-format
 msgid "Open Files"
 msgstr ""
 
-#: src/kscope.cpp:1984
+#: src/kscope.cpp:2004
 #, kde-format
 msgid "Rebuilding the cross reference database..."
 msgstr ""
 
-#: src/kscope.cpp:1997
+#: src/kscope.cpp:2017
 #, kde-format
 msgid "Please wait while KScope builds the inverted index"
 msgstr ""
 
-#: src/kscope.cpp:2003
+#: src/kscope.cpp:2023
 #, kde-format
 msgid "Rebuilding inverted index..."
 msgstr ""
 
-#: src/kscope.cpp:2021
+#: src/kscope.cpp:2041
 #, kde-format
 msgid "Rebuilding the cross reference database...Done!"
 msgstr ""
 
-#: src/kscope.cpp:2038
+#: src/kscope.cpp:2058
 #, kde-format
 msgid ""
 "The database could not be built.\n"
@@ -1740,19 +1753,52 @@ msgid ""
 "\"Settings\" dialogue."
 msgstr ""
 
-#: src/kscope.cpp:2047
+#: src/kscope.cpp:2067
 #, kde-format
 msgid "Rebuilding the cross reference database...Failed"
 msgstr ""
 
-#: src/kscope.cpp:2224
+#: src/kscope.cpp:2304
 #, kde-format
-msgid "Whould you like to add this file to the active project?"
+msgid "One file of the project \"%2\" does not exist:"
+msgid_plural "%1 files of the project \"%2\" do not exist:"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/kscope.cpp:2309
+#, kde-format
+msgid "One new source file is not in the project \"%2\":"
+msgid_plural "%1 new source files are not in the project \"%2\":"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/kscope.cpp:2369
+#, kde-format
+msgid "The missing files exist again"
 msgstr ""
 
-#: src/kscope.cpp:2229
+#: src/kscope.cpp:2373
+#, kde-format
+msgid "Would you like to remove the missing file from the project?"
+msgid_plural "Would you like to remove %1 missing files from the project?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/kscope.cpp:2379
+#, kde-format
+msgid ""
+"None of the files of the project was found. Please check first that the disk "
+"with the files is available."
+msgstr ""
+
+#: src/kscope.cpp:2395 src/kscope.cpp:2420 src/kscope.cpp:2453
 #, kde-format
 msgid "Failed to write the file list."
+msgstr ""
+
+#: src/kscope.cpp:2448
+#, kde-format
+msgid "Whould you like to add this file to the active project?"
 msgstr ""
 
 #: src/kscopeactions.cpp:84
