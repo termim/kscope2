@@ -19,3 +19,16 @@ As mentioned above, a project is associated with a set of source files. These ne
 ## Browse and Edit Files
 
 Once a project has been defined, KScope is ready for use. You can now open files for viewing and editing, and use the query system for browsing and analysing the project's code base. See the rest of this manual for more information.
+
+## Find the Cause of a Problem
+
+KScope can print detailed messages about what it does, which help to find the cause of a
+problem and are useful in a bug report. They are off by default. To turn them on, start
+KScope from a terminal with the environment variable `QT_LOGGING_RULES`:
+
+```sh
+QT_LOGGING_RULES="kscope.*.debug=true" kscope
+```
+
+The messages can contain file names and parts of your source code. Check them before you
+send them to anyone.

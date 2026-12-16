@@ -229,7 +229,7 @@ bool PreferencesDlg::verifyPaths()
 	// The back-ends report the problem; the dialogue shows it
 	if (!CtagsFrontend::verify(m_pPrefFrontend->m_pCtagsURL->url(), &sError) ||
 		!DotFrontend::verify(m_pPrefFrontend->m_pDotURL->url(), &sError)) {
-		qCInfo(lcPrefs) << "path check failed:" << sError;
+		qCDebug(lcPrefs) << "path check failed:" << sError;
 		m_pPageList->setCurrentRow(Frontend);
 		QMessageBox::critical(this, i18n("Preferences"), sError);
 		return false;
@@ -278,7 +278,7 @@ void PreferencesDlg::slotDefault()
 	// Load the default values
 	Config().loadDefault();
 	loadConfig();
-	qCInfo(lcPrefs) << "defaults restored";
+	qCDebug(lcPrefs) << "defaults restored";
 
 	// Apply the default values
 	slotApply();

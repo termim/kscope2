@@ -142,12 +142,16 @@ record the new output.
 ## Log messages
 
 Every part of KScope has a `QLoggingCategory` named `kscope.<module>...`; each page of
-this documentation lists those of its part. Only information and warnings are shown by
-default. To see the rest:
+this documentation lists those of its part. Debug messages are off by default; use
+`qCDebug` for everything that a user does not need to see. The environment variable
+`QT_LOGGING_RULES` turns them on:
 
 ```sh
 QT_LOGGING_RULES="kscope.*.debug=true" QT_FORCE_STDERR_LOGGING=1 build/src/kscope
 ```
+
+To see only one part, name its category, such as `kscope.frontend.debug=true`. Separate
+several rules with semicolons.
 
 `QT_FORCE_STDERR_LOGGING` is needed when standard error is not a terminal, as Qt may write
 to the system journal instead.

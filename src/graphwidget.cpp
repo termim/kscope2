@@ -964,7 +964,7 @@ void GraphWidget::slotAborted()
 		"Hint: The maximum number of in/out edges\n"
 		"can be adjusted by clicking the dialogue's \"Preferences\" button"));
 	
-	qCInfo(lcGraph) << "multi-call node for" << m_sQueriedFunc
+	qCDebug(lcGraph) << "multi-call node for" << m_sQueriedFunc
 		<< (m_bCalled ? "(called)" : "(calling)");
 	addMultiCall(m_sQueriedFunc, m_bCalled);
 	draw();

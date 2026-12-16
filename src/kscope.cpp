@@ -1314,7 +1314,7 @@ bool KScope::showHandbook(QWidget* pParent)
 
 	m_pHandbookDlg = new HandbookDlg(sIndex, pParent);
 	m_pHandbookDlg->show();
-	qCInfo(lcApp) << "handbook opened:" << sIndex;
+	qCDebug(lcApp) << "handbook opened:" << sIndex;
 	return true;
 }
 
