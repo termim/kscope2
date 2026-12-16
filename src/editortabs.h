@@ -32,6 +32,7 @@
 #include <QList>
 #include <QLoggingCategory>
 #include <QMap>
+#include <QPointer>
 #include "tabwidget.h"
 #include "editorpage.h"
 #include "projectbase.h"
@@ -142,6 +143,19 @@ private:
 		is filled again). */
 	QList<QAction*> m_listWindowActions;
 
+	/** The context menu of the tabs. */
+	QMenu* m_pTabMenu = nullptr;
+
+	/** The page whose tab was clicked to open the context menu. It may be
+		closed while the menu is open. */
+	QPointer<EditorPage> m_pMenuPage;
+
+	/** Actions of the context menu that need a tab to the left. */
+	QList<QAction*> m_listLeftActions;
+
+	/** Actions of the context menu that need a tab to the right. */
+	QList<QAction*> m_listRightActions;
+
 	/** A counter for creating unique tab captions for new files. */
 	int m_nNewFiles;
 
@@ -150,6 +164,8 @@ private:
 	EditorPage* pageAt(int) const;
 	int getModifiedFilesCount();
 	bool removePage(QWidget*, bool);
+	void createTabMenu();
+	void moveMenuTab(int nTo);
 
 private slots:
 	void slotCurrentChanged(int);
@@ -160,6 +176,8 @@ private slots:
 	void slotInitiateDrag(QWidget*);
 	void slotFillWindowMenu();
 	void slotWindowMenuTriggered(QAction*);
+	void slotTabBarMenu(const QPoint&);
+	void slotTabMoved(int nFrom, int nTo);
 };
 
 #endif

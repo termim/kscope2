@@ -78,6 +78,76 @@ QByteArray readFile(const QString& sPath)
 	return file.readAll();
 }
 
+/**
+ * @param	tabs	A tab widget
+ * @return	The texts of all tabs, joined in their order
+ */
+QString tabOrder(const QTabWidget& tabs)
+{
+	QString sOrder;
+
+	for (int i = 0; i < tabs.count(); i++)
+		sOrder += tabs.tabText(i);
+
+	return sOrder;
+}
+
+/**
+ * Opens the context menu of a tab and closes it again.
+ * @param	tabs	The editor tabs
+ * @param	nTab	The index of the tab
+ * @param	szName	The object name of an action of the menu
+ * @return	The action, in the state it had for this tab, nullptr if there is
+ *			no such menu or action
+ */
+QAction* tabAction(EditorTabs& tabs, int nTab, const char* szName)
+{
+	QTabBar* pBar = tabs.tabBar();
+
+	emit pBar->customContextMenuRequested(pBar->tabRect(nTab).center());
+	auto* pMenu = tabs.findChild<QMenu*>(QStringLiteral("tab_menu"));
+	if (pMenu == nullptr || !pMenu->isVisible())
+		return nullptr;
+
+	pMenu->hide();
+	return pMenu->findChild<QAction*>(QLatin1String(szName));
+}
+
+/**
+ * Chooses an entry of the context menu of a tab.
+ * @param	tabs	The editor tabs
+ * @param	nTab	The index of the tab
+ * @param	szName	The object name of the action
+ * @return	true if the action exists and is enabled
+ */
+bool chooseTabAction(EditorTabs& tabs, int nTab, const char* szName)
+{
+	QAction* pAction = tabAction(tabs, nTab, szName);
+	if (pAction == nullptr || !pAction->isEnabled())
+		return false;
+
+	pAction->trigger();
+	return true;
+}
+
+/**
+ * @param	tabs	The editor tabs
+ * @param	szName	The object name of an action of the tab menu
+ * @return	For each tab '1' if the action is enabled, '0' if it is disabled,
+ *			or '?' if it does not exist
+ */
+QString enabledTabs(EditorTabs& tabs, const char* szName)
+{
+	QString sEnabled;
+
+	for (int i = 0; i < tabs.count(); i++) {
+		const QAction* pAction = tabAction(tabs, i, szName);
+		sEnabled += QLatin1Char(!pAction ? '?' : pAction->isEnabled() ? '1' : '0');
+	}
+
+	return sEnabled;
+}
+
 const QColor clrList(Qt::red);
 const QColor clrRW(Qt::green);
 const QColor clrRO(Qt::blue);
@@ -95,6 +165,8 @@ private slots:
 	void cleanup();
 	void tabListMenu();
 	void tabDragSignal();
+	void dragMovesTab();
+	void tabMenuMoves();
 	void captionsAndIcons();
 	void newFileCaption();
 	void modifiedIcon();
@@ -290,22 +362,145 @@ void TestEditorTabs::tabDragSignal()
 	QSignalSpy spy(&tw, &TabWidget::initiateDrag);
 	QTabBar* pBar = tw.tabBar();
 	const QPoint ptStart = pBar->tabRect(1).center();
-	QTest::mousePress(pBar, Qt::LeftButton, {}, ptStart);
+	const QPoint ptFar(QApplication::startDragDistance() + 5, 0);
+	Qt::KeyboardModifiers modifiers = Qt::ControlModifier;
 
 	auto move = [&](const QPoint& pt) {
 		QMouseEvent ev(QEvent::MouseMove, QPointF(pt), QPointF(pBar->mapToGlobal(pt)),
-			Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+			Qt::NoButton, Qt::LeftButton, modifiers);
 		QApplication::sendEvent(pBar, &ev);
 	};
 
 	// Below the drag distance: nothing
+	QTest::mousePress(pBar, Qt::LeftButton, modifiers, ptStart);
 	move(ptStart + QPoint(1, 0));
 	QCOMPARE(spy.count(), 0);
+	QTest::mouseRelease(pBar, Qt::LeftButton, modifiers, ptStart);
 
-	move(ptStart + QPoint(QApplication::startDragDistance() + 5, 0));
+	// Without Ctrl the tab bar handles the drag, even if Ctrl is pressed later
+	modifiers = Qt::NoModifier;
+	QTest::mousePress(pBar, Qt::LeftButton, modifiers, ptStart);
+	move(ptStart + ptFar);
+	QCOMPARE(spy.count(), 0);
+	modifiers = Qt::ControlModifier;
+	move(ptStart + 2 * ptFar);
+	QCOMPARE(spy.count(), 0);
+	QTest::mouseRelease(pBar, Qt::LeftButton, modifiers, ptStart);
+
+	// With Ctrl the page is dragged
+	QTest::mousePress(pBar, Qt::LeftButton, modifiers, ptStart);
+	move(ptStart + ptFar);
 	QCOMPARE(spy.count(), 1);
 	QCOMPARE(spy.at(0).at(0).value<QWidget*>(), tw.widget(1));
-	QTest::mouseRelease(pBar, Qt::LeftButton, {}, ptStart);
+	QTest::mouseRelease(pBar, Qt::LeftButton, modifiers, ptStart);
+}
+
+/**
+ * Dragging a tab moves it; with Ctrl the page is dragged and the order stays.
+ */
+void TestEditorTabs::dragMovesTab()
+{
+	EditorManager mgr;
+	EditorTabs tabs;
+	QMenu menu;
+	tabs.setWindowMenu(&menu);
+	for (const char* szName : {"a", "b", "c"}) {
+		EditorPage* pPage = newPage(tabs, mgr);
+		QVERIFY(pPage);
+		tabs.setTabText(tabs.indexOf(pPage), QLatin1String(szName));
+	}
+	QVERIFY(showTabs(tabs));
+	tabs.activateWindow();
+	QVERIFY(QTest::qWaitForWindowActive(&tabs));
+	tabs.setCurrentIndex(0);
+	QWidget* pPage = tabs.widget(0);
+
+	QTabBar* pBar = tabs.tabBar();
+	auto drag = [pBar](const QPoint& ptFrom, int nToX,
+		Qt::KeyboardModifiers modifiers) {
+		const int nStep = (nToX > ptFrom.x()) ? 5 : -5;
+		QPoint pt = ptFrom;
+		QTest::mousePress(pBar, Qt::LeftButton, modifiers, pt);
+		while ((nToX - pt.x()) * nStep > 0) {
+			pt.rx() += nStep;
+			QMouseEvent ev(QEvent::MouseMove, QPointF(pt),
+				QPointF(pBar->mapToGlobal(pt)), Qt::NoButton, Qt::LeftButton,
+				modifiers);
+			QApplication::sendEvent(pBar, &ev);
+		}
+		QTest::mouseRelease(pBar, Qt::LeftButton, modifiers, pt);
+	};
+
+	QSignalSpy spyDrag(&tabs, &TabWidget::initiateDrag);
+	QSignalSpy spyChanged(&tabs, &EditorTabs::editorChanged);
+	drag(pBar->tabRect(0).center(), pBar->tabRect(2).center().x() + 20,
+		Qt::NoModifier);
+	QCOMPARE(tabOrder(tabs), QStringLiteral("bca"));
+	QCOMPARE(spyDrag.count(), 0);
+	QCOMPARE(spyChanged.count(), 0);
+	QCOMPARE(tabs.currentWidget(), pPage);
+	QVERIFY(pPage->isVisible());
+	QVERIFY(pPage->isAncestorOf(QApplication::focusWidget()));
+
+	// The Window menu follows the new order
+	menu.popup(QPoint());
+	menu.hide();
+	QStringList slTexts;
+	for (const QAction* pAction : menu.actions())
+		slTexts << pAction->text();
+	QCOMPARE(slTexts, (QStringList{"&0 b", "&1 c", "&2 a"}));
+
+	// The pages have no file, so no system drag starts
+	drag(pBar->tabRect(2).center(), 0, Qt::ControlModifier);
+	QCOMPARE(spyDrag.count(), 1);
+	QCOMPARE(tabOrder(tabs), QStringLiteral("bca"));
+}
+
+/**
+ * The move commands of the tab menu act on the clicked tab; the current page
+ * and the keyboard focus stay.
+ */
+void TestEditorTabs::tabMenuMoves()
+{
+	EditorManager mgr;
+	EditorTabs tabs;
+	for (const char* szName : {"a", "b", "c", "d"}) {
+		EditorPage* pPage = newPage(tabs, mgr);
+		QVERIFY(pPage);
+		tabs.setTabText(tabs.indexOf(pPage), QLatin1String(szName));
+	}
+	QVERIFY(showTabs(tabs));
+	tabs.activateWindow();
+	QVERIFY(QTest::qWaitForWindowActive(&tabs));
+	EditorPage* pCurrent = tabs.getCurrentPage();
+	QCOMPARE(tabs.currentIndex(), 3);
+	pCurrent->setEditorFocus();
+
+	QCOMPARE(enabledTabs(tabs, "tab_move_left"), QStringLiteral("0111"));
+	QCOMPARE(enabledTabs(tabs, "tab_move_first"), QStringLiteral("0111"));
+	QCOMPARE(enabledTabs(tabs, "tab_move_right"), QStringLiteral("1110"));
+	QCOMPARE(enabledTabs(tabs, "tab_move_last"), QStringLiteral("1110"));
+
+	const struct { int nTab; const char* szName; const char* szOrder; } steps[] = {
+		{1, "tab_move_left", "bacd"}, {1, "tab_move_last", "bcda"},
+		{2, "tab_move_first", "dbca"}, {0, "tab_move_right", "bdca"},
+		{0, "tab_move_last", "dcab"}};
+	QSignalSpy spy(&tabs, &EditorTabs::editorChanged);
+	for (const auto& step : steps) {
+		QVERIFY2(chooseTabAction(tabs, step.nTab, step.szName), step.szOrder);
+		QCOMPARE(tabOrder(tabs), QLatin1String(step.szOrder));
+		QCOMPARE(tabs.getCurrentPage(), pCurrent);
+		QVERIFY2(pCurrent->isVisible(), step.szOrder);
+		QVERIFY2(pCurrent->isAncestorOf(QApplication::focusWidget()),
+			step.szOrder);
+	}
+	QCOMPARE(spy.count(), 0);
+
+	// No menu beyond the last tab
+	QTabBar* pBar = tabs.tabBar();
+	emit pBar->customContextMenuRequested(
+		pBar->tabRect(3).center() + QPoint(pBar->tabRect(3).width(), 0));
+	QVERIFY(!tabs.findChild<QMenu*>(QStringLiteral("tab_menu"))->isVisible());
 }
 
 void TestEditorTabs::captionsAndIcons()

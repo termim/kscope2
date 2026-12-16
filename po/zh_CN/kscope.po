@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kscope\n"
 "Report-Msgid-Bugs-To: https://github.com/termim/kscope2/issues\n"
-"POT-Creation-Date: 2026-12-16 00:00-0500\n"
+"POT-Creation-Date: 2026-12-16 11:55-0500\n"
 "PO-Revision-Date: 2007-07-29 11:45+0800\n"
 "Last-Translator: Roy Qu <royqh1979@gmail.com>\n"
 "Language-Team: Simplified Chinese\n"
@@ -1430,7 +1430,7 @@ msgstr "Include"
 msgid "Dot cannot be found in the given path"
 msgstr "在给定的路径中找不到"
 
-#: src/editortabs.cpp:229 src/projectfilesdlg.cpp:229
+#: src/editortabs.cpp:242 src/projectfilesdlg.cpp:229
 #: src/projectfilesdlg.cpp:338 src/projectfilesdlg.cpp:405
 #: src/projectfilesdlg.cpp:430
 #, fuzzy, kde-format
@@ -1438,7 +1438,7 @@ msgstr "在给定的路径中找不到"
 msgid "Question"
 msgstr "函数"
 
-#: src/editortabs.cpp:230
+#: src/editortabs.cpp:243
 #, kde-format
 msgid ""
 "Some files contain unsaved changes.\n"
@@ -1447,15 +1447,37 @@ msgstr ""
 "某些文件中含有未保存的修改。\n"
 "您是否想保存这些文件？"
 
-#: src/editortabs.cpp:365
+#: src/editortabs.cpp:378
 #, kde-format
 msgid "Untitled "
 msgstr "无标题"
 
-#: src/editortabs.cpp:368
+#: src/editortabs.cpp:381
 #, kde-format
 msgid "New unsaved file"
 msgstr "新未保存的文件"
+
+#: src/editortabs.cpp:774
+#, fuzzy, kde-format
+#| msgid "Go &Left"
+msgid "&Move Left"
+msgstr "转到左边(&L)"
+
+#: src/editortabs.cpp:776
+#, fuzzy, kde-format
+#| msgid "Go &Right"
+msgid "Move &Right"
+msgstr "转到右边(&R)"
+
+#: src/editortabs.cpp:778
+#, kde-format
+msgid "Move &First"
+msgstr ""
+
+#: src/editortabs.cpp:780
+#, kde-format
+msgid "Move Las&t"
+msgstr ""
 
 #: src/fileview.cpp:224
 #, fuzzy, kde-format

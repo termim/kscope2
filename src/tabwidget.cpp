@@ -120,8 +120,10 @@ void TabWidget::slotShowTabList()
 /**
  * Detects drags that start on a tab of the tab bar.
  * A drag starts when the left button, pressed over a tab, moves at least the
- * application's drag distance. The initiateDrag() signal is then emitted for
- * the page of that tab.
+ * application's drag distance. If the Ctrl key is held at that moment, the
+ * initiateDrag() signal is emitted for the page of that tab, and the tab bar
+ * gets no more moves until the button is released. Otherwise the tab bar
+ * handles the drag. The choice is made once for each drag.
  * @param	pObj	The watched object
  * @param	pEvent	The event to filter
  * @return	true if the event was consumed, false otherwise
@@ -137,13 +139,21 @@ bool TabWidget::eventFilter(QObject* pObj, QEvent* pEvent)
 		if (pMouse->button() == Qt::LeftButton) {
 			m_ptDragStart = pMouse->position().toPoint();
 			m_nDragTab = tabBar()->tabAt(m_ptDragStart);
+			m_bPageDrag = false;
 		}
 		return false;
 	}
 
 	case QEvent::MouseMove: {
 		QMouseEvent* pMouse = static_cast<QMouseEvent*>(pEvent);
-		if (!(pMouse->buttons() & Qt::LeftButton) || m_nDragTab < 0)
+		if (!(pMouse->buttons() & Qt::LeftButton))
+			return false;
+
+		// The tab bar must not move the tab of a dragged page
+		if (m_bPageDrag)
+			return true;
+
+		if (m_nDragTab < 0)
 			return false;
 
 		if ((pMouse->position().toPoint() - m_ptDragStart).manhattanLength() <
@@ -153,6 +163,10 @@ bool TabWidget::eventFilter(QObject* pObj, QEvent* pEvent)
 
 		QWidget* pPage = widget(m_nDragTab);
 		m_nDragTab = -1;
+		if (!(pMouse->modifiers() & Qt::ControlModifier))
+			return false;
+
+		m_bPageDrag = true;
 		qCDebug(lcTabWidget) << "drag started from tab" << indexOf(pPage);
 		emit initiateDrag(pPage);
 		return true;
@@ -160,6 +174,7 @@ bool TabWidget::eventFilter(QObject* pObj, QEvent* pEvent)
 
 	case QEvent::MouseButtonRelease:
 		m_nDragTab = -1;
+		m_bPageDrag = false;
 		return false;
 
 	default:

@@ -41,8 +41,9 @@ Q_DECLARE_LOGGING_CATEGORY(lcTabWidget)
 /**
  * An extension to the standard Qt tab widget that allows the user to select
  * a tab from a list displayed as a popup menu.
- * The widget also detects drags that start on a tab, and reports them through
- * the initiateDrag() signal.
+ * The widget also detects drags that start on a tab with the Ctrl key held, and
+ * reports them through the initiateDrag() signal. Drags without Ctrl are left
+ * to the tab bar, which moves the tabs if setMovable() is on.
  * @author Elad Lahav
  */
 class TabWidget : public QTabWidget
@@ -57,7 +58,8 @@ public:
 
 signals:
 	/**
-	 * Emitted when the user drags a tab out of the tab bar.
+	 * Emitted when the user drags a page out of the tab bar, with the Ctrl
+	 * key held.
 	 * @param	pPage	The page whose tab is dragged
 	 */
 	void initiateDrag(QWidget* pPage);
@@ -79,6 +81,9 @@ private:
 	/** The index of the tab under the last left-button press, or -1 if no
 		drag can start. */
 	int m_nDragTab = -1;
+
+	/** true from the start of a page drag until the button is released. */
+	bool m_bPageDrag = false;
 
 	static QIcon& listIcon();
 

@@ -32,6 +32,7 @@
 #include <QMenu>
 #include <QMessageBox>
 #include <QMimeData>
+#include <QTabBar>
 #include <QUrl>
 #include <KLocalizedString>
 #include <KTextEditor/Document>
@@ -51,6 +52,9 @@ EditorTabs::EditorTabs(QWidget* pParent) : TabWidget(pParent),
 	// Display close buttons
 	setTabsClosable(true);
 
+	// Drag tabs into another order
+	setMovable(true);
+
 	// Accept file drops
 	setAcceptDrops(true);
 
@@ -62,9 +66,18 @@ EditorTabs::EditorTabs(QWidget* pParent) : TabWidget(pParent),
 	connect(this, &QTabWidget::currentChanged, this,
 		&EditorTabs::slotCurrentChanged);
 
-	// Start dragging a file from a tab
+	// Start dragging a file from a tab (with Ctrl)
 	connect(this, &TabWidget::initiateDrag, this,
 		&EditorTabs::slotInitiateDrag);
+
+	// Show a menu when a tab is clicked with the right button
+	createTabMenu();
+	tabBar()->setContextMenuPolicy(Qt::CustomContextMenu);
+	connect(tabBar(), &QWidget::customContextMenuRequested, this,
+		&EditorTabs::slotTabBarMenu);
+
+	// Keep the focus in the editor when its tab is moved
+	connect(tabBar(), &QTabBar::tabMoved, this, &EditorTabs::slotTabMoved);
 }
 
 /**
@@ -551,7 +564,7 @@ void EditorTabs::dropEvent(QDropEvent* pEvent)
 }
 
 /**
- * Called when an editor tab is dragged from the tab widget.
+ * Called when an editor tab is dragged with the Ctrl key held.
  * Initialises the drag operation with a URL that corresponds to the path of
  * the file being edited in the corresponding page. A page without a file
  * (a new, unsaved file) starts no drag.
@@ -737,4 +750,86 @@ bool EditorTabs::removePage(QWidget* pPage, bool bForce)
 	// Notify the page has been removed
 	emit editorRemoved(pEditPage);
 	return true;
+}
+
+/**
+ * Creates the context menu of the tabs.
+ * The actions work on the page whose tab was clicked (m_pMenuPage), which is
+ * not always the current one.
+ */
+void EditorTabs::createTabMenu()
+{
+	m_pTabMenu = new QMenu(this);
+	m_pTabMenu->setObjectName("tab_menu");
+
+	const auto add = [this](const QString& sText, const char* szName,
+		auto slot) {
+		QAction* pAction = m_pTabMenu->addAction(sText);
+		pAction->setObjectName(QLatin1String(szName));
+		connect(pAction, &QAction::triggered, this, slot);
+		return pAction;
+	};
+
+	// Move the tab
+	m_listLeftActions << add(i18n("&Move Left"), "tab_move_left",
+		[this]() { moveMenuTab(indexOf(m_pMenuPage) - 1); });
+	m_listRightActions << add(i18n("Move &Right"), "tab_move_right",
+		[this]() { moveMenuTab(indexOf(m_pMenuPage) + 1); });
+	m_listLeftActions << add(i18n("Move &First"), "tab_move_first",
+		[this]() { moveMenuTab(0); });
+	m_listRightActions << add(i18n("Move Las&t"), "tab_move_last",
+		[this]() { moveMenuTab(count() - 1); });
+}
+
+/**
+ * Shows the context menu of a tab.
+ * The clicked tab does not become the current one.
+ * This slot is connected to the customContextMenuRequested() signal of the
+ * tab bar.
+ * @param	ptLocal	The clicked point, in coordinates of the tab bar
+ */
+void EditorTabs::slotTabBarMenu(const QPoint& ptLocal)
+{
+	const int nTab = tabBar()->tabAt(ptLocal);
+
+	m_pMenuPage = pageAt(nTab);
+	if (!m_pMenuPage)
+		return;
+
+	for (QAction* pAction : std::as_const(m_listLeftActions))
+		pAction->setEnabled(nTab > 0);
+	for (QAction* pAction : std::as_const(m_listRightActions))
+		pAction->setEnabled(nTab < count() - 1);
+
+	qCDebug(lcEditorTabs) << "tab menu for tab" << nTab << "of" << count();
+	m_pTabMenu->popup(tabBar()->mapToGlobal(ptLocal));
+}
+
+/**
+ * Moves the tab for which the context menu was opened.
+ * @param	nTo	The new index of the tab
+ */
+void EditorTabs::moveMenuTab(int nTo)
+{
+	const int nFrom = indexOf(m_pMenuPage);
+
+	if (nFrom < 0 || nTo < 0 || nTo >= count())
+		return;
+
+	tabBar()->moveTab(nFrom, nTo);
+}
+
+/**
+ * Gives the keyboard focus back to the editor after its tab was moved.
+ * The tab bar takes the focus when the current tab is moved.
+ * This slot is connected to the tabMoved() signal of the tab bar, which is
+ * emitted for drags, too.
+ * @param	nFrom	The old index of the tab
+ * @param	nTo		The new index of the tab
+ */
+void EditorTabs::slotTabMoved(int nFrom, int nTo)
+{
+	qCDebug(lcEditorTabs) << "tab moved from" << nFrom << "to" << nTo;
+	if (m_pCurPage && widget(nTo) == m_pCurPage)
+		m_pCurPage->setEditorFocus();
 }
