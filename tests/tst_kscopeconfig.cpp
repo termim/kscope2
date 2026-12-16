@@ -80,6 +80,7 @@ private slots:
 	void fontsWrittenOnlyWhenChanged();
 	void invalidEnums_data();
 	void invalidEnums();
+	void toolBarStyle();
 	void migration();
 	void noMigrationWhenNewExists();
 	void noMigrationWithExplicitPath();
@@ -284,6 +285,7 @@ void TestKScopeConfig::defaultsOnEmptyFile()
 		QCOMPARE(conf.getExtEditor(), QStringLiteral("kate --line %L %F"));
 		QCOMPARE(conf.getSysProfile(), KScopeConfig::Fast);
 		QCOMPARE(conf.getEditorPopup(), KScopeConfig::Embedded);
+		QCOMPARE(conf.getToolBarStyle(), KScopeConfig::DesktopDefault);
 		QCOMPARE(conf.getGraphOrientation(), QStringLiteral("TB"));
 		QCOMPARE(conf.getGraphMaxNodeDegree(), 10);
 		QCOMPARE(conf.getDefGraphView(), 0);
@@ -377,6 +379,7 @@ void TestKScopeConfig::invalidEnums_data()
 	QTest::newRow("CtagSortOrder") << "CtagSortOrder" << "9";
 	QTest::newRow("SystemProfile") << "SystemProfile" << "7";
 	QTest::newRow("EditorPopup") << "EditorPopup" << "3";
+	QTest::newRow("ToolBarStyle") << "ToolBarStyle" << "3";
 }
 
 void TestKScopeConfig::invalidEnums()
@@ -396,6 +399,32 @@ void TestKScopeConfig::invalidEnums()
 	QCOMPARE(conf.getCtagSortOrder(), KScopeConfig::NameAsc);
 	QCOMPARE(conf.getSysProfile(), KScopeConfig::Fast);
 	QCOMPARE(conf.getEditorPopup(), KScopeConfig::Embedded);
+	QCOMPARE(conf.getToolBarStyle(), KScopeConfig::DesktopDefault);
+}
+
+/**
+ * The look of the toolbar buttons is stored, and the defaults reset it.
+ */
+void TestKScopeConfig::toolBarStyle()
+{
+	QTemporaryDir dir;
+	const QString sFile = dir.filePath(QStringLiteral("kscoperc"));
+
+	for (KScopeConfig::ToolBarStyle style : {KScopeConfig::IconsOnly,
+		KScopeConfig::IconsAndText, KScopeConfig::DesktopDefault}) {
+		KScopeConfig conf;
+		conf.setFilePath(sFile);
+		conf.load();
+		conf.setToolBarStyle(style);
+		conf.store();
+
+		KScopeConfig confRead;
+		confRead.setFilePath(sFile);
+		confRead.load();
+		QCOMPARE(confRead.getToolBarStyle(), style);
+		confRead.loadDefault();
+		QCOMPARE(confRead.getToolBarStyle(), KScopeConfig::DesktopDefault);
+	}
 }
 
 void TestKScopeConfig::migration()

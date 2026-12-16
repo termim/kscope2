@@ -63,6 +63,7 @@ private slots:
 	void defaultsApplied();
 	void defaultOptions();
 	void optionsPage();
+	void toolBarStyle();
 
 private:
 	QTemporaryDir m_dir;
@@ -279,6 +280,7 @@ void TestPreferences::defaultsApplied()
 	Config().setAutoSortFiles(false);
 	Config().setSysProfile(KScopeConfig::Slow);
 	Config().setEditorPopup(KScopeConfig::KScopeOnly);
+	Config().setToolBarStyle(KScopeConfig::IconsOnly);
 	Config().setExtEditor(QStringLiteral("vi"));
 	PreferencesDlg dlg;
 	QSignalSpy spy(&dlg, &PreferencesDlg::applyPref);
@@ -320,6 +322,8 @@ void TestPreferences::checkDefaultOptions(const PrefOpt* pOpt)
 	QVERIFY(pOpt->m_pAutoSortCheck->isChecked());
 	QCOMPARE(pOpt->m_pSysProfileCB->currentText(), QStringLiteral("Fast"));
 	QCOMPARE(pOpt->m_pEditorPopupCB->currentText(), QStringLiteral("Embedded"));
+	QCOMPARE(pOpt->m_pToolBarStyleCB->currentText(),
+		QStringLiteral("Desktop Default"));
 }
 
 /**
@@ -354,6 +358,38 @@ void TestPreferences::optionsPage()
 		pOpt->apply();
 		QCOMPARE(int(Config().getSysProfile()), 1 - int(v.first));
 		QCOMPARE(int(Config().getEditorPopup()), 1 - int(v.second));
+	}
+}
+
+/**
+ * The list "Toolbar Buttons" on the Options page: its entries have the order of
+ * KScopeConfig::ToolBarStyle.
+ */
+void TestPreferences::toolBarStyle()
+{
+	const QStringList slExpected = {"Desktop Default", "Icons Only",
+		"Icons and Text"};
+	
+	for (int i = 0; i < slExpected.size(); i++) {
+		Config().setToolBarStyle(KScopeConfig::ToolBarStyle(i));
+		PreferencesDlg dlg(PreferencesDlg::Options);
+		auto* pOpt = dlg.findChild<PrefOpt*>();
+		QComboBox* pList = pOpt->m_pToolBarStyleCB;
+		QStringList slEntries;
+		for (int j = 0; j < pList->count(); j++)
+			slEntries << pList->itemText(j);
+		QCOMPARE(slEntries, slExpected);
+		QCOMPARE(pList->currentIndex(), i);
+		
+		// Apply the next value
+		const int nNext = (i + 1) % int(slExpected.size());
+		pList->setCurrentIndex(nNext);
+		pOpt->apply();
+		QCOMPARE(int(Config().getToolBarStyle()), nNext);
+		
+		QSignalSpy spy(pOpt, &PrefOpt::modified);
+		emit pList->activated(nNext);
+		QCOMPARE(spy.count(), 1);
 	}
 }
 

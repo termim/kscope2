@@ -57,6 +57,7 @@ PrefOpt::PrefOpt(QWidget* pParent) : QWidget(pParent)
 		&PrefOpt::modified);
 	connect(m_pSysProfileCB, &QComboBox::activated, this, &PrefOpt::modified);
 	connect(m_pEditorPopupCB, &QComboBox::activated, this, &PrefOpt::modified);
+	connect(m_pToolBarStyleCB, &QComboBox::activated, this, &PrefOpt::modified);
 }
 
 /**
@@ -99,6 +100,9 @@ void PrefOpt::load()
 		m_pEditorPopupCB->setCurrentIndex(1);
 		break;
 	}		
+	
+	// The entries have the order of KScopeConfig::ToolBarStyle
+	m_pToolBarStyleCB->setCurrentIndex(Config().getToolBarStyle());
 }
 
 /**
@@ -133,5 +137,8 @@ void PrefOpt::apply()
 		Config().setEditorPopup(KScopeConfig::KScopeOnly);
 		break;
 	}
+	
+	Config().setToolBarStyle(
+		KScopeConfig::ToolBarStyle(m_pToolBarStyleCB->currentIndex()));
 }
 

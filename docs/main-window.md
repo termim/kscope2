@@ -59,6 +59,17 @@ KDE Frameworks write all except the layout of the docks, which `KScope::queryClo
 saves. At start-up it is restored last, so it decides. Without a saved layout, the query
 window is 220 pixels high and the file list 260 pixels wide.
 
+KDE Frameworks also save the look of the buttons of each toolbar, which the user can
+change with a right-click. So `KScope::applyToolBarStyle()` changes the toolbars only when
+the setting `Options/ToolBarStyle` has changed:
+
+- It stores KScope's settings at once. KDE Frameworks save the toolbars before the window
+  closes, but KScope stores its settings only in `queryClose()`. After a crash, the
+  setting and the toolbars would differ, and the setting could not reset them.
+- For the desktop default it tries the styles until `KToolBar::saveSettings()` writes no
+  style, which means that it is the default. `KToolBar::applySettings()` cannot restore
+  the default once a style was set.
+
 The groups `[MainWindow*]` and `[Shortcuts]`, the toolbar groups and the dock keys in
 `Workspace` of a file from KScope 1.6 are ignored and kept.
 

@@ -129,7 +129,8 @@ KScopeConfig::ConfParams KScopeConfig::s_cpDef = {
 	Embedded, // Editor context menu
 	"TB",  // Call graph orientation
 	10, // Maximum calls per graph node
-	0 // Default graph view
+	0, // Default graph view
+	DesktopDefault // Toolbar buttons
 };
 
 /**
@@ -335,6 +336,8 @@ void KScopeConfig::load()
 		s_cpDef.nGraphMaxNodeDegree);
 	m_cp.nDefGraphView = Kde3Config::readInt(grp, "DefGraphView",
 		s_cpDef.nDefGraphView);
+	m_cp.toolBarStyle = (ToolBarStyle)readEnum(grp, "ToolBarStyle",
+		s_cpDef.toolBarStyle, IconsAndText);
 	
 	// Main window layout; the dock keys of KScope 1.6 in this group are
 	// not used and stay untouched
@@ -407,6 +410,7 @@ void KScopeConfig::store()
 	grp.writeEntry("GraphOrientation", m_cp.sGraphOrient);
 	grp.writeEntry("GraphMaxNodeDegree", m_cp.nGraphMaxNodeDegree);
 	grp.writeEntry("DefGraphView", m_cp.nDefGraphView);
+	grp.writeEntry("ToolBarStyle", (uint)m_cp.toolBarStyle);
 	
 	// Do not report it's the first time on the next run
 	grp = conf()->group(QStringLiteral("General"));
@@ -971,6 +975,24 @@ int KScopeConfig::getDefGraphView() const
 void KScopeConfig::setDefGraphView(int nDefGraphView)
 {
 	m_cp.nDefGraphView = nDefGraphView;
+}
+
+/**
+ * @return	The look of the toolbar buttons in the main window (see
+ *			ToolBarStyle)
+ */
+KScopeConfig::ToolBarStyle KScopeConfig::getToolBarStyle() const
+{
+	return m_cp.toolBarStyle;
+}
+
+/**
+ * @param	style	The look of the toolbar buttons in the main window (see
+ *					ToolBarStyle)
+ */
+void KScopeConfig::setToolBarStyle(KScopeConfig::ToolBarStyle style)
+{
+	m_cp.toolBarStyle = style;
 }
 
 /**

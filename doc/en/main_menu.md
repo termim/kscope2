@@ -172,7 +172,8 @@ This menu displays the full path of each file edited in an open window. Clicking
 
 - **Settings → Toolbars Shown**
 
-  Shows or hides each of the toolbars.
+  Shows or hides each of the toolbars. To show only icons, or icons and text, see
+  [the Options page](config_dlg.md#the-options-page).
 
 - **Settings → Configure Keyboard Shortcuts...**
 

@@ -143,6 +143,7 @@ describes how the settings of KScope 1.6 are taken over. Values follow the
 | `Options`       | `GraphOrientation`                          | string   | `TB`                | `TB`, `LR`, `BT` or `RL`                                                                |
 | `Options`       | `GraphMaxNodeDegree`                        | int      | 10                  | Maximal number of calls per graph node                                                  |
 | `Options`       | `DefGraphView`                              | int      | 0                   | 0 graph, 1 called functions, 2 calling functions                                        |
+| `Options`       | `ToolBarStyle`                              | enum     | 0                   | Toolbar buttons: 0 as the desktop, 1 icons only, 2 icons and text                       |
 | `General`       | `FirstTime`                                 | bool     | `true`              | The next start is the first one                                                         |
 | `General`       | `ShowWelcomeDlg`                            | bool     | `true`              | Show the Welcome message                                                                |
 | `Workspace`     | `Qt6State`                                  | base64   | empty               | Layout of the docks                                                                     |

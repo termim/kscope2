@@ -54,8 +54,10 @@
 #include <KConfigGroup>
 #include <kconfig_version.h>
 #include <KLocalizedString>
+#include <KSharedConfig>
 #include <KTextEditor/Document>
 #include <KTextEditor/View>
+#include <KToolBar>
 #include <memory>
 
 #include "bookmarksdlg.h"
@@ -1112,6 +1114,7 @@ private slots:
 	void openCscopeOutDialog();
 	void incompatibleVersion();
 	void historyPages();
+	void toolBarStyle();
 
 private:
 	/** XDG_CONFIG_HOME, XDG_DATA_HOME, XDG_STATE_HOME, XDG_CACHE_HOME and
@@ -1142,7 +1145,17 @@ void TestApplication::init()
 	Config().setFont(KScopeConfig::QueryWindow,
 		QFontDatabase::systemFont(QFontDatabase::GeneralFont));
 	Config().setWorkspaceState(QByteArray());
+	Config().setToolBarStyle(KScopeConfig::DesktopDefault);
 	Config().store();
+
+	// KDE Frameworks store the look of each toolbar
+	KSharedConfig::Ptr pConf = KSharedConfig::openConfig();
+	pConf->deleteGroup(QStringLiteral("Qt6MainWindow"));
+#if KCONFIG_VERSION >= QT_VERSION_CHECK(6, 33, 0)
+	QVERIFY(pConf->syncNow());
+#else
+	QVERIFY(pConf->sync());
+#endif
 }
 
 /**
@@ -3026,6 +3039,79 @@ void TestApplication::globalBookmarks()
 	});
 	box.action("go_bookmarks")->trigger();
 	QCOMPARE(box.cursor(), QStringLiteral("src/util/log.c:7:1"));
+}
+
+/**
+ * The setting for the toolbar buttons changes all toolbars, but only when its
+ * value changes: the look given to a single toolbar is kept until then.
+ */
+void TestApplication::toolBarStyle()
+{
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+
+	const auto styles = [&box]() {
+		QList<int> listStyles;
+		for (const KToolBar* pBar : box.m_pWindow->toolBars())
+			listStyles << pBar->toolButtonStyle();
+		return listStyles;
+	};
+	const auto restart = [&box]() {
+		return box.m_pWindow->close() && box.openWindow();
+	};
+	const auto choose = [&box, &context](const char* szEntry) {
+		setOptions(&context, box.action("options_configure"),
+			[szEntry](PrefOpt* pPage) {
+				pPage->m_pToolBarStyleCB->setCurrentText(
+					QLatin1String(szEntry));
+			});
+	};
+	const QList<int> listDefault = styles();
+	const QList<int> listIcons(5, Qt::ToolButtonIconOnly);
+	QCOMPARE(listDefault.size(), 5);
+
+	choose("Icons Only");
+	QCOMPARE(styles(), listIcons);
+	QVERIFY(restart());
+	QCOMPARE(styles(), listIcons);
+
+	// A right-click changes one toolbar. Another change in the preferences
+	// keeps it.
+	const QString sBar = QStringLiteral("projectToolBar");
+	KToolBar* pBar = box.m_pWindow->toolBar(sBar);
+	QList<int> listSingle = listIcons;
+	listSingle[box.m_pWindow->toolBars().indexOf(pBar)] =
+		Qt::ToolButtonTextUnderIcon;
+	pBar->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
+	pBar->setIconSize(QSize(32, 32));
+	box.m_pWindow->setSettingsDirty();
+	setOptions(&context, box.action("options_configure"), [](PrefOpt* pPage) {
+		pPage->m_pReadOnlyCheck->toggle();
+	});
+	QCOMPARE(styles(), listSingle);
+	QVERIFY(restart());
+	QCOMPARE(styles(), listSingle);
+
+	choose("Icons and Text");
+	QCOMPARE(styles(), QList<int>(5, Qt::ToolButtonTextBesideIcon));
+	choose("Icons Only");
+	QCOMPARE(styles(), listIcons);
+	choose("Desktop Default");
+	QCOMPARE(styles(), listDefault);
+	QVERIFY(restart());
+	QCOMPARE(styles(), listDefault);
+	QCOMPARE(box.m_pWindow->toolBar(sBar)->iconSize(), QSize(32, 32));
+
+	// After a crash, the setting still agrees with the toolbars
+	choose("Icons Only");
+	Config().load();
+	QVERIFY(box.openWindow());
+	QCOMPARE(styles(), listIcons);
+	QCOMPARE(Config().getToolBarStyle(), KScopeConfig::IconsOnly);
+	choose("Desktop Default");
+	QCOMPARE(styles(), listDefault);
 }
 
 /**

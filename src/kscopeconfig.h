@@ -80,6 +80,10 @@ public:
 		parts. */
 	enum EditorPopup { Embedded, KScopeOnly };	
 	
+	/** How the toolbar buttons of the main window look: as set for the
+		desktop, with icons only, or with the text beside the icon. */
+	enum ToolBarStyle { DesktopDefault, IconsOnly, IconsAndText };
+	
 	void setFilePath(const QString&);
 	QString getFilePath() const;
 	static QString defaultFilePath();
@@ -142,6 +146,8 @@ public:
 	void setGraphMaxNodeDegree(int);
 	int getDefGraphView() const;
 	void setDefGraphView(int);
+	ToolBarStyle getToolBarStyle() const;
+	void setToolBarStyle(ToolBarStyle);
 	
 private:
 	/** The configuration file, opened on first use (@see conf()). */
@@ -225,6 +231,9 @@ private:
 		
 		/** Default view for the call graph dialogue. */
 		int nDefGraphView;
+		
+		/** The look of the toolbar buttons in the main window. */
+		ToolBarStyle toolBarStyle;
 	};
 
 	/** The current configuration parameters */

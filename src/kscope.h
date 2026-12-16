@@ -32,6 +32,7 @@
 #include <QStringList>
 #include <QTimer>
 #include <KXmlGuiWindow>
+#include "kscopeconfig.h"
 
 class QDockWidget;
 class QDropEvent;
@@ -95,6 +96,7 @@ protected:
 private:
 	void applyBackendSettings();
 	void applyViewSettings();
+	void applyToolBarStyle();
 	
 	/** A project manager used to load projects and read their properties. */
 	ProjectManager* m_pProjMgr = nullptr;
@@ -184,6 +186,9 @@ private:
 	 * The handbook window, if open (one per main window).
 	 */
 	QPointer<HandbookDlg> m_pHandbookDlg;
+	
+	/** The toolbar style applied last. */
+	KScopeConfig::ToolBarStyle m_toolBarStyle = KScopeConfig::DesktopDefault;
 	
 	void initMainWindow();
 	void initCscope();

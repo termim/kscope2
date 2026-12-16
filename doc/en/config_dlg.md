@@ -120,3 +120,15 @@ This page allows the user to configure certain parameters that affect the behavi
   - KScope Only: Only Cscope actions are available through the context menu.
 
   The second choice provides quicker access to Cscope commands, but the editor's menu is discarded.
+
+- **Toolbar Buttons**
+
+  Selects how the buttons of all toolbars in the main window look:
+
+  - Desktop Default: As set for the desktop.
+  - Icons Only: Only the icons are shown.
+  - Icons and Text: The text is shown beside the icon.
+
+  To change a single toolbar, right-click it. It keeps its look until this setting is
+  changed. To give all toolbars the same look again, choose another value, press Apply, and
+  change it back.

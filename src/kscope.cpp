@@ -43,8 +43,11 @@
 #include <QTextStream>
 #include <QUrl>
 #include <KActionCollection>
+#include <KConfig>
+#include <KConfigGroup>
 #include <KLocalizedString>
 #include <KShell>
+#include <KToolBar>
 #include <KXMLGUIClient>
 #include <KXMLGUIFactory>
 #include <KTextEditor/View>
@@ -86,6 +89,37 @@
 
 Q_LOGGING_CATEGORY(lcApp, "kscope.app", QtInfoMsg)
 
+namespace
+{
+
+/**
+ * Gives the buttons of a toolbar the look set for the desktop.
+ * KToolBar has no function for this: applySettings() ignores a missing entry
+ * once a style was set. But saveSettings() writes no entry for the default
+ * style, so the styles are tried until this is the case.
+ * @param	pBar	The toolbar
+ */
+void resetToolBarStyle(KToolBar* pBar)
+{
+	KConfig conf(QString(), KConfig::SimpleConfig); // In memory only
+	KConfigGroup grp = conf.group(QStringLiteral("ToolBar"));
+
+	for (Qt::ToolButtonStyle style : {Qt::ToolButtonTextBesideIcon,
+		Qt::ToolButtonIconOnly, Qt::ToolButtonTextUnderIcon,
+		Qt::ToolButtonTextOnly}) {
+		pBar->setToolButtonStyle(style);
+		pBar->saveSettings(grp);
+		if (!grp.hasKey("ToolButtonStyle"))
+			return;
+	}
+
+	qCWarning(lcApp) << "no default style found for toolbar"
+		<< pBar->objectName();
+	pBar->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+}
+
+} // namespace
+
 /**
  * Class constructor.
  * @param	pParent	The parent widget
@@ -96,6 +130,10 @@ KScope::KScope(QWidget* pParent) : KXmlGuiWindow(pParent)
 
 	// Load configuration
 	Config().load();
+	
+	// KDE Frameworks restore the look of each toolbar, so it is only applied
+	// when the setting changes
+	m_toolBarStyle = Config().getToolBarStyle();
 	
 	// The tool back-ends do not read the configuration themselves
 	applyBackendSettings();
@@ -1998,6 +2036,42 @@ void KScope::applyViewSettings()
 }
 
 /**
+ * Changes the buttons of all toolbars, if the setting has changed since the
+ * last time. Otherwise the toolbars are left alone: the user can give a single
+ * toolbar another look by right-clicking it.
+ */
+void KScope::applyToolBarStyle()
+{
+	if (Config().getToolBarStyle() == m_toolBarStyle)
+		return;
+
+	m_toolBarStyle = Config().getToolBarStyle();
+	const QList<KToolBar*> listBars = toolBars();
+	for (KToolBar* pBar : listBars) {
+		switch (m_toolBarStyle) {
+		case KScopeConfig::DesktopDefault:
+			resetToolBarStyle(pBar);
+			break;
+
+		case KScopeConfig::IconsOnly:
+			pBar->setToolButtonStyle(Qt::ToolButtonIconOnly);
+			break;
+
+		case KScopeConfig::IconsAndText:
+			pBar->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+			break;
+		}
+	}
+
+	// KDE Frameworks save the toolbars before the window closes. Store the
+	// setting now, too, so that they still agree after a crash.
+	setSettingsDirty();
+	Config().store();
+	qCDebug(lcApp) << "toolbar style" << m_toolBarStyle << "applied to"
+		<< listBars.size() << "toolbars";
+}
+
+/**
  * Applies the selected user preferences once the "Apply" or "OK" buttons in
  * the preferences dialog is clicked.
  */
@@ -2016,6 +2090,8 @@ void KScope::slotApplyPref()
 
 	// Enable/disable the external editor menu item
 	m_pActions->enableExtEditor(Config().useExtEditor());
+
+	applyToolBarStyle();
 }
 
 /**
