@@ -21,6 +21,7 @@
 #include <QHeaderView>
 #include <QScrollBar>
 #include <QSignalSpy>
+#include <QStyledItemDelegate>
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QtTest>
@@ -98,6 +99,16 @@ QStringList rowTexts(const QTreeWidgetItem* pItem)
 	return sl;
 }
 
+// The text that a view paints in the File column of an item.
+QString shownFile(const QueryView& view, const QTreeWidgetItem* pItem)
+{
+	const auto* pDelegate = qobject_cast<QStyledItemDelegate*>(
+		view.itemDelegateForColumn(1));
+
+	return pDelegate ? pDelegate->displayText(pItem->text(1), QLocale()) :
+		QStringLiteral("no delegate");
+}
+
 // Clicks a header section of a shown view.
 void clickHeader(QTreeView& view, int nCol)
 {
@@ -136,6 +147,7 @@ class TestQueryViews : public QObject
 
 private slots:
 	void initTestCase();
+	void cleanup();
 	void queryResultsFromFixture();
 	void columnsGrow();
 	void querySortNumericLine();
@@ -144,6 +156,12 @@ private slots:
 	void queryNoResults();
 	void selectNextPrev();
 	void copyToClipboard();
+	void relativePaths_data();
+	void relativePaths();
+	void relativePathsFilter();
+	void relativePathsRootChange();
+	void relativePathsInAllViews();
+	void pageSaveLoad_data();
 	void pageSaveLoad();
 	void prefsApplied();
 	void historyOrderAndNavigation();
@@ -159,6 +177,11 @@ void TestQueryViews::initTestCase()
 	KLocalizedString::setApplicationDomain("kscope");
 	CscopeFrontend::setProgramPath(sTrue);
 	CscopeFrontend::init(QDir::tempPath(), 0);
+}
+
+void TestQueryViews::cleanup()
+{
+	QueryView::setSourceRoot(QString());
 }
 
 void TestQueryViews::queryResultsFromFixture()
@@ -373,8 +396,179 @@ void TestQueryViews::copyToClipboard()
 	}
 }
 
+void TestQueryViews::relativePaths_data()
+{
+	QTest::addColumn<QString>("sRoot");
+	QTest::addColumn<QString>("sPath");
+	QTest::addColumn<QString>("sShown");
+	QTest::addColumn<QString>("sAbsolute");
+
+	auto row = [](const char* szName, const char* szRoot, const char* szPath,
+		const char* szShown, const char* szAbsolute) {
+		QTest::newRow(szName) << QString::fromLatin1(szRoot)
+			<< QString::fromLatin1(szPath) << QString::fromLatin1(szShown)
+			<< QString::fromLatin1(szAbsolute);
+	};
+	row("under", "/p", "/p/src/a.c", "src/a.c", "/p/src/a.c");
+	row("similar name", "/p", "/p2/x.c", "/p2/x.c", "/p2/x.c");
+	row("system", "/p", "/usr/include/stdio.h", "/usr/include/stdio.h",
+		"/usr/include/stdio.h");
+	row("root is /", "/", "/p/src/a.c", "/p/src/a.c", "/p/src/a.c");
+	row("no root", "", "/p/src/a.c", "/p/src/a.c", "/p/src/a.c");
+	// From the cscope.out of a temporary project
+	row("stored relative", "/p", "src/a.c", "src/a.c", "/p/src/a.c");
+}
+
+/**
+ * Only the shown path is relative. The item, opening a record and the iterator
+ * use the stored path; the tool-tip and Copy File the absolute one.
+ */
+void TestQueryViews::relativePaths()
+{
+	QFETCH(QString, sRoot);
+	QFETCH(QString, sPath);
+	QFETCH(QString, sShown);
+	QFETCH(QString, sAbsolute);
+
+	QueryView::setSourceRoot(sRoot);
+	QueryView view;
+	QSignalSpy spy(&view, &QueryView::lineRequested);
+	QTreeWidgetItem* pItem = view.addRecord(QStringLiteral("f"), sPath,
+		QStringLiteral("7"), QStringLiteral("f();"));
+
+	QCOMPARE(shownFile(view, pItem), sShown);
+	QCOMPARE(pItem->text(1), sPath);
+	QCOMPARE(view.getIterator().getFile(), sPath);
+	QCOMPARE(pItem->toolTip(1), sAbsolute);
+	QVERIFY(pItem->toolTip(0).isEmpty());
+
+	view.slotCopy(pItem, 1);
+	QCOMPARE(QGuiApplication::clipboard()->text(), sAbsolute);
+	view.slotCopy(pItem, 3);
+	QCOMPARE(QGuiApplication::clipboard()->text(), QStringLiteral("f();"));
+
+	view.slotRecordSelected(pItem);
+	QCOMPARE(spy.count(), 1);
+	QCOMPARE(spy.at(0).at(0).toString(), sPath);
+}
+
+/**
+ * Filter matches the shown path, so "^src/" finds the files in src.
+ */
+void TestQueryViews::relativePathsFilter()
+{
+	const QString sRoot = QStringLiteral("/home/u/proj");
+	QByteArray baData = readFixture(QStringLiteral("query-L0-log_msg.out"));
+	QueryView view;
+
+	baData.replace("$SAMPLE", sRoot.toUtf8());
+	runQuery(view, baData);
+	QCOMPARE(view.topLevelItemCount(), 8);
+
+	auto filter = [&view](const QString& sPattern) {
+		QTimer::singleShot(0, [sPattern]() {
+			auto* pDlg = qobject_cast<SearchResultsDlg*>(
+				QApplication::activeModalWidget());
+			QVERIFY(pDlg);
+			pDlg->m_pRegExpRadio->setChecked(true);
+			pDlg->m_pNegateCheck->setChecked(false);
+			pDlg->m_pSearchEdit->setText(sPattern);
+			pDlg->m_pOKButton->click();
+		});
+		view.slotFilter(1);
+
+		QStringList slVisible;
+		for (QueryView::Iterator itr = view.getIterator(); !itr.isEOF();
+			itr.next()) {
+			slVisible += itr.getFile();
+		}
+		view.slotShowAll();
+		return slVisible;
+	};
+
+	// Without a root, the path starts with /
+	QVERIFY(filter(QStringLiteral("^src/")).isEmpty());
+
+	QueryView::setSourceRoot(sRoot);
+	const QStringList slVisible = filter(QStringLiteral("^src/"));
+	QCOMPARE(slVisible.size(), 7);
+	for (const QString& sFile : slVisible)
+		QVERIFY2(sFile.startsWith(sRoot + "/src/"), qPrintable(sFile));
+	QVERIFY(filter(QStringLiteral("proj")).isEmpty());
+}
+
+/**
+ * Open views follow a new root, and the column grows if paths get longer.
+ */
+void TestQueryViews::relativePathsRootChange()
+{
+	const QString sRoot = QStringLiteral("/a/rather/long/path/of/a/source/root");
+	QueryView::setSourceRoot(sRoot);
+	QueryView view;
+	QTreeWidgetItem* pItem = view.addRecord(QStringLiteral("f"),
+		sRoot + "/a.c", QStringLiteral("7"), QStringLiteral("f();"));
+	QTreeWidgetItem* pRaw = view.addRecord(QStringLiteral("g"),
+		QStringLiteral("b.c"), QStringLiteral("8"), QStringLiteral("g();"));
+	view.show();
+	QVERIFY(QTest::qWaitForWindowExposed(&view));
+	QCOMPARE(shownFile(view, pItem), QStringLiteral("a.c"));
+	const int nWidth = view.columnWidth(1);
+
+	QueryView::setSourceRoot(QStringLiteral("/other"));
+	QCOMPARE(QueryView::getSourceRoot(), QStringLiteral("/other"));
+	QCOMPARE(shownFile(view, pItem), sRoot + "/a.c");
+	QCOMPARE(pItem->toolTip(1), sRoot + "/a.c");
+	QCOMPARE(pRaw->toolTip(1), QStringLiteral("/other/b.c"));
+	QVERIFY(view.columnWidth(1) > nWidth);
+	QVERIFY(view.columnWidth(1) >=
+		view.fontMetrics().horizontalAdvance(sRoot + "/a.c"));
+}
+
+/**
+ * Position history, call trees and make errors are query views, too.
+ */
+void TestQueryViews::relativePathsInAllViews()
+{
+	const QString sPath = QStringLiteral("/p/src/a.c");
+	QueryView::setSourceRoot(QStringLiteral("/p"));
+
+	HistoryPage page;
+	page.addRecord(sPath, 1, QStringLiteral("x"));
+	HistoryView* pHistory = page.findChild<HistoryView*>();
+	QCOMPARE(shownFile(*pHistory, pHistory->topLevelItem(0)),
+		QStringLiteral("src/a.c"));
+
+	// The same position is still recognised
+	page.addRecord(sPath, 1, QStringLiteral("x"));
+	QCOMPARE(pHistory->topLevelItemCount(), 1);
+
+	TreeWidget tree;
+	tree.setRoot(QStringLiteral("main"));
+	QTreeWidgetItem* pCall = tree.addRecord(QStringLiteral("init"), sPath,
+		QStringLiteral("12"), QStringLiteral("init();"), tree.topLevelItem(0));
+	QCOMPARE(shownFile(tree, pCall), QStringLiteral("src/a.c"));
+	QCOMPARE(pCall->toolTip(1), sPath);
+
+	MakeDlg dlg;
+	QTreeWidgetItem* pError = dlg.m_pErrorView->addRecord(QString(), sPath,
+		QStringLiteral("12"), QStringLiteral("error"));
+	QCOMPARE(shownFile(*dlg.m_pErrorView, pError), QStringLiteral("src/a.c"));
+}
+
+void TestQueryViews::pageSaveLoad_data()
+{
+	QTest::addColumn<QString>("sRoot");
+
+	// The root changes nothing in the file
+	QTest::newRow("no root") << QString();
+	QTest::newRow("root") << QStringLiteral("$SAMPLE");
+}
+
 void TestQueryViews::pageSaveLoad()
 {
+	QFETCH(QString, sRoot);
+	QueryView::setSourceRoot(sRoot);
+
 	QTemporaryDir dir;
 	QVERIFY(dir.isValid());
 	const QString sProjPath = dir.path();
@@ -618,6 +812,8 @@ void TestQueryViews::treeLazyExpand()
 void TestQueryViews::treeSave()
 {
 	// formats.md section 5 example: main calls init at /src/main.c:12
+	// (a source root does not change the stored path)
+	QueryView::setSourceRoot(QStringLiteral("/src"));
 	{
 		TreeWidget tree;
 		tree.setMode(TreeWidget::Called);

@@ -188,6 +188,7 @@ private:
 	void initMainWindow();
 	void initCscope();
 	bool getSymbol(uint&, QString&, bool&, bool bPrompt = true);
+	void setSourceRoot(const QString& sRoot);
 	EditorPage* addEditor(const QString&s);
 	EditorPage* createEditorPage();
 	void dropEditorShortcuts(KXMLGUIClient*);

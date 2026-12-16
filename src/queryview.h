@@ -37,9 +37,9 @@ Q_DECLARE_LOGGING_CATEGORY(lcQueryView)
 
 /**
  * Items in a query view.
- * The sole purpose for creating a new class is to be able to sort query
- * results numerically by line number. Items with equal sort keys keep their
- * insertion order.
+ * Sorts query results numerically by line number; items with equal sort keys
+ * keep their insertion order. Also provides a tool-tip with the absolute path
+ * of the file.
  * @author Elad Lahav
  */
 class QueryViewItem : public QTreeWidgetItem
@@ -48,6 +48,7 @@ public:
 	QueryViewItem(const QStringList& slTexts, int nLineCol, quint64 nIndex);
 
 	bool operator<(const QTreeWidgetItem& other) const override;
+	QVariant data(int nCol, int nRole) const override;
 
 private:
 	/** The index of the column holding the line numbers. */
@@ -65,7 +66,8 @@ private:
  * which needs to refer to locations in the source code (@see
  * HistoryView).
  * The view has 4 columns, for showing the function name, file path, line
- * number and line text of a code location.
+ * number and line text of a code location. Paths under the source root are shown
+ * relative to it, but the items keep the paths as they were added.
  * The widget owns a popup menu which allows users to copy information
  * from records, filter records, and more.
  * @author Elad Lahav
@@ -77,6 +79,9 @@ class QueryView : public QTreeWidget
 public:
 	explicit QueryView(QWidget* pParent = nullptr);
 	~QueryView();
+
+	static void setSourceRoot(const QString& sRoot);
+	static const QString& getSourceRoot();
 
 	virtual QTreeWidgetItem* addRecord(const QString&, const QString&,
 		const QString&, const QString&, QTreeWidgetItem* pParent = nullptr);
@@ -170,6 +175,8 @@ protected:
 	void setSortable(bool bSortable);
 
 private:
+	static QString& sourceRoot();
+
 	/** Insertion counter for new items (see QueryViewItem). */
 	quint64 m_nNextIndex;
 

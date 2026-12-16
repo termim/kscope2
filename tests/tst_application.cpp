@@ -39,6 +39,7 @@
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QStatusBar>
+#include <QStyledItemDelegate>
 #include <QTabBar>
 #include <QTemporaryDir>
 #include <QTextBlock>
@@ -409,11 +410,16 @@ QStringList cutTexts(QTreeWidget* pList)
 
 	for (QTreeWidgetItemIterator itr(pList); *itr != nullptr; ++itr) {
 		for (int i = 0; i < pList->columnCount(); i++) {
-			if (!pList->isColumnHidden(i) && pList->visualRect(
-				pList->indexFromItem(*itr, i)).width() <
-				pList->fontMetrics().horizontalAdvance((*itr)->text(i))) {
-				slCut << QString::number(i) + QStringLiteral(": ") +
-					(*itr)->text(i);
+			const QModelIndex index = pList->indexFromItem(*itr, i);
+			const auto* pDelegate = qobject_cast<QStyledItemDelegate*>(
+				pList->itemDelegateForIndex(index));
+
+			// The painted text: query views shorten the stored file paths
+			const QString sShown = pDelegate ? pDelegate->displayText(
+				(*itr)->text(i), pList->locale()) : (*itr)->text(i);
+			if (!pList->isColumnHidden(i) && pList->visualRect(index).width() <
+				pList->fontMetrics().horizontalAdvance(sShown)) {
+				slCut << QString::number(i) + QStringLiteral(": ") + sShown;
 			}
 		}
 	}

@@ -59,6 +59,7 @@
 #include "openprojectdlg.h"
 #include "projectbase.h"
 #include "projectmanager.h"
+#include "queryview.h"
 #include "querywidget.h"
 #include "welcomedlg.h"
 
@@ -159,6 +160,7 @@ private slots:
 	void defaultShortcuts();
 	void noShortcuts();
 	void projectGroup();
+	void sourceRootFollowsProject();
 	void dockObjectNames();
 	void dockToggles();
 	void workspaceStateRoundTrip();
@@ -414,6 +416,32 @@ void TestMainWindow::projectGroup()
 	pActions->slotEnableProjectActions(true);
 	QVERIFY(pColl->action(QStringLiteral("cscope_references"))->isEnabled());
 	QVERIFY(pColl->action(QStringLiteral("query_new"))->isEnabled());
+	delete w;
+}
+
+/**
+ * The query views show paths relative to the root of the open project.
+ */
+void TestMainWindow::sourceRootFollowsProject()
+{
+	QTemporaryDir dir;
+	QVERIFY(dir.isValid());
+	QFile file(dir.filePath(QStringLiteral("cscope.out")));
+	QVERIFY(file.open(QIODevice::WriteOnly));
+	file.write("cscope 15 /p               0000000000\n");
+	file.close();
+
+	QPointer<KScope> w = new KScope();
+	QVERIFY(QueryView::getSourceRoot().isEmpty());
+
+	QVERIFY(w->openCscopeOut(file.fileName()));
+	QCOMPARE(QueryView::getSourceRoot(), dir.path());
+
+	QAction* pClose = w->actionCollection()->action(
+		QStringLiteral("project_close"));
+	QVERIFY(pClose->isEnabled());
+	pClose->trigger();
+	QVERIFY(QueryView::getSourceRoot().isEmpty());
 	delete w;
 }
 

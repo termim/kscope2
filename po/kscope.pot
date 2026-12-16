@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kscope 2.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/termim/kscope2/issues\n"
-"POT-Creation-Date: 2026-12-15 21:19-0500\n"
+"POT-Creation-Date: 2026-12-15 21:24-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -983,25 +983,25 @@ msgid "Search In:"
 msgstr ""
 
 #. i18n: file: src/searchresultslayout.ui:69
-#: rc.cpp:346 src/ctagslist.cpp:215 src/queryview.cpp:104
+#: rc.cpp:346 src/ctagslist.cpp:215 src/queryview.cpp:148
 #, kde-format
 msgid "Function"
 msgstr ""
 
 #. i18n: file: src/searchresultslayout.ui:74
-#: rc.cpp:348 src/filelist.cpp:52 src/queryview.cpp:104
+#: rc.cpp:348 src/filelist.cpp:52 src/queryview.cpp:148
 #, kde-format
 msgid "File"
 msgstr ""
 
 #. i18n: file: src/searchresultslayout.ui:79
-#: rc.cpp:350 src/ctagslist.cpp:95 src/queryview.cpp:105
+#: rc.cpp:350 src/ctagslist.cpp:95 src/queryview.cpp:149
 #, kde-format
 msgid "Line"
 msgstr ""
 
 #. i18n: file: src/searchresultslayout.ui:84
-#: rc.cpp:352 src/queryview.cpp:105
+#: rc.cpp:352 src/queryview.cpp:149
 #, kde-format
 msgid "Text"
 msgstr ""
@@ -1468,9 +1468,9 @@ msgstr ""
 
 #: src/graphwidget.cpp:373 src/graphwidget.cpp:961 src/kscope.cpp:386
 #: src/kscope.cpp:407 src/kscope.cpp:456 src/kscope.cpp:489 src/kscope.cpp:670
-#: src/kscope.cpp:795 src/kscope.cpp:871 src/kscope.cpp:1349
-#: src/kscope.cpp:1374 src/kscope.cpp:1565 src/kscope.cpp:1918
-#: src/kscope.cpp:2057 src/kscope.cpp:2063 src/main.cpp:55
+#: src/kscope.cpp:795 src/kscope.cpp:871 src/kscope.cpp:1350
+#: src/kscope.cpp:1375 src/kscope.cpp:1579 src/kscope.cpp:1932
+#: src/kscope.cpp:2071 src/kscope.cpp:2077 src/main.cpp:55
 #, kde-format
 msgid "KScope"
 msgstr ""
@@ -1489,7 +1489,7 @@ msgid ""
 "can be adjusted by clicking the dialogue's \"Preferences\" button"
 msgstr ""
 
-#: src/handbookdlg.cpp:71 src/kscope.cpp:1308
+#: src/handbookdlg.cpp:71 src/kscope.cpp:1309
 #, kde-format
 msgid "KScope Handbook"
 msgstr ""
@@ -1567,7 +1567,7 @@ msgstr ""
 msgid "Verifying Cscope installation..."
 msgstr ""
 
-#: src/kscope.cpp:1309
+#: src/kscope.cpp:1310
 #, kde-format
 msgid ""
 "The KScope handbook is not installed.\n"
@@ -1575,19 +1575,19 @@ msgid ""
 "%1"
 msgstr ""
 
-#: src/kscope.cpp:1341
+#: src/kscope.cpp:1342
 #, kde-format
 msgid "Verifying Cscope installation...Done"
 msgstr ""
 
-#: src/kscope.cpp:1349
+#: src/kscope.cpp:1350
 #, kde-format
 msgid ""
 "Cscope may not be properly installed on this system.\n"
 "Please check the Cscope path specified in KScope's configuration dialogue."
 msgstr ""
 
-#: src/kscope.cpp:1375
+#: src/kscope.cpp:1376
 #, kde-format
 msgid ""
 "KScope cannot run the kscope_config script, so it did not check Cscope.\n"
@@ -1596,39 +1596,39 @@ msgid ""
 "%1"
 msgstr ""
 
-#: src/kscope.cpp:1566
+#: src/kscope.cpp:1580
 #, kde-format
 msgid ""
 "Files cannot be opened: no text editor component is available.\n"
 "Please check the KTextEditor (Kate) installation."
 msgstr ""
 
-#: src/kscope.cpp:1803
+#: src/kscope.cpp:1817
 #, kde-format
 msgid "Open Files"
 msgstr ""
 
-#: src/kscope.cpp:1864
+#: src/kscope.cpp:1878
 #, kde-format
 msgid "Rebuilding the cross reference database..."
 msgstr ""
 
-#: src/kscope.cpp:1877
+#: src/kscope.cpp:1891
 #, kde-format
 msgid "Please wait while KScope builds the inverted index"
 msgstr ""
 
-#: src/kscope.cpp:1883
+#: src/kscope.cpp:1897
 #, kde-format
 msgid "Rebuilding inverted index..."
 msgstr ""
 
-#: src/kscope.cpp:1901
+#: src/kscope.cpp:1915
 #, kde-format
 msgid "Rebuilding the cross reference database...Done!"
 msgstr ""
 
-#: src/kscope.cpp:1918
+#: src/kscope.cpp:1932
 #, kde-format
 msgid ""
 "The database could not be built.\n"
@@ -1637,17 +1637,17 @@ msgid ""
 "\"Settings\" dialogue."
 msgstr ""
 
-#: src/kscope.cpp:1927
+#: src/kscope.cpp:1941
 #, kde-format
 msgid "Rebuilding the cross reference database...Failed"
 msgstr ""
 
-#: src/kscope.cpp:2058
+#: src/kscope.cpp:2072
 #, kde-format
 msgid "Whould you like to add this file to the active project?"
 msgstr ""
 
-#: src/kscope.cpp:2063
+#: src/kscope.cpp:2077
 #, kde-format
 msgid "Failed to write the file list."
 msgstr ""
@@ -2173,7 +2173,7 @@ msgstr ""
 msgid "&Copy Text"
 msgstr ""
 
-#: src/queryview.cpp:308
+#: src/queryview.cpp:404
 #, kde-format
 msgid "No results"
 msgstr ""

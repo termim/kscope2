@@ -515,7 +515,7 @@ void KScope::slotProjectProps()
 	CtagsFrontend::setExtraArgs(opt.sCtagsCmd);
 	
 	// Set the source root
-	m_pFileView->setRoot(pProj->getSourceRoot());
+	setSourceRoot(pProj->getSourceRoot());
 }
 
 /**
@@ -803,8 +803,8 @@ void KScope::openProject(const QString& sDir)
 	pProj = m_pProjMgr->curProject();
 	setCaption(pProj->getName());
 
-	// Set the root of the file tree
-	m_pFileView->setRoot(pProj->getSourceRoot());
+	// Set the root of the file tree and of the shown paths
+	setSourceRoot(pProj->getSourceRoot());
 	
 	// Initialise Cscope and create a builder object
 	initCscope();
@@ -879,8 +879,8 @@ bool KScope::openCscopeOut(const QString& sFilePath)
 	pProj = m_pProjMgr->curProject();
 	setCaption(pProj->getName());
 	
-	// Set the root folder in the file tree
-	m_pFileView->setRoot(pProj->getSourceRoot());
+	// Set the root of the file tree and of the shown paths
+	setSourceRoot(pProj->getSourceRoot());
 	
 	// Initialise Cscope and create a builder object
 	initCscope();
@@ -1166,6 +1166,7 @@ bool KScope::slotCloseProject()
 
 	// Clear the contents of the file list
 	m_pFileView->clear();
+	setSourceRoot(QString());
 
 	// Reset queried symbols history
 	SymbolDlg::resetHistory();
@@ -1500,6 +1501,19 @@ bool KScope::getSymbol(uint& nType, QString& sSymbol, bool& bCase,
 		return false;
 	
 	return true;
+}
+
+/**
+ * Sets the source root in all widgets that show files: the file tree, and the
+ * lists that show paths relative to the root.
+ * @param	sRoot	The source root of the project, or an empty string if no
+ *					project is open
+ */
+void KScope::setSourceRoot(const QString& sRoot)
+{
+	qCDebug(lcApp) << "source root:" << sRoot;
+	m_pFileView->setRoot(sRoot);
+	QueryView::setSourceRoot(sRoot);
 }
 
 /**

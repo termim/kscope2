@@ -29,9 +29,11 @@
 #include <QClipboard>
 #include <QHeaderView>
 #include <QRegularExpression>
+#include <QStyledItemDelegate>
 #include <KLocalizedString>
 #include "queryview.h"
 #include "listprefs.h"
+#include "projectbase.h"
 #include "queryresultsmenu.h"
 #include "queryviewdlg.h"
 #include "cscopefrontend.h"
@@ -39,8 +41,34 @@
 
 Q_LOGGING_CATEGORY(lcQueryView, "kscope.query.view", QtInfoMsg)
 
+/** Column holding the file paths. */
+#define FILE_COL 1
+
 /** Column holding the line numbers. */
 #define LINE_COL 2
+
+namespace {
+
+/**
+ * Shows file paths relative to the source root.
+ */
+class FileDelegate : public QStyledItemDelegate
+{
+public:
+	using QStyledItemDelegate::QStyledItemDelegate;
+
+	/**
+	 * @param	value	The path stored in the item
+	 * @return	The text to show
+	 */
+	QString displayText(const QVariant& value, const QLocale&) const override
+	{
+		return ProjectBase::relativePath(value.toString(),
+			QueryView::getSourceRoot());
+	}
+};
+
+} // namespace
 
 /**
  * Class constructor.
@@ -88,6 +116,22 @@ bool QueryViewItem::operator<(const QTreeWidgetItem& other) const
 }
 
 /**
+ * Adds a tool-tip to the file column: the absolute path of the file.
+ * @param	nCol	The column
+ * @param	nRole	The requested kind of data
+ * @return	The data
+ */
+QVariant QueryViewItem::data(int nCol, int nRole) const
+{
+	if (nCol == FILE_COL && nRole == Qt::ToolTipRole) {
+		return ProjectBase::absolutePath(text(FILE_COL),
+			QueryView::getSourceRoot());
+	}
+
+	return QTreeWidgetItem::data(nCol, nRole);
+}
+
+/**
  * Class constructor.
  * @param	pParent	The parent widget
  */
@@ -104,6 +148,7 @@ QueryView::QueryView(QWidget* pParent) :
 	setHeaderLabels(QStringList() << i18n("Function") << i18n("File")
 		<< i18n("Line") << i18n("Text"));
 	headerItem()->setTextAlignment(LINE_COL, Qt::AlignRight | Qt::AlignVCenter);
+	setItemDelegateForColumn(FILE_COL, new FileDelegate(this));
 	fitColumnsToContents(this);
 	setRootIsDecorated(false);
 	setAllColumnsShowFocus(true);
@@ -150,6 +195,57 @@ QueryView::QueryView(QWidget* pParent) :
  */
 QueryView::~QueryView()
 {
+}
+
+/**
+ * Provides storage for the source root of all views.
+ * @return	A reference to the shared path
+ */
+QString& QueryView::sourceRoot()
+{
+	static QString sRoot;
+
+	return sRoot;
+}
+
+/**
+ * Sets the directory to which the file paths in all views are relative, and
+ * updates the open views.
+ * @param	sRoot	The source root of the project, or an empty string to show
+ *					paths as they are stored
+ */
+void QueryView::setSourceRoot(const QString& sRoot)
+{
+	int nViews = 0;
+
+	sourceRoot() = sRoot;
+
+	for (QWidget* pWidget : QApplication::allWidgets()) {
+		QueryView* pView = qobject_cast<QueryView*>(pWidget);
+		if (pView == nullptr)
+			continue;
+
+		// The shown paths may have become longer
+		const int nWidth = pView->sizeHintForColumn(FILE_COL);
+		if (!pView->isColumnHidden(FILE_COL) &&
+			nWidth > pView->columnWidth(FILE_COL)) {
+			pView->setColumnWidth(FILE_COL, nWidth);
+		}
+
+		pView->viewport()->update();
+		nViews++;
+	}
+
+	qCDebug(lcQueryView) << "source root set:" << sRoot << "views updated:"
+		<< nViews;
+}
+
+/**
+ * @return	The directory to which the shown file paths are relative
+ */
+const QString& QueryView::getSourceRoot()
+{
+	return sourceRoot();
 }
 
 /**
@@ -434,17 +530,23 @@ void QueryView::slotFindDef(const QString& sFunc)
 
 /**
  * Copies the text of the requested field (item+column) to the clipboard.
+ * A file is copied with its absolute path.
  * This slot is connected to the copy() signal of the QueryResultsMenu object.
  * @param	pItem	The item from which to copy
  * @param	nCol	The index of the item field to copy
  */
 void QueryView::slotCopy(QTreeWidgetItem* pItem, int nCol)
 {
+	QString sText;
+
 	if (pItem == nullptr)
 		return;
 
-	QApplication::clipboard()->setText(pItem->text(nCol),
-		QClipboard::Clipboard);
+	sText = pItem->text(nCol);
+	if (nCol == FILE_COL)
+		sText = ProjectBase::absolutePath(sText, getSourceRoot());
+
+	QApplication::clipboard()->setText(sText, QClipboard::Clipboard);
 }
 
 /**
@@ -453,6 +555,7 @@ void QueryView::slotCopy(QTreeWidgetItem* pItem, int nCol)
  * object.
  * The search is incremental: only visible items are checked, so that a new
  * search goes over the results of the previous one.
+ * File paths are matched as they are shown, relative to the source root.
  * @param	nCol	The list column to search in
  */
 void QueryView::slotFilter(int nCol)
@@ -460,6 +563,7 @@ void QueryView::slotFilter(int nCol)
 	SearchResultsDlg dlg(this);
 	QRegularExpression re;
 	QTreeWidgetItem* pItem;
+	QString sText;
 	bool bNegate;
 	int i, nHidden;
 
@@ -484,7 +588,11 @@ void QueryView::slotFilter(int nCol)
 		if (pItem->isHidden())
 			continue;
 
-		if ((!re.match(pItem->text(nCol)).hasMatch()) != bNegate) {
+		sText = pItem->text(nCol);
+		if (nCol == FILE_COL)
+			sText = ProjectBase::relativePath(sText, getSourceRoot());
+
+		if ((!re.match(sText).hasMatch()) != bNegate) {
 			pItem->setHidden(true);
 			nHidden++;
 		}
@@ -493,7 +601,8 @@ void QueryView::slotFilter(int nCol)
 	// Redraw the list
 	setUpdatesEnabled(true);
 	qCDebug(lcQueryView) << "filter column" << nCol << "pattern" << re.pattern()
-		<< "negate" << bNegate << "hidden" << nHidden;
+		<< "negate" << bNegate << "hidden" << nHidden << "paths relative to"
+		<< getSourceRoot();
 }
 
 /**
