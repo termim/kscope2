@@ -235,12 +235,13 @@ After the project has been opened, KScope will invoke Cscope, which, in turn, wi
 When a project opens, KScope also compares its file list with the disk, in the background.
 If files of the project do not exist any more, or if there are source files in the source
 root and its sub-directories that are not in the project, the **Cscope Error Messages**
-window lists them. The same rules apply as for **Update** in the
-[Project Files](#adding-and-removing-project-files) dialogue. The window then has one or
-both of these buttons, which you can use as soon as the first build of the database has
-finished:
+window lists them. The headings show the source root, and the paths of the files are
+relative to it; files outside the source root are shown with their full paths. The same
+rules apply as for **Update** in the [Project Files](#adding-and-removing-project-files)
+dialogue. The window then has one or both of these buttons, which you can use as soon as
+the first build of the database has finished:
 
-- **Remove Missing Files...**
+- **Remove Missing Files**
 
   Removes the missing files from the project, after a question. Only the list of the
   project changes; no files are deleted. If none of the files of the project was found,

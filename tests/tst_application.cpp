@@ -5265,8 +5265,9 @@ void TestApplication::fileCheckNew()
 	QVERIFY(box.messages()->isVisible());
 	QVERIFY(!box.messages()->isModal());
 	const QString sText = box.messageText();
-	QVERIFY2(sText.contains(QStringLiteral("One new source file is not in the "
-		"project \"sample\":\n") + sNew), qPrintable(sText));
+	QVERIFY2(sText.contains(QStringLiteral("One new source file in %1 is not in "
+		"the project \"sample\":\nsrc/new.c").arg(box.root())),
+		qPrintable(sText));
 	QVERIFY(!sText.contains(QLatin1String("upper.C")));
 	QVERIFY(!sText.contains(QLatin1String("notes.txt")));
 	QCOMPARE(box.fileButtons(), QStringLiteral("add"));
@@ -5306,7 +5307,7 @@ void TestApplication::fileCheckMissing()
 
 	QVERIFY(box.messages()->isVisible());
 	QVERIFY2(box.messageText().contains(QStringLiteral("One file of the project "
-		"\"sample\" does not exist:\n") + sBroken),
+		"\"sample\" does not exist in %1:\nsrc/util/broken.c").arg(box.root())),
 		qPrintable(box.messageText()));
 	QCOMPARE(box.fileButtons(), QStringLiteral("remove"));
 
@@ -5357,9 +5358,10 @@ void TestApplication::fileCheckBoth()
 	QVERIFY(box.openProject());
 	QVERIFY(box.waitChecked());
 	QCOMPARE(box.fileButtons(), QStringLiteral("remove add"));
-	QVERIFY2(box.messageText().contains(QStringLiteral("does not exist:\n%1\n\n"
-		"One new source file is not in the project \"sample\":\n%2")
-		.arg(sBroken, sNew)), qPrintable(box.messageText()));
+	QVERIFY2(box.messageText().contains(QStringLiteral("does not exist in %1:\n"
+		"src/util/broken.c\n\nOne new source file in %1 is not in the project "
+		"\"sample\":\nsrc/new.c").arg(box.root())),
+		qPrintable(box.messageText()));
 
 	box.m_pWindow->statusBar()->clearMessage();
 	box.messages()->m_pAddButton->click();
@@ -5417,7 +5419,8 @@ void TestApplication::fileCheckAllGone()
 	QVERIFY(box.waitChecked());
 	QCOMPARE(box.fileButtons(), QStringLiteral("remove"));
 	QVERIFY(box.messageText().contains(QStringLiteral(
-		"8 files of the project \"sample\" do not exist:")));
+		"8 files of the project \"sample\" do not exist in %1:")
+		.arg(box.root())));
 
 	onDialog<QMessageBox>(&context, [&sText](QMessageBox* pBox) {
 		sText = pBox->text();
@@ -5433,6 +5436,7 @@ void TestApplication::fileCheckAllGone()
 
 /**
  * Without automatic rebuilding cscope does not run, but the files are checked.
+ * A missing file outside the source root is shown with its absolute path.
  */
 void TestApplication::fileCheckNoBuild()
 {
@@ -5440,10 +5444,18 @@ void TestApplication::fileCheckNoBuild()
 	QVERIFY(box.create());
 	QVERIFY(box.setProjectEntry("AutoRebuildTime", QStringLiteral("-1")));
 	QVERIFY(QFile::remove(box.path("src/util/broken.c")));
+	{
+		QFile file(box.projDir() + QStringLiteral("/cscope.files"));
+		QVERIFY(file.open(QIODevice::Append));
+		file.write("/nowhere/gone.c\n");
+	}
 	QVERIFY(box.openWindow());
 	box.m_pWindow->openProject(box.projDir());
 	QVERIFY(box.waitChecked());
 	QVERIFY(box.messages()->isVisible());
+	QVERIFY2(box.messageText().contains(QStringLiteral("2 files of the project "
+		"\"sample\" do not exist in %1:\nsrc/util/broken.c\n/nowhere/gone.c")
+		.arg(box.root())), qPrintable(box.messageText()));
 	QCOMPARE(box.fileButtons(), QStringLiteral("remove"));
 	QVERIFY(!QFile::exists(box.projDir() + QStringLiteral("/cscope.out")));
 }
@@ -5488,7 +5500,8 @@ void TestApplication::fileCheckClosed()
 	box.m_pWindow->openProject(box.projDir());
 	QVERIFY(box.waitChecked());
 	QCOMPARE(box.messageText().count(QStringLiteral(
-		"300 new source files are not in the project \"sample\":")), 1);
+		"300 new source files in %1 are not in the project \"sample\":")
+		.arg(box.root())), 1);
 	QCOMPARE(box.fileButtons(), QStringLiteral("add"));
 
 	QVERIFY(box.closeProject());

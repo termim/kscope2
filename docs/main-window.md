@@ -110,7 +110,9 @@ XDG_CONFIG_HOME=$(mktemp -d) KDEHOME=$(mktemp -d) build/src/kscope
 disk by `DirScanner::check()` (see [Projects and scanning](project.md#dirscanner)). The
 thread runs beside the build of the database, so opening a project does not wait for it.
 `fileCheckDone()` shows missing and new files in `CscopeMsgDlg`, whose buttons call
-`slotRemoveMissing()` and `slotAddNew()`. Both use `Project::updateFileList()`.
+`slotRemoveMissing()` and `slotAddNew()`. Both use `Project::updateFileList()`. Only the
+text has paths relative to the source root, which the headings name; `m_slMissing` and
+`m_slNew` keep the entries as they are listed and found.
 
 - Temporary projects and projects without files are not checked. New files are not
   searched if `ProjectBase::containsHome()` is true for the source root.

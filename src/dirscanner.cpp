@@ -163,9 +163,12 @@ void DirScanner::run()
 	if (m_bCheck)
 		checkListed();
 	
-	// A check without file types looks for missing files only
-	if (!m_bCheck || (!m_slNameFilters.isEmpty() && m_dir.exists()))
+	// A check without file types or a source root looks for missing files only
+	// (an empty QDir is the current directory)
+	if (!m_bCheck || (!m_slNameFilters.isEmpty() && !m_sRoot.isEmpty() &&
+		m_dir.exists())) {
 		nFiles = scanDir(m_dir);
+	}
 	if (m_bCheck && m_bCancel)
 		nFiles = -1;
 	m_setScanned.clear();
@@ -209,6 +212,8 @@ QString DirScanner::listedPath(const QString& sEntry, const QString& sProjDir,
 		return QFileInfo::exists(sPath) ? sPath : QString();
 	
 	for (const QString& sDir : {sProjDir, sRoot}) {
+		if (sDir.isEmpty())
+			continue;
 		const QString sFull = sDir + '/' + sPath;
 		if (QFileInfo::exists(sFull))
 			return sFull;
@@ -287,7 +292,8 @@ int DirScanner::scanDir(QDir& dir)
 		// A check also leaves out other names of a known file
 		if (m_bCheck) {
 			const QString sCanonFile = QFileInfo(sFile).canonicalFilePath();
-			if (m_setExisting.contains(sCanonFile))
+			// The path is empty if the file was deleted meanwhile
+			if (sCanonFile.isEmpty() || m_setExisting.contains(sCanonFile))
 				continue;
 			m_setExisting.insert(sCanonFile);
 		}

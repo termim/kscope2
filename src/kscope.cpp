@@ -2281,12 +2281,22 @@ void KScope::stopFileCheck()
 
 /**
  * Shows the missing and new files after the file list was compared with the
- * disk.
+ * disk. The headings name the source root, and the paths are relative to it.
  */
 void KScope::fileCheckDone()
 {
 	const QString sName = m_pProjMgr->getProjName();
+	const QString sRoot = m_pProjMgr->curProject()->getSourceRoot();
 	QStringList slText;
+	
+	// Lists the files below a heading (those outside the root stay absolute)
+	const auto addFiles = [&slText, &sRoot](const QString& sHeading,
+		const QStringList& slFiles) {
+		QString sText = sHeading;
+		for (const QString& sFile : slFiles)
+			sText += '\n' + ProjectBase::relativePath(sFile, sRoot);
+		slText << sText;
+	};
 	
 	// The signal is the last action of the thread: wait for it to exit
 	m_pFileCheck->wait();
@@ -2301,14 +2311,14 @@ void KScope::fileCheckDone()
 		<< "new" << m_slNew.count();
 	
 	if (!m_slMissing.isEmpty()) {
-		slText << i18np("One file of the project \"%2\" does not exist:",
-			"%1 files of the project \"%2\" do not exist:", m_slMissing.count(),
-			sName) + '\n' + m_slMissing.join('\n');
+		addFiles(i18np("One file of the project \"%2\" does not exist in %3:",
+			"%1 files of the project \"%2\" do not exist in %3:",
+			m_slMissing.count(), sName, sRoot), m_slMissing);
 	}
 	if (!m_slNew.isEmpty()) {
-		slText << i18np("One new source file is not in the project \"%2\":",
-			"%1 new source files are not in the project \"%2\":",
-			m_slNew.count(), sName) + '\n' + m_slNew.join('\n');
+		addFiles(i18np("One new source file in %3 is not in the project \"%2\":",
+			"%1 new source files in %3 are not in the project \"%2\":",
+			m_slNew.count(), sName, sRoot), m_slNew);
 	}
 	if (!slText.isEmpty())
 		m_pMsgDlg->addText(slText.join(QLatin1String("\n\n")));

@@ -29,7 +29,7 @@
      <item>
       <widget class="QPushButton" name="m_pRemoveButton">
        <property name="text">
-        <string>Remove Missing Files...</string>
+        <string>Remove Missing Files</string>
        </property>
        <property name="autoDefault">
         <bool>false</bool>

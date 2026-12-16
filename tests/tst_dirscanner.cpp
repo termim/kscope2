@@ -355,6 +355,21 @@ void TestDirScanner::checkNoRoot()
 		slListed), 0);
 	QCOMPARE(scanner.getMissing(), slListed);
 	QVERIFY(scanner.getFiles().isEmpty());
+
+	// An empty source root is not the current directory
+	QVERIFY(touch(tmp.path() + "/c.c"));
+	const QString sOldDir = QDir::currentPath();
+	const auto restore = qScopeGuard([&sOldDir]() {
+		QDir::setCurrent(sOldDir);
+	});
+	QVERIFY(QDir::setCurrent(tmp.path()));
+	QCOMPARE(runCheck(scanner, tmp.path(), QString(), QStringLiteral("*.c"),
+		slListed), 0);
+	QCOMPARE(scanner.getMissing(), slListed);
+	QVERIFY(scanner.getFiles().isEmpty());
+
+	// Nor does a relative entry refer to the root of the file system
+	QVERIFY(DirScanner::isMissing(QStringLiteral("etc"), tmp.path(), QString()));
 }
 
 void TestDirScanner::checkCancel()

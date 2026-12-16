@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kscope 2.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/termim/kscope2/issues\n"
-"POT-Creation-Date: 2026-12-16 15:16-0500\n"
+"POT-Creation-Date: 2026-12-16 16:03-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -159,7 +159,7 @@ msgstr ""
 #. i18n: file: src/cscopemsglayout.ui:32
 #: rc.cpp:56
 #, kde-format
-msgid "Remove Missing Files..."
+msgid "Remove Missing Files"
 msgstr ""
 
 #. i18n: file: src/cscopemsglayout.ui:42
@@ -1585,8 +1585,8 @@ msgstr ""
 #: src/kscope.cpp:468 src/kscope.cpp:517 src/kscope.cpp:550 src/kscope.cpp:739
 #: src/kscope.cpp:865 src/kscope.cpp:944 src/kscope.cpp:1426
 #: src/kscope.cpp:1451 src/kscope.cpp:1698 src/kscope.cpp:2058
-#: src/kscope.cpp:2385 src/kscope.cpp:2394 src/kscope.cpp:2419
-#: src/kscope.cpp:2447 src/kscope.cpp:2453 src/main.cpp:55
+#: src/kscope.cpp:2395 src/kscope.cpp:2404 src/kscope.cpp:2429
+#: src/kscope.cpp:2457 src/kscope.cpp:2463 src/main.cpp:55
 #, kde-format
 msgid "KScope"
 msgstr ""
@@ -1758,45 +1758,45 @@ msgstr ""
 msgid "Rebuilding the cross reference database...Failed"
 msgstr ""
 
-#: src/kscope.cpp:2304
+#: src/kscope.cpp:2314
 #, kde-format
-msgid "One file of the project \"%2\" does not exist:"
-msgid_plural "%1 files of the project \"%2\" do not exist:"
+msgid "One file of the project \"%2\" does not exist in %3:"
+msgid_plural "%1 files of the project \"%2\" do not exist in %3:"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/kscope.cpp:2309
+#: src/kscope.cpp:2319
 #, kde-format
-msgid "One new source file is not in the project \"%2\":"
-msgid_plural "%1 new source files are not in the project \"%2\":"
+msgid "One new source file in %3 is not in the project \"%2\":"
+msgid_plural "%1 new source files in %3 are not in the project \"%2\":"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/kscope.cpp:2369
+#: src/kscope.cpp:2379
 #, kde-format
 msgid "The missing files exist again"
 msgstr ""
 
-#: src/kscope.cpp:2373
+#: src/kscope.cpp:2383
 #, kde-format
 msgid "Would you like to remove the missing file from the project?"
 msgid_plural "Would you like to remove %1 missing files from the project?"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/kscope.cpp:2379
+#: src/kscope.cpp:2389
 #, kde-format
 msgid ""
 "None of the files of the project was found. Please check first that the disk "
 "with the files is available."
 msgstr ""
 
-#: src/kscope.cpp:2395 src/kscope.cpp:2420 src/kscope.cpp:2453
+#: src/kscope.cpp:2405 src/kscope.cpp:2430 src/kscope.cpp:2463
 #, kde-format
 msgid "Failed to write the file list."
 msgstr ""
 
-#: src/kscope.cpp:2448
+#: src/kscope.cpp:2458
 #, kde-format
 msgid "Whould you like to add this file to the active project?"
 msgstr ""

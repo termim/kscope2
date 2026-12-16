@@ -58,8 +58,8 @@ for the [check when a project opens](main-window.md#check-of-the-file-list):
   cancel at any time.
 - The case of the name filter matters, as `*.c` and `*.C` are two file types of a project.
   `start()` ignores it.
-- An empty filter finds no new files, only missing ones. So does a source root that does
-  not exist.
+- An empty filter finds no new files, only missing ones. So does a source root that is
+  empty or does not exist.
 - A file that is listed under another name, for example through a symbolic link, is not
   new.
 - An entry is missing only if it exists neither relative to the project directory, as
