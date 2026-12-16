@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kscope\n"
 "Report-Msgid-Bugs-To: https://github.com/termim/kscope2/issues\n"
-"POT-Creation-Date: 2026-12-16 12:10-0500\n"
+"POT-Creation-Date: 2026-12-16 12:57-0500\n"
 "PO-Revision-Date: 2007-07-29 11:45+0800\n"
 "Last-Translator: Roy Qu <royqh1979@gmail.com>\n"
 "Language-Team: Simplified Chinese\n"
@@ -280,7 +280,7 @@ msgid "Alt+S"
 msgstr "Alt+S"
 
 #. i18n: file: src/makelayout.ui:130
-#: rc.cpp:100 src/editortabs.cpp:838 src/kscopeactions.cpp:249
+#: rc.cpp:100 src/editortabs.cpp:840 src/kscopeactions.cpp:249
 #, kde-format
 msgid "&Close"
 msgstr "关闭(&C)"
@@ -1430,7 +1430,7 @@ msgstr "Include"
 msgid "Dot cannot be found in the given path"
 msgstr "在给定的路径中找不到"
 
-#: src/editortabs.cpp:272 src/projectfilesdlg.cpp:229
+#: src/editortabs.cpp:273 src/projectfilesdlg.cpp:229
 #: src/projectfilesdlg.cpp:338 src/projectfilesdlg.cpp:405
 #: src/projectfilesdlg.cpp:430
 #, fuzzy, kde-format
@@ -1438,7 +1438,7 @@ msgstr "在给定的路径中找不到"
 msgid "Question"
 msgstr "函数"
 
-#: src/editortabs.cpp:273
+#: src/editortabs.cpp:274
 #, kde-format
 msgid ""
 "Some files contain unsaved changes.\n"
@@ -1447,67 +1447,72 @@ msgstr ""
 "某些文件中含有未保存的修改。\n"
 "您是否想保存这些文件？"
 
-#: src/editortabs.cpp:449
+#: src/editortabs.cpp:450
 #, kde-format
 msgid "Untitled "
 msgstr "无标题"
 
-#: src/editortabs.cpp:452
+#: src/editortabs.cpp:453
 #, kde-format
 msgid "New unsaved file"
 msgstr "新未保存的文件"
 
-#: src/editortabs.cpp:827
+#: src/editortabs.cpp:829
 #, kde-format
 msgid "&Move Left"
 msgstr "左移(&M)"
 
-#: src/editortabs.cpp:829
+#: src/editortabs.cpp:831
 #, kde-format
 msgid "Move &Right"
 msgstr "右移(&R)"
 
-#: src/editortabs.cpp:831
+#: src/editortabs.cpp:833
 #, kde-format
 msgid "Move &First"
 msgstr "移到最前(&F)"
 
-#: src/editortabs.cpp:833
+#: src/editortabs.cpp:835
 #, kde-format
 msgid "Move Las&t"
 msgstr "移到最后(&T)"
 
-#: src/editortabs.cpp:840
+#: src/editortabs.cpp:842
+#, kde-format
+msgid "Close &Others"
+msgstr "关闭其他(&O)"
+
+#: src/editortabs.cpp:847
 #, kde-format
 msgid "Close L&eft"
 msgstr "关闭左边(&E)"
 
-#: src/editortabs.cpp:842
+#: src/editortabs.cpp:851
 #, kde-format
 msgid "Close Ri&ght"
 msgstr "关闭右边(&G)"
 
-#: src/editortabs.cpp:844 src/kscopeactions.cpp:216
+#: src/editortabs.cpp:855 src/kscopeactions.cpp:216
 #, kde-format
 msgid "Close &All"
 msgstr "全部关闭(&A)"
 
-#: src/editortabs.cpp:849
+#: src/editortabs.cpp:860
 #, kde-format
 msgid "&Save"
 msgstr "保存(&S)"
 
-#: src/editortabs.cpp:853
+#: src/editortabs.cpp:865
 #, kde-format
 msgid "Sa&ve As..."
 msgstr "另存为(&V)..."
 
-#: src/editortabs.cpp:857 src/kscopeactions.cpp:89
+#: src/editortabs.cpp:870 src/kscopeactions.cpp:89
 #, kde-format
 msgid "Save Al&l"
 msgstr "全部保存(&L)"
 
-#: src/editortabs.cpp:862
+#: src/editortabs.cpp:875
 #, kde-format
 msgid "Copy &Path"
 msgstr "复制路径(&P)"

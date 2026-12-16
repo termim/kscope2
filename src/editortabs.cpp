@@ -32,6 +32,7 @@
 #include <QDrag>
 #include <QDragEnterEvent>
 #include <QDropEvent>
+#include <QIcon>
 #include <QMenu>
 #include <QMessageBox>
 #include <QMimeData>
@@ -816,8 +817,9 @@ void EditorTabs::createTabMenu()
 	m_pTabMenu->setObjectName("tab_menu");
 
 	const auto add = [this](const QString& sText, const char* szName,
-		auto slot) {
-		QAction* pAction = m_pTabMenu->addAction(sText);
+		const char* szIcon, auto slot) {
+		QAction* pAction = m_pTabMenu->addAction(
+			QIcon::fromTheme(QLatin1String(szIcon)), sText);
 		pAction->setObjectName(QLatin1String(szName));
 		connect(pAction, &QAction::triggered, this, slot);
 		return pAction;
@@ -825,42 +827,53 @@ void EditorTabs::createTabMenu()
 
 	// Move the tab
 	m_listLeftActions << add(i18n("&Move Left"), "tab_move_left",
-		[this]() { moveMenuTab(indexOf(m_pMenuPage) - 1); });
+		"go-previous", [this]() { moveMenuTab(indexOf(m_pMenuPage) - 1); });
 	m_listRightActions << add(i18n("Move &Right"), "tab_move_right",
-		[this]() { moveMenuTab(indexOf(m_pMenuPage) + 1); });
+		"go-next", [this]() { moveMenuTab(indexOf(m_pMenuPage) + 1); });
 	m_listLeftActions << add(i18n("Move &First"), "tab_move_first",
-		[this]() { moveMenuTab(0); });
+		"go-first", [this]() { moveMenuTab(0); });
 	m_listRightActions << add(i18n("Move Las&t"), "tab_move_last",
-		[this]() { moveMenuTab(count() - 1); });
+		"go-last", [this]() { moveMenuTab(count() - 1); });
 
 	// Close tabs
 	m_pTabMenu->addSeparator();
 	add(i18n("&Close"), "tab_close",
-		[this]() { slotCloseRequested(indexOf(m_pMenuPage)); });
+		"tab-close", [this]() { slotCloseRequested(indexOf(m_pMenuPage)); });
+	m_pCloseOthersAction = add(i18n("Close &Others"), "tab_close_others",
+		"tab-close-other", [this]() {
+		const int nTab = indexOf(m_pMenuPage);
+		closeTabs(pages(0, nTab) + pages(nTab + 1, count()));
+	});
 	m_listLeftActions << add(i18n("Close L&eft"), "tab_close_left",
-		[this]() { closeTabs(0, indexOf(m_pMenuPage)); });
+		"view-left-close", [this]() {
+		closeTabs(pages(0, indexOf(m_pMenuPage)));
+	});
 	m_listRightActions << add(i18n("Close Ri&ght"), "tab_close_right",
-		[this]() { closeTabs(indexOf(m_pMenuPage) + 1, count()); });
+		"view-right-close", [this]() {
+		closeTabs(pages(indexOf(m_pMenuPage) + 1, count()));
+	});
 	add(i18n("Close &All"), "tab_close_all",
-		[this]() { emit closeAllRequested(); });
+		"window-close", [this]() { emit closeAllRequested(); });
 
 	// Save files
 	m_pTabMenu->addSeparator();
-	m_pSaveAction = add(i18n("&Save"), "tab_save", [this]() {
+	m_pSaveAction = add(i18n("&Save"), "tab_save",
+		"document-save", [this]() {
 		if (m_pMenuPage)
 			m_pMenuPage->save();
 	});
-	add(i18n("Sa&ve As..."), "tab_save_as", [this]() {
+	add(i18n("Sa&ve As..."), "tab_save_as",
+		"document-save-as", [this]() {
 		if (m_pMenuPage)
 			m_pMenuPage->saveAs();
 	});
 	m_pSaveAllAction = add(i18n("Save Al&l"), "tab_save_all",
-		&EditorTabs::slotSaveAll);
+		"document-save-all", &EditorTabs::slotSaveAll);
 
 	// Copy the path
 	m_pTabMenu->addSeparator();
 	m_pCopyPathAction = add(i18n("Copy &Path"), "tab_copy_path",
-		&EditorTabs::slotCopyPath);
+		"edit-copy-path", &EditorTabs::slotCopyPath);
 }
 
 /**
@@ -882,6 +895,7 @@ void EditorTabs::slotTabBarMenu(const QPoint& ptLocal)
 		pAction->setEnabled(nTab > 0);
 	for (QAction* pAction : std::as_const(m_listRightActions))
 		pAction->setEnabled(nTab < count() - 1);
+	m_pCloseOthersAction->setEnabled(count() > 1);
 	m_pSaveAction->setEnabled(m_pMenuPage->isModified());
 	m_pSaveAllAction->setEnabled(anyModified(pages(0, count())));
 	m_pCopyPathAction->setEnabled(!m_pMenuPage->getFilePath().isEmpty());
@@ -891,7 +905,7 @@ void EditorTabs::slotTabBarMenu(const QPoint& ptLocal)
 }
 
 /**
- * Moves the tab for which the context menu was opened.
+ * Moves the tab for which the context menu was opened, and keeps it visible.
  * @param	nTo	The new index of the tab
  */
 void EditorTabs::moveMenuTab(int nTo)
@@ -902,20 +916,20 @@ void EditorTabs::moveMenuTab(int nTo)
 		return;
 
 	tabBar()->moveTab(nFrom, nTo);
+	scrollToTab(nTo);
 }
 
 /**
- * Closes the tabs on one side of the tab for which the context menu was
- * opened. The user is asked once about unsaved changes.
- * @param	nFirst	The index of the first tab to close
- * @param	nEnd	The index after the last tab to close
+ * Closes other tabs than the one for which the context menu was opened.
+ * The user is asked once about unsaved changes. Nothing is closed if the page
+ * of the menu does not exist any more, as the list was made from its position.
+ * @param	listPages	The pages to close, without the page of the menu
  */
-void EditorTabs::closeTabs(int nFirst, int nEnd)
+void EditorTabs::closeTabs(const QList<EditorPage*>& listPages)
 {
 	if (!m_pMenuPage)
 		return;
 
-	const QList<EditorPage*> listPages = pages(nFirst, nEnd);
 	if (!prepareClose(listPages))
 		return;
 

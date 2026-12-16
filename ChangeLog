@@ -15,8 +15,8 @@
 * New: Bookmarks menu with the bookmark commands of the editor, the bookmarks of the
   current file and the global bookmarks
 * New: Drag the tabs of the editors into another order, which the project keeps. A menu
-  on each tab moves it; closes it, the tabs on one side of it or all tabs; saves files;
-  and copies the path of the file
+  on each tab moves it; closes it, all other tabs, the tabs on one side of it or all tabs;
+  saves files; and copies the path of the file
 * Improved: Output of the external tools is read in the character set of the locale, such
   as UTF-8
 * Improved: Accurate progress for building the database and for queries

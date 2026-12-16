@@ -46,9 +46,10 @@ Click a tab with the right mouse button to open a menu. Its commands work on the
 tab, which does not have to be the current one:
 
 - **Move Left**, **Move Right**, **Move First** and **Move Last** change the place of the
-  tab.
-- **Close** closes the file. **Close Left** and **Close Right** close all files to the
-  left or to the right of the tab, and **Close All** closes all files.
+  tab. The moved tab stays visible, also if there are more tabs than fit in the window.
+- **Close** closes the file, and **Close Others** closes all files but this one. **Close
+  Left** and **Close Right** close all files to the left or to the right of the tab, and
+  **Close All** closes all files.
 - **Save** saves the file, and **Save As...** saves it under another name. **Save All**
   saves all files with unsaved changes.
 - **Copy Path** copies the full path of the file to the clipboard.

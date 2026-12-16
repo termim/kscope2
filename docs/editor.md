@@ -36,6 +36,10 @@ KScope shows one message per window and opens nothing.
 - **Moving tabs.** `QTabBar` moves the tabs. The event filter of `TabWidget` takes only
   drags with Ctrl, which drag the file. The tab bar takes the keyboard focus when the
   current tab is moved; `EditorTabs::slotTabMoved()` gives it back to the editor.
+  `QTabBar` does not scroll to a tab that the menu has moved, and has no function for it,
+  so `TabWidget::scrollToTab()` clicks the scroll buttons of the bar.
+- **Icons.** The icons of the tab menu come from the icon theme. `EditorTabs::setIcons()`
+  sets only those of the tabs.
 - **Closing.** Several pages are closed after one question about unsaved changes
   (`EditorTabs::prepareClose()`), and none of them if a file could not be saved.
   `EditorTabs::removeAllPages()` returns `false` if a page cannot be closed, and the
@@ -93,16 +97,16 @@ Changes that the user makes are reported by signals, and `KScope` stores them:
 | `kscope.editor.page`       | Open, save and close, bookmarks, layout, cursor, tab width |
 | `kscope.editor.tabs`       | Pages, paths, tab menu, moves, closing, bookmarks, menus   |
 | `kscope.editor.completion` | Queries, filtering, insertion, automatic completion        |
-| `kscope.app.tabwidget`     | List button, start of a drag with Ctrl                     |
+| `kscope.app.tabwidget`     | List button, drags with Ctrl, scrolling to a moved tab     |
 
 The text of documents is never logged.
 
 ## Tests
 
-| Test         | Source                     | Checks                                                                                             |
-|--------------|----------------------------|----------------------------------------------------------------------------------------------------|
-| `editor`     | `tests/tst_editor.cpp`     | Documents, positions, bookmarks, read-only mode, saving, tag list, context menu, completion, drops |
-| `editortabs` | `tests/tst_editortabs.cpp` | Tab list, dragging, tab menu, captions and icons, Window menu, closing, saving, bookmarks, drops   |
+| Test         | Source                     | Checks                                                                                                                                   |
+|--------------|----------------------------|------------------------------------------------------------------------------------------------------------------------------------------|
+| `editor`     | `tests/tst_editor.cpp`     | Documents, positions, bookmarks, read-only mode, saving, tag list, context menu, completion, drops                                       |
+| `editortabs` | `tests/tst_editortabs.cpp` | Tab list, dragging, tab menu and its icons, scrolling to a moved tab, captions and icons, Window menu, closing, saving, bookmarks, drops |
 
 Both use real KTextEditor documents. `tests/fixtures/fake-ctags.sh` stands in for ctags
 and prints the file named by `KSCOPE_FAKE_CTAGS_OUT`. Completion queries run

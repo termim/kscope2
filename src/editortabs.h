@@ -162,6 +162,9 @@ private:
 	/** Actions of the context menu that need a tab to the right. */
 	QList<QAction*> m_listRightActions;
 
+	/** Closes all pages but the clicked one. */
+	QAction* m_pCloseOthersAction = nullptr;
+
 	/** Saves the clicked page. */
 	QAction* m_pSaveAction = nullptr;
 
@@ -184,7 +187,7 @@ private:
 	bool removePage(QWidget*, bool);
 	void createTabMenu();
 	void moveMenuTab(int nTo);
-	void closeTabs(int nFirst, int nEnd);
+	void closeTabs(const QList<EditorPage*>& listPages);
 
 private slots:
 	void slotCurrentChanged(int);

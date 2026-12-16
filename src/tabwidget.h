@@ -66,6 +66,7 @@ signals:
 
 protected:
 	bool eventFilter(QObject* pObj, QEvent* pEvent) override;
+	void scrollToTab(int nIndex);
 
 private:
 	/** The list button. */

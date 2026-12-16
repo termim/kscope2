@@ -1,10 +1,11 @@
 /*
  * tst_editortabs: Qt Test for the tab widgets of the editor module:
  * TabWidget on QTabWidget (the tab list button and the drag
- * signal) and EditorTabs (moving tabs, the menu of a tab, captions, icons,
- * tool tips, the Window menu, Go Left/Right, bookmarks and the session file
- * list, the question about unsaved changes, closing pages, saving and copying
- * the path from the menu of a tab, the tag list toggle and URL drops).
+ * signal) and EditorTabs (moving tabs, scrolling to a moved tab, the menu of
+ * a tab and its icons, captions, icons, tool tips, the Window menu, Go
+ * Left/Right, bookmarks and the session file list, the question about unsaved
+ * changes, closing pages, saving and copying the path from the menu of a tab,
+ * the tag list toggle and URL drops).
  *
  * Pages hold real KTextEditor 6 documents on the offscreen platform. Files
  * are copies of tests/tooldata/sample/src in a temporary directory; ctags is
@@ -30,6 +31,7 @@
 #include <QPixmap>
 #include <QPointer>
 #include <QRegularExpression>
+#include <QScopeGuard>
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTabBar>
@@ -153,6 +155,50 @@ QString enabledTabs(EditorTabs& tabs, const char* szName)
 	return sEnabled;
 }
 
+/**
+ * @param	bar		A tab bar
+ * @return	The visible buttons that scroll the tabs (none if all tabs fit)
+ */
+QList<QToolButton*> scrollButtons(const QTabBar& bar)
+{
+	QList<QToolButton*> listButtons;
+
+	for (const char* szName : {"ScrollLeftButton", "ScrollRightButton"}) {
+		auto* pButton = bar.findChild<QToolButton*>(QLatin1String(szName));
+		if (pButton != nullptr && pButton->isVisible())
+			listButtons << pButton;
+	}
+
+	return listButtons;
+}
+
+/**
+ * @param	tabs	A tab widget
+ * @param	nTab	The index of a tab
+ * @return	true if no part of the tab is scrolled out of the tab bar or lies
+ *			under a scroll button
+ */
+bool tabVisible(const QTabWidget& tabs, int nTab)
+{
+	const QTabBar* pBar = tabs.tabBar();
+	const QRect rcTab = pBar->tabRect(nTab);
+	bool bVisible = rcTab.isValid() && pBar->rect().contains(rcTab);
+
+	for (const QToolButton* pButton : scrollButtons(*pBar)) {
+		if (rcTab.intersects(pButton->geometry()))
+			bVisible = false;
+	}
+
+	if (!bVisible) {
+		qInfo() << "tab" << nTab << "is not visible:" << rcTab << "in"
+			<< pBar->rect();
+		for (const QToolButton* pButton : scrollButtons(*pBar))
+			qInfo() << pButton->objectName() << pButton->geometry();
+	}
+
+	return bVisible;
+}
+
 const QColor clrList(Qt::red);
 const QColor clrRW(Qt::green);
 const QColor clrRO(Qt::blue);
@@ -172,6 +218,8 @@ private slots:
 	void tabDragSignal();
 	void dragMovesTab();
 	void tabMenuMoves();
+	void movedTabVisible_data();
+	void movedTabVisible();
 	void captionsAndIcons();
 	void newFileCaption();
 	void modifiedIcon();
@@ -182,11 +230,13 @@ private slots:
 	void closeAllPrompt();
 	void closeAllStopsOnFailure();
 	void tabMenuCloses();
+	void tabMenuClosesOthers();
 	void closeSidePrompt();
 	void closeFailedSave();
 	void tabMenuSaves();
 	void tabMenuSaveAs();
 	void tabMenuCopiesPath();
+	void tabMenuIcons();
 	void closeRequested();
 	void closePageDeletesDocument();
 	void toggleTagList();
@@ -550,6 +600,97 @@ void TestEditorTabs::tabMenuMoves()
 	QVERIFY(!tabs.findChild<QMenu*>(QStringLiteral("tab_menu"))->isVisible());
 }
 
+void TestEditorTabs::movedTabVisible_data()
+{
+	QTest::addColumn<Qt::LayoutDirection>("direction");
+	QTest::newRow("left to right") << Qt::LeftToRight;
+	QTest::newRow("right to left") << Qt::RightToLeft;
+}
+
+/**
+ * A tab moved by the menu is visible afterwards, if there are more tabs than
+ * fit in the window. The current page and the keyboard focus stay.
+ */
+void TestEditorTabs::movedTabVisible()
+{
+	QFETCH(Qt::LayoutDirection, direction);
+	const int nTabs = 20;
+	EditorManager mgr;
+	EditorTabs tabs;
+	tabs.setLayoutDirection(direction);
+	for (int i = 0; i < nTabs; i++) {
+		EditorPage* pPage = newPage(tabs, mgr);
+		QVERIFY(pPage);
+		tabs.setTabText(tabs.indexOf(pPage), QStringLiteral("file%1.c").arg(i));
+	}
+	QVERIFY(showTabs(tabs));
+	tabs.resize(500, 600);
+	QTabBar* pBar = tabs.tabBar();
+	QVERIFY2(QTest::qWaitFor([&]() {
+		return tabs.width() == 500 && scrollButtons(*pBar).size() == 2;
+	}), "the tab bar has no scroll buttons with the known names");
+	tabs.activateWindow();
+	QVERIFY(QTest::qWaitForWindowActive(&tabs));
+
+	EditorPage* pCurrent = nullptr;
+	QSignalSpy spy(&tabs, &EditorTabs::editorChanged);
+	const auto setCurrent = [&](int nTab) {
+		tabs.setCurrentIndex(nTab);
+		pCurrent = tabs.getCurrentPage();
+		pCurrent->setEditorFocus();
+		spy.clear();
+	};
+	const auto move = [&](int nFrom, const char* szName, int nTo) {
+		const QWidget* pPage = tabs.widget(nFrom);
+		QVERIFY2(tabVisible(tabs, nFrom), szName);
+		QVERIFY2(chooseTabAction(tabs, nFrom, szName), szName);
+		QCOMPARE(tabs.indexOf(pPage), nTo);
+		QVERIFY2(tabVisible(tabs, nTo), szName);
+		QCOMPARE(tabs.getCurrentPage(), pCurrent);
+		QCOMPARE(spy.count(), 0);
+		QVERIFY2(pCurrent->isAncestorOf(QApplication::focusWidget()), szName);
+	};
+
+	// The current tab
+	setCurrent(10);
+	move(10, "tab_move_first", 0);
+	if (QTest::currentTestFailed())
+		return;
+	move(0, "tab_move_last", nTabs - 1);
+	if (QTest::currentTestFailed())
+		return;
+
+	// Another tab: the current one may scroll out of view
+	setCurrent(10);
+	const int nOther = tabVisible(tabs, 11) ? 11 : 9;
+	move(nOther, "tab_move_last", nTabs - 1);
+	if (QTest::currentTestFailed())
+		return;
+	move(nTabs - 1, "tab_move_first", 0);
+	if (QTest::currentTestFailed())
+		return;
+
+	// One step beyond the visible part
+	int nLast = 0;
+	while (nLast + 1 < nTabs && tabVisible(tabs, nLast + 1))
+		nLast++;
+	QVERIFY(nLast > 1);
+	QVERIFY(nLast < nTabs - 1);
+	move(nLast, "tab_move_right", nLast + 1);
+	if (QTest::currentTestFailed())
+		return;
+
+	// No scrolling if the tab is visible anyway
+	int nFirst = 0;
+	while (nFirst < nTabs && !tabVisible(tabs, nFirst))
+		nFirst++;
+	QVERIFY(nFirst + 2 < nTabs);
+	QVERIFY(tabVisible(tabs, nFirst + 2));
+	const QRect rcFirst = pBar->tabRect(0);
+	move(nFirst + 1, "tab_move_right", nFirst + 2);
+	QCOMPARE(pBar->tabRect(0), rcFirst);
+}
+
 void TestEditorTabs::captionsAndIcons()
 {
 	EditorManager mgr;
@@ -885,6 +1026,80 @@ void TestEditorTabs::tabMenuCloses()
 }
 
 /**
+ * Close Others leaves only the clicked tab, and asks once about the unsaved
+ * changes of the files that it closes.
+ */
+void TestEditorTabs::tabMenuClosesOthers()
+{
+	EditorManager mgr;
+	EditorTabs tabs;
+	connectDeleter(tabs, mgr);
+	QVERIFY(showTabs(tabs));
+	for (const char* szName : {"a", "b", "c", "d"}) {
+		EditorPage* pPage = newPage(tabs, mgr);
+		QVERIFY(pPage);
+		tabs.setTabText(tabs.indexOf(pPage), QLatin1String(szName));
+	}
+	QCOMPARE(tabs.currentIndex(), 3);
+	QCOMPARE(enabledTabs(tabs, "tab_close_others"), QStringLiteral("1111"));
+
+	// The current page is closed: the clicked one takes its place at once
+	QWidget* pClicked = tabs.widget(1);
+	QSignalSpy spy(&tabs, &EditorTabs::editorChanged);
+	QVERIFY(chooseTabAction(tabs, 1, "tab_close_others"));
+	QCOMPARE(tabOrder(tabs), QStringLiteral("b"));
+	QCOMPARE(spy.count(), 1);
+	QCOMPARE(tabs.currentWidget(), pClicked);
+	QCOMPARE(enabledTabs(tabs, "tab_close_others"), QStringLiteral("0"));
+
+	// The current page stays
+	QVERIFY(newPage(tabs, mgr));
+	QVERIFY(newPage(tabs, mgr));
+	tabs.setCurrentIndex(1);
+	pClicked = tabs.currentWidget();
+	spy.clear();
+	QVERIFY(chooseTabAction(tabs, 1, "tab_close_others"));
+	QCOMPARE(tabs.count(), 1);
+	QCOMPARE(tabs.currentWidget(), pClicked);
+	QCOMPARE(spy.count(), 0);
+	QVERIFY(tabs.removeAllPages());
+
+	// Three files with unsaved changes
+	QStringList slPaths;
+	QList<EditorPage*> listPages;
+	for (int i = 0; i < 3; i++) {
+		slPaths << copySample(QStringLiteral("main.c"));
+		listPages << openPage(tabs, mgr, slPaths.last());
+		QVERIFY(listPages.last());
+		QVERIFY(waitForTags(*listPages.last()));
+	}
+	const QByteArray baOrig = readFile(slPaths.at(0));
+	for (EditorPage* pPage : std::as_const(listPages)) {
+		pPage->getDocument()->insertText(KTextEditor::Cursor(0, 0),
+			QStringLiteral("x"));
+	}
+
+	// Cancel keeps everything
+	closeNextMessageBox(QMessageBox::Cancel);
+	QVERIFY(chooseTabAction(tabs, 1, "tab_close_others"));
+	QVERIFY(!m_sBoxText.isEmpty());
+	QCOMPARE(tabs.count(), 3);
+	for (const QString& sPath : std::as_const(slPaths))
+		QCOMPARE(readFile(sPath), baOrig);
+
+	// Yes saves only the closed files
+	closeNextMessageBox(QMessageBox::Yes);
+	QVERIFY(chooseTabAction(tabs, 1, "tab_close_others"));
+	QVERIFY(!m_sBoxText.isEmpty());
+	QCOMPARE(tabs.count(), 1);
+	QCOMPARE(tabs.currentWidget(), listPages.at(1));
+	QCOMPARE(readFile(slPaths.at(0)), 'x' + baOrig);
+	QCOMPARE(readFile(slPaths.at(1)), baOrig);
+	QCOMPARE(readFile(slPaths.at(2)), 'x' + baOrig);
+	QVERIFY(listPages.at(1)->isModified());
+}
+
+/**
  * Close Left and Close Right ask once about the unsaved changes of the files
  * that they close, and leave the other files alone.
  */
@@ -1027,9 +1242,9 @@ void TestEditorTabs::tabMenuSaves()
 			pAction->objectName());
 	}
 	QCOMPARE(slMenu, (QStringList{"tab_move_left", "tab_move_right",
-		"tab_move_first", "tab_move_last", "-", "tab_close", "tab_close_left",
-		"tab_close_right", "tab_close_all", "-", "tab_save", "tab_save_as",
-		"tab_save_all", "-", "tab_copy_path"}));
+		"tab_move_first", "tab_move_last", "-", "tab_close", "tab_close_others",
+		"tab_close_left", "tab_close_right", "tab_close_all", "-", "tab_save",
+		"tab_save_as", "tab_save_all", "-", "tab_copy_path"}));
 
 	change(0);
 	change(1);
@@ -1127,6 +1342,62 @@ void TestEditorTabs::tabMenuCopiesPath()
 	QCOMPARE(enabledTabs(tabs, "tab_copy_path"), QStringLiteral("10"));
 	QVERIFY(chooseTabAction(tabs, 0, "tab_copy_path"));
 	QCOMPARE(QGuiApplication::clipboard()->text(), sPath);
+}
+
+/**
+ * Each command of the tab menu has its icon of the icon theme. The test uses
+ * its own theme, so it does not depend on the installed ones.
+ */
+void TestEditorTabs::tabMenuIcons()
+{
+	const QStringList slExpected {"tab_move_left: go-previous",
+		"tab_move_right: go-next", "tab_move_first: go-first",
+		"tab_move_last: go-last", "tab_close: tab-close",
+		"tab_close_others: tab-close-other", "tab_close_left: view-left-close",
+		"tab_close_right: view-right-close", "tab_close_all: window-close",
+		"tab_save: document-save", "tab_save_as: document-save-as",
+		"tab_save_all: document-save-all", "tab_copy_path: edit-copy-path"};
+
+	// Create the theme
+	QTemporaryDir dir;
+	QVERIFY(dir.isValid());
+	const QString sTheme = dir.path() + QStringLiteral("/kscope-test");
+	QVERIFY(QDir().mkpath(sTheme + QStringLiteral("/16")));
+	QFile file(sTheme + QStringLiteral("/index.theme"));
+	const QByteArray baIndex("[Icon Theme]\nName=kscope-test\nComment=Test\n"
+		"Directories=16\n\n[16]\nSize=16\nType=Fixed\n");
+	QVERIFY(file.open(QIODevice::WriteOnly));
+	QCOMPARE(file.write(baIndex), baIndex.size());
+	file.close();
+	QCOMPARE(file.error(), QFile::NoError);
+	QPixmap pix(16, 16);
+	pix.fill(Qt::red);
+	for (const QString& sEntry : slExpected) {
+		const QString sPath = sTheme + QStringLiteral("/16/") +
+			sEntry.section(QStringLiteral(": "), 1) + QStringLiteral(".png");
+		QVERIFY2(pix.save(sPath), qPrintable(sPath));
+	}
+
+	// Use only this theme, without the fallback theme
+	const QStringList slOldPaths = QIcon::themeSearchPaths();
+	const QString sOldName = QIcon::themeName();
+	const auto restore = qScopeGuard([&]() {
+		QIcon::setThemeSearchPaths(slOldPaths);
+		QIcon::setThemeName(sOldName);
+	});
+	QIcon::setThemeSearchPaths({dir.path()});
+	QIcon::setThemeName(QStringLiteral("kscope-test"));
+
+	EditorTabs tabs;
+	QStringList slIcons;
+	for (const QAction* pAction :
+		tabs.findChild<QMenu*>(QStringLiteral("tab_menu"))->actions()) {
+		if (!pAction->isSeparator()) {
+			slIcons << pAction->objectName() + QStringLiteral(": ") +
+				pAction->icon().name();
+		}
+	}
+	QCOMPARE(slIcons, slExpected);
 }
 
 void TestEditorTabs::closeRequested()

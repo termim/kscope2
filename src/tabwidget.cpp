@@ -118,6 +118,64 @@ void TabWidget::slotShowTabList()
 }
 
 /**
+ * Scrolls the tab bar until the given tab is visible. The current tab does not
+ * change, and may be scrolled out of view.
+ * QTabBar has no function for this, and does not scroll to a tab that was
+ * moved. Its scroll buttons are used instead, which are known only by their
+ * object names. Without them nothing is scrolled.
+ * @param	nIndex	The index of the tab
+ */
+void TabWidget::scrollToTab(int nIndex)
+{
+	QTabBar* pBar = tabBar();
+
+	if (nIndex < 0 || nIndex >= count())
+		return;
+
+	// The buttons are hidden if all tabs fit
+	auto* pLeft = pBar->findChild<QToolButton*>("ScrollLeftButton");
+	auto* pRight = pBar->findChild<QToolButton*>("ScrollRightButton");
+	if (!pLeft || !pRight || !pLeft->isVisible() || !pRight->isVisible())
+		return;
+
+	// Find the part of the bar that shows tabs. The style decides on which
+	// side each button is
+	QRect rcVisible = pBar->rect();
+	for (const QToolButton* pButton : {pLeft, pRight}) {
+		const QRect rcButton = pButton->geometry();
+		if (rcButton.center().x() < pBar->rect().center().x())
+			rcVisible.setLeft(qMax(rcVisible.left(), rcButton.right() + 1));
+		else
+			rcVisible.setRight(qMin(rcVisible.right(), rcButton.left() - 1));
+	}
+
+	// Choose the side once, as a tab may be wider than the visible part
+	const bool bToLeft = pBar->tabRect(nIndex).left() < rcVisible.left();
+	const auto isOutside = [&]() {
+		const QRect rcTab = pBar->tabRect(nIndex);
+		return bToLeft ? rcTab.left() < rcVisible.left() :
+			rcTab.right() > rcVisible.right();
+	};
+
+	// The buttons follow the order of the tabs, not the sides of the screen:
+	// from right to left, the "left" button scrolls towards the right end
+	QToolButton* pButton = (bToLeft != pBar->isRightToLeft()) ? pLeft : pRight;
+	int nClicks = 0;
+	while (isOutside() && pButton->isEnabled() && nClicks < count()) {
+		const QRect rcOld = pBar->tabRect(nIndex);
+		pButton->click();
+		nClicks++;
+		if (pBar->tabRect(nIndex) == rcOld)
+			break;
+	}
+
+	if (nClicks > 0) {
+		qCDebug(lcTabWidget) << "scrolled to tab" << nIndex << "with"
+			<< nClicks << "clicks";
+	}
+}
+
+/**
  * Detects drags that start on a tab of the tab bar.
  * A drag starts when the left button, pressed over a tab, moves at least the
  * application's drag distance. If the Ctrl key is held at that moment, the
