@@ -1,8 +1,12 @@
 # The KScope Handbook
 
-Elad Lahav (elad_lahav@users.sourceforge.net)
+Elad Lahav (elad_lahav@users.sourceforge.net), the original version for KDE 3
+
+Mikhail Terekhov (termim@gmail.com), the version for Qt 6
 
 Copyright 2003-2007 Elad Lahav
+
+Copyright 2026 Mikhail Terekhov
 
 KScope is a source-editing environment for KDE, based on Cscope.
 
@@ -36,6 +40,8 @@ KScope
 
 Programme copyright 2003-2007 Elad Lahav elad\_lahav@users.sourceforge.net
 
+Programme copyright 2026 Mikhail Terekhov termim@gmail.com
+
 I would like to thank:
 
 - The [KDE](http://www.kde.org) team
@@ -43,6 +49,8 @@ I would like to thank:
 - Hans-Bernhard Broker, who maintains [Cscope](http://cscope.sourceforge.net)
 
 Documentation copyright 2007-2006 Elad Lahav elad\_lahav@users.sourceforge.net
+
+Documentation copyright 2026 Mikhail Terekhov termim@gmail.com
 
 This documentation is licensed under the terms of the GNU Free Documentation License.
 
