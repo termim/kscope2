@@ -29,6 +29,7 @@
 #include <QFileInfo>
 #include <QFileSystemModel>
 #include <QTabWidget>
+#include <KLocalizedString>
 #include "fileview.h"
 #include "filelist.h"
 
@@ -51,10 +52,6 @@ void FileTreeProxy::setRoot(const QString& sRoot)
 	beginFilterChange();
 #endif
 	m_sRoot = sRoot.isEmpty() ? QString() : QDir::cleanPath(sRoot);
-	if (m_sRoot.isEmpty() || m_sRoot == "/")
-		m_sParent = QString();
-	else
-		m_sParent = QFileInfo(m_sRoot).path();
 
 #if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
 	endFilterChange(QSortFilterProxyModel::Direction::Rows);
@@ -64,7 +61,8 @@ void FileTreeProxy::setRoot(const QString& sRoot)
 }
 
 /**
- * Accepts the root directory among its siblings, and everything else.
+ * Accepts the root directory, the directories that lead to it, and everything
+ * below it except hidden files.
  * @param	nRow		The row in the source model
  * @param	srcParent	The parent index in the source model
  * @return	true to show the row, false to hide it
@@ -72,18 +70,27 @@ void FileTreeProxy::setRoot(const QString& sRoot)
 bool FileTreeProxy::filterAcceptsRow(int nRow, const QModelIndex& srcParent)
 	const
 {
-	QFileSystemModel* pModel;
-	QString sParent;
+	const QChar cSep = QLatin1Char('/');
+	const auto* pModel = static_cast<QFileSystemModel*>(sourceModel());
+	QString sParent, sPath;
 
 	if (m_sRoot.isEmpty())
 		return false;
 
-	pModel = static_cast<QFileSystemModel*>(sourceModel());
-	sParent = srcParent.isValid() ? pModel->filePath(srcParent) : QString();
-	if (sParent == m_sParent)
-		return pModel->filePath(pModel->index(nRow, 0, srcParent)) == m_sRoot;
+	if (srcParent.isValid())
+		sParent = pModel->filePath(srcParent);
 
-	return true;
+	// Below the root
+	const QModelIndex src = pModel->index(nRow, 0, srcParent);
+	if (sParent == m_sRoot ||
+		sParent.startsWith(m_sRoot.endsWith(cSep) ? m_sRoot : m_sRoot + cSep)) {
+		return !pModel->fileName(src).startsWith(QLatin1Char('.'));
+	}
+
+	// The root, or a directory above it
+	sPath = pModel->filePath(src);
+	return sPath == m_sRoot ||
+		m_sRoot.startsWith(sPath.endsWith(cSep) ? sPath : sPath + cSep);
 }
 
 /**
@@ -95,11 +102,13 @@ FileView::FileView(QWidget* pParent) : QWidget(pParent),
 {
 	setupUi(this);
 
-	// Show the file system below the root (no hidden files)
+	// Show the file system below the root. The proxy leaves out hidden files:
+	// with this filter, the model would also drop a hidden root directory as
+	// soon as it changes.
 	m_pModel = new QFileSystemModel(this);
 	m_pModel->setReadOnly(true);
 	m_pModel->setFilter(QDir::AllEntries | QDir::NoDotAndDotDot |
-		QDir::AllDirs);
+		QDir::AllDirs | QDir::Hidden);
 	m_pProxy = new FileTreeProxy(this);
 	m_pProxy->setSourceModel(m_pModel);
 	m_pFileTree->setModel(m_pProxy);
@@ -118,6 +127,13 @@ FileView::FileView(QWidget* pParent) : QWidget(pParent),
 		&FileView::fileRequested);
 	connect(m_pFileTree, &QAbstractItemView::activated, this,
 		&FileView::slotTreeItemSelected);
+
+	// Explain an empty tree. Queued, because the check may change the tree.
+	connect(m_pProxy, &QAbstractItemModel::rowsInserted, this,
+		&FileView::slotCheckTree, Qt::QueuedConnection);
+	connect(m_pProxy, &QAbstractItemModel::rowsRemoved, this,
+		&FileView::slotCheckTree, Qt::QueuedConnection);
+	slotCheckTree();
 }
 
 /**
@@ -161,6 +177,7 @@ void FileView::setRoot(const QString& sRoot)
 	if (sRoot.isEmpty()) {
 		m_pFileTree->setRootIndex(QModelIndex());
 		qCDebug(lcFileList) << "tree root cleared";
+		slotCheckTree();
 		return;
 	}
 
@@ -173,6 +190,80 @@ void FileView::setRoot(const QString& sRoot)
 	m_pFileTree->setExpanded(m_pProxy->mapFromSource(m_pModel->index(sClean)),
 		true);
 	qCDebug(lcFileList) << "tree root set:" << sClean << "parent" << sParent;
+	slotCheckTree();
+}
+
+/**
+ * Finds out why the file tree does not show the files of the root directory.
+ * @return	A message for the user, empty if there is no problem
+ */
+QString FileView::treeProblem() const
+{
+	const QString sClean = QDir::cleanPath(m_sRoot);
+
+	if (m_sRoot.isEmpty())
+		return i18n("No project is open.");
+
+	const QFileInfo fi(sClean);
+	if (!fi.exists()) {
+		// An existing file in a directory that cannot be searched looks the
+		// same as a missing one
+		QFileInfo fiParent(fi.path());
+		while (!fiParent.exists() && !fiParent.isRoot())
+			fiParent.setFile(fiParent.path());
+
+		if (!fiParent.isExecutable()) {
+			return i18n("The root directory of the project cannot be reached: "
+				"there is no permission to open %1.", fiParent.filePath());
+		}
+
+		return i18n("The root directory of the project does not exist: %1",
+			sClean);
+	}
+
+	if (!fi.isDir()) {
+		return i18n("The root of the project is not a directory: %1", sClean);
+	}
+
+	if (!fi.isReadable() || !fi.isExecutable()) {
+		return i18n("There is no permission to read the root directory of the "
+			"project: %1", sClean);
+	}
+
+	if (m_pProxy->rowCount(m_pFileTree->rootIndex()) == 0) {
+		return i18n("The root directory of the project exists, but the file "
+			"tree did not receive it from the system: %1", sClean);
+	}
+
+	return QString();
+}
+
+/**
+ * Shows or hides the message above the file tree, after the tree changed.
+ */
+void FileView::slotCheckTree()
+{
+	// If the parent directory is missing, the view has no root index and would
+	// show the top of the file system
+	if (!m_sRoot.isEmpty() && QDir::cleanPath(m_sRoot) != QLatin1String("/") &&
+		!m_pFileTree->rootIndex().isValid() && m_pProxy->rowCount() > 0) {
+		m_pProxy->setRoot(QString());
+	}
+
+	const QString sProblem = treeProblem();
+	if (sProblem == m_pTreeMessage->text())
+		return;
+
+	if (!sProblem.isEmpty() && !m_sRoot.isEmpty())
+		qCWarning(lcFileList) << "file tree:" << sProblem;
+
+	m_pTreeMessage->setText(sProblem);
+	m_pTreeMessage->setToolTip(sProblem);
+	m_pTreeMessage->setVisible(!sProblem.isEmpty());
+
+	// Open a root directory that has just appeared
+	if (sProblem.isEmpty())
+		m_pFileTree->expand(m_pProxy->index(0, 0, m_pFileTree->rootIndex()));
 }
 
 /**

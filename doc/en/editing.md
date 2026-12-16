@@ -22,6 +22,9 @@ entries show the icons of the desktop's icon theme. A root directory for the fil
 set on a per-project basis by using the **Set Root...** button. The file tree also sports
 a **Find File...** button for launching the file search Cscope query.
 
+If the tree cannot show the root directory, a message above it tells the reason, for
+example that the directory does not exist or that you have no permission to read it.
+
 > **Note:** To decrease the loading time of projects, files and directories are only added to the tree when their parent directory is expanded. Therefore directories will not be marked as expandable by default, even if they are not empty.
 
 For each file opened, KScope creates a separate editor window, inside the editing area.

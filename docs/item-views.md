@@ -34,6 +34,10 @@ Dialogues with such lists are `QueryViewDlg`, `SymbolDlg`, `BookmarksDlg`, `Make
   text.
 - **File tree.** `FileTreeProxy` hides everything beside the root directory, so that the
   root is the single top node. `QFileSystemModel` reads a directory only when it is shown.
+  The model includes hidden files, and the proxy leaves them out. If the model did, it
+  would drop a hidden root directory (such as `.cscope`) as soon as the directory changes.
+  If the tree cannot show the root, `FileView::treeProblem()` finds the reason, which is
+  shown above the tree and logged.
 - **Call trees** query a function when its node is opened for the first time.
 
 The helpers are in `src/listprefs.h`.

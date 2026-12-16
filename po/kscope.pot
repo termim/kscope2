@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kscope 2.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/termim/kscope2/issues\n"
-"POT-Creation-Date: 2026-12-15 19:21-0500\n"
+"POT-Creation-Date: 2026-12-15 19:54-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -179,7 +179,7 @@ msgstr ""
 msgid "Project File List"
 msgstr ""
 
-#. i18n: file: src/fileviewlayout.ui:65
+#. i18n: file: src/fileviewlayout.ui:84
 #: rc.cpp:64
 #, kde-format
 msgid "File Tree"
@@ -1375,6 +1375,40 @@ msgstr ""
 #: src/editortabs.cpp:368
 #, kde-format
 msgid "New unsaved file"
+msgstr ""
+
+#: src/fileview.cpp:205
+#, kde-format
+msgid "No project is open."
+msgstr ""
+
+#: src/fileview.cpp:216
+#, kde-format
+msgid ""
+"The root directory of the project cannot be reached: there is no permission "
+"to open %1."
+msgstr ""
+
+#: src/fileview.cpp:220
+#, kde-format
+msgid "The root directory of the project does not exist: %1"
+msgstr ""
+
+#: src/fileview.cpp:225
+#, kde-format
+msgid "The root of the project is not a directory: %1"
+msgstr ""
+
+#: src/fileview.cpp:229
+#, kde-format
+msgid "There is no permission to read the root directory of the project: %1"
+msgstr ""
+
+#: src/fileview.cpp:234
+#, kde-format
+msgid ""
+"The root directory of the project exists, but the file tree did not receive "
+"it from the system: %1"
 msgstr ""
 
 #: src/frontend.cpp:103

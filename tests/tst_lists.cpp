@@ -17,7 +17,9 @@
 #include <QFileSystemModel>
 #include <QSortFilterProxyModel>
 #include <QHeaderView>
+#include <QLabel>
 #include <QPainter>
+#include <QScopeGuard>
 #include <QSignalSpy>
 #include <QTabWidget>
 #include <QTemporaryDir>
@@ -118,6 +120,9 @@ private slots:
 	void fileListRootAndSort();
 	void fileListPrefs();
 	void fileTreeRoot();
+	void fileTreeHiddenRoot_data();
+	void fileTreeHiddenRoot();
+	void fileTreeProblems();
 	void projectFilesRemove();
 	void projectFilesFilter();
 	void ctagsListFromFixture();
@@ -303,6 +308,131 @@ void TestLists::fileTreeRoot()
 	// An empty root empties the tree
 	view.setRoot(QString());
 	QCOMPARE(pProxy->rowCount(pTree->rootIndex()), 0);
+}
+
+void TestLists::fileTreeHiddenRoot_data()
+{
+	QTest::addColumn<QString>("sRoot");
+	QTest::newRow("hidden root") << ".hidden";
+	QTest::newRow("below a hidden directory") << ".hidden/root";
+}
+
+/**
+ * A hidden root directory stays in the tree when it changes, as .cscope does
+ * while cscope writes its database.
+ */
+void TestLists::fileTreeHiddenRoot()
+{
+	QFETCH(QString, sRoot);
+	QTemporaryDir dir;
+	const QDir dirTop(QDir(dir.path()).canonicalPath());
+	const QString sPath = dirTop.filePath(sRoot);
+	QVERIFY(dirTop.mkpath(sRoot + QStringLiteral("/src")));
+	QVERIFY(dirTop.mkpath(sRoot + QStringLiteral("/.private")));
+
+	FileView view;
+	QTreeView* pTree = view.m_pFileTree;
+	auto* pProxy = qobject_cast<QSortFilterProxyModel*>(pTree->model());
+	auto* pFsModel = qobject_cast<QFileSystemModel*>(pProxy->sourceModel());
+	auto names = [](const QAbstractItemModel* pModel, const QModelIndex& idx) {
+		QStringList sl;
+		for (int i = 0; i < pModel->rowCount(idx); i++)
+			sl += pModel->index(i, 0, idx).data().toString();
+		return sl;
+	};
+
+	view.show();
+	QVERIFY(QTest::qWaitForWindowExposed(&view));
+	view.m_pTabWidget->setCurrentWidget(view.m_pFileTreePage);
+	view.setRoot(sPath);
+	const QStringList slRoot{QFileInfo(sPath).fileName()};
+	QTRY_COMPARE(names(pProxy, pTree->rootIndex()), slRoot);
+	const QPersistentModelIndex idxRoot = pProxy->index(0, 0,
+		pTree->rootIndex());
+	QTRY_COMPARE(names(pProxy, idxRoot), QStringList{"src"});
+
+	// Change the directory. The new sibling tells when the model has read the
+	// parent directory again, with the changed root.
+	QVERIFY(dirTop.mkpath(sRoot + QStringLiteral("/include")));
+	const QString sParent = QFileInfo(sPath).path();
+	QVERIFY(QDir(sParent).mkdir(QStringLiteral("sibling")));
+	QTRY_VERIFY(names(pFsModel, pFsModel->index(sParent)).contains(
+		QStringLiteral("sibling")));
+	QCOMPARE(names(pProxy, pTree->rootIndex()), slRoot);
+	QTRY_COMPARE(names(pProxy, idxRoot), (QStringList{"include", "src"}));
+	QVERIFY2(view.m_pTreeMessage->text().isEmpty(),
+		qPrintable(view.m_pTreeMessage->text()));
+}
+
+/**
+ * A message explains why the tree is empty.
+ */
+void TestLists::fileTreeProblems()
+{
+	QTemporaryDir dir;
+	const QDir dirTop(QDir(dir.path()).canonicalPath());
+	FileView view;
+	QTreeView* pTree = view.m_pFileTree;
+	QLabel* pMessage = view.m_pTreeMessage;
+	auto rows = [pTree]() {
+		return pTree->model()->rowCount(pTree->rootIndex());
+	};
+
+	view.show();
+	QVERIFY(QTest::qWaitForWindowExposed(&view));
+	view.m_pTabWidget->setCurrentWidget(view.m_pFileTreePage);
+	QCOMPARE(pMessage->text(), QStringLiteral("No project is open."));
+	QVERIFY(pMessage->isVisible());
+
+	// A missing root, which is created later and removed again
+	const QString sRoot = dirTop.filePath(QStringLiteral("root"));
+	const QString sMissing = QStringLiteral(
+		"The root directory of the project does not exist: ");
+	view.setRoot(sRoot);
+	QCOMPARE(pMessage->text(), sMissing + sRoot);
+	QCOMPARE(rows(), 0);
+	QVERIFY(dirTop.mkdir(QStringLiteral("root")));
+	QTRY_COMPARE(pMessage->text(), QString());
+	QVERIFY(!pMessage->isVisible());
+	QCOMPARE(rows(), 1);
+	QVERIFY(dirTop.rmdir(QStringLiteral("root")));
+	QTRY_COMPARE(pMessage->text(), sMissing + sRoot);
+	QCOMPARE(rows(), 0);
+
+	// The parent directory is missing, too
+	const QString sDeep = dirTop.filePath(QStringLiteral("no/such"));
+	view.setRoot(sDeep);
+	QCOMPARE(pMessage->text(), sMissing + sDeep);
+	QCOMPARE(rows(), 0);
+
+	// A file
+	const QString sFile = dirTop.filePath(QStringLiteral("file"));
+	QFile file(sFile);
+	QVERIFY(file.open(QIODevice::WriteOnly));
+	view.setRoot(sFile);
+	QCOMPARE(pMessage->text(), QStringLiteral(
+		"The root of the project is not a directory: ") + sFile);
+
+	// No permission for the root, or for a directory above it
+	const QString sLocked = dirTop.filePath(QStringLiteral("locked"));
+	QVERIFY(dirTop.mkpath(QStringLiteral("locked/root")));
+	QVERIFY(QFile::setPermissions(sLocked, QFileDevice::Permissions()));
+	auto guard = qScopeGuard([&sLocked]() {
+		QFile::setPermissions(sLocked, QFileDevice::ReadOwner |
+			QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+	});
+	if (QFileInfo(sLocked).isReadable())
+		QSKIP("permissions do not apply to this user");
+	view.setRoot(sLocked);
+	QCOMPARE(pMessage->text(), QStringLiteral("There is no permission to read "
+		"the root directory of the project: ") + sLocked);
+	view.setRoot(sLocked + QStringLiteral("/root"));
+	QCOMPARE(pMessage->text(), QStringLiteral("The root directory of the "
+		"project cannot be reached: there is no permission to open %1.")
+		.arg(sLocked));
+
+	view.clear();
+	QCOMPARE(pMessage->text(), QStringLiteral("No project is open."));
 }
 
 void TestLists::projectFilesRemove()
