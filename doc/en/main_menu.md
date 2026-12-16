@@ -148,9 +148,36 @@ Other file operations such as **Save** and **Print** are not integral KScope act
 
   Selects the active position history page in the query window. If the query window is hidden, it becomes visible.
 
-- **Go → Global Bookmarks...** (Ctrl+Shift+G)
+## The Bookmarks Menu
 
-  Displays the Bookmarks dialogue.
+While no file is open, this menu shows only **Global Bookmarks**. See
+[Bookmarks](bookmarks.md).
+
+- **Bookmarks → Toggle Bookmark** (Ctrl+B)
+
+  Sets a bookmark in the current line, or removes it.
+
+- **Bookmarks → Clear All Bookmarks**
+
+  Removes all bookmarks from the current file.
+
+- **Bookmarks → Next** (Alt+PgDown)
+
+  Goes to the next bookmark in the current file. This entry appears only if there is a
+  bookmark below the cursor.
+
+- **Bookmarks → Previous** (Alt+PgUp)
+
+  Goes to the previous bookmark in the current file. This entry appears only if there is a
+  bookmark above the cursor.
+
+- **The bookmarks of the current file**
+
+  Each bookmark is shown with its line number and text. Choose one to go to its line.
+
+- **Bookmarks → Global Bookmarks** (Ctrl+Shift+G)
+
+  Displays the Bookmarks dialogue, with the bookmarks of all open files.
 
 ## The Window Menu
 

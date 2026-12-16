@@ -26,6 +26,8 @@
  ***************************************************************************/
 
 #include <algorithm>
+#include <QAction>
+#include <QDomDocument>
 #include <QDropEvent>
 #include <QFileInfo>
 #include <QHBoxLayout>
@@ -34,6 +36,7 @@
 #include <QSplitter>
 #include <QTabWidget>
 #include <QUrl>
+#include <KActionCollection>
 #include <KTextEditor/Document>
 #include <KTextEditor/View>
 #include "editorpage.h"
@@ -149,6 +152,9 @@ EditorPage::EditorPage(KTextEditor::Document* pDoc, QMenu* pMenu,
 	// Emit a signal whenever the cursor's position changes
 	connect(m_pView, &KTextEditor::View::cursorPositionChanged, this,
 		&EditorPage::slotCursorPosChange);
+
+	// The main window has its own Bookmarks menu
+	removeGoBookmarks();
 
 	// Set the context menu
 	if (pMenu)
@@ -448,6 +454,61 @@ void EditorPage::getBookmarks(FileLocationList& fll)
 		fll.append(new FileLocation(getFilePath(), nLine, 0));
 
 	qCDebug(lcEditorPage) << "bookmarks collected:" << listLines.count();
+}
+
+/**
+ * Takes the bookmark entry out of the editor's Go menu. The one in its context
+ * menu stays.
+ * This works only before the view is added to the GUI of the main window.
+ */
+void EditorPage::removeGoBookmarks()
+{
+	// The document is shared, so the view sees the change
+	const QDomNodeList listActions = m_pView->domDocument().elementsByTagName(
+		QStringLiteral("Action"));
+
+	for (int i = 0; i < listActions.count(); i++) {
+		const QDomElement elem = listActions.at(i).toElement();
+		if (elem.attribute(QStringLiteral("name")) !=
+			QLatin1String("bookmarks")) {
+			continue;
+		}
+
+		QDomElement parent = elem.parentNode().toElement();
+		if (parent.attribute(QStringLiteral("name")) == QLatin1String("go")) {
+			parent.removeChild(elem);
+			return;
+		}
+	}
+
+	qCDebug(lcEditorPage) << "the editor has no bookmark entry in its Go menu";
+}
+
+/**
+ * Returns the commands and bookmarks of the editor's own bookmark menu, for
+ * the menu of the main window.
+ * The actions belong to the editor. They are valid until the next call for the
+ * same page, or until the page is deleted: the caller must remove them from its
+ * menu before the next call.
+ * @return	The current entries, including separators; empty if the editor has
+ *			no such menu
+ */
+QList<QAction*> EditorPage::getBookmarkActions()
+{
+	const QAction* pAction = m_pView->actionCollection()->action(
+		QStringLiteral("bookmarks"));
+	QMenu* pMenu = pAction ? pAction->menu() : nullptr;
+	if (pMenu == nullptr) {
+		qCWarning(lcEditorPage) << "the editor has no bookmark menu";
+		return {};
+	}
+
+	// The editor fills its menu only when it is about to be shown
+	emit pMenu->aboutToShow();
+
+	const QList<QAction*> listActions = pMenu->actions();
+	qCDebug(lcEditorPage) << "bookmark entries:" << listActions.count();
+	return listActions;
 }
 
 /**

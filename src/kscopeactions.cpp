@@ -204,7 +204,7 @@ void KScopeActions::init()
 		"go_history", Group::None);
 	connect(pAction, &QAction::triggered, m_pWindow, &KScope::slotHistoryShow);
 
-	pAction = addAction(i18n("Global &Bookmarks"), "bookmarks", "Ctrl+Shift+G",
+	pAction = addAction(i18n("&Global Bookmarks"), "bookmarks", "Ctrl+Shift+G",
 		"go_bookmarks", Group::None);
 	connect(pAction, &QAction::triggered, m_pWindow, &KScope::slotShowBookmarks);
 

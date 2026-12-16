@@ -34,9 +34,11 @@
 #include <KXmlGuiWindow>
 #include "kscopeconfig.h"
 
+class QAction;
 class QDockWidget;
 class QDropEvent;
 class QLabel;
+class QMenu;
 class KXMLGUIClient;
 class ProjectManager;
 class EditorTabs;
@@ -190,6 +192,15 @@ private:
 	/** The toolbar style applied last. */
 	KScopeConfig::ToolBarStyle m_toolBarStyle = KScopeConfig::DesktopDefault;
 	
+	/** The "Bookmarks" menu in the menu bar. */
+	QPointer<QMenu> m_pBookmarksMenu;
+	
+	/** Separates the entries of the editor from Global Bookmarks. */
+	QAction* m_pBookmarksSeparator = nullptr;
+	
+	/** The entries in the "Bookmarks" menu that belong to the editor. */
+	QList<QPointer<QAction>> m_listBookmarkActions;
+	
 	void initMainWindow();
 	void initCscope();
 	bool getSymbol(uint&, QString&, bool&, bool bPrompt = true);
@@ -200,6 +211,7 @@ private:
 	inline bool isAutoRebuildEnabled();
 	void restoreSession();
 	void toggleQueryWindow(bool);
+	void clearBookmarksMenu();
 	bool showHandbook(QWidget*);
 	void runPostponedRebuild();
 	
@@ -238,6 +250,7 @@ private slots:
 	void slotProjectMake();
 	void slotProjectRemake();
 	void slotShowBookmarks();
+	void slotFillBookmarksMenu();
 	
 	// Other slots
 	void slotProjectFilesChanged();

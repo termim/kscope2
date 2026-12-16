@@ -348,6 +348,20 @@ void KScope::initMainWindow()
 		qCWarning(lcApp) << "XMLGUI container missing:" << "window";
 	m_pEditTabs->setWindowMenu(pMenu);
 
+	// The "Bookmarks" menu gets the entries of the current editor each time it
+	// is opened. Qt hides the separator while there are none.
+	m_pBookmarksMenu = qobject_cast<QMenu*>(guiFactory()->container(
+		QStringLiteral("bookmarks_menu"), this));
+	if (m_pBookmarksMenu) {
+		m_pBookmarksSeparator = m_pBookmarksMenu->insertSeparator(
+			actionCollection()->action(QStringLiteral("go_bookmarks")));
+		connect(m_pBookmarksMenu, &QMenu::aboutToShow, this,
+			&KScope::slotFillBookmarksMenu);
+	}
+	else {
+		qCWarning(lcApp) << "XMLGUI container missing:" << "bookmarks_menu";
+	}
+
 	// Associate the "Query" popup menu with the query widget
 	pMenu = qobject_cast<QMenu*>(guiFactory()->container(
 		QStringLiteral("query_popup"), this));
@@ -1481,7 +1495,50 @@ void KScope::slotProjectRemake()
 }
 
 /**
- * Handles the "Go->Global Bookmarks" menu command.
+ * Takes the entries of the editor out of the "Bookmarks" menu.
+ * They belong to the editor, so none is deleted.
+ */
+void KScope::clearBookmarksMenu()
+{
+	if (!m_pBookmarksMenu)
+		return;
+
+	for (const QPointer<QAction>& pAction : std::as_const(m_listBookmarkActions)) {
+		if (pAction)
+			m_pBookmarksMenu->removeAction(pAction);
+	}
+	m_listBookmarkActions.clear();
+}
+
+/**
+ * Fills the "Bookmarks" menu with the commands and bookmarks of the current
+ * editor, if any, when the menu is about to be shown.
+ * The menu is not cleared when it is closed: a desktop with a global menu bar
+ * may run the chosen entry after that.
+ */
+void KScope::slotFillBookmarksMenu()
+{
+	if (!m_pBookmarksMenu)
+		return;
+
+	// Must come first: the editor deletes old entries when asked for new ones
+	clearBookmarksMenu();
+
+	EditorPage* pPage = m_pEditTabs->getCurrentPage();
+	if (pPage == nullptr)
+		return;
+
+	const QList<QAction*> listActions = pPage->getBookmarkActions();
+	for (QAction* pAction : listActions) {
+		m_pBookmarksMenu->insertAction(m_pBookmarksSeparator, pAction);
+		m_listBookmarkActions.append(pAction);
+	}
+	qCDebug(lcApp) << "bookmarks menu filled:" << listActions.count()
+		<< "editor entries";
+}
+
+/**
+ * Handles the "Bookmarks->Global Bookmarks" menu command.
  * Displays a dialogue with the set of all bookmarks currently set in this
  * project.
  */
@@ -1734,6 +1791,9 @@ void KScope::dropEditorShortcuts(KXMLGUIClient* pClient)
 void KScope::slotChangeEditor(EditorPage* pOldPage, EditorPage* pNewPage)
 {
 	KXMLGUIFactory* pFactory = guiFactory();
+	
+	// The menu must not hold entries of an editor that is not the current one
+	clearBookmarksMenu();
 	
 	// Remove the current GUI
 	if (pOldPage)

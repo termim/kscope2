@@ -17,6 +17,7 @@
 #include <QFile>
 #include <QHeaderView>
 #include <QLoggingCategory>
+#include <QDomDocument>
 #include <QMenu>
 #include <QMetaMethod>
 #include <QMimeData>
@@ -84,6 +85,7 @@ private slots:
 	void cursorBeyondEnd();
 	void wordAndSelection();
 	void bookmarks();
+	void bookmarkActions();
 	void readOnly();
 	void modifiedAndUndo();
 	void saveEmitsFileSaved();
@@ -434,6 +436,72 @@ void TestEditor::bookmarks()
 	// Global Bookmarks shows the stored 0-based line + 1
 	QCOMPARE(pPage->getLineContents(18 + 1),
 		QStringLiteral("static int run_app(void)"));
+}
+
+/**
+ * The bookmark commands for the menu of the main window. They are not in the
+ * Go menu of the editor any more, but still in its context menu.
+ */
+void TestEditor::bookmarkActions()
+{
+	EditorManager mgr;
+	PagePtr pPage = newPage(mgr);
+	QVERIFY(pPage);
+	QVERIFY(openSample(*pPage));
+
+	QStringList slParents;
+	const QDomNodeList listElements = pPage->getView()->domDocument()
+		.elementsByTagName(QStringLiteral("Action"));
+	for (int i = 0; i < listElements.count(); i++) {
+		const QDomElement elem = listElements.at(i).toElement();
+		if (elem.attribute(QStringLiteral("name")) ==
+			QLatin1String("bookmarks")) {
+			slParents << elem.parentNode().toElement().attribute(
+				QStringLiteral("name"));
+		}
+	}
+	QCOMPARE(slParents, QStringList{"ktexteditor_popup"});
+
+	const auto find = [](const QList<QAction*>& listActions,
+		const QString& sStart) -> QAction* {
+		for (QAction* pAction : listActions) {
+			if (pAction->objectName() == sStart ||
+				pAction->text().remove('&').startsWith(sStart + ' ')) {
+				return pAction;
+			}
+		}
+		return nullptr;
+	};
+	const QString sToggle = QStringLiteral("bookmarks_toggle");
+	const QString sClear = QStringLiteral("bookmarks_clear");
+
+	// No bookmarks
+	QList<QAction*> listActions = pPage->getBookmarkActions();
+	QCOMPARE(listActions.count(), 2);
+	QVERIFY(find(listActions, sToggle) != nullptr);
+	QVERIFY(find(listActions, sToggle)->isEnabled());
+	QVERIFY(find(listActions, sClear) != nullptr);
+	QVERIFY(!find(listActions, sClear)->isEnabled());
+
+	// Two bookmarks below the cursor
+	pPage->addBookmark(6);
+	pPage->addBookmark(18);
+	pPage->setCursorPos(1);
+	listActions = pPage->getBookmarkActions();
+	QVERIFY(find(listActions, sToggle) != nullptr);
+	QVERIFY(find(listActions, sClear) != nullptr);
+	QVERIFY(find(listActions, sClear)->isEnabled());
+	QVERIFY(find(listActions, QStringLiteral("bookmarks_next")) != nullptr);
+	QVERIFY(find(listActions, QStringLiteral("7")) != nullptr);
+	QVERIFY(find(listActions, QStringLiteral("19")) != nullptr);
+
+	// The entries do not pile up
+	const int nCount = listActions.count();
+	listActions = pPage->getBookmarkActions();
+	QCOMPARE(listActions.count(), nCount);
+
+	find(listActions, QStringLiteral("19"))->trigger();
+	QCOMPARE(pPage->getView()->cursorPosition().line(), 18);
 }
 
 void TestEditor::readOnly()

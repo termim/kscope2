@@ -12,6 +12,8 @@
 * New: Homepage https://github.com/termim/kscope2; report bugs at
   https://github.com/termim/kscope2/issues
 * New: Option to show only icons, or icons and text, in all toolbars
+* New: Bookmarks menu with the bookmark commands of the editor, the bookmarks of the
+  current file and the global bookmarks
 * Improved: Output of the external tools is read in the character set of the locale, such
   as UTF-8
 * Improved: Accurate progress for building the database and for queries

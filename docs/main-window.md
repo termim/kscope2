@@ -25,8 +25,18 @@ The saved layout refers to the object names, so do not change them.
 the program. KXmlGui compares the `version` in this file with the user's copy, which holds
 changed shortcuts. **Raise the version whenever you change the menus or the toolbar.**
 
-The menus `window`, `query_popup` and those of the editor are looked up by name. If one is
-missing, a warning is logged and the feature is left out.
+The menus `window`, `bookmarks_menu`, `query_popup` and those of the editor are looked up
+by name. If one is missing, a warning is logged and the feature is left out.
+
+The Bookmarks menu contains only Global Bookmarks. Each time it opens,
+`KScope::slotFillBookmarksMenu()` puts the entries of the current editor above it (see
+[Editor](editor.md)):
+
+- It is named `bookmarks_menu`, because KDE places a menu with the standard name
+  `bookmarks` after Window.
+- The entries belong to the editor. `clearBookmarksMenu()` takes them out without deleting
+  them, before the menu is filled again and when the current editor changes. So the menu
+  never holds entries of another editor.
 
 ## Actions
 

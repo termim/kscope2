@@ -1073,6 +1073,7 @@ private slots:
 	void manualCompletion();
 	void automaticCompletion();
 	void globalBookmarks();
+	void bookmarksMenu();
 	void positionHistory();
 	void readOnlyMode();
 	void unsavedChanges();
@@ -2997,7 +2998,7 @@ void TestApplication::automaticCompletion()
 }
 
 /**
- * Go > Global Bookmarks lists the bookmarks of all editors and leads to them.
+ * Bookmarks > Global Bookmarks lists the bookmarks of all editors and leads to them.
  */
 void TestApplication::globalBookmarks()
 {
@@ -3039,6 +3040,109 @@ void TestApplication::globalBookmarks()
 	});
 	box.action("go_bookmarks")->trigger();
 	QCOMPARE(box.cursor(), QStringLiteral("src/util/log.c:7:1"));
+}
+
+/**
+ * The Bookmarks menu shows the commands and bookmarks of the current editor and
+ * the global bookmarks; without a file only the latter.
+ */
+void TestApplication::bookmarksMenu()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+
+	const auto menu = [&box](const char* szTitle) -> QMenu* {
+		for (const QAction* pAction : box.m_pWindow->menuBar()->actions()) {
+			if (pAction->text().remove('&') == QLatin1String(szTitle))
+				return pAction->menu();
+		}
+		return nullptr;
+	};
+	// Opens the menu. Entries for a bookmark are cut to the line number.
+	const auto entries = [&menu](const char* szTitle) {
+		QMenu* pMenu = menu(szTitle);
+		if (pMenu == nullptr)
+			return QStringList{"no such menu"};
+		pMenu->popup(QPoint(0, 0));
+		QStringList slTexts = menuTexts(pMenu);
+		pMenu->close();
+		for (QString& sText : slTexts) {
+			if (sText.at(0).isDigit())
+				sText = sText.section(' ', 0, 0);
+		}
+		return slTexts;
+	};
+	const auto toggle = [&box]() {
+		QTest::keyClick(box.editorFocus(), Qt::Key_B, Qt::ControlModifier);
+	};
+	const auto bookmarks = [&box]() {
+		FileLocationList fll;
+		box.editors()->getCurrentPage()->getBookmarks(fll);
+		const qsizetype nCount = fll.count();
+		qDeleteAll(fll);
+		return nCount;
+	};
+	const auto otherMenus = [&box, &entries]() {
+		const QStringList slGo = entries("Go");
+		return !slGo.contains(QLatin1String("Bookmarks")) &&
+			!slGo.contains(QLatin1String("Global Bookmarks")) &&
+			menuTexts(box.editors()->getCurrentPage()->getView()
+			->contextMenu()).contains(QLatin1String("Bookmarks"));
+	};
+	const QStringList slGlobal = {"Global Bookmarks"};
+	QCOMPARE(entries("Bookmarks"), slGlobal);
+
+	// The shortcut works before the menu was opened
+	QVERIFY(box.openAt("src/main.c", 19, 1));
+	toggle();
+	QCOMPARE(bookmarks(), 1);
+	QCOMPARE(entries("Bookmarks"), (QStringList{"Toggle Bookmark",
+		"Clear All Bookmarks", "19", "Global Bookmarks"}));
+	QVERIFY(otherMenus());
+
+	// Another file: the entries of the first one leave the menu at once
+	QVERIFY(box.openAt("src/util/log.c", 7, 1));
+	QCOMPARE(menuTexts(menu("Bookmarks")), slGlobal);
+	toggle();
+	QVERIFY(box.openAt("src/util/log.c", 3, 1));
+	toggle();
+	const QStringList slEntries = entries("Bookmarks");
+	QVERIFY2(slEntries.contains(QLatin1String("3")) &&
+		slEntries.contains(QLatin1String("7")) &&
+		!slEntries.contains(QLatin1String("19")) &&
+		slEntries.last() == slGlobal.first(),
+		qPrintable(slEntries.join('|')));
+	QVERIFY(otherMenus());
+
+	QTest::keyClick(box.editorFocus(), Qt::Key_PageDown, Qt::AltModifier);
+	QTRY_COMPARE(box.cursor(), QStringLiteral("src/util/log.c:7:1"));
+	QTest::keyClick(box.editorFocus(), Qt::Key_PageUp, Qt::AltModifier);
+	QTRY_COMPARE(box.cursor(), QStringLiteral("src/util/log.c:3:1"));
+
+	QMenu* pMenu = menu("Bookmarks");
+	pMenu->popup(QPoint(0, 0));
+	for (QAction* pAction : pMenu->actions()) {
+		if (pAction->text().remove('&').startsWith(QLatin1String("7 "))) {
+			pMenu->close();
+			pAction->trigger();
+			break;
+		}
+	}
+	QTRY_COMPARE(box.cursor(), QStringLiteral("src/util/log.c:7:1"));
+
+	// The shortcut works in the remaining file after the other one was closed
+	box.action("file_close")->trigger();
+	QTRY_COMPARE(box.cursor(), QStringLiteral("src/main.c:19:1"));
+	toggle();
+	QCOMPARE(bookmarks(), 0);
+	QCOMPARE(entries("Bookmarks"), (QStringList{"Toggle Bookmark",
+		"Clear All Bookmarks", "Global Bookmarks"}));
+
+	box.action("file_close")->trigger();
+	QTRY_VERIFY(box.editors()->getCurrentPage() == nullptr);
+	QCOMPARE(entries("Bookmarks"), slGlobal);
 }
 
 /**

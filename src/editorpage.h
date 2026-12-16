@@ -38,6 +38,7 @@
 #include "projectbase.h"
 #include "symbolcompletion.h"
 
+class QAction;
 class QDropEvent;
 class QMenu;
 class QSplitter;
@@ -86,6 +87,7 @@ public:
 	void setTagListFocus();
 	void addBookmark(uint);
 	void getBookmarks(FileLocationList&);
+	QList<QAction*> getBookmarkActions();
 
 	KTextEditor::Document* getDocument();
 	KTextEditor::View* getView();
@@ -195,6 +197,8 @@ signals:
 	void filesDropped(QDropEvent* pEvent);
 
 private:
+	void removeGoBookmarks();
+	
 	/** A Ctags process to use on the edited source file. */
 	CtagsFrontend m_ctags;
 

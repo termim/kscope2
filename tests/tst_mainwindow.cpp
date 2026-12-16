@@ -23,6 +23,7 @@
 #include <QLabel>
 #include <QListWidget>
 #include <QMenu>
+#include <QMenuBar>
 #include <QMessageBox>
 #include <QMimeData>
 #include <QPointer>
@@ -245,8 +246,8 @@ void TestMainWindow::guiLoaded()
 {
 	QPointer<KScope> w = new KScope();
 
-	for (const char* szName : {"file", "project", "cscope", "window",
-		"query_popup"}) {
+	for (const char* szName : {"file", "project", "cscope",
+		"bookmarks_menu", "window", "query_popup"}) {
 		QVERIFY2(w->guiFactory()->container(QLatin1String(szName), w) != nullptr,
 			szName);
 	}
@@ -256,6 +257,19 @@ void TestMainWindow::guiLoaded()
 		QVERIFY2(w->findChild<KToolBar*>(QLatin1String(szName)) != nullptr,
 			szName);
 	}
+
+	// Bookmarks stands between Go and Window, and not in Go
+	QStringList slTitles;
+	for (const QAction* pAction : w->menuBar()->actions())
+		slTitles << pAction->text().remove('&');
+	const qsizetype nMenu = slTitles.indexOf(QLatin1String("Bookmarks"));
+	QVERIFY2(slTitles.contains(QLatin1String("Go")) &&
+		slTitles.indexOf(QLatin1String("Go")) < nMenu &&
+		nMenu < slTitles.indexOf(QLatin1String("Window")),
+		qPrintable(slTitles.join('|')));
+	QVERIFY(!w->guiFactory()->container(QStringLiteral("go"), w)->actions()
+		.contains(w->actionCollection()->action(
+		QStringLiteral("go_bookmarks"))));
 
 	delete w;
 }

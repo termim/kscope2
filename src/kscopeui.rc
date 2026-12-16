@@ -1,5 +1,5 @@
 <!DOCTYPE gui>
-<gui name="kscope" version="2" translationDomain="kscope">
+<gui name="kscope" version="3" translationDomain="kscope">
 <MenuBar>
 	<Menu name="file"><text>&amp;File</text>
 		<Merge/>
@@ -53,6 +53,9 @@
 		<Action name="go_next_pos"/>
 		<Action name="go_history"/>
 		<Separator/>
+	</Menu>
+	<!-- KDE would place a menu named "bookmarks" after Window -->
+	<Menu name="bookmarks_menu"><text>&amp;Bookmarks</text>
 		<Action name="go_bookmarks"/>
 	</Menu>
 	<Merge/>

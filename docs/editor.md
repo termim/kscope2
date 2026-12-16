@@ -21,7 +21,11 @@ KScope shows one message per window and opens nothing.
   document.
 - **Bookmarks** are marks of the document. A line can have other marks, too, so compare
   the bookmark bit (`Document::markType01`), not the whole value. `Document::marks()` has
-  no order; KScope returns bookmarks in the order of their lines.
+  no order; KScope returns bookmarks in the order of their lines. KTextEditor fills its
+  bookmark menu only when the menu opens, so `EditorPage::getBookmarkActions()` emits
+  `aboutToShow()` and returns the entries for the Bookmarks menu of the main window. The
+  page takes the same menu out of the Go menu of the view, but not out of the context
+  menu.
 - **Shortcuts.** Some default shortcuts of the editor, such as Ctrl+Space, are also used
   by KScope. Qt runs neither of two actions with the same shortcut, so
   `KScope::dropEditorShortcuts()` removes them from the actions of the editor. The actions
