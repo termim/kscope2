@@ -143,8 +143,8 @@ endif()
 
 # kscopeui.rc and the pictures are embedded (kscope.qrc) and not installed.
 install(PROGRAMS kscope_config DESTINATION ${KDE_INSTALL_DATADIR}/kscope)
-install(FILES net.sourceforge.kscope.desktop DESTINATION ${KDE_INSTALL_APPDIR})
-install(FILES net.sourceforge.kscope.metainfo.xml DESTINATION ${KDE_INSTALL_METAINFODIR})
+install(FILES io.github.termim.kscope2.desktop DESTINATION ${KDE_INSTALL_APPDIR})
+install(FILES io.github.termim.kscope2.metainfo.xml DESTINATION ${KDE_INSTALL_METAINFODIR})
 # ECM only accepts freedesktop groups ("apps") in the file names.
 ecm_install_icons(ICONS 16-apps-kscope.png 32-apps-kscope.png
                   DESTINATION ${KDE_INSTALL_ICONDIR})

@@ -40,7 +40,7 @@ fi
 	if [ "$BUILD_APP" = "ON" ]; then
 		echo "bin/kscope"
 	fi
-	echo "share/applications/net.sourceforge.kscope.desktop"
+	echo "share/applications/io.github.termim.kscope2.desktop"
 	for f in "$ROOT"/doc/en/*.md "$ROOT"/doc/en/*.png; do
 		echo "share/doc/kscope/handbook/$(basename "$f")"
 	done
@@ -50,7 +50,7 @@ fi
 	for po in "$ROOT"/po/*/kscope.po; do
 		echo "share/locale/$(basename "$(dirname "$po")")/LC_MESSAGES/kscope.mo"
 	done
-	echo "share/metainfo/net.sourceforge.kscope.metainfo.xml"
+	echo "share/metainfo/io.github.termim.kscope2.metainfo.xml"
 } | LC_ALL=C sort > "$PREFIX.expected"
 
 (cd "$PREFIX" && find . -type f -o -type l) | sed 's|^\./||' | LC_ALL=C sort \

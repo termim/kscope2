@@ -85,8 +85,8 @@ command and the external editor need `/bin/sh`.
 
 The version is set in one place, `project()` in `CMakeLists.txt`. After changing it, run
 `tools/i18n/messages.sh extract merge` and add a `<release>` entry with a date to
-`src/net.sourceforge.kscope.metainfo.xml`. The tests `i18n-catalog` and `appstream` check
-both files.
+`src/io.github.termim.kscope2.metainfo.xml`. The tests `i18n-catalog` and `appstream`
+check both files.
 
 ## Tests
 

@@ -2,7 +2,7 @@
 <!-- SPDX-FileCopyrightText: 2003-2007 Elad Lahav -->
 <!-- SPDX-License-Identifier: CC0-1.0 -->
 <component type="desktop-application">
-  <id>net.sourceforge.kscope</id>
+  <id>io.github.termim.kscope2</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>BSD-2-Clause</project_license>
   <name>KScope</name>
@@ -21,7 +21,7 @@
       auto-completion</li>
     </ul>
   </description>
-  <launchable type="desktop-id">net.sourceforge.kscope.desktop</launchable>
+  <launchable type="desktop-id">io.github.termim.kscope2.desktop</launchable>
   <url type="homepage">https://github.com/termim/kscope2</url>
   <url type="bugtracker">https://github.com/termim/kscope2/issues</url>
   <developer id="net.sourceforge.kscope">

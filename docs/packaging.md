@@ -56,11 +56,13 @@ contents page. Help > KScope Handbook (F1) shows it in `HandbookDlg`
 
 ## Desktop entry and metainfo
 
-The application id is `net.sourceforge.kscope`. It names the desktop entry and the
+The application id is `io.github.termim.kscope2`. It names the desktop entry and the
 AppStream metainfo file in `src/`, and `main.cpp` sets it as the desktop file name, so
-that Wayland compositors show the right icon. The id comes from the domain
-`kscope.sourceforge.net` of the original project and does not change with the homepage.
-`org.kde` is not used, as KScope is not a KDE project.
+that Wayland compositors show the right icon. The id comes from the GitHub repository
+`termim/kscope2`. It must not change after a release: pinned launchers and software
+centres would take KScope for another program. `org.kde` is not used, as KScope is not a
+KDE project. The developer id in the metainfo file, `net.sourceforge.kscope`, stands for
+the original author.
 
 The component name is `kscope`: it names `kscoperc`, `kscopestaterc`, the catalogue and
 the XMLGUI directory.
@@ -71,15 +73,15 @@ The metainfo file has no screenshots, because they need public addresses.
 
 `cmake --install build --prefix <prefix>` installs exactly these files:
 
-| File                                                 | Source                                             |
-|------------------------------------------------------|----------------------------------------------------|
-| `bin/kscope`                                         | The program                                        |
-| `share/applications/net.sourceforge.kscope.desktop`  | `src/net.sourceforge.kscope.desktop`               |
-| `share/metainfo/net.sourceforge.kscope.metainfo.xml` | `src/net.sourceforge.kscope.metainfo.xml`          |
-| `share/icons/hicolor/{16x16,32x32}/apps/kscope.png`  | `src/16-apps-kscope.png`, `src/32-apps-kscope.png` |
-| `share/kscope/kscope_config`                         | `src/kscope_config`                                |
-| `share/locale/<lang>/LC_MESSAGES/kscope.mo`          | `po/<lang>/kscope.po`                              |
-| `share/doc/kscope/handbook/`                         | `doc/en/*.md`, `doc/en/*.png`                      |
+| File                                                   | Source                                             |
+|--------------------------------------------------------|----------------------------------------------------|
+| `bin/kscope`                                           | The program                                        |
+| `share/applications/io.github.termim.kscope2.desktop`  | `src/io.github.termim.kscope2.desktop`             |
+| `share/metainfo/io.github.termim.kscope2.metainfo.xml` | `src/io.github.termim.kscope2.metainfo.xml`        |
+| `share/icons/hicolor/{16x16,32x32}/apps/kscope.png`    | `src/16-apps-kscope.png`, `src/32-apps-kscope.png` |
+| `share/kscope/kscope_config`                           | `src/kscope_config`                                |
+| `share/locale/<lang>/LC_MESSAGES/kscope.mo`            | `po/<lang>/kscope.po`                              |
+| `share/doc/kscope/handbook/`                           | `doc/en/*.md`, `doc/en/*.png`                      |
 
 `kscopeui.rc` and KScope's own pictures are embedded in the program and not installed.
 

@@ -5,8 +5,8 @@
 # Usage:
 #   tests/check-packaging.sh desktop|appstream
 #
-#   desktop    desktop-file-validate src/net.sourceforge.kscope.desktop
-#   appstream  appstreamcli validate --no-net src/net.sourceforge.kscope.metainfo.xml
+#   desktop    desktop-file-validate src/io.github.termim.kscope2.desktop
+#   appstream  appstreamcli validate --no-net src/io.github.termim.kscope2.metainfo.xml
 #
 # Exit status: 0 valid, 1 invalid (the tool output is printed), 2 the validator is
 # not installed (CTest reports the test as skipped).
@@ -29,7 +29,7 @@ need() {
 case "${1:-}" in
 desktop)
 	need desktop-file-validate
-	file="$ROOT/src/net.sourceforge.kscope.desktop"
+	file="$ROOT/src/io.github.termim.kscope2.desktop"
 	status=0
 	out=$(desktop-file-validate "$file" 2>&1) || status=$?
 	if [ "$status" -ne 0 ] || [ -n "$out" ]; then
@@ -41,7 +41,7 @@ desktop)
 	;;
 appstream)
 	need appstreamcli
-	file="$ROOT/src/net.sourceforge.kscope.metainfo.xml"
+	file="$ROOT/src/io.github.termim.kscope2.metainfo.xml"
 	if ! appstreamcli validate --no-net "$file"; then
 		log "metainfo invalid: $file"
 		exit 1
