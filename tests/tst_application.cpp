@@ -3080,7 +3080,7 @@ void TestApplication::bookmarksMenu()
 	const auto bookmarks = [&box]() {
 		FileLocationList fll;
 		box.editors()->getCurrentPage()->getBookmarks(fll);
-		const qsizetype nCount = fll.count();
+		const qsizetype nCount = fll.size();
 		qDeleteAll(fll);
 		return nCount;
 	};

@@ -1533,7 +1533,7 @@ void KScope::slotFillBookmarksMenu()
 		m_pBookmarksMenu->insertAction(m_pBookmarksSeparator, pAction);
 		m_listBookmarkActions.append(pAction);
 	}
-	qCDebug(lcApp) << "bookmarks menu filled:" << listActions.count()
+	qCDebug(lcApp) << "bookmarks menu filled:" << listActions.size()
 		<< "editor entries";
 }
 

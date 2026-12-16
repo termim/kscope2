@@ -389,7 +389,7 @@ void TestPreferences::toolBarStyle()
 		
 		QSignalSpy spy(pOpt, &PrefOpt::modified);
 		emit pList->activated(nNext);
-		QCOMPARE(spy.count(), 1);
+		QCOMPARE(spy.size(), 1);
 	}
 }
 

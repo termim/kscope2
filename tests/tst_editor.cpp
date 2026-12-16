@@ -452,7 +452,7 @@ void TestEditor::bookmarkActions()
 	QStringList slParents;
 	const QDomNodeList listElements = pPage->getView()->domDocument()
 		.elementsByTagName(QStringLiteral("Action"));
-	for (int i = 0; i < listElements.count(); i++) {
+	for (int i = 0; i < listElements.size(); i++) {
 		const QDomElement elem = listElements.at(i).toElement();
 		if (elem.attribute(QStringLiteral("name")) ==
 			QLatin1String("bookmarks")) {
@@ -477,7 +477,7 @@ void TestEditor::bookmarkActions()
 
 	// No bookmarks
 	QList<QAction*> listActions = pPage->getBookmarkActions();
-	QCOMPARE(listActions.count(), 2);
+	QCOMPARE(listActions.size(), 2);
 	QVERIFY(find(listActions, sToggle) != nullptr);
 	QVERIFY(find(listActions, sToggle)->isEnabled());
 	QVERIFY(find(listActions, sClear) != nullptr);
@@ -496,9 +496,9 @@ void TestEditor::bookmarkActions()
 	QVERIFY(find(listActions, QStringLiteral("19")) != nullptr);
 
 	// The entries do not pile up
-	const int nCount = listActions.count();
+	const int nCount = listActions.size();
 	listActions = pPage->getBookmarkActions();
-	QCOMPARE(listActions.count(), nCount);
+	QCOMPARE(listActions.size(), nCount);
 
 	find(listActions, QStringLiteral("19"))->trigger();
 	QCOMPARE(pPage->getView()->cursorPosition().line(), 18);

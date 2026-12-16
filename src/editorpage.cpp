@@ -467,7 +467,7 @@ void EditorPage::removeGoBookmarks()
 	const QDomNodeList listActions = m_pView->domDocument().elementsByTagName(
 		QStringLiteral("Action"));
 
-	for (int i = 0; i < listActions.count(); i++) {
+	for (int i = 0; i < listActions.size(); i++) {
 		const QDomElement elem = listActions.at(i).toElement();
 		if (elem.attribute(QStringLiteral("name")) !=
 			QLatin1String("bookmarks")) {
@@ -507,7 +507,7 @@ QList<QAction*> EditorPage::getBookmarkActions()
 	emit pMenu->aboutToShow();
 
 	const QList<QAction*> listActions = pMenu->actions();
-	qCDebug(lcEditorPage) << "bookmark entries:" << listActions.count();
+	qCDebug(lcEditorPage) << "bookmark entries:" << listActions.size();
 	return listActions;
 }
 
