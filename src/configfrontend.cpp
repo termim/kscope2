@@ -26,8 +26,8 @@
  ***************************************************************************/
 
 #include <QProcessEnvironment>
-#include <QStandardPaths>
 #include "configfrontend.h"
+#include "datafiles.h"
 
 /**
  * Class constructor.
@@ -68,12 +68,10 @@ bool ConfigFrontend::run(const QString& sCscopePath,
 	setUseShell(true);
 	
 	// Find the configuration script (installed as share/kscope/kscope_config)
-	sScript = QStandardPaths::locate(QStandardPaths::GenericDataLocation,
-		QStringLiteral("kscope/kscope_config"));
+	sScript = DataFiles::locate(QStringLiteral("kscope/kscope_config"));
 	if (sScript.isEmpty()) {
 		qCWarning(lcFrontend) << "kscope_config not found in"
-			<< QStandardPaths::standardLocations(
-				QStandardPaths::GenericDataLocation);
+			<< DataFiles::directories();
 		return false;
 	}
 	qCDebug(lcFrontend) << "kscope_config:" << sScript
@@ -81,7 +79,9 @@ bool ConfigFrontend::run(const QString& sCscopePath,
 		
 	// Set command line arguments
 	slArgs.append("sh");
-	slArgs.append(sScript);
+	// The shell must not split a path with spaces
+	slArgs.append(QLatin1Char('\'') + sScript.replace(QLatin1Char('\''),
+		QLatin1String("'\\''")) + QLatin1Char('\''));
 	
 	if (bCscopeOptsOnly)
 		slArgs.append("-co");

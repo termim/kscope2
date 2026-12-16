@@ -18,7 +18,7 @@ set(kscope_config_SRCS
     preffrontend.cpp prefopt.cpp)
 set(kscope_frontends_SRCS
     frontend.cpp cscopefrontend.cpp ctagsfrontend.cpp dotfrontend.cpp makefrontend.cpp
-    configfrontend.cpp encoder.cpp)
+    configfrontend.cpp encoder.cpp datafiles.cpp)
 set(kscope_project_SRCS
     projectbase.cpp project.cpp projectmanager.cpp dirscanner.cpp filelist.cpp
     fileview.cpp newprojectdlg.cpp openprojectdlg.cpp projectfilesdlg.cpp
@@ -122,6 +122,14 @@ target_link_libraries(kscope PRIVATE
     KF6::I18n
     KF6::XmlGui
     KF6::CoreAddons)
+
+# A program started from the build directory finds the kscope_config script and the
+# handbook of the source tree in "share" next to it (src/datafiles.cpp).
+set(_share ${CMAKE_CURRENT_BINARY_DIR}/share)
+file(MAKE_DIRECTORY ${_share}/kscope ${_share}/doc/kscope)
+file(CREATE_LINK ${CMAKE_CURRENT_SOURCE_DIR}/kscope_config
+     ${_share}/kscope/kscope_config SYMBOLIC)
+file(CREATE_LINK ${PROJECT_SOURCE_DIR}/doc/en ${_share}/doc/kscope/handbook SYMBOLIC)
 
 if(NOT KSCOPE_BUILD_APP)
     set_target_properties(kscope PROPERTIES EXCLUDE_FROM_ALL TRUE)

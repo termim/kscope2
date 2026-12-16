@@ -42,8 +42,8 @@ The handbook is a set of Markdown pages with screenshots in `doc/en/`; `index.md
 contents page. Help > KScope Handbook (F1) shows it in `HandbookDlg`
 (`src/handbookdlg.h`), so KDE's help centre is not needed.
 
-- The pages are looked up as `doc/kscope/handbook/index.md` in the data directories
-  (`XDG_DATA_HOME`, then `XDG_DATA_DIRS`). If they are missing, a message lists the
+- The pages are looked up as `doc/kscope/handbook/index.md` in the
+  [data directories](front-ends.md#data-files). If they are missing, a message lists the
   directories.
 - `KScope` connects the standard Help action to the viewer right after `createGUI()`.
 - The links of the Welcome message have addresses such as `help:/kscope/projects.html`.

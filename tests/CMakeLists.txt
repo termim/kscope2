@@ -230,6 +230,12 @@ set_tests_properties(preferences PROPERTIES
     LABELS unit
     ENVIRONMENT "${_test_env};QT_QPA_PLATFORM=offscreen")
 
+# The program finds its script and handbook when it is started from the build directory.
+add_test(NAME build-share
+         COMMAND ${PROJECT_SOURCE_DIR}/tests/check-build-share.sh
+                 ${PROJECT_BINARY_DIR}/src/share)
+set_tests_properties(build-share PROPERTIES LABELS packaging ENVIRONMENT "${_test_env}")
+
 # --- Packaging checks: catalogues, desktop entry, metainfo, handbook ---------------
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 # Translation template is current and the catalogues compile (tools/i18n/messages.sh).

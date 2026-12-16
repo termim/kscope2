@@ -39,7 +39,6 @@
 #include <QMimeData>
 #include <QProcess>
 #include <QSet>
-#include <QStandardPaths>
 #include <QStatusBar>
 #include <QTextStream>
 #include <QUrl>
@@ -49,6 +48,7 @@
 #include <KXMLGUIClient>
 #include <KXMLGUIFactory>
 #include <KTextEditor/View>
+#include "datafiles.h"
 #include "kscope.h"
 #include "ctagsfrontend.h"
 #include "dotfrontend.h"
@@ -1058,6 +1058,7 @@ void KScope::verifyCscope()
 	
 	pVer = new CscopeVerifier();
 	connect(pVer, &CscopeVerifier::done, this, &KScope::slotCscopeVerified);
+	connect(pVer, &CscopeVerifier::notRun, this, &KScope::slotCscopeNotVerified);
 	
 	pVer->verify(Config().getCscopePath());
 }
@@ -1307,8 +1308,7 @@ bool KScope::showHandbook(QWidget* pParent)
 		QMessageBox::warning(pParent, i18n("KScope Handbook"),
 			i18n("The KScope handbook is not installed.\nIt is searched for as "
 				"doc/kscope/handbook/index.md in:\n%1",
-				QStandardPaths::standardLocations(
-					QStandardPaths::GenericDataLocation).join(QLatin1Char('\n'))));
+				DataFiles::directories().join(QLatin1Char('\n'))));
 		return false;
 	}
 
@@ -1357,10 +1357,39 @@ void KScope::slotCscopeVerified(bool bResult, uint nArgs)
 	CscopeFrontend::setSupArgs(nArgs);
 	
 	// Build the database, if required
-	if (m_bRebuildDB) {
-		m_bRebuildDB = false;
-		slotRebuildDB();
-	}
+	runPostponedRebuild();
+}
+
+/**
+ * Tells the user that the Cscope verification script cannot be run.
+ * This slot is connected to the notRun() signal emitted by the CscopeVerifier
+ * object constructed in verifyCscope(). Cscope is used all the same, with the
+ * optional arguments found by an earlier check, if any.
+ */
+void KScope::slotCscopeNotVerified()
+{
+	statusBar()->clearMessage();
+	m_bCscopeVerified = true;
+
+	QMessageBox::warning(this, i18n("KScope"),
+		i18n("KScope cannot run the kscope_config script, so it did not check "
+			"Cscope.\nPlease check the installation of KScope. The script is "
+			"searched for as kscope/kscope_config in:\n%1",
+			DataFiles::directories().join(QLatin1Char('\n'))));
+
+	runPostponedRebuild();
+}
+
+/**
+ * Builds the database if that had to wait for the verification of Cscope.
+ */
+void KScope::runPostponedRebuild()
+{
+	if (!m_bRebuildDB)
+		return;
+
+	m_bRebuildDB = false;
+	slotRebuildDB();
 }
 
 /**

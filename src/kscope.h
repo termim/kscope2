@@ -195,6 +195,7 @@ private:
 	void restoreSession();
 	void toggleQueryWindow(bool);
 	bool showHandbook(QWidget*);
+	void runPostponedRebuild();
 	
 	friend class KScopeActions;
 	
@@ -251,6 +252,7 @@ private slots:
 	void slotQueryShowEditor(const QString&, uint);
 	void slotDropEvent(QDropEvent*);
 	void slotCscopeVerified(bool, uint);
+	void slotCscopeNotVerified();
 };
 
 #endif

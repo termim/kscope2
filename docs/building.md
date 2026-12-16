@@ -23,9 +23,9 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-Without installing it, start the program with `build/src/kscope`. Two things are found
-only in an installed copy or through `XDG_DATA_DIRS`: the handbook and the `kscope_config`
-script.
+Without installing it, start the program with `build/src/kscope`. It finds the handbook
+and the `kscope_config` script of the source tree through links in `build/src/share`,
+which the configure step creates. See [Data files](front-ends.md#data-files).
 
 | Option             | Default | Meaning                                              |
 |--------------------|---------|------------------------------------------------------|

@@ -1032,6 +1032,7 @@ private slots:
 	void initTestCase();
 	void init();
 	void databaseBuild();
+	void scriptMissing();
 	void queryRecords_data();
 	void queryRecords();
 	void openResult();
@@ -1245,6 +1246,50 @@ void TestApplication::databaseBuild()
 	QVERIFY(QMetaObject::invokeMethod(box.m_pWindow, "slotBuildInvIndex"));
 	QCOMPARE(box.m_pWindow->statusBar()->currentMessage(),
 		QStringLiteral("Rebuilding inverted index..."));
+}
+
+/**
+ * Without the kscope_config script, a message names the directories that were
+ * searched, and the database of a project opened before is built all the same.
+ */
+void TestApplication::scriptMissing()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+
+	const QString sEmpty = m_dirHome.filePath(QStringLiteral("no-data"));
+	QVERIFY(QDir().mkpath(sEmpty));
+	const QByteArray baDataHome = qgetenv("XDG_DATA_HOME");
+	const QByteArray baDataDirs = qgetenv("XDG_DATA_DIRS");
+	auto guard = qScopeGuard([&baDataHome, &baDataDirs]() {
+		qputenv("XDG_DATA_HOME", baDataHome);
+		if (baDataDirs.isNull())
+			qunsetenv("XDG_DATA_DIRS");
+		else
+			qputenv("XDG_DATA_DIRS", baDataDirs);
+	});
+
+	// As in main(): the project is opened first, and its build has to wait
+	box.m_pWindow = new KScope();
+	box.m_pWindow->show();
+	QVERIFY(QTest::qWaitForWindowExposed(box.m_pWindow));
+	box.m_pWindow->openProject(box.projDir());
+	QVERIFY(box.m_pWindow->findChild<ProgressDlg*>() == nullptr);
+
+	qputenv("XDG_DATA_HOME", sEmpty.toLocal8Bit());
+	qputenv("XDG_DATA_DIRS", sEmpty.toLocal8Bit());
+	QString sText;
+	answerMessageBox(box.m_pWindow, QMessageBox::Ok, &sText);
+	box.m_pWindow->verifyCscope();
+	QVERIFY(sText.isEmpty());
+	QTRY_VERIFY(!sText.isEmpty());
+	QVERIFY2(sText.contains(QLatin1String("kscope_config")), qPrintable(sText));
+	QVERIFY2(sText.contains(sEmpty), qPrintable(sText));
+
+	QTRY_VERIFY(box.m_pWindow->findChild<ProgressDlg*>() != nullptr);
+	QVERIFY(box.waitBuilt());
+	QVERIFY(!box.m_pWindow->statusBar()->currentMessage().startsWith(
+		QLatin1String("Verifying")));
 }
 
 /**

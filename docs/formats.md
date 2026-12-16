@@ -391,7 +391,7 @@ A file or directory name can only contain letters, digits, `_`, `.`, `-` and `/`
 ### 6.5 `kscope_config`
 
 The script finds the tools and their options. It is installed in `share/kscope/` and
-looked up in the data directories.
+looked up in the [data directories](front-ends.md#data-files).
 
 ```text
 sh <path>/kscope_config [-co]

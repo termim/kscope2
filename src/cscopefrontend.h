@@ -141,7 +141,18 @@ public:
 	void verify(const QString& sCscopePath);
 	
 signals:
-	void done(bool, uint);
+	/**
+	 * The check ended.
+	 * @param	bResult	true if cscope works, false otherwise
+	 * @param	nArgs	The supported options (CscopeFrontend::Options)
+	 */
+	void done(bool bResult, uint nArgs);
+
+	/**
+	 * The kscope_config script could not be run, so nothing is known about
+	 * cscope. Emitted instead of done().
+	 */
+	void notRun();
 	
 private:
 	bool m_bResult;
@@ -150,6 +161,7 @@ private:
 private slots:
 	void slotConfigResult(uint, const QString&);
 	void slotFinished();
+	void slotNotRun();
 };
 
 #endif

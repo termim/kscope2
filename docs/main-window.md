@@ -72,8 +72,9 @@ kscope --help
 
 `main()` sets up the translations and `KAboutData`, parses the command line and shows the
 window. It then opens the given paths or, if there are none and the option is set, the
-last project. At last, `verifyCscope()` checks the cscope program. Relative paths on the
-command line are made absolute. A path that does not exist is logged and ignored.
+last project. At last, `verifyCscope()` checks the cscope program; the automatic build of
+the database waits for the end of the check. Relative paths on the command line are made
+absolute. A path that does not exist is logged and ignored.
 
 On the very first start, the window is maximised and the Welcome message and the
 preferences are shown. To see this again without losing your settings:

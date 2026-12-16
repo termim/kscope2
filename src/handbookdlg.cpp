@@ -30,12 +30,12 @@
 #include <QHBoxLayout>
 #include <QIcon>
 #include <QLoggingCategory>
-#include <QStandardPaths>
 #include <QTextBrowser>
 #include <QToolButton>
 #include <QUrl>
 #include <QVBoxLayout>
 #include <KLocalizedString>
+#include "datafiles.h"
 #include "handbookdlg.h"
 
 Q_LOGGING_CATEGORY(lcHandbook, "kscope.app.handbook", QtInfoMsg)
@@ -121,20 +121,19 @@ void HandbookDlg::showPage(const QString& sPage)
 }
 
 /**
- * Finds the installed handbook.
- * Searches the generic data directories ($XDG_DATA_HOME, then $XDG_DATA_DIRS)
- * for doc/kscope/handbook/index.md.
- * @return	The path of index.md, or an empty string if it is not installed
+ * Finds the handbook.
+ * Searches the data directories (see DataFiles::directories()) for
+ * doc/kscope/handbook/index.md.
+ * @return	The path of index.md, or an empty string if it is not found
  */
 QString HandbookDlg::locateIndex()
 {
-	QString sPath = QStandardPaths::locate(QStandardPaths::GenericDataLocation,
+	QString sPath = DataFiles::locate(
 		QStringLiteral("doc/kscope/handbook/index.md"));
 
 	if (sPath.isEmpty()) {
 		qCWarning(lcHandbook) << "handbook not found in"
-			<< QStandardPaths::standardLocations(
-				QStandardPaths::GenericDataLocation);
+			<< DataFiles::directories();
 	}
 	else {
 		qCDebug(lcHandbook) << "handbook:" << sPath;

@@ -38,6 +38,20 @@ The destructor kills a process that is still running and waits up to one second 
 first disconnects its own slots, because `~QProcess` would otherwise report the end of the
 process to an object that no longer exists.
 
+## Data files
+
+`DataFiles` (`src/datafiles.h`) finds the files that are installed with KScope: the
+`kscope_config` script and the handbook. It searches these directories in this order:
+
+1. `share` next to the executable. Only the build creates it, so `build/src/kscope` uses
+   the files of its own source tree.
+2. `XDG_DATA_HOME`
+3. `XDG_DATA_DIRS`
+
+If the script cannot be run, `CscopeVerifier` emits `notRun()` instead of `done()`.
+`KScope` then shows a message with the directories and uses cscope without the check; a
+database build that was waiting for the check starts.
+
 ## Tokens
 
 `Frontend` splits standard output into tokens and passes each to `parseStdout()`, which

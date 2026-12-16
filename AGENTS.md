@@ -53,6 +53,7 @@ kscope/
 | src/querywidget.h/.cpp    | Query window: query pages on tabs, page menu, lock and close      |
 | src/frontend.h/.cpp       | `QProcess`-based base class of the tool front-ends                |
 | src/cscopefrontend.h/.cpp | Cscope process control, queries and output parsing                |
+| src/datafiles.h/.cpp      | Finds the `kscope_config` script and the handbook                 |
 | src/projectmanager.h/.cpp | Project create/open/close                                         |
 | src/project.h/.cpp        | Reads and writes `cscope.proj`                                    |
 | src/dirscanner.h/.cpp     | Source tree scanning on a `QThread`, progress via signals         |

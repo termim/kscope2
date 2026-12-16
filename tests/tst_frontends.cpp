@@ -14,9 +14,11 @@
 
 #include <QDir>
 #include <QFile>
+#include <QPointer>
 #include <QRegularExpression>
 #include <QSignalSpy>
 #include <QStandardPaths>
+#include <QScopeGuard>
 #include <QTemporaryDir>
 #include <QtTest>
 #include <KLocalizedString>
@@ -24,6 +26,7 @@
 #include "configfrontend.h"
 #include "cscopefrontend.h"
 #include "ctagsfrontend.h"
+#include "datafiles.h"
 #include "dotfrontend.h"
 #include "makefrontend.h"
 
@@ -157,6 +160,9 @@ private Q_SLOTS:
 
 	void config_data();
 	void config();
+	void configScriptPath();
+	void verifierWithoutScript();
+	void dataFiles();
 
 	void utf8SplitAcrossChunks();
 
@@ -536,6 +542,88 @@ void TestFrontends::config()
 		QCOMPARE(results.at(i).first, uint(i));
 		QCOMPARE(results.at(i).second, slLines.at(i));
 	}
+}
+
+void TestFrontends::configScriptPath()
+{
+	// The script runs although its path has a space and a quote
+	QTemporaryDir dir;
+	const QString sData = dir.filePath(QStringLiteral("it's a dir"));
+	QVERIFY(QDir().mkpath(sData + QStringLiteral("/kscope")));
+	QFile script(sData + QStringLiteral("/kscope/kscope_config"));
+	QVERIFY(script.open(QIODevice::WriteOnly));
+	script.write("echo \"path $1\"\n");
+	script.close();
+
+	const QByteArray baDataDirs = qgetenv("XDG_DATA_DIRS");
+	auto guard = qScopeGuard([&baDataDirs]() {
+		qputenv("XDG_DATA_DIRS", baDataDirs);
+	});
+	qputenv("XDG_DATA_DIRS", sData.toUtf8());
+
+	ConfigFrontend cf;
+	QSignalSpy spyResult(&cf, &ConfigFrontend::result);
+	QSignalSpy spyFinished(&cf, &Frontend::finished);
+	QVERIFY(cf.run(QString(), QString(), QString(), true));
+	QVERIFY(spyFinished.count() > 0 || spyFinished.wait());
+	QCOMPARE(spyResult.count(), 1);
+	QCOMPARE(spyResult.first().at(1).toString(), QStringLiteral("path -co"));
+}
+
+void TestFrontends::verifierWithoutScript()
+{
+	QTemporaryDir dir;
+	const QByteArray baDataDirs = qgetenv("XDG_DATA_DIRS");
+	const QByteArray baDataHome = qgetenv("XDG_DATA_HOME");
+	auto guard = qScopeGuard([&baDataDirs, &baDataHome]() {
+		qputenv("XDG_DATA_DIRS", baDataDirs);
+		qputenv("XDG_DATA_HOME", baDataHome);
+	});
+	qputenv("XDG_DATA_DIRS", dir.path().toUtf8());
+	qputenv("XDG_DATA_HOME", dir.path().toUtf8());
+
+	QPointer<CscopeVerifier> pVer = new CscopeVerifier();
+	QSignalSpy spyDone(pVer, &CscopeVerifier::done);
+	QSignalSpy spyNotRun(pVer, &CscopeVerifier::notRun);
+	pVer->verify(QStringLiteral("cscope"));
+	QCOMPARE(spyNotRun.count(), 0);
+	QVERIFY(spyNotRun.wait());
+	QCOMPARE(spyNotRun.count(), 1);
+	QCOMPARE(spyDone.count(), 0);
+	QTRY_VERIFY(pVer.isNull());
+}
+
+void TestFrontends::dataFiles()
+{
+	// A program finds files in "share" next to it, before the ones in the data
+	// directories. The unique name keeps other tests from finding the file.
+	const QString sShare = QCoreApplication::applicationDirPath() +
+		QStringLiteral("/share");
+	QVERIFY(QDir().mkpath(sShare));
+	QTemporaryDir dirOwn(sShare + QStringLiteral("/tst_frontends-XXXXXX"));
+	QVERIFY(dirOwn.isValid());
+	const QString sName = QDir(dirOwn.path()).dirName() +
+		QStringLiteral("/file");
+
+	QTemporaryDir dirData;
+	QVERIFY(QDir(dirData.path()).mkpath(QDir(dirOwn.path()).dirName()));
+	const QByteArray baDataDirs = qgetenv("XDG_DATA_DIRS");
+	auto guard = qScopeGuard([&baDataDirs]() {
+		qputenv("XDG_DATA_DIRS", baDataDirs);
+	});
+	qputenv("XDG_DATA_DIRS", dirData.path().toUtf8());
+
+	QVERIFY(DataFiles::directories().contains(dirData.path()));
+	QCOMPARE(DataFiles::directories().first(), sShare);
+	QCOMPARE(DataFiles::locate(sName), QString());
+
+	QFile fileData(dirData.filePath(sName));
+	QVERIFY(fileData.open(QIODevice::WriteOnly));
+	QCOMPARE(DataFiles::locate(sName), fileData.fileName());
+
+	QFile fileOwn(sShare + QLatin1Char('/') + sName);
+	QVERIFY(fileOwn.open(QIODevice::WriteOnly));
+	QCOMPARE(DataFiles::locate(sName), fileOwn.fileName());
 }
 
 // --- encoding -----------------------------------------------------------------
