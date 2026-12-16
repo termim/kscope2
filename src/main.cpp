@@ -55,7 +55,9 @@ int main(int argc, char *argv[])
 	KAboutData about(QStringLiteral("kscope"), i18n("KScope"),
 		QStringLiteral(VERSION),
 		i18n("KScope\nA source-editing environment for KDE, based on Cscope"),
-		KAboutLicense::BSD_2_Clause, i18n("(c) 2003-2007, Elad Lahav"),
+		KAboutLicense::BSD_2_Clause,
+		i18n("(c) 2003-2007, Elad Lahav") + QLatin1Char('\n') +
+			i18n("(c) 2026, Mikhail Terekhov"),
 		QString(), QStringLiteral("https://github.com/termim/kscope2"),
 		QStringLiteral("https://github.com/termim/kscope2/issues"));
 	about.addAuthor(i18n("Elad Lahav"), i18n("Developer"),
