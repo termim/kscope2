@@ -49,18 +49,19 @@ of `tr2i18n()`. `tools/i18n/messages.sh` extracts them
 
 ## UrlRequester
 
-A line edit with a button that opens a file dialogue (`src/urlrequester.h`).
+A line edit with a button that opens a file dialogue (`src/urlrequester.h`), and with a
+[completion list](#completion-of-paths).
 
-| Function or signal        | Behaviour                                                          |
-|---------------------------|--------------------------------------------------------------------|
-| `setUrl(s)`               | Sets the text as given                                             |
-| `url()`                   | The text, expanded by `expandPath()`                               |
-| `setMode(File/Directory)` | Selects the kind of file dialogue; the default is `File`           |
-| `setFilter(s)`            | The name filter of the file dialogue                               |
-| `lineEdit()`, `button()`  | The two child widgets                                              |
-| `selectUrl(s)`            | Sets the text and emits `urlSelected()`, as the file dialogue does |
-| `textChanged(s)`          | The text was changed; it is not expanded                           |
-| `urlSelected(s)`          | A path was chosen in the file dialogue                             |
+| Function or signal        | Behaviour                                                                               |
+|---------------------------|-----------------------------------------------------------------------------------------|
+| `setUrl(s)`               | Sets the text as given                                                                  |
+| `url()`                   | The text, expanded by `expandPath()`                                                    |
+| `setMode(File/Directory)` | Selects what the file dialogue and the list offer; the default is `File`                |
+| `setFilter(s)`            | The name filter of the file dialogue; the list ignores it                               |
+| `lineEdit()`, `button()`  | The two child widgets                                                                   |
+| `selectUrl(s)`            | Sets the text and emits `urlSelected()`, as the file dialogue does                      |
+| `textChanged(s)`          | The text was changed; it is not expanded                                                |
+| `urlSelected(s)`          | A path was chosen in the file dialogue, or an entry of the kind of the mode in the list |
 
 The file dialogue starts in the current path if that is a directory, else in its parent
 directory, else in the home directory. The line edit is the focus proxy. The widget also
@@ -76,6 +77,37 @@ sets a focus policy: without one, `QWidget::setTabOrder()` ignores it.
 | `file:/etc/d`, `file:///etc/e`     | `/etc/d`, `/etc/e`                                        |
 | `${HOME}/z`, `a/$HOME/b`, `/x/~/y` | Unchanged                                                 |
 | `/a//b/`, `rel/c`, `"  sp "`       | Unchanged: paths are neither cleaned nor trimmed          |
+
+### Completion of paths
+
+`PathCompleter` (`src/pathcompleter.h`) is a `QCompleter` on a `QFileSystemModel`, which
+reads directories in its own thread. It offers the entries of the directory while the user
+types; a text set by the program opens no list.
+
+| Typed text                                    | List                                                       |
+|-----------------------------------------------|------------------------------------------------------------|
+| `/usr/l`, `~/a`, `~user/a`, `$VAR/a`          | The matching entries; a choice keeps the typed start       |
+| `file:/usr/l`, `/usr/../usr/l`, `/usr//l`     | The matching entries; a choice gives a plain, cleaned path |
+| `~/.`                                         | Hidden entries. They are offered only after a typed dot    |
+| `~`, `$VAR`, `rel/c`, unknown users and paths | None                                                       |
+
+The mode `Directory` offers directories only, the mode `File` directories and all files.
+
+- Down writes the highlighted path into the field at once. Enter or a click chooses it.
+  Tab and Escape close the list and keep the text. They do not choose an entry, so
+  `urlSelected()` is not emitted.
+- `urlSelected()` is not emitted for a directory in the mode `File`, as that is only a
+  step on the way to a file. The signal comes from a queued connection, because
+  `QLineEdit` writes the chosen text after the slots that are connected directly.
+- `PathCompleter` makes the typed directory the root path of the model and shows the list
+  on `directoryLoaded()`, if the field has the focus and neither the text was replaced nor
+  the list closed meanwhile.
+- A proxy model leaves out hidden entries. The filter of `QFileSystemModel` does not work
+  here: it keeps showing a hidden directory that was the root path, or above it.
+
+`OpenProjectDlg` replaces a `cscope.proj` file by its directory: in the field on
+`urlSelected()`, and in `getPath()` for a path that was typed or left with Tab. It returns
+any other file unchanged, as KScope opens it as a `cscope.out` database.
 
 ## HistoryCombo
 
@@ -97,22 +129,23 @@ entry is chosen.
 
 ## Logging
 
-| Category                     | Messages                                               |
-|------------------------------|--------------------------------------------------------|
-| `kscope.app.urlrequester`    | Mode and filter, start and result of the file dialogue |
-| `kscope.app.historycombo`    | Entries added, history set                             |
-| `kscope.app.welcome`         | Clicked links of the Welcome message                   |
-| `kscope.query.cscopemsg`     | Size of each cscope message                            |
-| `kscope.query.searchresults` | Accepted settings of the Search Results dialogue       |
-| `kscope.project`             | The New Project and Scan Progress dialogues            |
+| Category                     | Messages                                                 |
+|------------------------------|----------------------------------------------------------|
+| `kscope.app.urlrequester`    | Mode and filter, file dialogue, completion               |
+| `kscope.app.historycombo`    | Entries added, history set                               |
+| `kscope.app.welcome`         | Clicked links of the Welcome message                     |
+| `kscope.query.cscopemsg`     | Size of each cscope message                              |
+| `kscope.query.searchresults` | Accepted settings of the Search Results dialogue         |
+| `kscope.project`             | The New Project and Scan Progress dialogues              |
+| `kscope.project.open`        | Recent projects, `cscope.proj` replaced by its directory |
 
 ## Tests
 
-| Test           | Source                      | Checks                                                                                                                |
-|----------------|-----------------------------|-----------------------------------------------------------------------------------------------------------------------|
-| `forms-format` | `tests/check-forms.sh`      | Allowed classes, unique names, no messages from `uic`, `tr2i18n()` in the headers                                     |
-| `formwidgets`  | `tests/tst_formwidgets.cpp` | `expandPath()` and the history rules above                                                                            |
-| `forms`        | `tests/tst_forms.cpp`       | The forms and their connections, `NewProjectDlg`, `SearchResultsDlg`, `ScanProgressDlg`, `CscopeMsgDlg`, `WelcomeDlg` |
+| Test           | Source                      | Checks                                                                                                                                              |
+|----------------|-----------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------|
+| `forms-format` | `tests/check-forms.sh`      | Allowed classes, unique names, no messages from `uic`, `tr2i18n()` in the headers                                                                   |
+| `formwidgets`  | `tests/tst_formwidgets.cpp` | `expandPath()`, the completion and the history rules above                                                                                          |
+| `forms`        | `tests/tst_forms.cpp`       | The forms and their connections, `NewProjectDlg`, `SearchResultsDlg`, `ScanProgressDlg`, `CscopeMsgDlg`, `WelcomeDlg`, the path of `OpenProjectDlg` |
 
 ## See also
 

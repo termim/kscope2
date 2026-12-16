@@ -66,22 +66,40 @@ OpenProjectDlg::~OpenProjectDlg()
 }
 
 /**
- * @return	The selected project path
+ * Returns the path to open. A cscope.proj file stands for its directory, also if
+ * its path was typed, or chosen in the completion list without pressing Enter.
+ * @return	The directory of a project, or the path of a cscope.out file
  */
 QString OpenProjectDlg::getPath() const
 {
-	return m_pProjPathRequester->url();
+	return projectDir(m_pProjPathRequester->url());
 }
 
 /**
  * Sets the requester to reflect the selected project's directory, instead of
- * the cscope.proj file.
- * @param	sProjPath	The full path of the selected cscope.proj file
+ * the cscope.proj file. Any other path is not changed.
+ * This slot is connected to the urlSelected() signal of the requester.
  */
-void OpenProjectDlg::slotProjectSelected(const QString& sProjPath)
+void OpenProjectDlg::slotProjectSelected()
 {
-	QFileInfo fi(sProjPath);
-	m_pProjPathRequester->setUrl(fi.absolutePath());
+	// Use the text and not the expanded path, to keep a typed "~" or "$VAR"
+	m_pProjPathRequester->setUrl(
+		projectDir(m_pProjPathRequester->lineEdit()->text()));
+}
+
+/**
+ * Replaces the path of a cscope.proj file by that of its directory.
+ * @param	sPath	The path of a file or directory
+ * @return	The directory of a cscope.proj file, or else the given path
+ */
+QString OpenProjectDlg::projectDir(const QString& sPath)
+{
+	const QFileInfo fi(sPath);
+	if (fi.fileName() != QLatin1String("cscope.proj"))
+		return sPath;
+
+	qCDebug(lcOpenProject) << "project file" << sPath << "stands for" << fi.path();
+	return fi.path();
 }
 
 /**

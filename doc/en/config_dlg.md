@@ -22,6 +22,10 @@ in the dialogue's controls. If the script cannot be started, the page says so.
 
 > **Note:** The script will not override paths already set by the user. Instead, it will only verify the validity of these paths. For the script to determine paths automatically, the relevant text fields in the dialogue need to be cleared.
 
+The paths are completed while you type them, as described in
+[Completing Paths](projects.md#completing-paths). Only paths are offered, not the names of
+programmes that the shell would find.
+
 ![The Programmes page](pref_progs.png)
 
 - **Cscope Path**

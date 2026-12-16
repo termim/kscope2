@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kscope\n"
 "Report-Msgid-Bugs-To: https://github.com/termim/kscope2/issues\n"
-"POT-Creation-Date: 2026-12-16 13:20-0500\n"
+"POT-Creation-Date: 2026-12-16 14:23-0500\n"
 "PO-Revision-Date: 2007-07-29 11:45+0800\n"
 "Last-Translator: Roy Qu <royqh1979@gmail.com>\n"
 "Language-Team: Simplified Chinese\n"
@@ -2380,7 +2380,7 @@ msgstr "建议的符号"
 msgid "Shows a list of all open tabs"
 msgstr "显示包含全部已打开标签页的列表"
 
-#: src/urlrequester.cpp:60
+#: src/urlrequester.cpp:62
 #, kde-format
 msgid "Open file dialog"
 msgstr ""

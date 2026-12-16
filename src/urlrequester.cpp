@@ -36,6 +36,7 @@
 #include <QToolButton>
 #include <QUrl>
 #include <KLocalizedString>
+#include "pathcompleter.h"
 #include "urlrequester.h"
 
 Q_LOGGING_CATEGORY(lcUrlRequester, "kscope.app.urlrequester", QtInfoMsg)
@@ -52,6 +53,7 @@ UrlRequester::UrlRequester(QWidget* pParent) : QWidget(pParent),
 	pLayout->setContentsMargins(0, 0, 0, 0);
 
 	m_pEdit = new QLineEdit(this);
+	m_pCompleter = new PathCompleter(m_pEdit);
 	pLayout->addWidget(m_pEdit, 1);
 
 	m_pButton = new QToolButton(this);
@@ -68,6 +70,10 @@ UrlRequester::UrlRequester(QWidget* pParent) : QWidget(pParent),
 	connect(m_pEdit, &QLineEdit::textChanged, this, &UrlRequester::textChanged);
 	connect(m_pButton, &QToolButton::clicked, this,
 		&UrlRequester::slotOpenDialog);
+	// Queued: the line edit writes the chosen text after a direct slot, and would
+	// overwrite a text set by a receiver of urlSelected()
+	connect(m_pCompleter, QOverload<const QString&>::of(&QCompleter::activated),
+		this, &UrlRequester::slotPathCompleted, Qt::QueuedConnection);
 }
 
 /**
@@ -90,12 +96,14 @@ void UrlRequester::setUrl(const QString& sUrl)
 }
 
 /**
- * Selects whether the dialog chooses files or directories.
+ * Selects whether the dialog chooses files or directories. The completion list
+ * offers only directories in the mode Directory, and files, too, in the mode File.
  * @param	mode	The new mode
  */
 void UrlRequester::setMode(Mode mode)
 {
 	m_mode = mode;
+	m_pCompleter->setDirectoriesOnly(mode == Directory);
 	qCDebug(lcUrlRequester) << "mode" << (mode == File ? "file" : "directory");
 }
 
@@ -203,4 +211,23 @@ void UrlRequester::slotOpenDialog()
 
 	qCDebug(lcUrlRequester) << "dialog result" << sResult;
 	selectUrl(sResult);
+}
+
+/**
+ * Reports a path chosen in the completion list as selected, if it is of the kind
+ * of the mode. A directory in the mode File is only a step on the way to a file.
+ * This slot is connected to the activated() signal of the completer.
+ * @param	sText	The chosen path, as written into the line edit
+ */
+void UrlRequester::slotPathCompleted(const QString& sText)
+{
+	const QString sPath = expandPath(sText);
+	const QFileInfo fi(sPath);
+	const bool bSelected = (m_mode == Directory) ? fi.isDir() :
+		(fi.exists() && !fi.isDir());
+
+	qCDebug(lcUrlRequester) << "completion chosen" << sPath << "selected"
+		<< bSelected;
+	if (bSelected)
+		emit urlSelected(sPath);
 }

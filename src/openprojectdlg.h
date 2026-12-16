@@ -57,12 +57,13 @@ signals:
 	void recentProjectRemoved(const QString& sPath);
 
 protected slots:
-	void slotProjectSelected(const QString&);
+	void slotProjectSelected();
 	void slotRemoveRecent();
 	void slotSelectRecent(QListWidgetItem*);
 	void slotOpenRecent(QListWidgetItem*);
 
 private:
+	static QString projectDir(const QString&);
 	void loadRecent(const QStringList&);
 };
 

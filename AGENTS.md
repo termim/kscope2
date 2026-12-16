@@ -61,6 +61,7 @@ kscope/
 | src/kde3config.h/.cpp     | KDE 3 value rules for `cscope.proj` and `kscoperc`                |
 | src/preferencesdlg.h/.cpp | Preferences dialogue with four pages                              |
 | src/urlrequester.h/.cpp   | Path field with a file dialogue button                            |
+| src/pathcompleter.h/.cpp  | Completion list of the path fields                                |
 | src/historycombo.h/.cpp   | Combo box with a history                                          |
 | src/listprefs.h           | List colours/font (`ListPrefs`), sorting and column helpers       |
 | src/graphwidget.h/.cpp    | Call-graph view on `QGraphicsView`, layout by dot                 |

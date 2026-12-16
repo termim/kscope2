@@ -12,7 +12,8 @@
 set(kscope_app_SRCS
     main.cpp kscope.cpp kscopeactions.cpp kscopepixmaps.cpp tabwidget.cpp
     searchlist.cpp progressdlg.cpp
-    historycombo.cpp urlrequester.cpp welcomedlg.cpp handbookdlg.cpp)
+    historycombo.cpp urlrequester.cpp pathcompleter.cpp welcomedlg.cpp
+    handbookdlg.cpp)
 set(kscope_config_SRCS
     kscopeconfig.cpp kde3config.cpp preferencesdlg.cpp prefcolor.cpp preffont.cpp
     preffrontend.cpp prefopt.cpp)

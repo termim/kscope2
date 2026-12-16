@@ -2,14 +2,16 @@
  * tst_forms: Qt Test for the Designer forms. Sets up every form that
  * has no custom widget, checks its key widgets and the connections kept in the
  * forms, and exercises the simple dialogs: NewProjectDlg (with AutoCompletionDlg), SearchResultsDlg,
- * ScanProgressDlg, CscopeMsgDlg and WelcomeDlg.
+ * ScanProgressDlg, CscopeMsgDlg, WelcomeDlg and the path field of OpenProjectDlg.
  *
  * See docs/forms.md.
  */
 
 #include <functional>
 #include <memory>
+#include <QAbstractItemView>
 #include <QApplication>
+#include <QCompleter>
 #include <QDir>
 #include <QRegularExpression>
 #include <QSignalSpy>
@@ -20,6 +22,7 @@
 #include "cscopemsgdlg.h"
 #include "historycombo.h"
 #include "newprojectdlg.h"
+#include "openprojectdlg.h"
 #include "scanprogressdlg.h"
 #include "searchresultsdlg.h"
 #include "urlrequester.h"
@@ -98,6 +101,9 @@ private slots:
 	void newProjectTypes();
 	void newProjectProperties();
 	void newProjectAccept();
+	void openProjectPath_data();
+	void openProjectPath();
+	void openProjectTyped();
 	void searchResultsPersist();
 	void scanProgress();
 	void cscopeMsg();
@@ -439,6 +445,93 @@ void TestForms::newProjectAccept()
 		dlg.m_pHiddenDirCheck->setChecked(true);
 		QCOMPARE(dlg.getPath(), QString("/tmp/sr/.cscope"));
 	}
+}
+
+void TestForms::openProjectPath_data()
+{
+	QTest::addColumn<QString>("sTyped");
+	QTest::addColumn<int>("nKey");
+	QTest::addColumn<QString>("sText");
+	QTest::addColumn<QString>("sPath");
+
+	// The text stays as it is if the choice is not confirmed with Enter
+	QTest::newRow("project file, Enter") << "/proj/cscope.p" << int(Qt::Key_Return)
+		<< "/proj" << "/proj";
+	QTest::newRow("project file, Tab") << "/proj/cscope.p" << int(Qt::Key_Tab)
+		<< "/proj/cscope.proj" << "/proj";
+	QTest::newRow("project file, Escape") << "/proj/cscope.p"
+		<< int(Qt::Key_Escape) << "/proj/cscope.proj" << "/proj";
+	QTest::newRow("directory") << "/pro" << int(Qt::Key_Return)
+		<< "/proj" << "/proj";
+	QTest::newRow("database") << "/proj/cscope.o" << int(Qt::Key_Return)
+		<< "/proj/cscope.out" << "/proj/cscope.out";
+}
+
+/**
+ * A cscope.proj file chosen in the completion list stands for its directory.
+ * Directories and cscope.out files stay as they are.
+ */
+void TestForms::openProjectPath()
+{
+	QFETCH(QString, sTyped);
+	QFETCH(int, nKey);
+	QFETCH(QString, sText);
+	QFETCH(QString, sPath);
+
+	QTemporaryDir dir;
+	QVERIFY(dir.isValid());
+	const QString sRoot = dir.path();
+	QVERIFY(QDir(sRoot).mkdir("proj"));
+	QVERIFY(QFile::copy(QFINDTESTDATA("fixtures/saved-1.6/cscope.proj"),
+		sRoot + "/proj/cscope.proj"));
+	QFile fileOut(sRoot + "/proj/cscope.out");
+	QVERIFY(fileOut.open(QIODevice::WriteOnly));
+	fileOut.close();
+
+	OpenProjectDlg dlg({});
+	dlg.show();
+	dlg.activateWindow();
+	QVERIFY(QTest::qWaitForWindowActive(&dlg));
+	QLineEdit* pEdit = dlg.m_pProjPathRequester->lineEdit();
+	pEdit->setFocus();
+
+	dlg.m_pProjPathRequester->setUrl(sRoot + sTyped.chopped(1));
+	QTest::keyClick(pEdit, sTyped.back().toLatin1());
+	QAbstractItemView* pList = pEdit->completer()->popup();
+	QTRY_VERIFY(pList->isVisible());
+	QTest::keyClick(pList, Qt::Key_Down);
+	QTest::keyClick(pList, static_cast<Qt::Key>(nKey));
+	QVERIFY(!pList->isVisible());
+
+	// The choice is reported later
+	QTest::qWait(50);
+	QCOMPARE(pEdit->text(), sRoot + sText);
+	QCOMPARE(dlg.getPath(), sRoot + sPath);
+	QVERIFY(dlg.isVisible());
+}
+
+/**
+ * A path typed by hand, which need not exist.
+ */
+void TestForms::openProjectTyped()
+{
+	OpenProjectDlg dlg({});
+	const auto path = [&dlg](const QString& sText) {
+		dlg.m_pProjPathRequester->setUrl(sText);
+		return dlg.getPath();
+	};
+
+	QCOMPARE(path("/a/proj/cscope.proj"), QString("/a/proj"));
+	QCOMPARE(path("~/proj/cscope.proj"), QDir::homePath() + "/proj");
+	QCOMPARE(path("/cscope.proj"), QString("/"));
+	QCOMPARE(path("/a/proj"), QString("/a/proj"));
+	QCOMPARE(path("/a/proj/cscope.out"), QString("/a/proj/cscope.out"));
+	QCOMPARE(path("/a/my.cscope.proj"), QString("/a/my.cscope.proj"));
+	QCOMPARE(path(""), QString());
+
+	// The start of the text stays as typed
+	dlg.m_pProjPathRequester->selectUrl("~/proj/cscope.proj");
+	QCOMPARE(dlg.m_pProjPathRequester->lineEdit()->text(), QString("~/proj"));
 }
 
 void TestForms::searchResultsPersist()

@@ -52,6 +52,14 @@ Note that this dialogue is intended for creating an empty project only, and has 
   used if the given directory does not exist. KScope shows the paths of files under the
   source root relative to it, unless it is the root directory of the file system.
 
+#### Completing Paths
+
+While you type a path in a field with a browse button, a list offers the matching entries
+of the directory. Choose one with the arrow keys and Enter or with the mouse, and type `/`
+to see the entries of the next directory. Hidden entries appear after a typed dot. Paths
+can begin with `/`, `~`, `~user` or an environment variable such as `$HOME`. Escape closes
+the list.
+
 ### File Types
 
 ![The File Types page](project_types.png)
@@ -188,7 +196,10 @@ Existing projects can be opened using the **Project → Open...** menu command. 
 
 - **Project Path**
 
-  The full path of the project directory. Use the browser button to locate a project by its configuration file (`cscope.proj`).
+  The full path of the project directory. Use the browser button to locate a project by its
+  configuration file (`cscope.proj`), or type a path, which is
+  [completed](#completing-paths). You can also give the path of the `cscope.proj` file, or
+  of a `cscope.out` file to open a [temporary project](#temporary-projects).
 
 - **Recent Projects**
 
@@ -232,7 +243,8 @@ While KScope was not designed as an IDE with a complete write-build-debug cycle,
 
 - **Root Directory**
 
-  The directory in which to run the build command.
+  The directory in which to run the build command. A typed path is
+  [completed](#completing-paths).
 
 - **Command**
 

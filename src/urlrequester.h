@@ -34,11 +34,13 @@
 
 class QLineEdit;
 class QToolButton;
+class PathCompleter;
 
 Q_DECLARE_LOGGING_CATEGORY(lcUrlRequester)
 
 /**
- * A line edit with a button that opens a file or directory dialog.
+ * A line edit with a button that opens a file or directory dialog. While a path
+ * is typed, a list offers the matching entries of the directory.
  * url() expands a leading "~", "~user", "$VAR" or "file:".
  * @author Mikhail Terekhov
  */
@@ -82,17 +84,22 @@ signals:
 	void textChanged(const QString& sText);
 
 	/**
-	 * Emitted when a path is selected through the dialog (or selectUrl()).
+	 * Emitted when a path is selected through the dialog (or selectUrl()), or when
+	 * an entry of the completion list is chosen that is of the kind of the mode.
 	 * @param	sUrl	The selected path
 	 */
 	void urlSelected(const QString& sUrl);
 
 private slots:
 	void slotOpenDialog();
+	void slotPathCompleted(const QString& sText);
 
 private:
 	/** The line edit holding the path. */
 	QLineEdit* m_pEdit;
+
+	/** Offers paths while typing in the line edit. */
+	PathCompleter* m_pCompleter;
 
 	/** The button that opens the dialog. */
 	QToolButton* m_pButton;
