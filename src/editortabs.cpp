@@ -99,7 +99,7 @@ EditorTabs::~EditorTabs()
 QSize EditorTabs::minimumSizeHint() const
 {
 	return TabWidget::minimumSizeHint().expandedTo(
-		QSize(EditorPage::minimumEditorWidth(this), 0));
+		EditorPage::minimumEditorSize(this));
 }
 
 /**

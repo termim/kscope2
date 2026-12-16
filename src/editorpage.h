@@ -128,7 +128,7 @@ public:
 	static void setDefaultLayout(bool bShowTagList, const QList<int>& listSizes);
 	static void setTagListShown(bool bShow);
 	static bool isTagListShown();
-	static int minimumEditorWidth(const QWidget* pWidget);
+	static QSize minimumEditorSize(const QWidget* pWidget);
 
 public slots:
 	void slotGotoLine(uint);

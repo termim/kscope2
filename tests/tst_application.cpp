@@ -1243,6 +1243,7 @@ private slots:
 	void editorPopupMenu();
 	void dockLayoutRestored();
 	void centralMinimumWidth();
+	void centralMinimumHeight();
 	void lockedPageRestored();
 	void movedTabs();
 	void backgroundSave();
@@ -4399,6 +4400,61 @@ void TestApplication::centralMinimumWidth()
 	QVERIFY(pView);
 	QVERIFY2(pView->width() >= MIN_EDITOR,
 		qPrintable(QString::number(pView->width())));
+}
+
+/**
+ * The query window leaves room for some lines of the editors and of the tag
+ * list, with and without open files.
+ */
+void TestApplication::centralMinimumHeight()
+{
+	const int MIN_LINES = 5;
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	box.m_pWindow->resize(1000, 800);
+	QDockWidget* pDock = box.m_pWindow->findChild<QDockWidget*>(
+		QStringLiteral("QueryDock"));
+	QVERIFY(pDock);
+	pDock->show();
+	EditorTabs* pTabs = box.m_pWindow->findChild<EditorTabs*>();
+	QVERIFY(pTabs);
+
+	// The file list would keep the height of the editors beside it
+	QDockWidget* pFileDock = box.m_pWindow->findChild<QDockWidget*>(
+		QStringLiteral("FileViewDock"));
+	QVERIFY(pFileDock);
+	pFileDock->hide();
+	const int nMin = MIN_LINES * pTabs->fontMetrics().lineSpacing();
+
+	QCOMPARE(pTabs->count(), 0);
+	box.m_pWindow->resizeDocks({pDock}, {5000}, Qt::Vertical);
+	QCoreApplication::processEvents();
+	const int nEmpty = pTabs->height();
+
+	box.m_pWindow->parseCmdLine({box.path(s_slSources.first())});
+	QTRY_COMPARE(pTabs->count(), 1);
+	box.m_pWindow->resizeDocks({pDock}, {5000}, Qt::Vertical);
+	QCoreApplication::processEvents();
+	const KTextEditor::View* pView =
+		pTabs->findChild<KTextEditor::View*>();
+	QVERIFY(pView);
+	const int nText = pView->textAreaRect().height();
+	const int nList = pTabs->findChild<CtagsList*>()->height();
+	const QByteArray baSizes = QStringLiteral("empty %1, text %2, tag list %3, "
+		"needed %4").arg(nEmpty).arg(nText).arg(nList).arg(nMin).toUtf8();
+	QVERIFY2(nEmpty >= nMin, baSizes.constData());
+	QVERIFY2(nText >= nMin, baSizes.constData());
+	QVERIFY2(nList >= nMin, baSizes.constData());
+
+	// The tag list would keep the height of the editor, too
+	pTabs->slotToggleTagList();
+	const auto restore = qScopeGuard([pTabs]() { pTabs->slotToggleTagList(); });
+	QCoreApplication::processEvents();
+	box.m_pWindow->resizeDocks({pDock}, {5000}, Qt::Vertical);
+	QCoreApplication::processEvents();
+	QVERIFY2(pView->textAreaRect().height() >= nMin, qPrintable(
+		QString::number(pView->textAreaRect().height())));
 }
 
 /**
