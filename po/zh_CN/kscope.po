@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kscope\n"
 "Report-Msgid-Bugs-To: https://github.com/termim/kscope2/issues\n"
-"POT-Creation-Date: 2026-12-16 12:57-0500\n"
+"POT-Creation-Date: 2026-12-16 13:20-0500\n"
 "PO-Revision-Date: 2007-07-29 11:45+0800\n"
 "Last-Translator: Roy Qu <royqh1979@gmail.com>\n"
 "Language-Team: Simplified Chinese\n"
@@ -47,7 +47,7 @@ msgstr "最大条目数"
 #. i18n: file: src/projectfileslayout.ui:135
 #. i18n: file: src/searchresultslayout.ui:156
 #. i18n: file: src/symbollayout.ui:188
-#: rc.cpp:10 rc.cpp:328 rc.cpp:374 rc.cpp:408 src/newprojectdlg.cpp:82
+#: rc.cpp:10 rc.cpp:328 rc.cpp:374 rc.cpp:408 src/newprojectdlg.cpp:85
 #, kde-format
 msgid "OK"
 msgstr "确定"
@@ -2091,23 +2091,23 @@ msgstr "关闭Make窗口"
 msgid "A make process is running. Would you like to stop it first?"
 msgstr "一个make进程正在运行。您要先停止它吗？"
 
-#: src/makedlg.cpp:186 src/newprojectdlg.cpp:215 src/newprojectdlg.cpp:257
+#: src/makedlg.cpp:186 src/newprojectdlg.cpp:218 src/newprojectdlg.cpp:265
 #, fuzzy, kde-format
 #| msgid "No error"
 msgid "Error"
 msgstr "无错误"
 
-#: src/newprojectdlg.cpp:81
+#: src/newprojectdlg.cpp:84
 #, kde-format
 msgid "Project Properties"
 msgstr "工程属性"
 
-#: src/newprojectdlg.cpp:215
+#: src/newprojectdlg.cpp:218
 #, kde-format
 msgid "Project names must not contain whitespace."
 msgstr "工程名中不能有空格。"
 
-#: src/newprojectdlg.cpp:258
+#: src/newprojectdlg.cpp:266
 #, kde-format
 msgid "This is not a valid file type!"
 msgstr "非法的文件类型！"

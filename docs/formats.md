@@ -41,7 +41,8 @@ directory with the sources.
 
 - The table has the values used when a key is missing. The defaults of a *new* project are
   in `ProjectBase::getDefOptions()` and partly depend on the system profile: Fast gives
-  `AutoRebuildTime=10` and `Enabled=true`, Slow gives `-1` and `false`.
+  `AutoRebuildTime=10` and `Enabled=true`, Slow gives `-1` and `false`. The dialogue for a
+  new project replaces `RootPath` with the home directory.
 - If `CtagsCommand` is missing, `DEF_CTAGS_COMMAND` in `src/projectbase.h` is used, which
   adds labels and include files to the tag list. A new project has an empty
   `CtagsCommand=`, which means no extra arguments.

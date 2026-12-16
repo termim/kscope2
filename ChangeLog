@@ -30,6 +30,8 @@
 * Improved: Each editor has its own status bar, line numbers and a mini-map
 * Improved: Completion uses the editor's own list, which filters while typing
 * Improved: Hold Ctrl while dragging a tab to drag its file out of KScope
+* Improved: The source root of a new project is the home directory by default, not the root
+  of the file system
 * Bug fix: File names with spaces or shell characters are passed safely to the external
   editor. Remove your own quotes around %F from the command
 * Bug fix: "Guess" on the Programmes page fills in usable paths for Cscope and Ctags

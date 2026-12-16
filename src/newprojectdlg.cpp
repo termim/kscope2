@@ -72,8 +72,11 @@ NewProjectDlg::NewProjectDlg(bool bNewProj, QWidget* pParent) :
 	// Perform actions specific to the type of dialog (new project or
 	// project properties)
 	if (bNewProj) {
-		// Set default project properties
+		// Set default project properties. The sources are more likely to be
+		// in the home directory than anywhere in the file system
 		ProjectBase::getDefOptions(opt);
+		opt.sSrcRootPath = QDir::homePath();
+		qCDebug(lcProject) << "[FIX] default source root" << opt.sSrcRootPath;
 		setProperties("", "", opt);
 	}
 	else {
@@ -223,12 +226,17 @@ void NewProjectDlg::accept()
 	for (i = 0; i < nCount; i++)
 		m_slTypes.append(m_pTypesList->item(i)->text());
 
-	// Clean-up the source root
+	// Clean-up the source root. A missing directory is replaced by the default
 	QDir dir(m_pSrcRootRequester->url());
-	if (dir.exists())
+	if (dir.exists()) {
 		m_pSrcRootRequester->setUrl(dir.absolutePath());
-	else
-		m_pSrcRootRequester->setUrl("/");
+	}
+	else {
+		const QString sRoot = m_bNewProj ? QDir::homePath() : QString("/");
+		qCDebug(lcProject) << "[FIX] missing source root" << dir.path()
+			<< "replaced by" << sRoot;
+		m_pSrcRootRequester->setUrl(sRoot);
+	}
 
 	qCDebug(lcProject) << "project dialog accepted, name" << getName()
 		<< "path" << getPath();

@@ -248,7 +248,7 @@ void TestForms::newProjectDefaults()
 	QVERIFY(dlg.m_pNameEdit->text().isEmpty());
 	QVERIFY(dlg.m_pPathRequester->url().isEmpty());
 	QVERIFY(!dlg.m_pHiddenDirCheck->isChecked());
-	QCOMPARE(dlg.m_pSrcRootRequester->url(), QString("/"));
+	QCOMPARE(dlg.m_pSrcRootRequester->url(), QDir::homePath());
 	QCOMPARE(texts(dlg.m_pTypesList), QStringList({"*.c", "*.h"}));
 	QCOMPARE(texts(dlg.m_pAvailTypesList), QStringList({"*.c", "*.h", "*.l",
 		"*.y", "*.S", "*.cc", "*.cpp", "*.cxx", "*.C", "*.hh", "*.hpp",
@@ -414,7 +414,7 @@ void TestForms::newProjectAccept()
 		QVERIFY(dlg.result() != QDialog::Accepted);
 	}
 	{
-		// A missing source root becomes "/"
+		// A missing source root of a new project becomes the home directory
 		NewProjectDlg dlg(true);
 		dlg.m_pNameEdit->setText("ok");
 		dlg.m_pSrcRootRequester->setUrl("/no/such/dir");
@@ -422,7 +422,15 @@ void TestForms::newProjectAccept()
 		QCOMPARE(dlg.result(), int(QDialog::Accepted));
 		ProjectBase::Options opt;
 		dlg.getOptions(opt);
-		QCOMPARE(opt.sSrcRootPath, QString("/"));
+		QCOMPARE(opt.sSrcRootPath, QDir::homePath());
+	}
+	{
+		// That of an existing project becomes "/"
+		NewProjectDlg dlg(false);
+		dlg.m_pSrcRootRequester->setUrl("/no/such/dir");
+		static_cast<QDialog&>(dlg).accept();
+		QCOMPARE(dlg.result(), int(QDialog::Accepted));
+		QCOMPARE(dlg.m_pSrcRootRequester->url(), QString("/"));
 	}
 	{
 		// A hidden project directory goes below the source root

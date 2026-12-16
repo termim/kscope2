@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kscope 2.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/termim/kscope2/issues\n"
-"POT-Creation-Date: 2026-12-16 12:58-0500\n"
+"POT-Creation-Date: 2026-12-16 13:20-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -45,7 +45,7 @@ msgstr ""
 #. i18n: file: src/projectfileslayout.ui:135
 #. i18n: file: src/searchresultslayout.ui:156
 #. i18n: file: src/symbollayout.ui:188
-#: rc.cpp:10 rc.cpp:328 rc.cpp:374 rc.cpp:408 src/newprojectdlg.cpp:82
+#: rc.cpp:10 rc.cpp:328 rc.cpp:374 rc.cpp:408 src/newprojectdlg.cpp:85
 #, kde-format
 msgid "OK"
 msgstr ""
@@ -2018,22 +2018,22 @@ msgstr ""
 msgid "A make process is running. Would you like to stop it first?"
 msgstr ""
 
-#: src/makedlg.cpp:186 src/newprojectdlg.cpp:215 src/newprojectdlg.cpp:257
+#: src/makedlg.cpp:186 src/newprojectdlg.cpp:218 src/newprojectdlg.cpp:265
 #, kde-format
 msgid "Error"
 msgstr ""
 
-#: src/newprojectdlg.cpp:81
+#: src/newprojectdlg.cpp:84
 #, kde-format
 msgid "Project Properties"
 msgstr ""
 
-#: src/newprojectdlg.cpp:215
+#: src/newprojectdlg.cpp:218
 #, kde-format
 msgid "Project names must not contain whitespace."
 msgstr ""
 
-#: src/newprojectdlg.cpp:258
+#: src/newprojectdlg.cpp:266
 #, kde-format
 msgid "This is not a valid file type!"
 msgstr ""
