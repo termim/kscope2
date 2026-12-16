@@ -94,6 +94,25 @@ bool FileTreeProxy::filterAcceptsRow(int nRow, const QModelIndex& srcParent)
 }
 
 /**
+ * Sorts directories before files, and each of them by name.
+ * The order of the source model has no effect, as a proxy sorts by itself.
+ * @param	srcLeft		An index in the source model
+ * @param	srcRight	The index to compare with
+ * @return	true if the left item comes first
+ */
+bool FileTreeProxy::lessThan(const QModelIndex& srcLeft,
+	const QModelIndex& srcRight) const
+{
+	const auto* pModel = static_cast<QFileSystemModel*>(sourceModel());
+	const bool bLeftDir = pModel->isDir(srcLeft);
+
+	if (bLeftDir != pModel->isDir(srcRight))
+		return bLeftDir;
+
+	return QSortFilterProxyModel::lessThan(srcLeft, srcRight);
+}
+
+/**
  * Class constructor.
  * @param	pParent	The parent widget
  */

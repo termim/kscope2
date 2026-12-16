@@ -123,6 +123,7 @@ private slots:
 	void fileTreeHiddenRoot_data();
 	void fileTreeHiddenRoot();
 	void fileTreeProblems();
+	void fileTreeOrder();
 	void projectFilesRemove();
 	void projectFilesFilter();
 	void ctagsListFromFixture();
@@ -362,6 +363,49 @@ void TestLists::fileTreeHiddenRoot()
 	QTRY_COMPARE(names(pProxy, idxRoot), (QStringList{"include", "src"}));
 	QVERIFY2(view.m_pTreeMessage->text().isEmpty(),
 		qPrintable(view.m_pTreeMessage->text()));
+}
+
+/**
+ * Directories are listed before files, each by name, also when they appear
+ * later.
+ */
+void TestLists::fileTreeOrder()
+{
+	QTemporaryDir dir;
+	const QDir dirTop(QDir(dir.path()).canonicalPath());
+	auto addFile = [&dirTop](const char* szName) {
+		QFile file(dirTop.filePath(QLatin1String(szName)));
+		return file.open(QIODevice::WriteOnly);
+	};
+	QVERIFY(addFile("a.c"));
+	QVERIFY(addFile("n.c"));
+	QVERIFY(dirTop.mkdir(QStringLiteral("zdir")));
+	QVERIFY(dirTop.mkdir(QStringLiteral("mdir")));
+	// A link to a directory counts as a directory
+	QVERIFY(QFile::link(dirTop.filePath(QStringLiteral("mdir")),
+		dirTop.filePath(QStringLiteral("xlink"))));
+
+	FileView view;
+	QTreeView* pTree = view.m_pFileTree;
+	auto names = [pTree]() {
+		const QAbstractItemModel* pModel = pTree->model();
+		const QModelIndex idxRoot = pModel->index(0, 0, pTree->rootIndex());
+		QStringList sl;
+		for (int i = 0; i < pModel->rowCount(idxRoot); i++)
+			sl += pModel->index(i, 0, idxRoot).data().toString();
+		return sl;
+	};
+
+	view.show();
+	QVERIFY(QTest::qWaitForWindowExposed(&view));
+	view.m_pTabWidget->setCurrentWidget(view.m_pFileTreePage);
+	view.setRoot(dirTop.path());
+	QTRY_COMPARE(names(), (QStringList{"mdir", "xlink", "zdir", "a.c", "n.c"}));
+
+	QVERIFY(dirTop.mkdir(QStringLiteral("ydir")));
+	QVERIFY(addFile("b.c"));
+	QTRY_COMPARE(names(), (QStringList{"mdir", "xlink", "ydir", "zdir", "a.c",
+		"b.c", "n.c"}));
 }
 
 /**

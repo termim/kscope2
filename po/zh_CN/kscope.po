@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kscope\n"
 "Report-Msgid-Bugs-To: https://github.com/termim/kscope2/issues\n"
-"POT-Creation-Date: 2026-12-15 19:54-0500\n"
+"POT-Creation-Date: 2026-12-15 20:30-0500\n"
 "PO-Revision-Date: 2007-07-29 11:45+0800\n"
 "Last-Translator: Roy Qu <royqh1979@gmail.com>\n"
 "Language-Team: Simplified Chinese\n"
@@ -1427,39 +1427,39 @@ msgstr "无标题"
 msgid "New unsaved file"
 msgstr "新未保存的文件"
 
-#: src/fileview.cpp:205
+#: src/fileview.cpp:224
 #, fuzzy, kde-format
 #| msgid "No Project"
 msgid "No project is open."
 msgstr "无工程"
 
-#: src/fileview.cpp:216
+#: src/fileview.cpp:235
 #, kde-format
 msgid ""
 "The root directory of the project cannot be reached: there is no permission "
 "to open %1."
 msgstr ""
 
-#: src/fileview.cpp:220
+#: src/fileview.cpp:239
 #, fuzzy, kde-format
 #| msgid "Project directory does not exist"
 msgid "The root directory of the project does not exist: %1"
 msgstr "工程目录不存在"
 
-#: src/fileview.cpp:225
+#: src/fileview.cpp:244
 #, fuzzy, kde-format
 #| msgid "Failed to create the project's directory"
 msgid "The root of the project is not a directory: %1"
 msgstr "创建工程目录失败"
 
-#: src/fileview.cpp:229
+#: src/fileview.cpp:248
 #, fuzzy, kde-format
 #| msgid ""
 #| "Are you sure you want to remove the selected directory from the project?"
 msgid "There is no permission to read the root directory of the project: %1"
 msgstr "您确定要从工程中删除选中的目录吗？"
 
-#: src/fileview.cpp:234
+#: src/fileview.cpp:253
 #, kde-format
 msgid ""
 "The root directory of the project exists, but the file tree did not receive "

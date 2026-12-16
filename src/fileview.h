@@ -36,7 +36,8 @@
 class QFileSystemModel;
 
 /**
- * Restricts a file system model to one directory tree, without hidden files.
+ * Restricts a file system model to one directory tree, without hidden files, and
+ * sorts directories before files.
  * The root directory itself is the single top-level node, so the view's
  * root index must be the root's parent. The root may be hidden or be below a
  * hidden directory, so the source model must include hidden files.
@@ -52,6 +53,8 @@ public:
 
 protected:
 	bool filterAcceptsRow(int nRow, const QModelIndex& srcParent) const override;
+	bool lessThan(const QModelIndex& srcLeft, const QModelIndex& srcRight) const
+		override;
 
 private:
 	/** The clean path of the root directory, empty for no tree. */
