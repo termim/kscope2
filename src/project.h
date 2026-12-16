@@ -65,6 +65,7 @@ public:
 	virtual bool loadFileList(FileListTarget*);
 	virtual bool storeFileList(FileListSource*);
 	virtual bool addFile(const QString&);
+	bool updateFileList(const QStringList& slRemove, const QStringList& slAdd);
 	virtual bool isEmpty();
 	virtual void close();
 	

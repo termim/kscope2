@@ -25,6 +25,8 @@
  *
  ***************************************************************************/
 
+#include <QSaveFile>
+#include <QSet>
 #include <QTextStream>
 #include <KConfig>
 #include <KConfigGroup>
@@ -397,6 +399,81 @@ bool Project::addFile(const QString& sPath)
 	str.flush();
 	m_fiFileList.close();
 	return true;	
+}
+
+/**
+ * Removes entries from the file list and adds new ones.
+ * Unlike storeFileList(), keeps the option lines and the bytes of all other
+ * entries. The old file stays complete if writing fails.
+ * @param	slRemove	The entries to remove, as loadFileList() gives them
+ * @param	slAdd		The paths to add (listed ones are skipped)
+ * @return	true if successful, false otherwise
+ */
+bool Project::updateFileList(const QStringList& slRemove,
+	const QStringList& slAdd)
+{
+	const QSet<QString> setRemove(slRemove.begin(), slRemove.end());
+	QSet<QString> setListed;
+	QByteArray data;
+	int nRemoved = 0, nAdded = 0;
+	
+	if (slRemove.isEmpty() && slAdd.isEmpty())
+		return true;
+	
+	// Read the current list
+	if (!m_fiFileList.open(QIODevice::ReadOnly)) {
+		qCWarning(lcProject) << "cannot read" << m_fiFileList.fileName()
+			<< m_fiFileList.errorString();
+		return false;
+	}
+	QList<QByteArray> listLines = m_fiFileList.readAll().split('\n');
+	m_fiFileList.close();
+	
+	// No line follows the final newline
+	if (listLines.last().isEmpty())
+		listLines.removeLast();
+	
+	// Copy the lines to keep
+	for (const QByteArray& line : std::as_const(listLines)) {
+		if (!line.startsWith('-')) {
+			const QString sEntry = QString::fromUtf8(
+				line.endsWith('\r') ? line.chopped(1) : line);
+			if (setRemove.contains(sEntry)) {
+				nRemoved++;
+				continue;
+			}
+			setListed.insert(sEntry);
+		}
+		data += line + '\n';
+	}
+	
+	// Append the new entries
+	for (const QString& sPath : slAdd) {
+		if (setListed.contains(sPath))
+			continue;
+		setListed.insert(sPath);
+		data += sPath.toUtf8() + '\n';
+		nAdded++;
+	}
+	
+	// Replace the file
+	QSaveFile file(m_fiFileList.fileName());
+	file.setDirectWriteFallback(true);
+	if (!file.open(QIODevice::WriteOnly)) {
+		qCWarning(lcProject) << "cannot write" << file.fileName()
+			<< file.errorString();
+		return false;
+	}
+	file.write(data);
+	if (!file.commit()) {
+		qCWarning(lcProject) << "failed to write" << file.fileName()
+			<< file.errorString();
+		return false;
+	}
+	
+	qCDebug(lcProject) << "file list updated: removed" << nRemoved << "added"
+		<< nAdded;
+	return true;
 }
 
 /**

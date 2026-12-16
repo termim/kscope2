@@ -45,6 +45,8 @@ Q_DECLARE_LOGGING_CATEGORY(lcScan)
  * the GUI thread are therefore queued). Files that are already listed by the
  * caller are passed as a snapshot to start(), so the worker never reads
  * caller-owned data.
+ * check() compares a file list with the disk in the same way: it finds listed
+ * files that do not exist, and files that are not listed.
  * @author Elad Lahav
  */
 class DirScanner : public QThread
@@ -57,12 +59,24 @@ public:
 
 	void start(const QString& sDir, const QString& sNameFilter,
 		bool bRecursive, const QSet<QString>& setExisting);
+	void check(const QString& sProjDir, const QString& sRoot,
+		const QString& sNameFilter, const QStringList& slListed);
+	
+	static bool isMissing(const QString& sEntry, const QString& sProjDir,
+		const QString& sRoot);
 	
 	/**
 	 * @return	The absolute paths of the files found, in scan order (valid
 	 *			after scanDone() was emitted)
 	 */
 	const QStringList& getFiles() const { return m_slFiles; }
+	
+	/**
+	 * @return	Entries of the file list whose files do not exist, as they are
+	 *			written in the list and in its order (valid after scanDone() was
+	 *			emitted, empty after start())
+	 */
+	const QStringList& getMissing() const { return m_slMissing; }
 	
 	/**
 	 * Asks the scan to stop at the next directory boundary.
@@ -76,7 +90,7 @@ public:
 	
 signals:
 	/**
-	 * Emitted after each scanned directory.
+	 * Emitted after each scanned directory (and with 0 when a check starts).
 	 * @param	nFiles	The number of files added from that directory
 	 */
 	void progress(int nFiles);
@@ -84,7 +98,8 @@ signals:
 	/**
 	 * Emitted when the scan ends (the last action of the thread).
 	 * @param	nFiles	The total number of files found (-1 or a partial
-	 *					count if the scan was cancelled)
+	 *					count if the scan was cancelled, always -1 for a
+	 *					cancelled check)
 	 */
 	void scanDone(int nFiles);
 	
@@ -99,7 +114,8 @@ private:
 	QStringList m_slNameFilters;
 	
 	/** Absolute paths of files that should not appear in the scan results
-		(a snapshot, read only by the worker thread) */
+		(a snapshot, used only by the worker thread; a check adds the canonical
+		paths) */
 	QSet<QString> m_setExisting;
 	
 	/** Canonical paths of the directories visited during the current scan
@@ -109,12 +125,30 @@ private:
 	/** The files found */
 	QStringList m_slFiles;
 	
+	/** The project directory, for relative entries of the list (check only) */
+	QString m_sProjDir;
+	
+	/** The source root, for relative entries of the list (check only) */
+	QString m_sRoot;
+	
+	/** The entries of the file list (check only) */
+	QStringList m_slListed;
+	
+	/** The entries of m_slListed whose files do not exist */
+	QStringList m_slMissing;
+	
+	/** true for a check of a file list, false for a scan */
+	bool m_bCheck = false;
+	
 	/** Set from any thread to stop the scan */
 	std::atomic<bool> m_bCancel{false};
 	
 	/** true to descend into sub-directories */
 	bool m_bRecursive = false;
 	
+	static QString listedPath(const QString& sEntry, const QString& sProjDir,
+		const QString& sRoot);
+	void checkListed();
 	int scanDir(QDir&);
 };
 

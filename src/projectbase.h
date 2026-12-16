@@ -121,6 +121,25 @@ public:
 };
 
 /**
+ * Collects the entries of a project's file list in a string list.
+ */
+class FileListCollector : public FileListTarget
+{
+public:
+	/**
+	 * Appends a file to the list.
+	 * @param	sFilePath	The entry, as it is written in the file list
+	 */
+	void addItem(const QString& sFilePath) override
+	{
+		m_slFiles.append(sFilePath);
+	}
+
+	/** The entries, in the order of the file list */
+	QStringList m_slFiles;
+};
+
+/**
  * Defines a cursor location inside a file.
  * This structure is used to store project session information.
  * @author Elad Lahav
@@ -217,6 +236,7 @@ public:
 
 	static QString relativePath(const QString& sPath, const QString& sRoot);
 	static QString absolutePath(const QString& sPath, const QString& sRoot);
+	static bool containsHome(const QString& sRoot);
 	
 	virtual QString getFileTypes() const { return QString(); }
 	virtual void getOptions(Options&) const;

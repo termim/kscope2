@@ -130,6 +130,10 @@ private slots:
 	void createProject();
 	void setOptionsRoundTrip();
 	void cscopeFiles();
+	void updateFileList();
+	void updateFileListFails();
+	void containsHome_data();
+	void containsHome();
 	void defaultOptions_data();
 	void defaultOptions();
 	void temporaryProject_data();
@@ -406,6 +410,99 @@ void TestProject::cscopeFiles()
 	target.m_sl.clear();
 	QVERIFY(proj.loadFileList(&target));
 	QCOMPARE(target.m_sl, QStringList{QStringLiteral("/x.c")});
+}
+
+// Removing and adding entries leaves all other bytes of the file as they are
+void TestProject::updateFileList()
+{
+	QTemporaryDir tmp;
+	Project proj;
+	QVERIFY(tmp.isValid());
+	QVERIFY(makeProject(tmp.path(), QStringLiteral("p"), proj));
+	QString sFiles = tmp.path() + "/p/cscope.files";
+
+	auto readBytes = [&sFiles]() {
+		QFile file(sFiles);
+		return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+	};
+
+	const QByteArray before("-k\n/a.c\n/caf\xe9.c\n/gone.c\n/gone.c\n/b.c");
+	const QByteArray after("-k\n/a.c\n/caf\xe9.c\n/b.c\n/new.c\n");
+	const QString sNew = QStringLiteral("/new.c");
+
+	// Nothing to change: not even the missing newline is added
+	QVERIFY(writeFile(sFiles, before));
+	QVERIFY(proj.updateFileList({}, {}));
+	QCOMPARE(readBytes(), before);
+
+	QVERIFY(proj.updateFileList({QStringLiteral("/gone.c")},
+		{sNew, QStringLiteral("/a.c"), sNew}));
+	QCOMPARE(readBytes(), after);
+
+	// Option lines are no entries
+	QVERIFY(proj.updateFileList({QStringLiteral("-k")}, {}));
+	QCOMPARE(readBytes(), after);
+
+	// Windows line ends do not hide an entry
+	QVERIFY(writeFile(sFiles, "/a.c\r\n/gone.c\r\n"));
+	QVERIFY(proj.updateFileList({QStringLiteral("/gone.c")}, {}));
+	QCOMPARE(readBytes(), QByteArray("/a.c\r\n"));
+
+	// A link to the list stays a link
+	QString sTarget = tmp.path() + "/list";
+	QVERIFY(QFile::rename(sFiles, sTarget));
+	QVERIFY(QFile::link(sTarget, sFiles));
+	QVERIFY(proj.updateFileList({}, {sNew}));
+	QVERIFY(QFileInfo(sFiles).isSymLink());
+	QCOMPARE(readBytes(), QByteArray("/a.c\r\n/new.c\n"));
+}
+
+void TestProject::updateFileListFails()
+{
+	QTemporaryDir tmp;
+	Project proj;
+	QVERIFY(tmp.isValid());
+	QVERIFY(makeProject(tmp.path(), QStringLiteral("p"), proj));
+
+	// A directory cannot be opened as a file, not even by root
+	QVERIFY(QDir().mkpath(tmp.path() + "/p/cscope.files"));
+	QVERIFY(!proj.updateFileList({}, {QStringLiteral("/a.c")}));
+}
+
+void TestProject::containsHome_data()
+{
+	// '@' stands for the temporary directory
+	QTest::addColumn<QString>("sRoot");
+	QTest::addColumn<bool>("bContains");
+
+	QTest::newRow("file system root") << QStringLiteral("/") << true;
+	QTest::newRow("two levels up") << QStringLiteral("@") << true;
+	QTest::newRow("parent") << QStringLiteral("@/home") << true;
+	QTest::newRow("home") << QStringLiteral("@/home/me") << true;
+	QTest::newRow("trailing slash") << QStringLiteral("@/home/me/") << true;
+	QTest::newRow("link to home") << QStringLiteral("@/link") << true;
+	QTest::newRow("below home") << QStringLiteral("@/home/me/src") << false;
+	QTest::newRow("name prefix") << QStringLiteral("@/home/m") << false;
+	QTest::newRow("empty") << QString() << false;
+	QTest::newRow("unknown") << QStringLiteral("@/none") << false;
+}
+
+void TestProject::containsHome()
+{
+	QFETCH(QString, sRoot);
+	QFETCH(bool, bContains);
+	QTemporaryDir tmp;
+	QVERIFY(tmp.isValid());
+	QVERIFY(QDir().mkpath(tmp.path() + "/home/me/src"));
+	QVERIFY(QDir().mkpath(tmp.path() + "/home/m"));
+	QVERIFY(QFile::link(tmp.path() + "/home/me", tmp.path() + "/link"));
+
+	const QByteArray oldHome = qgetenv("HOME");
+	const auto restore = qScopeGuard([&oldHome]() { qputenv("HOME", oldHome); });
+	qputenv("HOME", QFile::encodeName(tmp.path() + "/home/me"));
+
+	sRoot.replace('@', tmp.path());
+	QCOMPARE(ProjectBase::containsHome(sRoot), bContains);
 }
 
 void TestProject::defaultOptions_data()

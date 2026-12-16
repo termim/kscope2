@@ -25,6 +25,7 @@
  *
  ***************************************************************************/
 
+#include <QFileInfo>
 #include "dirscanner.h"
 
 Q_LOGGING_CATEGORY(lcScan, "kscope.project.scan", QtInfoMsg)
@@ -76,7 +77,9 @@ void DirScanner::start(const QString& sDir, const QString& sNameFilter,
 	m_setExisting = setExisting;
 	m_bCancel = false;
 	m_bRecursive = bRecursive;
+	m_bCheck = false;
 	m_slFiles.clear();
+	m_slMissing.clear();
 	m_setScanned.clear();
 
 	qCDebug(lcScan) << "scan" << sDir << m_slNameFilters
@@ -88,19 +91,160 @@ void DirScanner::start(const QString& sDir, const QString& sNameFilter,
 }
 
 /**
+ * Begins a comparison of a file list with the disk.
+ * Finds listed files that do not exist (see getMissing()), and files in the
+ * source root and its sub-directories that are not listed (see getFiles()).
+ * Unlike start(), the case of the file-name patterns matters, since "*.c" and
+ * "*.C" are two file types of a project.
+ * @param	sProjDir	The project directory (cscope resolves relative entries
+ *						against it)
+ * @param	sRoot		The source root of the project
+ * @param	sNameFilter	Space- or semicolon-separated file-name patterns (if
+ *						empty, only missing files are searched)
+ * @param	slListed	The entries of the file list
+ */
+void DirScanner::check(const QString& sProjDir, const QString& sRoot,
+	const QString& sNameFilter, const QStringList& slListed)
+{
+	if (isRunning()) {
+		qCWarning(lcScan) << "scan already running, ignoring check of"
+			<< sRoot;
+		return;
+	}
+	
+	// Initialise the search parameters
+	m_dir = QDir(sRoot);
+	m_sProjDir = sProjDir;
+	m_sRoot = sRoot;
+	m_slListed = slListed;
+	m_slNameFilters = QDir::nameFiltersFromString(sNameFilter);
+	m_slNameFilters.removeAll(QString());
+	m_bCancel = false;
+	m_bRecursive = true;
+	m_bCheck = true;
+	m_setExisting.clear();
+	m_setScanned.clear();
+	m_slFiles.clear();
+	m_slMissing.clear();
+
+	qCDebug(lcScan) << "check" << sRoot << m_slNameFilters << "listed"
+		<< slListed.count();
+	
+	// Invoke the thread
+	QThread::start();
+}
+
+/**
+ * Determines whether the file of an entry in the file list does not exist.
+ * An entry whose real path is unknown is not reported as missing.
+ * @param	sEntry		The entry, as it is written in the list
+ * @param	sProjDir	The project directory
+ * @param	sRoot		The source root of the project
+ * @return	true if the file does not exist, false otherwise
+ */
+bool DirScanner::isMissing(const QString& sEntry, const QString& sProjDir,
+	const QString& sRoot)
+{
+	// Bytes that are not UTF-8 were replaced when the list was read
+	if (sEntry.isEmpty() || sEntry.contains(QChar(QChar::ReplacementCharacter)))
+		return false;
+	
+	return listedPath(sEntry, sProjDir, sRoot).isEmpty();
+}
+
+/**
  * Begins a scan of files on the directory associated with this object.
  * Note that this function is synchronous: it returns when the scan ends.
  */
 void DirScanner::run()
 {
-	int nFiles;
+	int nFiles = 0;
 	
-	nFiles = scanDir(m_dir);
+	if (m_bCheck)
+		checkListed();
+	
+	// A check without file types looks for missing files only
+	if (!m_bCheck || (!m_slNameFilters.isEmpty() && m_dir.exists()))
+		nFiles = scanDir(m_dir);
+	if (m_bCheck && m_bCancel)
+		nFiles = -1;
 	m_setScanned.clear();
 	
 	qCDebug(lcScan) << "scan done:" << nFiles << "files"
 		<< (m_bCancel ? "(cancelled)" : "");
 	emit scanDone(nFiles);
+}
+
+/**
+ * Finds the file of an entry in the file list.
+ * Like cscope, accepts a path in double quotes, with a backslash before quotes
+ * and backslashes in it. A relative path is looked up in the project directory,
+ * as cscope does, and then in the source root, as KScope does.
+ * @param	sEntry		The entry, as it is written in the list
+ * @param	sProjDir	The project directory
+ * @param	sRoot		The source root of the project
+ * @return	The path of the existing file, or an empty string if there is none
+ */
+QString DirScanner::listedPath(const QString& sEntry, const QString& sProjDir,
+	const QString& sRoot)
+{
+	QString sPath = sEntry;
+	
+	if (sEntry.size() >= 2 && sEntry.startsWith('"') && sEntry.endsWith('"')) {
+		const QString sQuoted = sEntry.mid(1, sEntry.size() - 2);
+		sPath.clear();
+		for (qsizetype i = 0; i < sQuoted.size(); i++) {
+			if (sQuoted[i] == '\\' && i + 1 < sQuoted.size() &&
+				(sQuoted[i + 1] == '"' || sQuoted[i + 1] == '\\')) {
+				i++;
+			}
+			sPath += sQuoted[i];
+		}
+	}
+	
+	if (sPath.isEmpty())
+		return QString();
+	
+	if (sPath.startsWith('/'))
+		return QFileInfo::exists(sPath) ? sPath : QString();
+	
+	for (const QString& sDir : {sProjDir, sRoot}) {
+		const QString sFull = sDir + '/' + sPath;
+		if (QFileInfo::exists(sFull))
+			return sFull;
+	}
+	
+	return QString();
+}
+
+/**
+ * Tests each entry of the file list on the disk.
+ * Missing files are added to m_slMissing. The names of the others are added to
+ * m_setExisting, so that scanDir() does not report them as new files.
+ */
+void DirScanner::checkListed()
+{
+	// Show the progress window with its Cancel button before the first file is
+	// tested, and also if no directory is scanned
+	emit progress(0);
+	
+	for (const QString& sEntry : m_slListed) {
+		if (m_bCancel)
+			return;
+		
+		if (isMissing(sEntry, m_sProjDir, m_sRoot)) {
+			qCDebug(lcScan) << "missing" << sEntry;
+			m_slMissing.append(sEntry);
+			continue;
+		}
+		
+		m_setExisting.insert(sEntry);
+		const QString sPath = listedPath(sEntry, m_sProjDir, m_sRoot);
+		if (!sPath.isEmpty())
+			m_setExisting.insert(QFileInfo(sPath).canonicalFilePath());
+	}
+	
+	qCDebug(lcScan) << "missing files:" << m_slMissing.count();
 }
 
 /**
@@ -128,16 +272,28 @@ int DirScanner::scanDir(QDir& dir)
 	m_setScanned.insert(sCanon);
 	
 	// Add all files in this directory, sorted by name, ignoring case
-	slDirFiles = dir.entryList(m_slNameFilters, QDir::Files,
+	QDir::Filters filters = QDir::Files;
+	if (m_bCheck)
+		filters |= QDir::CaseSensitive;
+	slDirFiles = dir.entryList(m_slNameFilters, filters,
 		QDir::Name | QDir::IgnoreCase);
 	for (const QString& sName : slDirFiles) {
 		sFile = dir.absolutePath() + "/" + sName;
 
 		// Make sure an entry for this file does not exist
-		if (!m_setExisting.contains(sFile)) {
-			m_slFiles.append(sFile);
-			nFiles++;
+		if (m_setExisting.contains(sFile))
+			continue;
+
+		// A check also leaves out other names of a known file
+		if (m_bCheck) {
+			const QString sCanonFile = QFileInfo(sFile).canonicalFilePath();
+			if (m_setExisting.contains(sCanonFile))
+				continue;
+			m_setExisting.insert(sCanonFile);
 		}
+
+		m_slFiles.append(sFile);
+		nFiles++;
 	}
 
 	qCDebug(lcScan) << "directory" << sCanon << "files" << nFiles;

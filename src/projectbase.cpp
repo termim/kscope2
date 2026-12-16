@@ -266,3 +266,25 @@ QString ProjectBase::absolutePath(const QString& sPath, const QString& sRoot)
 
 	return QDir::cleanPath(sRoot + '/' + sPath);
 }
+
+/**
+ * Determines whether a directory is the user's home directory or contains it.
+ * Such a source root is too large to search it without a request of the user.
+ * @param	sRoot	The path of the directory
+ * @return	true for the home directory and all directories above it, false
+ *			otherwise, and if the directory does not exist
+ */
+bool ProjectBase::containsHome(const QString& sRoot)
+{
+	// An empty QDir is the current directory
+	if (sRoot.isEmpty())
+		return false;
+
+	const QString sDir = QDir(sRoot).canonicalPath();
+	const QString sHome = QDir(QDir::homePath()).canonicalPath();
+	if (sDir.isEmpty() || sHome.isEmpty())
+		return false;
+
+	return sDir == QLatin1String("/") || sDir == sHome ||
+		sHome.startsWith(sDir + '/');
+}
