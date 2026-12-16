@@ -178,6 +178,15 @@ The project's list of source files is maintained by the **Project Files** dialog
 
     Removes all source files in a directory and any of its sub-directories from the current project.
 
+- **Update**
+
+  Compares the list with the files on the disk. KScope looks for listed files that do not
+  exist any more, and for files in the source root and its sub-directories that are not
+  listed. It then asks whether to remove the missing files, and whether to add the new
+  ones; **Show Details...** lists them. New files must have one of the file types of the
+  project, where `*.c` and `*.C` are different types. Hidden directories are left out. As
+  with the other buttons, the project is only modified when **OK** is clicked.
+
 - **OK**
 
   Accepts the new list of source files, and updates the project.

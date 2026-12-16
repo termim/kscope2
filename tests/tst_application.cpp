@@ -220,6 +220,51 @@ void answerMessageBox(QObject* pContext, QMessageBox::StandardButton button,
 }
 
 /**
+ * As answerMessageBox(), for a question about a list of files.
+ * @param	pContext	An object living as long as the calling test function
+ * @param	button		The standard button to click
+ * @param	pText		Receives the text of the message box
+ * @param	pDetails	Receives its detailed text, the files
+ */
+void answerFileQuestion(QObject* pContext, QMessageBox::StandardButton button,
+	QString* pText, QString* pDetails)
+{
+	onDialog<QMessageBox>(pContext, [=](QMessageBox* pBox) {
+		*pText = pBox->text();
+		*pDetails = pBox->detailedText();
+		pBox->button(button)->click();
+	});
+}
+
+/**
+ * @param	pDlg	The Project Files dialogue
+ * @return	The files in its list, sorted
+ */
+QStringList shownFiles(const ProjectFilesDlg* pDlg)
+{
+	QStringList slFiles;
+
+	for (int i = 0; i < pDlg->m_pFileList->topLevelItemCount(); i++)
+		slFiles << pDlg->m_pFileList->topLevelItem(i)->text(0);
+
+	slFiles.sort();
+	return slFiles;
+}
+
+/**
+ * Creates an empty file and the directories above it.
+ * @param	sPath	The path of the file
+ * @return	true if successful
+ */
+bool createFile(const QString& sPath)
+{
+	QFile file(sPath);
+
+	return QDir().mkpath(QFileInfo(sPath).absolutePath()) &&
+		file.open(QIODevice::WriteOnly);
+}
+
+/**
  * Selects a path in the next file dialogue.
  * @param	pContext	An object living as long as the calling test function
  * @param	sPath		The file or directory to select
@@ -1155,6 +1200,7 @@ private slots:
 	void createHiddenProject();
 	void createNamedProject();
 	void projectFilesDialog();
+	void projectFilesUpdate();
 	void closeProjectActions();
 	void openProjectDialog();
 	void projectProperties();
@@ -4956,13 +5002,6 @@ void TestApplication::projectFilesDialog()
 	QStringList slRest = s_slSources;
 	slRest.removeAll(QStringLiteral("src/util/broken.c"));
 
-	const auto shown = [](const ProjectFilesDlg* pDlg) {
-		QStringList slFiles;
-		for (int i = 0; i < pDlg->m_pFileList->topLevelItemCount(); i++)
-			slFiles << pDlg->m_pFileList->topLevelItem(i)->text(0);
-		slFiles.sort();
-		return slFiles;
-	};
 	const auto removeBroken = [&](ProjectFilesDlg* pDlg) {
 		pDlg->m_pFileList->findItems(box.path("src/util/broken.c"),
 			Qt::MatchExactly).value(0)->setSelected(true);
@@ -4970,12 +5009,12 @@ void TestApplication::projectFilesDialog()
 		pDlg->m_pRemSelButton->click();
 		QCOMPARE(sText, QStringLiteral("Are you sure you want to remove the "
 			"selected files from the project?"));
-		QCOMPARE(shown(pDlg), box.paths(slRest));
+		QCOMPARE(shownFiles(pDlg), box.paths(slRest));
 	};
 
 	// Cancel changes nothing
 	onDialog<ProjectFilesDlg>(&context, [&](ProjectFilesDlg* pDlg) {
-		QCOMPARE(shown(pDlg), box.paths(s_slSources));
+		QCOMPARE(shownFiles(pDlg), box.paths(s_slSources));
 		removeBroken(pDlg);
 		pDlg->m_pCancelButton->click();
 	});
@@ -5004,12 +5043,12 @@ void TestApplication::projectFilesDialog()
 		pDlg->m_pRemDirButton->click();
 		QCOMPARE(sText, QStringLiteral("Are you sure you want to remove the "
 			"selected directory from the project?"));
-		QCOMPARE(shown(pDlg), box.paths(slRest));
+		QCOMPARE(shownFiles(pDlg), box.paths(slRest));
 
 		chooseFile(&context, box.path("src"));
 		answerMessageBox(&context, QMessageBox::Yes, &sText);
 		pDlg->m_pRemDirButton->click();
-		QCOMPARE(shown(pDlg), box.paths(slHeaders + QStringList{
+		QCOMPARE(shownFiles(pDlg), box.paths(slHeaders + QStringList{
 			"src/util/log.c", "src/util/strutil.c"}));
 
 		chooseFile(&context, box.path("src"));
@@ -5017,12 +5056,12 @@ void TestApplication::projectFilesDialog()
 		pDlg->m_pRemTreeButton->click();
 		QCOMPARE(sText, QStringLiteral("Are you sure you want to remove all "
 			"files in the selected tree from the project?"));
-		QCOMPARE(shown(pDlg), box.paths(slHeaders));
+		QCOMPARE(shownFiles(pDlg), box.paths(slHeaders));
 
 		chooseFile(&context, box.path("src"));
 		answerMessageBox(&context, QMessageBox::Yes, &sText);
 		pDlg->m_pAddDirButton->click();
-		QTRY_COMPARE(shown(pDlg), box.paths(slHeaders + QStringList{
+		QTRY_COMPARE(shownFiles(pDlg), box.paths(slHeaders + QStringList{
 			"src/main.c", "src/shapes.c"}));
 		QCOMPARE(sText, QStringLiteral(
 			"Would you like to add 2 files to your project?"));
@@ -5037,6 +5076,83 @@ void TestApplication::projectFilesDialog()
 	});
 	box.action("project_add_rem_files")->trigger();
 	QCOMPARE(box.storedFiles(), box.paths(slRest));
+}
+
+/**
+ * Update in the Project Files dialogue: the questions about missing and new
+ * files, with No and Yes, and Cancel and OK of the dialogue.
+ */
+void TestApplication::projectFilesUpdate()
+{
+	Sandbox box;
+	QObject context;
+	QString sText, sDetails, sText2, sDetails2;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+
+	// Nothing changed on the disk
+	onDialog<ProjectFilesDlg>(&context, [&](ProjectFilesDlg* pDlg) {
+		answerMessageBox(&context, QMessageBox::Ok, &sText);
+		pDlg->m_pUpdateButton->click();
+		QTRY_COMPARE(sText, QStringLiteral("The file list is up to date."));
+		pDlg->m_pCancelButton->click();
+	});
+	box.action("project_add_rem_files")->trigger();
+
+	// *.C is another type than *.c
+	const QString sBroken = box.path("src/util/broken.c");
+	const QString sNew = box.path("src/new.c");
+	QVERIFY(QFile::remove(sBroken));
+	QVERIFY(createFile(sNew));
+	QVERIFY(createFile(box.path("src/upper.C")));
+	QVERIFY(createFile(box.path("src/notes.txt")));
+	QStringList slUpdated = box.paths(s_slSources);
+	slUpdated.removeAll(sBroken);
+	slUpdated << sNew;
+	slUpdated.sort();
+
+	// The second question follows the first one
+	const auto update = [&](ProjectFilesDlg* pDlg,
+		QMessageBox::StandardButton button) {
+		sText2.clear();
+		onDialog<QMessageBox>(&context, [&, button](QMessageBox* pBox) {
+			sText = pBox->text();
+			sDetails = pBox->detailedText();
+			QCOMPARE(pBox->defaultButton(), pBox->button(QMessageBox::No));
+			answerFileQuestion(&context, button, &sText2, &sDetails2);
+			pBox->button(button)->click();
+		});
+		pDlg->m_pUpdateButton->click();
+		QTRY_VERIFY(!sText2.isEmpty());
+	};
+
+	onDialog<ProjectFilesDlg>(&context, [&](ProjectFilesDlg* pDlg) {
+		update(pDlg, QMessageBox::No);
+		QCOMPARE(sText, QStringLiteral("1 file of the project does not exist "
+			"any more. Would you like to remove it from the project?"));
+		QCOMPARE(sDetails, sBroken);
+		QCOMPARE(sText2, QStringLiteral("One new source file was found. Would "
+			"you like to add it to the project?"));
+		QCOMPARE(sDetails2, sNew);
+		QCOMPARE(shownFiles(pDlg), box.paths(s_slSources));
+
+		update(pDlg, QMessageBox::Yes);
+		QCOMPARE(shownFiles(pDlg), slUpdated);
+		pDlg->m_pCancelButton->click();
+	});
+	box.action("project_add_rem_files")->trigger();
+	QCOMPARE(box.storedFiles(), box.paths(s_slSources));
+
+	onDialog<ProjectFilesDlg>(&context, [&](ProjectFilesDlg* pDlg) {
+		update(pDlg, QMessageBox::Yes);
+		pDlg->m_pOKButton->click();
+	});
+	box.action("project_add_rem_files")->trigger();
+	QVERIFY(box.waitBuilt());
+	QCOMPARE(box.storedFiles(), slUpdated);
+	QVERIFY(box.listedFiles().contains(QStringLiteral("src/new.c")));
+	QVERIFY(!box.listedFiles().contains(QStringLiteral("src/util/broken.c")));
 }
 
 /**

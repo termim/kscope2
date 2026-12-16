@@ -19,6 +19,8 @@
   saves files; and copies the path of the file
 * New: The path fields of the dialogues complete paths while typing. The Open Project
   dialogue also accepts the path of a cscope.proj file
+* New: "Update" in the Project Files dialogue finds files that are missing on disk and new
+  source files
 * Improved: Output of the external tools is read in the character set of the locale, such
   as UTF-8
 * Improved: Accurate progress for building the database and for queries

@@ -113,9 +113,14 @@ A text file in the project directory with one absolute path per line.
 - `Project::storeFileList()` writes the whole file again when the user closes the Project
   Files dialogue. Option lines that were added by hand are lost.
 - `Project::addFile()` appends the path of a new file.
-- Paths are not quoted or escaped.
+- `Project::updateFileList()` removes and adds single entries. It keeps the option lines
+  and all bytes of the other entries, also if they are not UTF-8.
+- KScope does not quote or escape the paths that it writes.
 
-cscope reads the file by itself, as it runs in the project directory.
+cscope reads the file by itself, as it runs in the project directory. It resolves a
+relative path against the project directory, and accepts a path in double quotes, which it
+needs if the path has a space. `DirScanner::check()` accepts both forms when it looks for
+missing files, and also tries a relative path in the source root, as KScope's lists do.
 
 ## 3. `kscoperc`: the global settings
 

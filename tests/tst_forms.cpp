@@ -158,7 +158,8 @@ void TestForms::setupAll_data()
 		<< QStringList({"m_pExtEditorEdit:QLineEdit"});
 	QTest::newRow("projectfiles")
 		<< form<QDialog, Ui::ProjectFilesLayout>() << "ProjectFilesLayout"
-		<< QStringList({"m_pFileList:QTreeWidget"});
+		<< QStringList({"m_pFileList:QTreeWidget",
+			"m_pUpdateButton:QPushButton"});
 	QTest::newRow("scanprogress")
 		<< form<QDialog, Ui::ScanProgressLayout>() << "ScanProgressLayout"
 		<< QStringList({"m_pText:QLabel", "m_pCancelButton:QPushButton"});

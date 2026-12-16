@@ -31,6 +31,7 @@
 #include <QDialog>
 #include "ui_projectfileslayout.h"
 #include <QHash>
+#include <QMessageBox>
 #include "project.h"
 
 class DirScanner;
@@ -83,8 +84,14 @@ private:
 
 	/** The index of the next item returned by nextItem(). */
 	int m_nItrIndex;
+
+	/** true while the scanner runs for slotUpdate(), false for other scans. */
+	bool m_bUpdating = false;
 	
 	void removeItem(QTreeWidgetItem*);
+	void updateDone();
+	bool askFiles(const QString& sText, const QStringList& slFiles,
+		QMessageBox::StandardButton defButton);
 	
 private slots:
 	void slotAddFiles();
@@ -93,6 +100,7 @@ private slots:
 	void slotRemSel();
 	void slotRemDir();
 	void slotRemTree();
+	void slotUpdate();
 	void slotFilter();
 	void slotShowAll();
 	void slotCancelDirScan();

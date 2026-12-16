@@ -27,7 +27,6 @@
 
 #include <QFileDialog>
 #include <QLineEdit>
-#include <QMessageBox>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QTreeWidget>
@@ -93,6 +92,10 @@ ProjectFilesDlg::ProjectFilesDlg(Project* pProj, QWidget* pParent) :
 		&ProjectFilesDlg::slotRemDir);
 	connect(m_pRemTreeButton, &QPushButton::clicked, this,
 		&ProjectFilesDlg::slotRemTree);
+
+	// Compare the list with the disk
+	connect(m_pUpdateButton, &QPushButton::clicked, this,
+		&ProjectFilesDlg::slotUpdate);
 
 	// Hide/show files according to filter
 	connect(m_pFilterButton, &QPushButton::clicked, this,
@@ -197,7 +200,7 @@ void ProjectFilesDlg::slotScanProgress(int nFiles)
 
 /**
  * Called when a directory scan ends: allows the user to add the files found
- * to the project.
+ * to the project (see updateDone() for the end of an update).
  * @param	nFiles	The total number of files found
  */
 void ProjectFilesDlg::slotScanDone(int nFiles)
@@ -211,9 +214,17 @@ void ProjectFilesDlg::slotScanDone(int nFiles)
 	// The signal is the last action of the thread: wait for it to exit
 	m_pScanner->wait();
 
+	const bool bUpdating = m_bUpdating;
+	m_bUpdating = false;
+
 	// Do nothing if the operation was cancelled
 	if (m_pScanner->wasCancelled())
 		return;
+
+	if (bUpdating) {
+		updateDone();
+		return;
+	}
 
 	// Abort if no files were found
 	if (nFiles == 0) {
@@ -240,6 +251,76 @@ void ProjectFilesDlg::slotScanDone(int nFiles)
 		addItem(*itr);
 
 	qCDebug(lcProject) << "files added from scan:" << slFiles.count();
+}
+
+/**
+ * Called when the comparison of the list with the disk ends: offers to remove
+ * the missing files from the list, and to add the new ones.
+ */
+void ProjectFilesDlg::updateDone()
+{
+	// Copies, since the message boxes run an event loop
+	const QStringList slMissing = m_pScanner->getMissing();
+	const QStringList slNew = m_pScanner->getFiles();
+	int i, nRemoved = 0, nAdded = 0;
+
+	qCDebug(lcProject) << "update found missing files:" << slMissing.count()
+		<< "new files:" << slNew.count();
+
+	if (slMissing.isEmpty() && slNew.isEmpty()) {
+		QMessageBox::information(this, i18n("Information"),
+			i18n("The file list is up to date."));
+		return;
+	}
+
+	if (!slMissing.isEmpty() && askFiles(i18np("%1 file of the project does "
+		"not exist any more. Would you like to remove it from the project?",
+		"%1 files of the project do not exist any more. Would you like to "
+		"remove them from the project?", slMissing.count()), slMissing,
+		QMessageBox::No)) {
+		// Go through the list, as it may hold a path twice
+		const QSet<QString> setMissing(slMissing.begin(), slMissing.end());
+		for (i = m_pFileList->topLevelItemCount() - 1; i >= 0; i--) {
+			QTreeWidgetItem* pItem = m_pFileList->topLevelItem(i);
+			if (setMissing.contains(pItem->text(0))) {
+				removeItem(pItem);
+				nRemoved++;
+			}
+		}
+	}
+
+	if (!slNew.isEmpty() && askFiles(i18np("One new source file was found. "
+		"Would you like to add it to the project?",
+		"%1 new source files were found. Would you like to add them to the "
+		"project?", slNew.count()), slNew, QMessageBox::Yes)) {
+		// The user may have added files during the search
+		for (const QString& sPath : slNew) {
+			if (!m_dicFiles.contains(sPath)) {
+				addItem(sPath);
+				nAdded++;
+			}
+		}
+	}
+
+	qCDebug(lcProject) << "update removed" << nRemoved << "added" << nAdded;
+}
+
+/**
+ * Asks a question about a list of files, which are shown as its details.
+ * @param	sText		The question
+ * @param	slFiles		The files
+ * @param	defButton	The default button, Yes or No
+ * @return	true if the user has answered Yes
+ */
+bool ProjectFilesDlg::askFiles(const QString& sText,
+	const QStringList& slFiles, QMessageBox::StandardButton defButton)
+{
+	QMessageBox box(QMessageBox::Question, i18n("Question"), sText,
+		QMessageBox::Yes | QMessageBox::No, this);
+
+	box.setDefaultButton(defButton);
+	box.setDetailedText(slFiles.join('\n'));
+	return box.exec() == QMessageBox::Yes;
 }
 
 /**
@@ -435,6 +516,27 @@ void ProjectFilesDlg::slotRemTree()
 	}
 
 	removeFilesIn(sDir, true);
+}
+
+/**
+ * Compares the list with the disk.
+ * Searches for listed files that do not exist any more, and for source files in
+ * the source root of the project and its sub-directories that are not listed.
+ */
+void ProjectFilesDlg::slotUpdate()
+{
+	// The progress window is deleted when the result of a scan has arrived
+	if (m_pScanner->isRunning() || m_pScanDlg != nullptr)
+		return;
+
+	QStringList slListed = m_dicFiles.keys();
+	slListed.sort();
+
+	qCDebug(lcProject) << "update started:" << m_pProj->getSourceRoot()
+		<< "listed" << slListed.count();
+	m_bUpdating = true;
+	m_pScanner->check(m_pProj->getPath(), m_pProj->getSourceRoot(),
+		m_pProj->getFileTypes(), slListed);
 }
 
 /**

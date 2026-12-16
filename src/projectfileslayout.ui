@@ -108,6 +108,16 @@
       </widget>
      </item>
      <item>
+      <widget class="QPushButton" name="m_pUpdateButton">
+       <property name="toolTip">
+        <string>Find missing and new files in the source root of the project</string>
+       </property>
+       <property name="text">
+        <string>Update</string>
+       </property>
+      </widget>
+     </item>
+     <item>
       <spacer name="spacer3">
        <property name="sizeHint">
         <size>
