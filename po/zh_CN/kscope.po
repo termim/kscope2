@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kscope\n"
 "Report-Msgid-Bugs-To: https://github.com/termim/kscope2/issues\n"
-"POT-Creation-Date: 2026-12-16 11:55-0500\n"
+"POT-Creation-Date: 2026-12-16 12:02-0500\n"
 "PO-Revision-Date: 2007-07-29 11:45+0800\n"
 "Last-Translator: Roy Qu <royqh1979@gmail.com>\n"
 "Language-Team: Simplified Chinese\n"
@@ -280,7 +280,7 @@ msgid "Alt+S"
 msgstr "Alt+S"
 
 #. i18n: file: src/makelayout.ui:130
-#: rc.cpp:100 src/kscopeactions.cpp:249
+#: rc.cpp:100 src/editortabs.cpp:799 src/kscopeactions.cpp:249
 #, kde-format
 msgid "&Close"
 msgstr "关闭(&C)"
@@ -1430,7 +1430,7 @@ msgstr "Include"
 msgid "Dot cannot be found in the given path"
 msgstr "在给定的路径中找不到"
 
-#: src/editortabs.cpp:242 src/projectfilesdlg.cpp:229
+#: src/editortabs.cpp:246 src/projectfilesdlg.cpp:229
 #: src/projectfilesdlg.cpp:338 src/projectfilesdlg.cpp:405
 #: src/projectfilesdlg.cpp:430
 #, fuzzy, kde-format
@@ -1438,7 +1438,7 @@ msgstr "在给定的路径中找不到"
 msgid "Question"
 msgstr "函数"
 
-#: src/editortabs.cpp:243
+#: src/editortabs.cpp:247
 #, kde-format
 msgid ""
 "Some files contain unsaved changes.\n"
@@ -1447,37 +1447,50 @@ msgstr ""
 "某些文件中含有未保存的修改。\n"
 "您是否想保存这些文件？"
 
-#: src/editortabs.cpp:378
+#: src/editortabs.cpp:410
 #, kde-format
 msgid "Untitled "
 msgstr "无标题"
 
-#: src/editortabs.cpp:381
+#: src/editortabs.cpp:413
 #, kde-format
 msgid "New unsaved file"
 msgstr "新未保存的文件"
 
-#: src/editortabs.cpp:774
-#, fuzzy, kde-format
-#| msgid "Go &Left"
+#: src/editortabs.cpp:788
+#, kde-format
 msgid "&Move Left"
-msgstr "转到左边(&L)"
+msgstr "左移(&M)"
 
-#: src/editortabs.cpp:776
-#, fuzzy, kde-format
-#| msgid "Go &Right"
+#: src/editortabs.cpp:790
+#, kde-format
 msgid "Move &Right"
-msgstr "转到右边(&R)"
+msgstr "右移(&R)"
 
-#: src/editortabs.cpp:778
+#: src/editortabs.cpp:792
 #, kde-format
 msgid "Move &First"
-msgstr ""
+msgstr "移到最前(&F)"
 
-#: src/editortabs.cpp:780
+#: src/editortabs.cpp:794
 #, kde-format
 msgid "Move Las&t"
-msgstr ""
+msgstr "移到最后(&T)"
+
+#: src/editortabs.cpp:801
+#, kde-format
+msgid "Close L&eft"
+msgstr "关闭左边(&E)"
+
+#: src/editortabs.cpp:803
+#, kde-format
+msgid "Close Ri&ght"
+msgstr "关闭右边(&G)"
+
+#: src/editortabs.cpp:805 src/kscopeactions.cpp:216
+#, kde-format
+msgid "Close &All"
+msgstr "全部关闭(&A)"
 
 #: src/fileview.cpp:224
 #, fuzzy, kde-format
@@ -1576,11 +1589,11 @@ msgstr "列表..."
 msgid "Open Call"
 msgstr ""
 
-#: src/graphwidget.cpp:373 src/graphwidget.cpp:961 src/kscope.cpp:438
-#: src/kscope.cpp:459 src/kscope.cpp:508 src/kscope.cpp:541 src/kscope.cpp:722
-#: src/kscope.cpp:847 src/kscope.cpp:923 src/kscope.cpp:1402
-#: src/kscope.cpp:1427 src/kscope.cpp:1674 src/kscope.cpp:2030
-#: src/kscope.cpp:2207 src/kscope.cpp:2213 src/main.cpp:55
+#: src/graphwidget.cpp:373 src/graphwidget.cpp:961 src/kscope.cpp:442
+#: src/kscope.cpp:463 src/kscope.cpp:512 src/kscope.cpp:545 src/kscope.cpp:726
+#: src/kscope.cpp:851 src/kscope.cpp:927 src/kscope.cpp:1406
+#: src/kscope.cpp:1431 src/kscope.cpp:1678 src/kscope.cpp:2034
+#: src/kscope.cpp:2211 src/kscope.cpp:2217 src/main.cpp:55
 #, kde-format
 msgid "KScope"
 msgstr "KScope"
@@ -1602,7 +1615,7 @@ msgstr ""
 "将在图形中使用多重调用节点来替代。\n"
 "提示：可以通过点击对话框的\"偏好设置\"按扭来调整出/入边的最大数量。"
 
-#: src/handbookdlg.cpp:71 src/kscope.cpp:1361
+#: src/handbookdlg.cpp:71 src/kscope.cpp:1365
 #, fuzzy, kde-format
 #| msgid "KScope - Make"
 msgid "KScope Handbook"
@@ -1645,12 +1658,12 @@ msgstr "切换查询窗口"
 msgid "File List Window"
 msgstr "关闭Make窗口"
 
-#: src/kscope.cpp:341
+#: src/kscope.cpp:345
 #, kde-format
 msgid " Line: N/A Col: N/A "
 msgstr "行: N/A 列: N/A "
 
-#: src/kscope.cpp:439
+#: src/kscope.cpp:443
 #, kde-format
 msgid ""
 "The current project needs to be closed before a new one is created.\n"
@@ -1659,34 +1672,34 @@ msgstr ""
 "为了创建新工程，必须关闭当前工程。\n"
 "您要关闭当前工程吗？"
 
-#: src/kscope.cpp:508
+#: src/kscope.cpp:512
 #, kde-format
 msgid "The Add/Remove Files dialogue is not available for temporary projects."
 msgstr "在临时工程中不能使用添加/删除文件对话框。"
 
-#: src/kscope.cpp:541
+#: src/kscope.cpp:545
 #, kde-format
 msgid ""
 "The Project Properties dialogue is not available for temporary projects."
 msgstr "在临时工程中不能使用工程属性对话框。"
 
-#: src/kscope.cpp:583
+#: src/kscope.cpp:587
 #, fuzzy, kde-format
 #| msgid "Open &Cscope.out..."
 msgid "Open Cscope.out"
 msgstr "打开Cscope.out(&C)..."
 
-#: src/kscope.cpp:722
+#: src/kscope.cpp:726
 #, kde-format
 msgid "Please wait while KScope builds the database"
 msgstr "KScope正在建立数据库，请等待"
 
-#: src/kscope.cpp:1109
+#: src/kscope.cpp:1113
 #, kde-format
 msgid "Verifying Cscope installation..."
 msgstr "正在验证Cscope安装..."
 
-#: src/kscope.cpp:1362
+#: src/kscope.cpp:1366
 #, kde-format
 msgid ""
 "The KScope handbook is not installed.\n"
@@ -1694,12 +1707,12 @@ msgid ""
 "%1"
 msgstr ""
 
-#: src/kscope.cpp:1394
+#: src/kscope.cpp:1398
 #, kde-format
 msgid "Verifying Cscope installation...Done"
 msgstr "正在验证Cscope安装...完成"
 
-#: src/kscope.cpp:1402
+#: src/kscope.cpp:1406
 #, kde-format
 msgid ""
 "Cscope may not be properly installed on this system.\n"
@@ -1708,7 +1721,7 @@ msgstr ""
 "此系统上似乎没有安装Cscope。\n"
 "请在KScope配置对话框中检查Cscope路径。"
 
-#: src/kscope.cpp:1428
+#: src/kscope.cpp:1432
 #, kde-format
 msgid ""
 "KScope cannot run the kscope_config script, so it did not check Cscope.\n"
@@ -1717,40 +1730,40 @@ msgid ""
 "%1"
 msgstr ""
 
-#: src/kscope.cpp:1675
+#: src/kscope.cpp:1679
 #, kde-format
 msgid ""
 "Files cannot be opened: no text editor component is available.\n"
 "Please check the KTextEditor (Kate) installation."
 msgstr ""
 
-#: src/kscope.cpp:1915
+#: src/kscope.cpp:1919
 #, fuzzy, kde-format
 #| msgid "Project Files"
 msgid "Open Files"
 msgstr "工程文件"
 
-#: src/kscope.cpp:1976
+#: src/kscope.cpp:1980
 #, kde-format
 msgid "Rebuilding the cross reference database..."
 msgstr "正在重建交叉引用数据库..."
 
-#: src/kscope.cpp:1989
+#: src/kscope.cpp:1993
 #, kde-format
 msgid "Please wait while KScope builds the inverted index"
 msgstr "KScope正在建立反向索引，请等待"
 
-#: src/kscope.cpp:1995
+#: src/kscope.cpp:1999
 #, kde-format
 msgid "Rebuilding inverted index..."
 msgstr "正在重建反向索引..."
 
-#: src/kscope.cpp:2013
+#: src/kscope.cpp:2017
 #, kde-format
 msgid "Rebuilding the cross reference database...Done!"
 msgstr "正在重建反向索引...完成！"
 
-#: src/kscope.cpp:2030
+#: src/kscope.cpp:2034
 #, kde-format
 msgid ""
 "The database could not be built.\n"
@@ -1762,17 +1775,17 @@ msgstr ""
 "在此工程中将无法使用交叉引用信息。\n"
 "请检查\"设置\"对话框中的Cscope参数设置是否正确。"
 
-#: src/kscope.cpp:2039
+#: src/kscope.cpp:2043
 #, kde-format
 msgid "Rebuilding the cross reference database...Failed"
 msgstr "正在重建交叉引用数据库...失败"
 
-#: src/kscope.cpp:2208
+#: src/kscope.cpp:2212
 #, kde-format
 msgid "Whould you like to add this file to the active project?"
 msgstr "您想要把此文件加入当前工程吗？"
 
-#: src/kscope.cpp:2213
+#: src/kscope.cpp:2217
 #, kde-format
 msgid "Failed to write the file list."
 msgstr "写文件列表失败。"
@@ -1931,11 +1944,6 @@ msgstr "全局书签(&G)"
 #, kde-format
 msgid "Toggle Tag List"
 msgstr "切换标签列表"
-
-#: src/kscopeactions.cpp:216
-#, kde-format
-msgid "Close &All"
-msgstr "全部关闭(&A)"
 
 #: src/kscopeactions.cpp:220
 #, kde-format

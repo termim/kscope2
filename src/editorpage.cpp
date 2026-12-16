@@ -342,13 +342,21 @@ void EditorPage::setNewFile()
 }
 
 /**
- * Saves the edited file.
+ * Saves the edited file, if it was modified.
+ * The user is asked for the name of a new file. The file is still modified
+ * afterwards if it could not be saved, or if the user cancels.
  */
 void EditorPage::save()
 {
 	qCDebug(lcEditorPage) << "save requested for" << getFilePath()
 		<< "modified" << m_pDoc->isModified();
-	if (m_pDoc->isModified())
+	if (!m_pDoc->isModified())
+		return;
+
+	// Document::save() fails without a message if there is no file name
+	if (getFilePath().isEmpty())
+		m_pDoc->documentSave();
+	else
 		m_pDoc->save();
 }
 

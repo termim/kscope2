@@ -230,7 +230,11 @@ KScope::KScope(QWidget* pParent) : KXmlGuiWindow(pParent)
 	
 	connect(m_pEditTabs, &EditorTabs::filesDropped, this,
 		&KScope::slotDropEvent);
-	
+
+	// Close All in the menu of a tab is the same as Window > Close All
+	connect(m_pEditTabs, &EditorTabs::closeAllRequested, this,
+		&KScope::slotCloseAllWindows);
+
 	// Set an editor as the active part whenever its owner tab is selected
 	connect(m_pEditTabs, &EditorTabs::editorChanged, this,
 		&KScope::slotChangeEditor);

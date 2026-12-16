@@ -1,9 +1,10 @@
 /*
  * tst_editortabs: Qt Test for the tab widgets of the editor module:
  * TabWidget on QTabWidget (the tab list button and the drag
- * signal) and EditorTabs (captions, icons, tool tips, the Window menu,
- * Go Left/Right, bookmarks and the session file list, the Close All prompt,
- * closing pages, the tag list toggle and URL drops).
+ * signal) and EditorTabs (moving tabs, the menu of a tab, captions, icons,
+ * tool tips, the Window menu, Go Left/Right, bookmarks and the session file
+ * list, the question about unsaved changes, closing pages, the tag list toggle
+ * and URL drops).
  *
  * Pages hold real KTextEditor 6 documents on the offscreen platform. Files
  * are copies of tests/tooldata/sample/src in a temporary directory; ctags is
@@ -176,6 +177,9 @@ private slots:
 	void bookmarksAndSession();
 	void closeAllPrompt();
 	void closeAllStopsOnFailure();
+	void tabMenuCloses();
+	void closeSidePrompt();
+	void closeFailedSave();
 	void closeRequested();
 	void closePageDeletesDocument();
 	void toggleTagList();
@@ -792,6 +796,157 @@ void TestEditorTabs::closeAllStopsOnFailure()
 		QRegularExpression(QStringLiteral("close all stopped after 0 pages")));
 	QVERIFY(!tabs.removeAllPages());
 	QCOMPARE(tabs.count(), 2);
+}
+
+/**
+ * The close commands of the tab menu act on the clicked tab.
+ */
+void TestEditorTabs::tabMenuCloses()
+{
+	EditorManager mgr;
+	EditorTabs tabs;
+	connectDeleter(tabs, mgr);
+	QVERIFY(showTabs(tabs));
+	for (const char* szName : {"a", "b", "c", "d", "e"}) {
+		EditorPage* pPage = newPage(tabs, mgr);
+		QVERIFY(pPage);
+		tabs.setTabText(tabs.indexOf(pPage), QLatin1String(szName));
+	}
+	QCOMPARE(tabs.currentIndex(), 4);
+
+	QCOMPARE(enabledTabs(tabs, "tab_close"), QStringLiteral("11111"));
+	QCOMPARE(enabledTabs(tabs, "tab_close_left"), QStringLiteral("01111"));
+	QCOMPARE(enabledTabs(tabs, "tab_close_right"), QStringLiteral("11110"));
+	QCOMPARE(enabledTabs(tabs, "tab_close_all"), QStringLiteral("11111"));
+
+	// The current page stays
+	QSignalSpy spyChanged(&tabs, &EditorTabs::editorChanged);
+	QVERIFY(chooseTabAction(tabs, 1, "tab_close_left"));
+	QCOMPARE(tabOrder(tabs), QStringLiteral("bcde"));
+	QCOMPARE(spyChanged.count(), 0);
+
+	// The current page is closed: the clicked one takes its place at once
+	QVERIFY(chooseTabAction(tabs, 1, "tab_close_right"));
+	QCOMPARE(tabOrder(tabs), QStringLiteral("bc"));
+	QCOMPARE(spyChanged.count(), 1);
+	QCOMPARE(tabs.currentIndex(), 1);
+
+	QVERIFY(chooseTabAction(tabs, 0, "tab_close"));
+	QCOMPARE(tabOrder(tabs), QStringLiteral("c"));
+
+	// Close All is left to the main window
+	QSignalSpy spyAll(&tabs, &EditorTabs::closeAllRequested);
+	QVERIFY(chooseTabAction(tabs, 0, "tab_close_all"));
+	QCOMPARE(spyAll.count(), 1);
+	QCOMPARE(tabs.count(), 1);
+}
+
+/**
+ * Close Left and Close Right ask once about the unsaved changes of the files
+ * that they close, and leave the other files alone.
+ */
+void TestEditorTabs::closeSidePrompt()
+{
+	const QString sPrompt = i18n("Some files contain unsaved changes.\nWould you "
+		"like to save these files?");
+	EditorManager mgr;
+	EditorTabs tabs;
+	connectDeleter(tabs, mgr);
+	QVERIFY(showTabs(tabs));
+
+	QStringList slPaths;
+	QList<EditorPage*> listPages;
+	for (int i = 0; i < 3; i++) {
+		slPaths << copySample(QStringLiteral("main.c"));
+		listPages << openPage(tabs, mgr, slPaths.last());
+		QVERIFY(listPages.last());
+		QVERIFY(waitForTags(*listPages.last()));
+	}
+	const QByteArray baOrig = readFile(slPaths.at(0));
+	for (int i : {0, 2}) {
+		listPages.at(i)->getDocument()->insertText(KTextEditor::Cursor(0, 0),
+			QStringLiteral("x"));
+	}
+
+	// Cancel keeps everything
+	closeNextMessageBox(QMessageBox::Cancel);
+	QVERIFY(chooseTabAction(tabs, 1, "tab_close_right"));
+	QCOMPARE(m_sBoxText, sPrompt);
+	QCOMPARE(tabs.count(), 3);
+	QCOMPARE(tabs.currentWidget(), listPages.at(2));
+	QCOMPARE(readFile(slPaths.at(2)), baOrig);
+
+	// Yes saves only the closed files
+	closeNextMessageBox(QMessageBox::Yes);
+	QVERIFY(chooseTabAction(tabs, 1, "tab_close_right"));
+	QCOMPARE(m_sBoxText, sPrompt);
+	QCOMPARE(tabs.count(), 2);
+	QCOMPARE(readFile(slPaths.at(2)), 'x' + baOrig);
+	QCOMPARE(readFile(slPaths.at(0)), baOrig);
+	QVERIFY(listPages.at(0)->isModified());
+
+	// No closes without saving
+	closeNextMessageBox(QMessageBox::No);
+	QVERIFY(chooseTabAction(tabs, 1, "tab_close_left"));
+	QCOMPARE(m_sBoxText, sPrompt);
+	QCOMPARE(tabs.count(), 1);
+	QCOMPARE(tabs.currentWidget(), listPages.at(1));
+	QCOMPARE(readFile(slPaths.at(0)), baOrig);
+
+	// Changes in files that stay open do not matter
+	QVERIFY(openPage(tabs, mgr, copySample(QStringLiteral("shapes.c"))));
+	listPages.at(1)->getDocument()->insertText(KTextEditor::Cursor(0, 0),
+		QStringLiteral("x"));
+	closeNextMessageBox(QMessageBox::Cancel);
+	QVERIFY(chooseTabAction(tabs, 0, "tab_close_right"));
+	QCOMPARE(m_sBoxText, QString());
+	QCOMPARE(tabs.count(), 1);
+	QVERIFY(listPages.at(1)->isModified());
+}
+
+/**
+ * No file is closed if one of them could not be saved. Here the user cancels
+ * the Save As dialogue of a new file.
+ */
+void TestEditorTabs::closeFailedSave()
+{
+	EditorManager mgr;
+	EditorTabs tabs;
+	connectDeleter(tabs, mgr);
+	QVERIFY(showTabs(tabs));
+	EditorPage* pNew = newPage(tabs, mgr);
+	QVERIFY(pNew);
+	pNew->getDocument()->insertText(KTextEditor::Cursor(0, 0),
+		QStringLiteral("x"));
+
+	int nQuestions = 0, nDialogs = 0;
+	QTimer timer;
+	connect(&timer, &QTimer::timeout, this, [&]() {
+		QWidget* pModal = QApplication::activeModalWidget();
+		auto* pBox = qobject_cast<QMessageBox*>(pModal);
+		if (pBox != nullptr && pBox->button(QMessageBox::Yes) != nullptr) {
+			nQuestions++;
+			pBox->button(QMessageBox::Yes)->click();
+		}
+		else if (auto* pDlg = qobject_cast<QDialog*>(pModal)) {
+			nDialogs++;
+			pDlg->reject();
+		}
+	});
+	timer.start(50);
+
+	QVERIFY(!tabs.removeAllPages());
+	QCOMPARE(nQuestions, 1);
+	QCOMPARE(nDialogs, 1);
+	QCOMPARE(tabs.count(), 1);
+	QVERIFY(pNew->isModified());
+
+	QVERIFY(newPage(tabs, mgr));
+	QVERIFY(chooseTabAction(tabs, 1, "tab_close_left"));
+	QCOMPARE(nQuestions, 2);
+	QCOMPARE(nDialogs, 2);
+	QCOMPARE(tabs.count(), 2);
+	QVERIFY(pNew->isModified());
 }
 
 void TestEditorTabs::closeRequested()

@@ -279,6 +279,45 @@ bool chooseEntry(QMenu* pMenu, const QString& sText)
 }
 
 /**
+ * @param	pTabs	A tab widget
+ * @return	The texts of its tabs, in their order
+ */
+QStringList tabOrder(const QTabWidget* pTabs)
+{
+	QStringList slTexts;
+
+	for (int i = 0; i < pTabs->count(); i++)
+		slTexts << pTabs->tabText(i);
+
+	return slTexts;
+}
+
+/**
+ * Chooses an entry of the context menu of an editor tab.
+ * @param	pTabs	The editor tabs
+ * @param	nTab	The index of the tab
+ * @param	szName	The object name of the action
+ * @return	true if the action exists and is enabled
+ */
+bool tabAction(EditorTabs* pTabs, int nTab, const char* szName)
+{
+	QTabBar* pBar = pTabs->tabBar();
+
+	emit pBar->customContextMenuRequested(pBar->tabRect(nTab).center());
+	auto* pMenu = pTabs->findChild<QMenu*>(QStringLiteral("tab_menu"));
+	if (pMenu == nullptr || !pMenu->isVisible())
+		return false;
+
+	pMenu->close();
+	auto* pAction = pMenu->findChild<QAction*>(QLatin1String(szName));
+	if (pAction == nullptr || !pAction->isEnabled())
+		return false;
+
+	pAction->trigger();
+	return true;
+}
+
+/**
  * Fills in the next query dialogue and presses Enter.
  * @param	pContext	An object living as long as the calling test function
  * @param	sSymbol		The symbol to type
@@ -1094,6 +1133,7 @@ private slots:
 	void editorPopupMenu();
 	void dockLayoutRestored();
 	void lockedPageRestored();
+	void movedTabs();
 	void sessionRestored();
 	void sessionMissingFiles();
 	void sessionLeftovers();
@@ -4204,6 +4244,62 @@ void TestApplication::lockedPageRestored()
 	std::sort(listLoaded.begin(), listLoaded.end());
 	std::sort(listSaved.begin(), listSaved.end());
 	QCOMPARE(listLoaded, listSaved);
+}
+
+/**
+ * Tabs moved by their menu keep the focus in the editor, and the project
+ * keeps their order. Close All works from a tab, too.
+ */
+void TestApplication::movedTabs()
+{
+	Sandbox box;
+	QObject context;
+	QString sText;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	for (const char* szFile : {"src/main.c", "src/util/log.c", "src/shapes.c"})
+		QVERIFY(box.openAt(QLatin1String(szFile), 1, 1));
+	box.m_pWindow->activateWindow();
+	QVERIFY(QTest::qWaitForWindowActive(box.m_pWindow));
+
+	// Typing goes on in the moved file. Sandbox::editorFocus() would set the
+	// focus itself
+	EditorPage* pShapes = box.editors()->getCurrentPage();
+	QVERIFY(tabAction(box.editors(), 2, "tab_move_first"));
+	QCOMPARE(tabOrder(box.editors()), (QStringList{"shapes.c", "main.c",
+		"log.c"}));
+	QWidget* pFocus = QApplication::focusWidget();
+	QVERIFY(pShapes->isAncestorOf(pFocus));
+	QTest::keyClicks(pFocus, QStringLiteral(" "));
+	QVERIFY(pShapes->isModified());
+
+	const QStringList slOrder = {"shapes.c", "log.c", "main.c"};
+	QVERIFY(tabAction(box.editors(), 1, "tab_move_right"));
+	QCOMPARE(tabOrder(box.editors()), slOrder);
+
+	// A new window, as after a restart
+	answerMessageBox(&context, QMessageBox::No, &sText);
+	QVERIFY(box.closeProject());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QTRY_COMPARE(tabOrder(box.editors()), slOrder);
+	QCOMPARE(box.editors()->currentIndex(), 0);
+
+	QVERIFY(tabAction(box.editors(), 2, "tab_close_left"));
+	QCOMPARE(tabOrder(box.editors()), QStringList{"main.c"});
+	QCOMPARE(box.editors()->getCurrentPage()->getFilePath(),
+		box.path("src/main.c"));
+
+	QVERIFY(tabAction(box.editors(), 0, "tab_close_all"));
+	QCOMPARE(box.editors()->count(), 0);
+	QMenu* pBookmarks = nullptr;
+	for (const QAction* pAction : box.m_pWindow->menuBar()->actions()) {
+		if (pAction->text().remove('&') == QLatin1String("Bookmarks"))
+			pBookmarks = pAction->menu();
+	}
+	QVERIFY(pBookmarks);
+	QCOMPARE(menuTexts(pBookmarks), QStringList{"Global Bookmarks"});
 }
 
 /**

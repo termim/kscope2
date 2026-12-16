@@ -25,6 +25,7 @@
  *
  ***************************************************************************/
 
+#include <algorithm>
 #include <QAction>
 #include <QDrag>
 #include <QDragEnterEvent>
@@ -227,17 +228,20 @@ void EditorTabs::removeCurrentPage()
 }
 
 /**
- * Removes all editor pages.
- * @return	true if successful, false if the user aborts the operation or a
- *			page cannot be closed
+ * Prepares the closing of several pages.
+ * If any of them has unsaved changes, the user is asked once for all of them.
+ * @param	listPages	The pages to close
+ * @return	true if the pages can be closed without further questions, false if
+ *			the user aborts the operation or a file could not be saved
  */
-bool EditorTabs::removeAllPages()
+bool EditorTabs::prepareClose(const QList<EditorPage*>& listPages)
 {
-	QWidget* pPage;
-	int nPages = 0;
+	const auto isModified = [](EditorPage* pPage) {
+		return pPage->isModified();
+	};
 
 	// Check if there are any modified files
-	if (getModifiedFilesCount()) {
+	if (std::any_of(listPages.begin(), listPages.end(), isModified)) {
 		// Prompt the user to save these files
 		switch (QMessageBox::question(this, i18n("Question"),
 			i18n("Some files contain unsaved changes.\nWould you like to "
@@ -246,7 +250,15 @@ bool EditorTabs::removeAllPages()
 			QMessageBox::Yes)) {
 		case QMessageBox::Yes:
 			// Save files
-			slotSaveAll();
+			for (EditorPage* pPage : listPages)
+				pPage->save();
+
+			// Closing a file that was not saved would lose the changes
+			if (std::any_of(listPages.begin(), listPages.end(), isModified)) {
+				qCDebug(lcEditorTabs)
+					<< "close cancelled: a file was not saved";
+				return false;
+			}
 			break;
 
 		case QMessageBox::No:
@@ -255,7 +267,7 @@ bool EditorTabs::removeAllPages()
 
 		default:
 			// Abort
-			qCDebug(lcEditorTabs) << "close all cancelled";
+			qCDebug(lcEditorTabs) << "close cancelled";
 			return false;
 		}
 	}
@@ -263,10 +275,30 @@ bool EditorTabs::removeAllPages()
 	// Closing must not raise modified-on-disk warnings (a setting of
 	// each document). The documents are deleted with their pages, so nothing needs
 	// to be restored
+	for (EditorPage* pPage : listPages)
+		pPage->getDocument()->setModifiedOnDiskWarning(false);
+
+	return true;
+}
+
+/**
+ * Removes all editor pages.
+ * @return	true if successful, false if the user aborts the operation, a file
+ *			could not be saved or a page cannot be closed
+ */
+bool EditorTabs::removeAllPages()
+{
+	QList<EditorPage*> listPages;
+	QWidget* pPage;
+	int nPages = 0;
+
 	for (int i = 0; i < count(); i++) {
 		if (EditorPage* pEditPage = pageAt(i))
-			pEditPage->getDocument()->setModifiedOnDiskWarning(false);
+			listPages << pEditPage;
 	}
+
+	if (!prepareClose(listPages))
+		return false;
 
 	// Iterate pages until none is left
 	while ((pPage = currentWidget()) != nullptr) {
@@ -602,24 +634,6 @@ void EditorTabs::slotFileModified(EditorPage* pEditPage, bool bModified)
 }
 
 /**
- * Counts the number of pages containing modified files.
- * @return	The number of modified files
- */
-int EditorTabs::getModifiedFilesCount()
-{
-	int i, nResult;
-	EditorPage* pPage;
-
-	// Iterate through pages
-	for (i = 0, nResult = 0; i < count(); i++) {
-		if ((pPage = pageAt(i)) != nullptr && pPage->isModified())
-			nResult++;
-	}
-
-	return nResult;
-}
-
-/**
  * Saves all files open for editing.
  */
 void EditorTabs::slotSaveAll()
@@ -779,6 +793,17 @@ void EditorTabs::createTabMenu()
 		[this]() { moveMenuTab(0); });
 	m_listRightActions << add(i18n("Move Las&t"), "tab_move_last",
 		[this]() { moveMenuTab(count() - 1); });
+
+	// Close tabs
+	m_pTabMenu->addSeparator();
+	add(i18n("&Close"), "tab_close",
+		[this]() { slotCloseRequested(indexOf(m_pMenuPage)); });
+	m_listLeftActions << add(i18n("Close L&eft"), "tab_close_left",
+		[this]() { closeTabs(0, indexOf(m_pMenuPage)); });
+	m_listRightActions << add(i18n("Close Ri&ght"), "tab_close_right",
+		[this]() { closeTabs(indexOf(m_pMenuPage) + 1, count()); });
+	add(i18n("Close &All"), "tab_close_all",
+		[this]() { emit closeAllRequested(); });
 }
 
 /**
@@ -817,6 +842,42 @@ void EditorTabs::moveMenuTab(int nTo)
 		return;
 
 	tabBar()->moveTab(nFrom, nTo);
+}
+
+/**
+ * Closes the tabs on one side of the tab for which the context menu was
+ * opened. The user is asked once about unsaved changes.
+ * @param	nFirst	The index of the first tab to close
+ * @param	nEnd	The index after the last tab to close
+ */
+void EditorTabs::closeTabs(int nFirst, int nEnd)
+{
+	QList<EditorPage*> listPages;
+
+	if (!m_pMenuPage)
+		return;
+
+	for (int i = nFirst; i < nEnd; i++) {
+		if (EditorPage* pPage = pageAt(i))
+			listPages << pPage;
+	}
+
+	if (!prepareClose(listPages))
+		return;
+
+	// Otherwise each closed page would activate the next one
+	if (listPages.contains(m_pCurPage))
+		setCurrentWidget(m_pMenuPage);
+
+	for (EditorPage* pPage : std::as_const(listPages)) {
+		if (!removePage(pPage, true)) {
+			qCWarning(lcEditorTabs) << "closing tabs stopped: a page could not"
+				" be closed";
+			return;
+		}
+	}
+
+	qCDebug(lcEditorTabs) << "tabs closed:" << listPages.count();
 }
 
 /**

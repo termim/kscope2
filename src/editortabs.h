@@ -123,6 +123,12 @@ signals:
 	 */
 	void tagListShownChanged(bool bShown);
 
+	/**
+	 * Emitted when Close All is chosen in the context menu of a tab. The main
+	 * window closes the pages, as for Window > Close All.
+	 */
+	void closeAllRequested();
+
 protected:
 	void dragEnterEvent(QDragEnterEvent*) override;
 	void dragMoveEvent(QDragMoveEvent*) override;
@@ -162,10 +168,11 @@ private:
 	static EditorTabIcons& icons();
 
 	EditorPage* pageAt(int) const;
-	int getModifiedFilesCount();
+	bool prepareClose(const QList<EditorPage*>& listPages);
 	bool removePage(QWidget*, bool);
 	void createTabMenu();
 	void moveMenuTab(int nTo);
+	void closeTabs(int nFirst, int nEnd);
 
 private slots:
 	void slotCurrentChanged(int);

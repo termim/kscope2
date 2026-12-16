@@ -183,7 +183,8 @@ While no file is open, this menu shows only **Global Bookmarks**. See
 
 - **Window → Close All**
 
-  Closes all open editor windows
+  Closes all open editor windows. If files have unsaved changes, KScope asks once whether
+  to save them. If a file cannot be saved, all files stay open.
 
 - **Window → Go Left** (Alt+Shift+Left Arrow)
 

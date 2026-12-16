@@ -14,6 +14,8 @@
 * New: Option to show only icons, or icons and text, in all toolbars
 * New: Bookmarks menu with the bookmark commands of the editor, the bookmarks of the
   current file and the global bookmarks
+* New: Drag the tabs of the editors into another order, which the project keeps. A menu
+  on each tab moves it, and closes it, the tabs on one side of it or all tabs
 * Improved: Output of the external tools is read in the character set of the locale, such
   as UTF-8
 * Improved: Accurate progress for building the database and for queries
@@ -26,6 +28,7 @@
   theme
 * Improved: Each editor has its own status bar, line numbers and a mini-map
 * Improved: Completion uses the editor's own list, which filters while typing
+* Improved: Hold Ctrl while dragging a tab to drag its file out of KScope
 * Bug fix: File names with spaces or shell characters are passed safely to the external
   editor. Remove your own quotes around %F from the command
 * Bug fix: "Guess" on the Programmes page fills in usable paths for Cscope and Ctags
@@ -39,6 +42,8 @@
 * Bug fix: Cscope options of temporary projects are no longer random
 * Bug fix: Do not crash when restoring a session without open files, or at the ends of a
   search list
+* Bug fix: "Close All" and closing a project keep all files open if one of them could not
+  be saved. They and "Save All" ask for the names of new files
 * Translation: Chinese, not complete: new and changed messages appear in English
 
 1.6.2 (?)

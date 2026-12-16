@@ -38,6 +38,21 @@ Each editor is associated with a tab, displaying the name of the edited file and
 button. Thus KScope provides a convenient multi-editor environment. You can switch between
 open files by selecting their respective tabs, or by using the **Window** menu.
 
+Drag a tab to move it to another place. The order of the tabs is kept with the project. To
+take a file to another program, such as a file manager, hold the Ctrl key while you drag
+its tab.
+
+Click a tab with the right mouse button to open a menu. Its commands work on the clicked
+tab, which does not have to be the current one:
+
+- **Move Left**, **Move Right**, **Move First** and **Move Last** change the place of the
+  tab.
+- **Close** closes the file. **Close Left** and **Close Right** close all files to the
+  left or to the right of the tab, and **Close All** closes all files.
+
+If several files are closed and some of them have unsaved changes, KScope asks once
+whether to save them. If a file cannot be saved, all files stay open.
+
 To work on a new file, the user first needs to create it using the **File → New...** menu command. This opens an empty editor, that is not associated with a file name or path. Upon saving the work in this new editor, KScope will prompt the user for a file name and directory. Note that this does not add the file to the project. The user still needs to invoke the **Project Files** dialogue and add the new file to an open project.
 
 ## File Tags

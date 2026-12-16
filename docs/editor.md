@@ -33,8 +33,15 @@ KScope shows one message per window and opens nothing.
 - **Files changed on disk.** KTextEditor watches the files and shows a message in the
   view. `EditorManager` switches this on or off for each document; Close All switches it
   off first.
-- **Closing.** `EditorTabs::removeAllPages()` returns `false` if a page cannot be closed,
-  and the project then stays open.
+- **Moving tabs.** `QTabBar` moves the tabs. The event filter of `TabWidget` takes only
+  drags with Ctrl, which drag the file. The tab bar takes the keyboard focus when the
+  current tab is moved; `EditorTabs::slotTabMoved()` gives it back to the editor.
+- **Closing.** Several pages are closed after one question about unsaved changes
+  (`EditorTabs::prepareClose()`), and none of them if a file could not be saved.
+  `EditorTabs::removeAllPages()` returns `false` if a page cannot be closed, and the
+  project then stays open.
+- **New files.** `Document::save()` fails without a message if a file has no name, so
+  `EditorPage::save()` calls `documentSave()` for it, which asks for the name.
 - **Drops on the text** use the private signal `dropEventPass(QDropEvent*)` of
   KTextEditor. `EditorPage` connects it only if it exists. Without it, only drops on the
   tabs work.
@@ -81,9 +88,9 @@ Changes that the user makes are reported by signals, and `KScope` stores them:
 |----------------------------|------------------------------------------------------------|
 | `kscope.editor.manager`    | Documents created and removed; no editor component         |
 | `kscope.editor.page`       | Open, save and close, bookmarks, layout, cursor, tab width |
-| `kscope.editor.tabs`       | Pages, Close All, bookmarks, Window menu, drags            |
+| `kscope.editor.tabs`       | Pages, tab menu, moves, closing, bookmarks, Window menu    |
 | `kscope.editor.completion` | Queries, filtering, insertion, automatic completion        |
-| `kscope.app.tabwidget`     | List button, start of a drag                               |
+| `kscope.app.tabwidget`     | List button, start of a drag with Ctrl                     |
 
 The text of documents is never logged.
 
@@ -92,7 +99,7 @@ The text of documents is never logged.
 | Test         | Source                     | Checks                                                                                             |
 |--------------|----------------------------|----------------------------------------------------------------------------------------------------|
 | `editor`     | `tests/tst_editor.cpp`     | Documents, positions, bookmarks, read-only mode, saving, tag list, context menu, completion, drops |
-| `editortabs` | `tests/tst_editortabs.cpp` | Tab list, captions and icons, Window menu, closing, bookmarks, drops                               |
+| `editortabs` | `tests/tst_editortabs.cpp` | Tab list, dragging, tab menu, captions and icons, Window menu, closing, bookmarks, drops           |
 
 Both use real KTextEditor documents. `tests/fixtures/fake-ctags.sh` stands in for ctags
 and prints the file named by `KSCOPE_FAKE_CTAGS_OUT`. Completion queries run
