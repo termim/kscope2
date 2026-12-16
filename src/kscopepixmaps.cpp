@@ -26,7 +26,6 @@
  ***************************************************************************/
 
 #include <QFile>
-#include <QIcon>
 #include <QLoggingCategory>
 #include "kscopepixmaps.h"
 
@@ -381,6 +380,27 @@ QPixmap KScopePixmaps::getPixmap(LoadPixName name)
 	}
 
 	return QPixmap();
+}
+
+/**
+ * @return	KScope's own icon, for its windows. It is embedded, so that it does not
+ *			depend on an installed icon theme
+ */
+QIcon KScopePixmaps::getAppIcon()
+{
+	QIcon icon;
+	
+	for (int nSize : {16, 32}) {
+		const QPixmap pix(QStringLiteral(":/kscope/pics/%1-apps-kscope.png")
+			.arg(nSize));
+		if (pix.isNull())
+			qCWarning(lcPixmaps) << "application icon not found, size" << nSize;
+		else
+			icon.addPixmap(pix);
+	}
+	
+	qCDebug(lcPixmaps) << "application icon sizes:" << icon.availableSizes();
+	return icon;
 }
 
 /**

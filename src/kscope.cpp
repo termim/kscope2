@@ -143,6 +143,9 @@ KScope::KScope(QWidget* pParent) : KXmlGuiWindow(pParent)
 
 	// Initialise the icon manager
 	Pixmaps().init();
+	
+	// The icon of this window and of all dialogues
+	QApplication::setWindowIcon(KScopePixmaps::getAppIcon());
 
 	// Icons for the editor tabs
 	TabWidget::setListIcon(QIcon(GET_PIXMAP(TabList)));

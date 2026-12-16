@@ -28,6 +28,7 @@
 #ifndef KSCOPEPIXMAPS_H
 #define KSCOPEPIXMAPS_H
 
+#include <QIcon>
 #include <QPixmap>
 #include <QString>
 
@@ -65,6 +66,7 @@ public:
 	void release();
 	const QPixmap& getPixmap(PixName name) const;
 	QPixmap getPixmap(LoadPixName name);
+	static QIcon getAppIcon();
 	
 private:
 	/** An array of pointers to the embedded pixmaps (null before init()). */

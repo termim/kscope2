@@ -4,6 +4,8 @@
     <file>kscopeui.rc</file>
   </qresource>
   <qresource prefix="/kscope/pics">
+    <file>16-apps-kscope.png</file>
+    <file>32-apps-kscope.png</file>
     <file>bookmark.png</file>
     <file>call_graph.png</file>
     <file>called_tree.png</file>

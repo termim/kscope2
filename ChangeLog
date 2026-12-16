@@ -43,8 +43,9 @@
   contains, instead of failing with an error. It also accepts an existing directory
   without a project, and uses a cscope.files file in it as the file list. After an error
   the dialogue returns with the entered values
-* "New Project" offers to repair or re-create an existing project whose cscope.proj file is
-  damaged or incompatible. The old file is kept as cscope.proj.bak
+* New: "New Project" offers to repair or re-create an existing project whose cscope.proj
+  file is damaged or incompatible. The old file is kept as cscope.proj.bak
+* Bug fix: All windows and dialogues show the icon of KScope, also if it is not installed
 * Bug fix: "Guess" on the Programmes page fills in usable paths for Cscope and Ctags
 * Bug fix: Source files and cscope.out files can be given as relative paths on the command
   line

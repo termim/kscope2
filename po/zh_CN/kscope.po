@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kscope\n"
 "Report-Msgid-Bugs-To: https://github.com/termim/kscope2/issues\n"
-"POT-Creation-Date: 2026-12-16 16:57-0500\n"
+"POT-Creation-Date: 2026-12-16 17:04-0500\n"
 "PO-Revision-Date: 2007-07-29 11:45+0800\n"
 "Last-Translator: Roy Qu <royqh1979@gmail.com>\n"
 "Language-Team: Simplified Chinese\n"
@@ -1640,12 +1640,12 @@ msgstr "列表..."
 msgid "Open Call"
 msgstr ""
 
-#: src/graphwidget.cpp:373 src/graphwidget.cpp:961 src/kscope.cpp:447
-#: src/kscope.cpp:487 src/kscope.cpp:533 src/kscope.cpp:566 src/kscope.cpp:755
-#: src/kscope.cpp:881 src/kscope.cpp:960 src/kscope.cpp:1442
-#: src/kscope.cpp:1467 src/kscope.cpp:1714 src/kscope.cpp:2074
-#: src/kscope.cpp:2411 src/kscope.cpp:2420 src/kscope.cpp:2445
-#: src/kscope.cpp:2473 src/kscope.cpp:2479 src/main.cpp:55
+#: src/graphwidget.cpp:373 src/graphwidget.cpp:961 src/kscope.cpp:450
+#: src/kscope.cpp:490 src/kscope.cpp:536 src/kscope.cpp:569 src/kscope.cpp:758
+#: src/kscope.cpp:884 src/kscope.cpp:963 src/kscope.cpp:1445
+#: src/kscope.cpp:1470 src/kscope.cpp:1717 src/kscope.cpp:2077
+#: src/kscope.cpp:2414 src/kscope.cpp:2423 src/kscope.cpp:2448
+#: src/kscope.cpp:2476 src/kscope.cpp:2482 src/main.cpp:54
 #: src/newprojectdlg.cpp:222 src/newprojectdlg.cpp:227
 #, kde-format
 msgid "KScope"
@@ -1668,7 +1668,7 @@ msgstr ""
 "将在图形中使用多重调用节点来替代。\n"
 "提示：可以通过点击对话框的\"偏好设置\"按扭来调整出/入边的最大数量。"
 
-#: src/handbookdlg.cpp:71 src/kscope.cpp:1401
+#: src/handbookdlg.cpp:71 src/kscope.cpp:1404
 #, fuzzy, kde-format
 #| msgid "KScope - Make"
 msgid "KScope Handbook"
@@ -1699,24 +1699,24 @@ msgstr "历史"
 msgid "History "
 msgstr "历史"
 
-#: src/kscope.cpp:167
+#: src/kscope.cpp:170
 #, fuzzy, kde-format
 #| msgid "Toggle Query Window"
 msgid "Query Window"
 msgstr "切换查询窗口"
 
-#: src/kscope.cpp:171
+#: src/kscope.cpp:174
 #, fuzzy, kde-format
 #| msgid "Close Make Window"
 msgid "File List Window"
 msgstr "关闭Make窗口"
 
-#: src/kscope.cpp:350
+#: src/kscope.cpp:353
 #, kde-format
 msgid " Line: N/A Col: N/A "
 msgstr "行: N/A 列: N/A "
 
-#: src/kscope.cpp:448
+#: src/kscope.cpp:451
 #, kde-format
 msgid ""
 "The current project needs to be closed before a new one is created.\n"
@@ -1725,34 +1725,34 @@ msgstr ""
 "为了创建新工程，必须关闭当前工程。\n"
 "您要关闭当前工程吗？"
 
-#: src/kscope.cpp:533
+#: src/kscope.cpp:536
 #, kde-format
 msgid "The Add/Remove Files dialogue is not available for temporary projects."
 msgstr "在临时工程中不能使用添加/删除文件对话框。"
 
-#: src/kscope.cpp:566
+#: src/kscope.cpp:569
 #, kde-format
 msgid ""
 "The Project Properties dialogue is not available for temporary projects."
 msgstr "在临时工程中不能使用工程属性对话框。"
 
-#: src/kscope.cpp:616
+#: src/kscope.cpp:619
 #, fuzzy, kde-format
 #| msgid "Open &Cscope.out..."
 msgid "Open Cscope.out"
 msgstr "打开Cscope.out(&C)..."
 
-#: src/kscope.cpp:755
+#: src/kscope.cpp:758
 #, kde-format
 msgid "Please wait while KScope builds the database"
 msgstr "KScope正在建立数据库，请等待"
 
-#: src/kscope.cpp:1146
+#: src/kscope.cpp:1149
 #, kde-format
 msgid "Verifying Cscope installation..."
 msgstr "正在验证Cscope安装..."
 
-#: src/kscope.cpp:1402
+#: src/kscope.cpp:1405
 #, kde-format
 msgid ""
 "The KScope handbook is not installed.\n"
@@ -1760,12 +1760,12 @@ msgid ""
 "%1"
 msgstr ""
 
-#: src/kscope.cpp:1434
+#: src/kscope.cpp:1437
 #, kde-format
 msgid "Verifying Cscope installation...Done"
 msgstr "正在验证Cscope安装...完成"
 
-#: src/kscope.cpp:1442
+#: src/kscope.cpp:1445
 #, kde-format
 msgid ""
 "Cscope may not be properly installed on this system.\n"
@@ -1774,7 +1774,7 @@ msgstr ""
 "此系统上似乎没有安装Cscope。\n"
 "请在KScope配置对话框中检查Cscope路径。"
 
-#: src/kscope.cpp:1468
+#: src/kscope.cpp:1471
 #, kde-format
 msgid ""
 "KScope cannot run the kscope_config script, so it did not check Cscope.\n"
@@ -1783,40 +1783,40 @@ msgid ""
 "%1"
 msgstr ""
 
-#: src/kscope.cpp:1715
+#: src/kscope.cpp:1718
 #, kde-format
 msgid ""
 "Files cannot be opened: no text editor component is available.\n"
 "Please check the KTextEditor (Kate) installation."
 msgstr ""
 
-#: src/kscope.cpp:1959
+#: src/kscope.cpp:1962
 #, fuzzy, kde-format
 #| msgid "Project Files"
 msgid "Open Files"
 msgstr "工程文件"
 
-#: src/kscope.cpp:2020
+#: src/kscope.cpp:2023
 #, kde-format
 msgid "Rebuilding the cross reference database..."
 msgstr "正在重建交叉引用数据库..."
 
-#: src/kscope.cpp:2033
+#: src/kscope.cpp:2036
 #, kde-format
 msgid "Please wait while KScope builds the inverted index"
 msgstr "KScope正在建立反向索引，请等待"
 
-#: src/kscope.cpp:2039
+#: src/kscope.cpp:2042
 #, kde-format
 msgid "Rebuilding inverted index..."
 msgstr "正在重建反向索引..."
 
-#: src/kscope.cpp:2057
+#: src/kscope.cpp:2060
 #, kde-format
 msgid "Rebuilding the cross reference database...Done!"
 msgstr "正在重建反向索引...完成！"
 
-#: src/kscope.cpp:2074
+#: src/kscope.cpp:2077
 #, kde-format
 msgid ""
 "The database could not be built.\n"
@@ -1828,12 +1828,12 @@ msgstr ""
 "在此工程中将无法使用交叉引用信息。\n"
 "请检查\"设置\"对话框中的Cscope参数设置是否正确。"
 
-#: src/kscope.cpp:2083
+#: src/kscope.cpp:2086
 #, kde-format
 msgid "Rebuilding the cross reference database...Failed"
 msgstr "正在重建交叉引用数据库...失败"
 
-#: src/kscope.cpp:2330
+#: src/kscope.cpp:2333
 #, fuzzy, kde-format
 #| msgid "Project directory does not exist"
 msgid "One file of the project \"%2\" does not exist in %3:"
@@ -1841,7 +1841,7 @@ msgid_plural "%1 files of the project \"%2\" do not exist in %3:"
 msgstr[0] "工程目录不存在"
 msgstr[1] "工程目录不存在"
 
-#: src/kscope.cpp:2335
+#: src/kscope.cpp:2338
 #, fuzzy, kde-format
 #| msgid "Whould you like to add this file to the active project?"
 msgid "One new source file in %3 is not in the project \"%2\":"
@@ -1849,12 +1849,12 @@ msgid_plural "%1 new source files in %3 are not in the project \"%2\":"
 msgstr[0] "您想要把此文件加入当前工程吗？"
 msgstr[1] "您想要把此文件加入当前工程吗？"
 
-#: src/kscope.cpp:2395
+#: src/kscope.cpp:2398
 #, kde-format
 msgid "The missing files exist again"
 msgstr ""
 
-#: src/kscope.cpp:2399
+#: src/kscope.cpp:2402
 #, fuzzy, kde-format
 #| msgid "Whould you like to add this file to the active project?"
 msgid "Would you like to remove the missing file from the project?"
@@ -1862,19 +1862,19 @@ msgid_plural "Would you like to remove %1 missing files from the project?"
 msgstr[0] "您想要把此文件加入当前工程吗？"
 msgstr[1] "您想要把此文件加入当前工程吗？"
 
-#: src/kscope.cpp:2405
+#: src/kscope.cpp:2408
 #, kde-format
 msgid ""
 "None of the files of the project was found. Please check first that the disk "
 "with the files is available."
 msgstr ""
 
-#: src/kscope.cpp:2421 src/kscope.cpp:2446 src/kscope.cpp:2479
+#: src/kscope.cpp:2424 src/kscope.cpp:2449 src/kscope.cpp:2482
 #, kde-format
 msgid "Failed to write the file list."
 msgstr "写文件列表失败。"
 
-#: src/kscope.cpp:2474
+#: src/kscope.cpp:2477
 #, kde-format
 msgid "Whould you like to add this file to the active project?"
 msgstr "您想要把此文件加入当前工程吗？"
@@ -2069,76 +2069,76 @@ msgstr "切换文件列表"
 msgid "Toggle Query Window"
 msgstr "切换查询窗口"
 
-#: src/main.cpp:57
+#: src/main.cpp:56
 #, kde-format
 msgid ""
 "KScope\n"
 "A source-editing environment for KDE, based on Cscope"
 msgstr ""
 
-#: src/main.cpp:59
+#: src/main.cpp:58
 #, kde-format
 msgid "(c) 2003-2007, Elad Lahav"
 msgstr ""
 
-#: src/main.cpp:60
+#: src/main.cpp:59
 #, kde-format
 msgid "(c) 2026, Mikhail Terekhov"
 msgstr ""
 
-#: src/main.cpp:63
+#: src/main.cpp:62
 #, kde-format
 msgid "Elad Lahav"
 msgstr ""
 
-#: src/main.cpp:63
+#: src/main.cpp:62
 #, kde-format
 msgid "Original version for KDE 3"
 msgstr ""
 
-#: src/main.cpp:65
+#: src/main.cpp:64
 #, kde-format
 msgid "Mikhail Terekhov"
 msgstr ""
 
-#: src/main.cpp:65
+#: src/main.cpp:64
 #, kde-format
 msgid "Version for Qt 6"
 msgstr ""
 
-#: src/main.cpp:67
+#: src/main.cpp:66
 #, kde-format
 msgid "Albert Yosher"
 msgstr ""
 
-#: src/main.cpp:68
+#: src/main.cpp:67
 #, kde-format
 msgid "Code completion, patches and bug fixes"
 msgstr ""
 
-#: src/main.cpp:70
+#: src/main.cpp:69
 #, kde-format
 msgid "Gabor Fekete"
 msgstr ""
 
-#: src/main.cpp:70
+#: src/main.cpp:69
 #, kde-format
 msgid "Bug fixes and patches"
 msgstr ""
 
-#: src/main.cpp:72
+#: src/main.cpp:71
 #, kde-format
 msgctxt "NAME OF TRANSLATORS"
 msgid "Your names"
 msgstr ""
 
-#: src/main.cpp:73
+#: src/main.cpp:72
 #, kde-format
 msgctxt "EMAIL OF TRANSLATORS"
 msgid "Your emails"
 msgstr ""
 
-#: src/main.cpp:86
+#: src/main.cpp:84
 #, kde-format
 msgid ""
 "A cscope.out file to open in a temporary project, or a KScope project (a "

@@ -83,7 +83,8 @@ The metainfo file has no screenshots, because they need public addresses.
 | `share/locale/<lang>/LC_MESSAGES/kscope.mo`            | `po/<lang>/kscope.po`                              |
 | `share/doc/kscope/handbook/`                           | `doc/en/*.md`, `doc/en/*.png`                      |
 
-`kscopeui.rc` and KScope's own pictures are embedded in the program and not installed.
+`kscopeui.rc` and KScope's own pictures are embedded in the program and not installed. The
+two icon files are both embedded, for the windows, and installed, for the desktop entry.
 
 The icon rules of ECM also update the time stamp of the icon directory of the configured
 prefix. If `--prefix` names another directory, this can print

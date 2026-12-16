@@ -142,7 +142,8 @@ if(KSCOPE_BUILD_APP)
     install(TARGETS kscope ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
 endif()
 
-# kscopeui.rc and the pictures are embedded (kscope.qrc) and not installed.
+# kscopeui.rc and the pictures are embedded (kscope.qrc) and not installed. The
+# application icon is both embedded and installed (for the desktop entry).
 install(PROGRAMS kscope_config DESTINATION ${KDE_INSTALL_DATADIR}/kscope)
 install(FILES io.github.termim.kscope2.desktop DESTINATION ${KDE_INSTALL_APPDIR})
 install(FILES io.github.termim.kscope2.metainfo.xml DESTINATION ${KDE_INSTALL_METAINFODIR})

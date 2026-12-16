@@ -1189,6 +1189,7 @@ private slots:
 	void init();
 	void databaseBuild();
 	void scriptMissing();
+	void windowIcons();
 	void queryRecords_data();
 	void queryRecords();
 	void openResult();
@@ -1477,6 +1478,44 @@ void TestApplication::scriptMissing()
 	QVERIFY(box.waitBuilt());
 	QVERIFY(!box.m_pWindow->statusBar()->currentMessage().startsWith(
 		QLatin1String("Verifying")));
+}
+
+/**
+ * The main window, the dialogues and message boxes have KScope's icon, also if
+ * it is not installed in the icon theme.
+ */
+void TestApplication::windowIcons()
+{
+	const QIcon iconOld = QApplication::windowIcon();
+	const auto restore = qScopeGuard([&]() {
+		QApplication::setWindowIcon(iconOld);
+	});
+	QApplication::setWindowIcon(QIcon());
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+
+	NewProjectDlg dlg(true, box.m_pWindow);
+	QMessageBox msg(box.m_pWindow);
+	QFileDialog file(box.m_pWindow);
+	ProgressDlg progress(QString(), QString(), box.m_pWindow);
+	QDialog alone;
+	for (const QWidget* pWidget : std::initializer_list<const QWidget*>{
+		box.m_pWindow, &dlg, &msg, &file, &progress, &alone}) {
+		for (int nSize : {16, 32}) {
+			const QImage expected(s_sSourceDir + QStringLiteral(
+				"/src/%1-apps-kscope.png").arg(nSize));
+			QVERIFY(!expected.isNull());
+			const QImage image = pWidget->windowIcon().pixmap(
+				QSize(nSize, nSize), 1.0).toImage();
+			// Pixmaps hold premultiplied colours
+			QVERIFY2(image.convertToFormat(QImage::Format_ARGB32_Premultiplied) ==
+				expected.convertToFormat(QImage::Format_ARGB32_Premultiplied),
+				qPrintable(QStringLiteral("%1, size %2, icon size %3").arg(
+				QString::fromLatin1(pWidget->metaObject()->className())).arg(
+				nSize).arg(image.width())));
+		}
+	}
 }
 
 /**

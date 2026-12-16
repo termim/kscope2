@@ -132,8 +132,11 @@ text has paths relative to the source root, which the headings name; `m_slMissin
 - **External editor.** The command runs with `/bin/sh -c`. `%F` is replaced by the quoted
   path (`KScope::extEditorCommand()`), so that a file name cannot run commands. The user's
   command must not put its own quotes around `%F`.
-- **Icons** have freedesktop names and come from the icon theme, except for ten pictures
-  that are embedded at `:/kscope/pics/`. A missing icon is logged.
+- **Icons** have freedesktop names and come from the icon theme, except for KScope's own
+  pictures, which are embedded at `:/kscope/pics/`. A missing icon is logged.
+- **Window icon.** The constructor of `KScope` sets the embedded `16-apps-kscope.png` and
+  `32-apps-kscope.png` as the icon of the application, which all windows and dialogues
+  use.
 - **Drops.** Only local files are opened.
 - **Titles** of separate windows end with the name of the program, which Qt adds on X11.
 
