@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kscope\n"
 "Report-Msgid-Bugs-To: https://github.com/termim/kscope2/issues\n"
-"POT-Creation-Date: 2026-12-15 20:42-0500\n"
+"POT-Creation-Date: 2026-12-15 20:44-0500\n"
 "PO-Revision-Date: 2007-07-29 11:45+0800\n"
 "Last-Translator: Roy Qu <royqh1979@gmail.com>\n"
 "Language-Team: Simplified Chinese\n"
@@ -1949,7 +1949,7 @@ msgstr ""
 
 #: src/main.cpp:63
 #, kde-format
-msgid "Developer"
+msgid "Original version for KDE 3"
 msgstr ""
 
 #: src/main.cpp:65
@@ -1959,7 +1959,7 @@ msgstr ""
 
 #: src/main.cpp:65
 #, kde-format
-msgid "Port to Qt 6"
+msgid "Version for Qt 6"
 msgstr ""
 
 #: src/main.cpp:67

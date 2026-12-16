@@ -60,9 +60,9 @@ int main(int argc, char *argv[])
 			i18n("(c) 2026, Mikhail Terekhov"),
 		QString(), QStringLiteral("https://github.com/termim/kscope2"),
 		QStringLiteral("https://github.com/termim/kscope2/issues"));
-	about.addAuthor(i18n("Elad Lahav"), i18n("Developer"),
+	about.addAuthor(i18n("Elad Lahav"), i18n("Original version for KDE 3"),
 		QStringLiteral("elad_lahav@users.sf.net"));
-	about.addAuthor(i18n("Mikhail Terekhov"), i18n("Port to Qt 6"),
+	about.addAuthor(i18n("Mikhail Terekhov"), i18n("Version for Qt 6"),
 		QStringLiteral("termim@gmail.com"));
 	about.addCredit(i18n("Albert Yosher"),
 		i18n("Code completion, patches and bug fixes"),
