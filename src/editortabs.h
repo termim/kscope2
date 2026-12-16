@@ -162,13 +162,25 @@ private:
 	/** Actions of the context menu that need a tab to the right. */
 	QList<QAction*> m_listRightActions;
 
+	/** Saves the clicked page. */
+	QAction* m_pSaveAction = nullptr;
+
+	/** Saves all pages. */
+	QAction* m_pSaveAllAction = nullptr;
+
+	/** Copies the path of the clicked page. */
+	QAction* m_pCopyPathAction = nullptr;
+
 	/** A counter for creating unique tab captions for new files. */
 	int m_nNewFiles;
 
 	static EditorTabIcons& icons();
 
 	EditorPage* pageAt(int) const;
+	QList<EditorPage*> pages(int nFirst, int nEnd) const;
+	static bool anyModified(const QList<EditorPage*>& listPages);
 	bool prepareClose(const QList<EditorPage*>& listPages);
+	void detachFile(EditorPage*);
 	bool removePage(QWidget*, bool);
 	void createTabMenu();
 	void moveMenuTab(int nTo);
@@ -185,6 +197,7 @@ private slots:
 	void slotWindowMenuTriggered(QAction*);
 	void slotTabBarMenu(const QPoint&);
 	void slotTabMoved(int nFrom, int nTo);
+	void slotCopyPath();
 };
 
 #endif

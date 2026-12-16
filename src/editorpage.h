@@ -80,6 +80,7 @@ public:
 	void open(const QString&);
 	void setNewFile();
 	void save();
+	bool saveAs();
 	bool close(bool bForce = false);
 	void applyPrefs();
 	void applyDefaultLayout();

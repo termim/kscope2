@@ -3,8 +3,8 @@
  * TabWidget on QTabWidget (the tab list button and the drag
  * signal) and EditorTabs (moving tabs, the menu of a tab, captions, icons,
  * tool tips, the Window menu, Go Left/Right, bookmarks and the session file
- * list, the question about unsaved changes, closing pages, the tag list toggle
- * and URL drops).
+ * list, the question about unsaved changes, closing pages, saving and copying
+ * the path from the menu of a tab, the tag list toggle and URL drops).
  *
  * Pages hold real KTextEditor 6 documents on the offscreen platform. Files
  * are copies of tests/tooldata/sample/src in a temporary directory; ctags is
@@ -12,12 +12,16 @@
  */
 
 #include <memory>
+#include <QAbstractItemView>
 #include <QApplication>
+#include <QClipboard>
 #include <QDir>
 #include <QDragEnterEvent>
 #include <QDropEvent>
 #include <QFile>
+#include <QFileDialog>
 #include <QLabel>
+#include <QLineEdit>
 #include <QLoggingCategory>
 #include <QMenu>
 #include <QMessageBox>
@@ -180,6 +184,9 @@ private slots:
 	void tabMenuCloses();
 	void closeSidePrompt();
 	void closeFailedSave();
+	void tabMenuSaves();
+	void tabMenuSaveAs();
+	void tabMenuCopiesPath();
 	void closeRequested();
 	void closePageDeletesDocument();
 	void toggleTagList();
@@ -189,6 +196,7 @@ private:
 	QTemporaryDir m_tmp;
 	int m_nCopies = 0;
 	QTimer* m_pBoxTimer = nullptr;
+	QTimer* m_pFileTimer = nullptr;
 	QString m_sBoxText;
 
 	QString copySample(const QString& sName);
@@ -199,6 +207,7 @@ private:
 	bool waitForTags(EditorPage& page);
 	void connectDeleter(EditorTabs& tabs, EditorManager& mgr);
 	void closeNextMessageBox(QMessageBox::StandardButton button);
+	void answerFileDialog(const QString& sPath);
 };
 
 /**
@@ -291,6 +300,38 @@ void TestEditorTabs::closeNextMessageBox(QMessageBox::StandardButton button)
 	m_pBoxTimer->start();
 }
 
+/**
+ * Answers the next file dialogue.
+ * @param	sPath	The file to choose, or an empty string to cancel
+ */
+void TestEditorTabs::answerFileDialog(const QString& sPath)
+{
+	delete m_pFileTimer;
+	m_pFileTimer = new QTimer(this);
+	m_pFileTimer->setInterval(50);
+	connect(m_pFileTimer, &QTimer::timeout, this, [this, sPath]() {
+		auto* pDlg = qobject_cast<QFileDialog*>(QApplication::activeModalWidget());
+		if (pDlg == nullptr)
+			return;
+
+		m_pFileTimer->stop();
+		QPointer<QDialog> pDialog(pDlg);
+		auto* pEdit = pDlg->findChild<QLineEdit*>(QStringLiteral("fileNameEdit"));
+		if (!sPath.isEmpty() && pEdit != nullptr) {
+			// A file selected in the list would win over the name
+			for (auto* pView : pDlg->findChildren<QAbstractItemView*>())
+				pView->clearSelection();
+			pEdit->setText(sPath);
+			pDialog->accept();
+		}
+
+		// Do not let a test hang
+		if (pDialog && pDialog->isVisible())
+			pDialog->reject();
+	});
+	m_pFileTimer->start();
+}
+
 void TestEditorTabs::initTestCase()
 {
 	QVERIFY(m_tmp.isValid());
@@ -321,6 +362,8 @@ void TestEditorTabs::cleanup()
 {
 	delete m_pBoxTimer;
 	m_pBoxTimer = nullptr;
+	delete m_pFileTimer;
+	m_pFileTimer = nullptr;
 }
 
 void TestEditorTabs::tabListMenu()
@@ -947,6 +990,143 @@ void TestEditorTabs::closeFailedSave()
 	QCOMPARE(nDialogs, 2);
 	QCOMPARE(tabs.count(), 2);
 	QVERIFY(pNew->isModified());
+}
+
+/**
+ * The entries of the tab menu in their groups; Save works on the clicked tab
+ * and Save All on all tabs.
+ */
+void TestEditorTabs::tabMenuSaves()
+{
+	EditorManager mgr;
+	EditorTabs tabs;
+	connectDeleter(tabs, mgr);
+	QVERIFY(showTabs(tabs));
+
+	QStringList slPaths;
+	QList<EditorPage*> listPages;
+	for (int i = 0; i < 3; i++) {
+		slPaths << copySample(QStringLiteral("main.c"));
+		listPages << openPage(tabs, mgr, slPaths.last());
+		QVERIFY(listPages.last());
+		QVERIFY(waitForTags(*listPages.last()));
+	}
+	const QByteArray baOrig = readFile(slPaths.at(0));
+	const auto change = [&listPages](int i) {
+		listPages.at(i)->getDocument()->insertText(KTextEditor::Cursor(0, 0),
+			QStringLiteral("x"));
+	};
+
+	QCOMPARE(enabledTabs(tabs, "tab_save"), QStringLiteral("000"));
+	QCOMPARE(enabledTabs(tabs, "tab_save_as"), QStringLiteral("111"));
+	QCOMPARE(enabledTabs(tabs, "tab_save_all"), QStringLiteral("000"));
+	QStringList slMenu;
+	for (const QAction* pAction :
+		tabs.findChild<QMenu*>(QStringLiteral("tab_menu"))->actions()) {
+		slMenu << (pAction->isSeparator() ? QStringLiteral("-") :
+			pAction->objectName());
+	}
+	QCOMPARE(slMenu, (QStringList{"tab_move_left", "tab_move_right",
+		"tab_move_first", "tab_move_last", "-", "tab_close", "tab_close_left",
+		"tab_close_right", "tab_close_all", "-", "tab_save", "tab_save_as",
+		"tab_save_all", "-", "tab_copy_path"}));
+
+	change(0);
+	change(1);
+	QCOMPARE(enabledTabs(tabs, "tab_save"), QStringLiteral("110"));
+	QCOMPARE(enabledTabs(tabs, "tab_save_all"), QStringLiteral("111"));
+
+	QSignalSpy spy(&tabs, &EditorTabs::editorChanged);
+	QVERIFY(chooseTabAction(tabs, 0, "tab_save"));
+	QCOMPARE(readFile(slPaths.at(0)), 'x' + baOrig);
+	QCOMPARE(readFile(slPaths.at(1)), baOrig);
+	QVERIFY(!listPages.at(0)->isModified());
+	QCOMPARE(tabs.currentWidget(), listPages.at(2));
+
+	change(0);
+	QVERIFY(chooseTabAction(tabs, 2, "tab_save_all"));
+	QCOMPARE(readFile(slPaths.at(0)), "xx" + baOrig);
+	QCOMPARE(readFile(slPaths.at(1)), 'x' + baOrig);
+	QCOMPARE(spy.count(), 0);
+
+	// A new file needs a name
+	listPages << newPage(tabs, mgr);
+	QVERIFY(listPages.last());
+	change(3);
+	const QString sNew = m_tmp.path() + QStringLiteral("/saved.c");
+	answerFileDialog(sNew);
+	QVERIFY(chooseTabAction(tabs, 3, "tab_save"));
+	QCOMPARE(readFile(sNew), QByteArray("x\n"));
+	QCOMPARE(tabs.tabText(3), QStringLiteral("saved.c"));
+}
+
+/**
+ * Save As gives the clicked tab a new path, and the old path is forgotten.
+ */
+void TestEditorTabs::tabMenuSaveAs()
+{
+	EditorManager mgr;
+	EditorTabs tabs;
+	connectDeleter(tabs, mgr);
+	QVERIFY(showTabs(tabs));
+	const QString sFirst = copySample(QStringLiteral("main.c"));
+	const QString sSecond = copySample(QStringLiteral("shapes.c"));
+	const QString sThird = copySample(QStringLiteral("main.c"));
+	const QString sNew = m_tmp.path() + QStringLiteral("/renamed.c");
+	EditorPage* pFirst = openPage(tabs, mgr, sFirst);
+	EditorPage* pSecond = openPage(tabs, mgr, sSecond);
+	QVERIFY(pFirst);
+	QVERIFY(pSecond);
+
+	// Cancel
+	answerFileDialog(QString());
+	QVERIFY(chooseTabAction(tabs, 0, "tab_save_as"));
+	QCOMPARE(pFirst->getFilePath(), sFirst);
+	QCOMPARE(tabs.tabText(0), QStringLiteral("main.c"));
+
+	// A new path; the current page stays
+	answerFileDialog(sNew);
+	QVERIFY(chooseTabAction(tabs, 0, "tab_save_as"));
+	QCOMPARE(readFile(sNew), readFile(sFirst));
+	QCOMPARE(tabs.tabText(0), QStringLiteral("renamed.c"));
+	QCOMPARE(tabs.tabToolTip(0), sNew);
+	QCOMPARE(tabs.currentWidget(), pSecond);
+	QVERIFY(tabs.findEditorPage(sFirst) == nullptr);
+	QCOMPARE(tabs.findEditorPage(sNew), pFirst);
+
+	QVERIFY(chooseTabAction(tabs, 0, "tab_close"));
+	QVERIFY(tabs.findEditorPage(sFirst) == nullptr);
+	QVERIFY(tabs.findEditorPage(sNew) == nullptr);
+
+	// The path of another open file: it belongs to the file saved last
+	QVERIFY(openPage(tabs, mgr, sThird));
+	answerFileDialog(sThird);
+	closeNextMessageBox(QMessageBox::Yes);
+	QVERIFY(chooseTabAction(tabs, 0, "tab_save_as"));
+	QCOMPARE(pSecond->getFilePath(), sThird);
+	QVERIFY(chooseTabAction(tabs, 0, "tab_close_right"));
+	QCOMPARE(tabs.count(), 1);
+	QCOMPARE(tabs.findEditorPage(sThird), pSecond);
+	QVERIFY(tabs.findEditorPage(sSecond) == nullptr);
+}
+
+/**
+ * Copy Path copies the full path of the clicked tab.
+ */
+void TestEditorTabs::tabMenuCopiesPath()
+{
+	EditorManager mgr;
+	EditorTabs tabs;
+	connectDeleter(tabs, mgr);
+	QVERIFY(showTabs(tabs));
+	const QString sPath = copySample(QStringLiteral("main.c"));
+	QVERIFY(openPage(tabs, mgr, sPath));
+	QVERIFY(newPage(tabs, mgr));
+
+	QGuiApplication::clipboard()->clear();
+	QCOMPARE(enabledTabs(tabs, "tab_copy_path"), QStringLiteral("10"));
+	QVERIFY(chooseTabAction(tabs, 0, "tab_copy_path"));
+	QCOMPARE(QGuiApplication::clipboard()->text(), sPath);
 }
 
 void TestEditorTabs::closeRequested()

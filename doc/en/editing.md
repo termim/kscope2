@@ -49,6 +49,9 @@ tab, which does not have to be the current one:
   tab.
 - **Close** closes the file. **Close Left** and **Close Right** close all files to the
   left or to the right of the tab, and **Close All** closes all files.
+- **Save** saves the file, and **Save As...** saves it under another name. **Save All**
+  saves all files with unsaved changes.
+- **Copy Path** copies the full path of the file to the clipboard.
 
 If several files are closed and some of them have unsaved changes, KScope asks once
 whether to save them. If a file cannot be saved, all files stay open.

@@ -1697,9 +1697,13 @@ EditorPage* KScope::createEditorPage()
 	// Show the file's path in the main title
 	connect(pPage, &EditorPage::fileOpened, this, &KScope::slotFileOpened);
 
-	// Show cursor position in the status bar
+	// Show cursor position in the status bar. A page that is not the current
+	// one reports its position, too, when its file is saved
 	connect(pPage, &EditorPage::cursorPosChanged, this,
-		&KScope::slotShowCursorPos);
+		[this, pPage](uint nLine, uint nCol) {
+			if (pPage == m_pEditTabs->getCurrentPage())
+				slotShowCursorPos(nLine, nCol);
+		});
 	
 	// Rebuild the database after a file has changed
 	connect(pPage, &EditorPage::fileSaved, this, &KScope::slotFileSaved);
@@ -2180,11 +2184,19 @@ void KScope::slotShowCursorPos(uint nLine, uint nCol)
 /**
  * Stores the path of a newly opened file.
  * This slot is connected to the fileOpened() signal emitted by an
- * EditorPage object.
+ * EditorPage object. A saved file emits it, too, even if its page is not the
+ * current one; the current file must not change then.
+ * @param	pPage		The page that shows the file
  * @param	sFilePath	The full path of the opened file
  */
-void KScope::slotFileOpened(EditorPage*, const QString& sFilePath)
+void KScope::slotFileOpened(EditorPage* pPage, const QString& sFilePath)
 {
+	if (pPage != m_pEditTabs->getCurrentPage()) {
+		qCDebug(lcApp) << "file opened or saved in the background:"
+			<< sFilePath;
+		return;
+	}
+
 	m_sCurFilePath = sFilePath;
 	setCaption(m_pProjMgr->getProjName() + " - " + m_sCurFilePath);
 }

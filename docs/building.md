@@ -110,7 +110,7 @@ The tests are Qt Tests and scripts in `tests/`. Those that show widgets run on Q
 | `callgraph`      | `unit`      | The graph view, its menus and the layout by dot                                         |
 | `calltree`       | `unit`      | The call tree window, saved call trees, graph preferences                               |
 | `editor`         | `unit`      | Editor pages and symbol completion on a real KTextEditor document                       |
-| `editortabs`     | `unit`      | Tabs, moving them, their menu, Window menu, bookmarks, closing                          |
+| `editortabs`     | `unit`      | Tabs, moving them, their menu, Window menu, bookmarks, closing, saving                  |
 | `kscopeconfig`   | `unit`      | Settings, also those written by KScope 1.6                                              |
 | `preferences`    | `unit`      | The preferences dialogue                                                                |
 | `mainwindow`     | `unit`      | Menus, actions, shortcuts, window state, command line                                   |

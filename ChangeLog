@@ -15,7 +15,8 @@
 * New: Bookmarks menu with the bookmark commands of the editor, the bookmarks of the
   current file and the global bookmarks
 * New: Drag the tabs of the editors into another order, which the project keeps. A menu
-  on each tab moves it, and closes it, the tabs on one side of it or all tabs
+  on each tab moves it; closes it, the tabs on one side of it or all tabs; saves files;
+  and copies the path of the file
 * Improved: Output of the external tools is read in the character set of the locale, such
   as UTF-8
 * Improved: Accurate progress for building the database and for queries
@@ -44,6 +45,9 @@
   search list
 * Bug fix: "Close All" and closing a project keep all files open if one of them could not
   be saved. They and "Save All" ask for the names of new files
+* Bug fix: Saving a file that is not the current one no longer changes the title and the
+  cursor position of the window
+* Bug fix: After "Save As", the file with the old name can be opened again
 * Translation: Chinese, not complete: new and changed messages appear in English
 
 1.6.2 (?)

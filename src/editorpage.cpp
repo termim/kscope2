@@ -361,6 +361,19 @@ void EditorPage::save()
 }
 
 /**
+ * Saves the edited file under a new name, for which the user is asked.
+ * @return	true if the file was saved, false if the user cancels or saving
+ *			fails
+ */
+bool EditorPage::saveAs()
+{
+	qCDebug(lcEditorPage) << "save as requested for" << getFilePath();
+	const bool bSaved = m_pDoc->documentSaveAs();
+	qCDebug(lcEditorPage) << "save as:" << bSaved << "path" << getFilePath();
+	return bSaved;
+}
+
+/**
  * Closes an edited file.
  * @param	bForce	true to close the file regardless of any modifications,
  *					false to prompt the user in case of unsaved chnages

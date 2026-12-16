@@ -11,6 +11,7 @@
  * Copyright (C) 2026 Mikhail Terekhov
  */
 
+#include <QAbstractItemView>
 #include <QAction>
 #include <QApplication>
 #include <QCheckBox>
@@ -231,9 +232,16 @@ void chooseFile(QObject* pContext, const QString& sPath,
 		if (pStart != nullptr)
 			*pStart = pDlg->directory().absolutePath();
 
-		// selectFile() leaves the name alone while it has the focus
+		// selectFile() leaves the name alone while it has the focus. A file
+		// selected in the list, such as the old name in Save As, would win
+		// over the name
+		for (const char* szView : {"listView", "treeView"}) {
+			pDlg->findChild<QAbstractItemView*>(QLatin1String(szView))
+				->clearSelection();
+		}
 		pDlg->findChild<QLineEdit*>(QStringLiteral("fileNameEdit"))
 			->setText(sPath);
+		QCOMPARE(pDlg->selectedFiles(), QStringList{sPath});
 		static_cast<QDialog*>(pDlg)->accept();
 	});
 }
@@ -1134,6 +1142,7 @@ private slots:
 	void dockLayoutRestored();
 	void lockedPageRestored();
 	void movedTabs();
+	void backgroundSave();
 	void sessionRestored();
 	void sessionMissingFiles();
 	void sessionLeftovers();
@@ -4300,6 +4309,55 @@ void TestApplication::movedTabs()
 	}
 	QVERIFY(pBookmarks);
 	QCOMPARE(menuTexts(pBookmarks), QStringList{"Global Bookmarks"});
+}
+
+/**
+ * Saving a file that is not the current one, from the menu of its tab, leaves
+ * the title and the cursor position of the current file alone.
+ */
+void TestApplication::backgroundSave()
+{
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.openAt("src/main.c", 19, 1));
+	EditorPage* pMain = box.editors()->getCurrentPage();
+	QVERIFY(box.openAt("src/util/log.c", 7, 1));
+	const QString sPosition = box.positionText();
+	const QString sTitle = box.m_pWindow->windowTitle();
+	QVERIFY2(sTitle.endsWith(box.path("src/util/log.c")), qPrintable(sTitle));
+	QVERIFY2(sPosition.contains(QLatin1String("Line: 7")), qPrintable(sPosition));
+
+	QSignalSpy spy(pMain, &EditorPage::fileOpened);
+	pMain->getDocument()->insertText(KTextEditor::Cursor(0, 0),
+		QStringLiteral(" "));
+	QVERIFY(tabAction(box.editors(), 0, "tab_save"));
+	QTRY_COMPARE(spy.count(), 1);
+	QVERIFY(readFile(box.path("src/main.c")).startsWith(' '));
+	QCOMPARE(box.m_pWindow->windowTitle(), sTitle);
+	QCOMPARE(box.positionText(), sPosition);
+
+	chooseFile(&context, box.path("src/copy.c"));
+	QVERIFY(tabAction(box.editors(), 0, "tab_save_as"));
+	QTRY_COMPARE(spy.count(), 2);
+	QCOMPARE(box.editors()->tabText(0), QStringLiteral("copy.c"));
+	QCOMPARE(box.m_pWindow->windowTitle(), sTitle);
+	QCOMPARE(box.positionText(), sPosition);
+
+	// The current file: the title follows
+	const auto title = [&box]() { return box.m_pWindow->windowTitle(); };
+	box.editors()->setCurrentIndex(0);
+	QVERIFY2(title().endsWith(box.path("src/copy.c")), qPrintable(title()));
+	QVERIFY(box.positionText() != sPosition);
+	chooseFile(&context, box.path("src/copy2.c"));
+	QVERIFY(tabAction(box.editors(), 0, "tab_save_as"));
+	QTRY_COMPARE(spy.count(), 3);
+	QVERIFY2(title().endsWith(box.path("src/copy2.c")), qPrintable(title()));
+
+	QVERIFY(tabAction(box.editors(), 0, "tab_copy_path"));
+	QCOMPARE(QApplication::clipboard()->text(), box.path("src/copy2.c"));
 }
 
 /**

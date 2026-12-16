@@ -27,6 +27,8 @@
 
 #include <algorithm>
 #include <QAction>
+#include <QApplication>
+#include <QClipboard>
 #include <QDrag>
 #include <QDragEnterEvent>
 #include <QDropEvent>
@@ -118,6 +120,34 @@ EditorTabIcons& EditorTabs::icons()
 EditorPage* EditorTabs::pageAt(int i) const
 {
 	return qobject_cast<EditorPage*>(widget(i));
+}
+
+/**
+ * Returns the editor pages of a range of tabs.
+ * @param	nFirst	The index of the first tab
+ * @param	nEnd	The index after the last tab
+ * @return	The pages, in the order of their tabs
+ */
+QList<EditorPage*> EditorTabs::pages(int nFirst, int nEnd) const
+{
+	QList<EditorPage*> listPages;
+
+	for (int i = nFirst; i < nEnd; i++) {
+		if (EditorPage* pPage = pageAt(i))
+			listPages << pPage;
+	}
+
+	return listPages;
+}
+
+/**
+ * @param	listPages	The pages to check
+ * @return	true if at least one page has unsaved changes, false otherwise
+ */
+bool EditorTabs::anyModified(const QList<EditorPage*>& listPages)
+{
+	return std::any_of(listPages.begin(), listPages.end(),
+		[](EditorPage* pPage) { return pPage->isModified(); });
 }
 
 /**
@@ -236,12 +266,8 @@ void EditorTabs::removeCurrentPage()
  */
 bool EditorTabs::prepareClose(const QList<EditorPage*>& listPages)
 {
-	const auto isModified = [](EditorPage* pPage) {
-		return pPage->isModified();
-	};
-
 	// Check if there are any modified files
-	if (std::any_of(listPages.begin(), listPages.end(), isModified)) {
+	if (anyModified(listPages)) {
 		// Prompt the user to save these files
 		switch (QMessageBox::question(this, i18n("Question"),
 			i18n("Some files contain unsaved changes.\nWould you like to "
@@ -254,7 +280,7 @@ bool EditorTabs::prepareClose(const QList<EditorPage*>& listPages)
 				pPage->save();
 
 			// Closing a file that was not saved would lose the changes
-			if (std::any_of(listPages.begin(), listPages.end(), isModified)) {
+			if (anyModified(listPages)) {
 				qCDebug(lcEditorTabs)
 					<< "close cancelled: a file was not saved";
 				return false;
@@ -288,16 +314,10 @@ bool EditorTabs::prepareClose(const QList<EditorPage*>& listPages)
  */
 bool EditorTabs::removeAllPages()
 {
-	QList<EditorPage*> listPages;
 	QWidget* pPage;
 	int nPages = 0;
 
-	for (int i = 0; i < count(); i++) {
-		if (EditorPage* pEditPage = pageAt(i))
-			listPages << pEditPage;
-	}
-
-	if (!prepareClose(listPages))
+	if (!prepareClose(pages(0, count())))
 		return false;
 
 	// Iterate pages until none is left
@@ -390,9 +410,28 @@ void EditorTabs::slotAttachFile(EditorPage* pEditPage,
 	setTabText(nIndex, pEditPage->getFileName());
 	setTabToolTip(nIndex, sFilePath);
 
-	// Associate the EditorPage object with its file name
+	// Associate the EditorPage object with its file name. The old name must
+	// not lead to this page any more (after Save As)
+	detachFile(pEditPage);
 	m_mapEdit[sFilePath] = pEditPage;
 	qCDebug(lcEditorTabs) << "file attached:" << sFilePath;
+}
+
+/**
+ * Removes the links from file names to the given page.
+ * The path of the page may belong to another page that was saved under the
+ * same name, so the page is looked up, not the path.
+ * @param	pEditPage	The page
+ */
+void EditorTabs::detachFile(EditorPage* pEditPage)
+{
+	m_mapEdit.removeIf([pEditPage](const EditorMap::iterator& itr) {
+		if (itr.value() != pEditPage)
+			return false;
+
+		qCDebug(lcEditorTabs) << "file detached:" << itr.key();
+		return true;
+	});
 }
 
 /**
@@ -750,7 +789,7 @@ bool EditorTabs::removePage(QWidget* pPage, bool bForce)
 	}
 
 	// Remove the page and all references to it
-	m_mapEdit.remove(sFilePath);
+	detachFile(pEditPage);
 	removeTab(indexOf(pPage));
 	qCDebug(lcEditorTabs) << "page closed:" << sFilePath << "tabs left:"
 		<< count();
@@ -804,6 +843,24 @@ void EditorTabs::createTabMenu()
 		[this]() { closeTabs(indexOf(m_pMenuPage) + 1, count()); });
 	add(i18n("Close &All"), "tab_close_all",
 		[this]() { emit closeAllRequested(); });
+
+	// Save files
+	m_pTabMenu->addSeparator();
+	m_pSaveAction = add(i18n("&Save"), "tab_save", [this]() {
+		if (m_pMenuPage)
+			m_pMenuPage->save();
+	});
+	add(i18n("Sa&ve As..."), "tab_save_as", [this]() {
+		if (m_pMenuPage)
+			m_pMenuPage->saveAs();
+	});
+	m_pSaveAllAction = add(i18n("Save Al&l"), "tab_save_all",
+		&EditorTabs::slotSaveAll);
+
+	// Copy the path
+	m_pTabMenu->addSeparator();
+	m_pCopyPathAction = add(i18n("Copy &Path"), "tab_copy_path",
+		&EditorTabs::slotCopyPath);
 }
 
 /**
@@ -825,6 +882,9 @@ void EditorTabs::slotTabBarMenu(const QPoint& ptLocal)
 		pAction->setEnabled(nTab > 0);
 	for (QAction* pAction : std::as_const(m_listRightActions))
 		pAction->setEnabled(nTab < count() - 1);
+	m_pSaveAction->setEnabled(m_pMenuPage->isModified());
+	m_pSaveAllAction->setEnabled(anyModified(pages(0, count())));
+	m_pCopyPathAction->setEnabled(!m_pMenuPage->getFilePath().isEmpty());
 
 	qCDebug(lcEditorTabs) << "tab menu for tab" << nTab << "of" << count();
 	m_pTabMenu->popup(tabBar()->mapToGlobal(ptLocal));
@@ -852,16 +912,10 @@ void EditorTabs::moveMenuTab(int nTo)
  */
 void EditorTabs::closeTabs(int nFirst, int nEnd)
 {
-	QList<EditorPage*> listPages;
-
 	if (!m_pMenuPage)
 		return;
 
-	for (int i = nFirst; i < nEnd; i++) {
-		if (EditorPage* pPage = pageAt(i))
-			listPages << pPage;
-	}
-
+	const QList<EditorPage*> listPages = pages(nFirst, nEnd);
 	if (!prepareClose(listPages))
 		return;
 
@@ -869,7 +923,7 @@ void EditorTabs::closeTabs(int nFirst, int nEnd)
 	if (listPages.contains(m_pCurPage))
 		setCurrentWidget(m_pMenuPage);
 
-	for (EditorPage* pPage : std::as_const(listPages)) {
+	for (EditorPage* pPage : listPages) {
 		if (!removePage(pPage, true)) {
 			qCWarning(lcEditorTabs) << "closing tabs stopped: a page could not"
 				" be closed";
@@ -893,4 +947,18 @@ void EditorTabs::slotTabMoved(int nFrom, int nTo)
 	qCDebug(lcEditorTabs) << "tab moved from" << nFrom << "to" << nTo;
 	if (m_pCurPage && widget(nTo) == m_pCurPage)
 		m_pCurPage->setEditorFocus();
+}
+
+/**
+ * Copies the full path of the file for which the context menu was opened to
+ * the clipboard.
+ */
+void EditorTabs::slotCopyPath()
+{
+	if (!m_pMenuPage)
+		return;
+
+	const QString sPath = m_pMenuPage->getFilePath();
+	QApplication::clipboard()->setText(sPath, QClipboard::Clipboard);
+	qCDebug(lcEditorTabs) << "path copied:" << sPath;
 }
