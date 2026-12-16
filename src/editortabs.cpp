@@ -931,7 +931,7 @@ void EditorTabs::closeTabs(int nFirst, int nEnd)
 		}
 	}
 
-	qCDebug(lcEditorTabs) << "tabs closed:" << listPages.count();
+	qCDebug(lcEditorTabs) << "tabs closed:" << listPages.size();
 }
 
 /**
