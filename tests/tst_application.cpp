@@ -1242,6 +1242,7 @@ private slots:
 	void slowProfile();
 	void editorPopupMenu();
 	void dockLayoutRestored();
+	void centralMinimumWidth();
 	void lockedPageRestored();
 	void movedTabs();
 	void backgroundSave();
@@ -4364,6 +4365,40 @@ void TestApplication::dockLayoutRestored()
 	QVERIFY(!dock("FileViewDock")->isVisible());
 	QVERIFY(!box.action("view_toggle_filelist_dock")->isChecked());
 	QTRY_COMPARE(dock("QueryDock")->height(), nNew);
+}
+
+/**
+ * The docked windows leave room for the editors, with and without open files.
+ */
+void TestApplication::centralMinimumWidth()
+{
+	const int MIN_EDITOR = 200;
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	box.m_pWindow->resize(1000, 700);
+	QDockWidget* pDock = box.m_pWindow->findChild<QDockWidget*>(
+		QStringLiteral("FileViewDock"));
+	QVERIFY(pDock);
+	pDock->show();
+	EditorTabs* pTabs = box.m_pWindow->findChild<EditorTabs*>();
+	QVERIFY(pTabs);
+
+	QCOMPARE(pTabs->count(), 0);
+	box.m_pWindow->resizeDocks({pDock}, {5000}, Qt::Horizontal);
+	QCoreApplication::processEvents();
+	QVERIFY2(pTabs->width() >= MIN_EDITOR,
+		qPrintable(QString::number(pTabs->width())));
+
+	box.m_pWindow->parseCmdLine({box.path(s_slSources.first())});
+	QTRY_COMPARE(pTabs->count(), 1);
+	box.m_pWindow->resizeDocks({pDock}, {5000}, Qt::Horizontal);
+	QCoreApplication::processEvents();
+	const KTextEditor::View* pView =
+		pTabs->findChild<KTextEditor::View*>();
+	QVERIFY(pView);
+	QVERIFY2(pView->width() >= MIN_EDITOR,
+		qPrintable(QString::number(pView->width())));
 }
 
 /**

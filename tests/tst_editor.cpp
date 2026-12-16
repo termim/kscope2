@@ -92,6 +92,7 @@ private slots:
 	void newFileSave();
 	void tabWidth();
 	void layoutSignals();
+	void minimumWidths();
 	void tagSortSignal();
 	void tagHighlight();
 	void contextMenu();
@@ -641,6 +642,52 @@ void TestEditor::layoutSignals()
 
 	pPage->setLayout(false, {});
 	QVERIFY(!pPage->getTagList()->isVisible());
+}
+
+// Neither the tag list nor the editor can be dragged to nothing
+void TestEditor::minimumWidths()
+{
+	const int MIN_TAG_LIST = 80, MIN_EDITOR = 200;
+	EditorManager mgr;
+	PagePtr pPage = newPage(mgr);
+	QVERIFY(pPage);
+	pPage->resize(800, 400);
+	pPage->show();
+	pPage->setLayout(true, {200, 600});
+	QVERIFY(QTest::qWaitForWindowExposed(pPage.get()));
+	QSplitter* pSplit = pPage->findChild<QSplitter*>();
+	QVERIFY(pSplit);
+	const auto drag = [pSplit](int nDistance) {
+		QWidget* pHandle = pSplit->handle(1);
+		const QPoint pos = pHandle->rect().center();
+		QTest::mousePress(pHandle, Qt::LeftButton, Qt::NoModifier, pos);
+		QMouseEvent event(QEvent::MouseMove, pos + QPoint(nDistance, 0),
+			pHandle->mapToGlobal(pos + QPoint(nDistance, 0)), Qt::NoButton,
+			Qt::LeftButton, Qt::NoModifier);
+		QApplication::sendEvent(pHandle, &event);
+		QTest::mouseRelease(pHandle, Qt::LeftButton, Qt::NoModifier, pos);
+	};
+
+	const int nOld = pSplit->sizes().at(0);
+	drag(50);
+	QVERIFY(pSplit->sizes().at(0) > nOld);
+	drag(-1000);
+	QVERIFY2(pSplit->sizes().at(0) >= MIN_TAG_LIST,
+		qPrintable(QString::number(pSplit->sizes().at(0))));
+	drag(2000);
+	QVERIFY2(pSplit->sizes().at(1) >= MIN_EDITOR,
+		qPrintable(QString::number(pSplit->sizes().at(1))));
+
+	// Sizes stored while one of them was collapsed
+	pPage->setLayout(true, {0, 800});
+	QVERIFY(pSplit->sizes().at(0) >= MIN_TAG_LIST);
+	pPage->setLayout(true, {800, 0});
+	QVERIFY(pSplit->sizes().at(1) >= MIN_EDITOR);
+
+	// The tag list can still be hidden
+	pPage->setLayout(false, {});
+	QVERIFY(!pPage->getTagList()->isVisible());
+	QTRY_COMPARE(pPage->getView()->width(), pPage->width());
 }
 
 void TestEditor::tagSortSignal()

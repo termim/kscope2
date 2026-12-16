@@ -46,6 +46,12 @@ Q_LOGGING_CATEGORY(lcEditorPage, "kscope.editor.page", QtInfoMsg)
 namespace
 {
 
+/** Smallest width of the tag list, in average characters. */
+const int MIN_TAG_LIST_CHARS = 15;
+
+/** Smallest width of the editor, in average characters. */
+const int MIN_EDITOR_CHARS = 40;
+
 /**
  * Converts a display column (tabs expanded to tab stops) into a character
  * column of the given line.
@@ -109,6 +115,15 @@ EditorPage::EditorPage(KTextEditor::Document* pDoc, QMenu* pMenu,
 	// model is created after the view: children are deleted in creation
 	// order, and the view must go first
 	m_pCompletion = new SymbolCompletion(this, this);
+
+	// Neither child may collapse when the divider is dragged, or because of
+	// stored sizes: only View > Toggle Tag List hides the tag list
+	m_pSplit->setChildrenCollapsible(false);
+	m_pCtagsList->setMinimumWidth(fontMetrics().averageCharWidth() *
+		MIN_TAG_LIST_CHARS);
+	m_pView->setMinimumWidth(minimumEditorWidth(this));
+	qCDebug(lcEditorPage) << "minimum widths: tag list"
+		<< m_pCtagsList->minimumWidth() << "editor" << m_pView->minimumWidth();
 
 	// The tag list keeps its size when the page is resized
 	m_pSplit->setStretchFactor(0, 0);
@@ -179,6 +194,15 @@ EditorPage::EditorPage(KTextEditor::Document* pDoc, QMenu* pMenu,
  */
 EditorPage::~EditorPage()
 {
+}
+
+/**
+ * @param	pWidget	The widget whose font is used
+ * @return	The smallest width of an editor, in pixels
+ */
+int EditorPage::minimumEditorWidth(const QWidget* pWidget)
+{
+	return pWidget->fontMetrics().averageCharWidth() * MIN_EDITOR_CHARS;
 }
 
 /**

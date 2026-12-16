@@ -88,6 +88,7 @@ public:
 	void getBookmarks(FileLocationList&);
 	void setBookmarks(FileLocationList&);
 	void showBookmarks(QueryView*);
+	QSize minimumSizeHint() const override;
 
 public slots:
 	void slotRemovePage(QWidget*);

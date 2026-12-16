@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kscope 2.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/termim/kscope2/issues\n"
-"POT-Creation-Date: 2026-12-16 17:04-0500\n"
+"POT-Creation-Date: 2026-12-16 17:14-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -291,7 +291,7 @@ msgid "Alt+S"
 msgstr ""
 
 #. i18n: file: src/makelayout.ui:130
-#: rc.cpp:104 src/editortabs.cpp:840 src/kscopeactions.cpp:249
+#: rc.cpp:104 src/editortabs.cpp:851 src/kscopeactions.cpp:249
 #, kde-format
 msgid "&Close"
 msgstr ""
@@ -1408,86 +1408,86 @@ msgstr ""
 msgid "Dot cannot be found in the given path"
 msgstr ""
 
-#: src/editortabs.cpp:273 src/projectfilesdlg.cpp:240
+#: src/editortabs.cpp:284 src/projectfilesdlg.cpp:240
 #: src/projectfilesdlg.cpp:318 src/projectfilesdlg.cpp:419
 #: src/projectfilesdlg.cpp:486 src/projectfilesdlg.cpp:511
 #, kde-format
 msgid "Question"
 msgstr ""
 
-#: src/editortabs.cpp:274
+#: src/editortabs.cpp:285
 #, kde-format
 msgid ""
 "Some files contain unsaved changes.\n"
 "Would you like to save these files?"
 msgstr ""
 
-#: src/editortabs.cpp:450
+#: src/editortabs.cpp:461
 #, kde-format
 msgid "Untitled "
 msgstr ""
 
-#: src/editortabs.cpp:453
+#: src/editortabs.cpp:464
 #, kde-format
 msgid "New unsaved file"
 msgstr ""
 
-#: src/editortabs.cpp:829
+#: src/editortabs.cpp:840
 #, kde-format
 msgid "&Move Left"
 msgstr ""
 
-#: src/editortabs.cpp:831
+#: src/editortabs.cpp:842
 #, kde-format
 msgid "Move &Right"
 msgstr ""
 
-#: src/editortabs.cpp:833
+#: src/editortabs.cpp:844
 #, kde-format
 msgid "Move &First"
 msgstr ""
 
-#: src/editortabs.cpp:835
+#: src/editortabs.cpp:846
 #, kde-format
 msgid "Move Las&t"
 msgstr ""
 
-#: src/editortabs.cpp:842
+#: src/editortabs.cpp:853
 #, kde-format
 msgid "Close &Others"
 msgstr ""
 
-#: src/editortabs.cpp:847
+#: src/editortabs.cpp:858
 #, kde-format
 msgid "Close L&eft"
 msgstr ""
 
-#: src/editortabs.cpp:851
+#: src/editortabs.cpp:862
 #, kde-format
 msgid "Close Ri&ght"
 msgstr ""
 
-#: src/editortabs.cpp:855 src/kscopeactions.cpp:216
+#: src/editortabs.cpp:866 src/kscopeactions.cpp:216
 #, kde-format
 msgid "Close &All"
 msgstr ""
 
-#: src/editortabs.cpp:860
+#: src/editortabs.cpp:871
 #, kde-format
 msgid "&Save"
 msgstr ""
 
-#: src/editortabs.cpp:865
+#: src/editortabs.cpp:876
 #, kde-format
 msgid "Sa&ve As..."
 msgstr ""
 
-#: src/editortabs.cpp:870 src/kscopeactions.cpp:89
+#: src/editortabs.cpp:881 src/kscopeactions.cpp:89
 #, kde-format
 msgid "Save Al&l"
 msgstr ""
 
-#: src/editortabs.cpp:875
+#: src/editortabs.cpp:886
 #, kde-format
 msgid "Copy &Path"
 msgstr ""

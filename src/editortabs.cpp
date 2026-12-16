@@ -92,6 +92,17 @@ EditorTabs::~EditorTabs()
 }
 
 /**
+ * Keeps room for an editor when no file is open, so that the docked windows
+ * cannot cover the whole main window. With open files, the pages may need more.
+ * @return	The smallest size of the widget
+ */
+QSize EditorTabs::minimumSizeHint() const
+{
+	return TabWidget::minimumSizeHint().expandedTo(
+		QSize(EditorPage::minimumEditorWidth(this), 0));
+}
+
+/**
  * Sets the tab icons for all editor tab widgets.
  * Must be called before the first page is opened.
  * @param	icons	The icons to use

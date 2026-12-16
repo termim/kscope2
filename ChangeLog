@@ -46,6 +46,8 @@
 * New: "New Project" offers to repair or re-create an existing project whose cscope.proj
   file is damaged or incompatible. The old file is kept as cscope.proj.bak
 * Bug fix: All windows and dialogues show the icon of KScope, also if it is not installed
+* Bug fix: The tag list and the editors keep a minimum width, and no longer vanish when the
+  divider between them or a docked window is dragged
 * Bug fix: "Guess" on the Programmes page fills in usable paths for Cscope and Ctags
 * Bug fix: Source files and cscope.out files can be given as relative paths on the command
   line

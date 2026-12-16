@@ -48,7 +48,8 @@ Other file operations such as **Save** and **Print** are not integral KScope act
 
 - **View → Toggle Tag List** (Ctrl+.)
 
-  Shows or hides the tag lists attached to the editor windows.
+  Shows or hides the tag lists attached to the editor windows. Dragging the divider
+  between a tag list and its editor changes their widths, but does not hide them.
 
 ## The Project Menu
 
