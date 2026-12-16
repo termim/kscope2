@@ -94,7 +94,8 @@ New query pages can also be created explicitly, by using either the **New Query*
 
 Each entry in a query results page represents a symbol or text string that complies to the search criteria. The entry is composed of four sections:
 
-- The path of the file in which the symbol or string were found
+- The path of the file in which the symbol or string were found, relative to the project's
+  source root if the file is under it (hold the mouse over the path to see the full one)
 - The name of the function containing the symbol or text string
 - The line number in this file
 - The text of this line
@@ -117,7 +118,8 @@ Right-clicking a query result in either a query window or a call-tree dialogue d
 
 - **Copy File**
 
-  Copies the file path part of a result record to the clipboard (the copy commands are available depending on the position of the mouse cursor).
+  Copies the full path of the file in a result record to the clipboard (the copy commands
+  are available depending on the position of the mouse cursor).
 
 - **Copy Function**
 
@@ -145,7 +147,12 @@ Right-clicking a query result in either a query window or a call-tree dialogue d
 
 ## Filtering Query Results
 
-It is often the case the a query results in an abundance of information. KScope allows the user to filter query results in order to show only those results that the user finds interesting, an action referred to as "Filtering". Filtering is done by matching patterns on any of the query record fields (file name, function, line number and line text).
+It is often the case that a query results in an abundance of information. KScope allows
+the user to filter query results in order to show only those results that the user finds
+interesting, an action referred to as "Filtering". Filtering is done by matching patterns
+on any of the query record fields (file name, function, line number and line text). File
+names are matched as they are shown: for files under the source root, the pattern is
+compared to the path relative to it.
 
 The Filter Query Results dialogue is invoked from the query context menu (see [Query Result Options](#query-results-options)).
 

@@ -16,6 +16,9 @@
 * Improved: Accurate progress for building the database and for queries
 * Improved: New colours and fonts apply to open call graphs, too
 * Improved: The file tree lists directories first
+* Improved: The file list, query results, call trees and other lists of source lines show
+  paths relative to the source root of the project. Tool-tips and "Copy File" give the
+  full path, and filters match the path as shown
 * Improved: Message boxes, file dialogues and icons follow the desktop's Qt style and icon
   theme
 * Improved: Each editor has its own status bar, line numbers and a mini-map
@@ -28,6 +31,7 @@
 * Bug fix: Follow directory changes in the output of make 4
 * Bug fix: Stopping a build reports "Error" instead of "Success"
 * Bug fix: Line numbers in restored query pages are sorted numerically
+* Bug fix: The file list no longer shortens paths outside the source root
 * Bug fix: "Defaults" in the preferences no longer duplicates the colour and font lists
 * Bug fix: Cscope options of temporary projects are no longer random
 * Bug fix: Do not crash when restoring a session without open files, or at the ends of a

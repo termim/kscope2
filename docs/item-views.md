@@ -28,6 +28,12 @@ Dialogues with such lists are `QueryViewDlg`, `SymbolDlg`, `BookmarksDlg`, `Make
 - **Column widths.** `fitColumnsToContents()` makes a column as wide as its title and its
   longest entry. It grows when longer entries arrive and does not shrink by itself. A list
   that is too narrow scrolls sideways.
+- **File paths.** The file list and all `QueryView`s (query results, history, call trees,
+  make errors, Global Bookmarks) show paths under the source root relative to it, using
+  `ProjectBase::relativePath()`. Other paths stay absolute. Only the shown text is
+  shortened: `FileList` keeps the path as item data, and a `QueryView` shortens it in a
+  delegate, so `text(1)`, saved files and requests to open a file have the stored path.
+  Tool-tips and Copy File give the absolute path. The filter matches the path as shown.
 - **Searching.** `SearchList::findItem()` ignores the case, starts at the current item and
   wraps around. An exact match wins over a match at the start, and that over a match
   inside the text. Up and Down in the edit field move between the rows that start with the
@@ -62,35 +68,39 @@ change; see [Settings flow](configuration.md#settings-flow).
 | `QueryWidget::setBriefCaptions(bool)`                | Short captions of query pages                     |
 | `SymbolDlg::setFastProfile(bool)`                    | Whether the hint list starts by itself            |
 
+The source root is not a setting but belongs to the project. `KScope::setSourceRoot()`
+passes it to `FileView::setRoot()` and the static `QueryView::setSourceRoot()` when a
+project is opened, its properties change, or it is closed (then the root is empty).
+
 When the user clicks a header of the tag list, `CtagsList::sortOrderChanged()` reports the
 new order. `EditorPage` forwards the signal and `KScope` stores the order.
 
 ## Logging
 
-| Category                   | Messages                                             |
-|----------------------------|------------------------------------------------------|
-| `kscope.app.searchlist`    | Searches, keys, selected items                       |
-| `kscope.query.view`        | Records added, sorting, filter, removed rows         |
-| `kscope.query.resultsmenu` | Menu shown, chosen action                            |
-| `kscope.query.driver`      | Start and end of queries                             |
-| `kscope.query.viewdlg`     | Queries of the results dialogue                      |
-| `kscope.query.page`        | Pages created, saved and loaded, bad files, history  |
-| `kscope.query.widget`      | Pages added and closed, page menu                    |
-| `kscope.query.symbol`      | Hint queries                                         |
-| `kscope.calltree.tree`     | Nodes queried, trees saved                           |
-| `kscope.make`              | Start of make, errors, failures to run               |
-| `kscope.editor.bookmarks`  | Selected bookmark                                    |
-| `kscope.editor.ctags`      | Tags loaded, sort order, search for the current line |
-| `kscope.project.filelist`  | Settings, sorting, root directory, requested files   |
-| `kscope.project`           | The Project Files dialogue                           |
+| Category                   | Messages                                                  |
+|----------------------------|-----------------------------------------------------------|
+| `kscope.app.searchlist`    | Searches, keys, selected items                            |
+| `kscope.query.view`        | Records added, sorting, filter, source root, removed rows |
+| `kscope.query.resultsmenu` | Menu shown, chosen action                                 |
+| `kscope.query.driver`      | Start and end of queries                                  |
+| `kscope.query.viewdlg`     | Queries of the results dialogue                           |
+| `kscope.query.page`        | Pages created, saved and loaded, bad files, history       |
+| `kscope.query.widget`      | Pages added and closed, page menu                         |
+| `kscope.query.symbol`      | Hint queries                                              |
+| `kscope.calltree.tree`     | Nodes queried, trees saved                                |
+| `kscope.make`              | Start of make, errors, failures to run                    |
+| `kscope.editor.bookmarks`  | Selected bookmark                                         |
+| `kscope.editor.ctags`      | Tags loaded, sort order, search for the current line      |
+| `kscope.project.filelist`  | Settings, sorting, root directory, requested files        |
+| `kscope.project`           | The Project Files dialogue                                |
 
 ## Tests
 
-| Test          | Source                      | Checks                                                                                           |
-|---------------|-----------------------------|--------------------------------------------------------------------------------------------------|
-| `queryviews`  | `tests/tst_queryviews.cpp`  | Results, sorting, filter, next and previous, copy, saved pages, history, call trees, make errors |
-| `querywidget` | `tests/tst_querywidget.cpp` | Pages, captions, lock, closing, page menu                                                        |
-| `lists`       | `tests/tst_lists.cpp`       | Search order and keys, file list and tree, project files, tag list, symbol hints                 |
+| Test          | Source                      | Checks                                                                                                           |
+|---------------|-----------------------------|------------------------------------------------------------------------------------------------------------------|
+| `queryviews`  | `tests/tst_queryviews.cpp`  | Results, sorting, filter, next and previous, copy, relative paths, saved pages, history, call trees, make errors |
+| `querywidget` | `tests/tst_querywidget.cpp` | Pages, captions, lock, closing, page menu                                                                        |
+| `lists`       | `tests/tst_lists.cpp`       | Search order and keys, file list and tree, relative paths, project files, tag list, symbol hints                 |
 
 Widgets that start cscope themselves run `tests/fixtures/fake-cscope.sh` in these tests.
 It prints the file named by `KSCOPE_FAKE_CSCOPE_OUT` and writes each call to

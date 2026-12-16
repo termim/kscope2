@@ -2,7 +2,10 @@
 
 Bookmarks provide an easy way to navigate through a defined set of positions in the source code. Most editors support the concept of bookmarks as tags attached to lines in a source file. KScope can enhance the usablity of per-file markers by enabling users to access the bookmarks currently defined in all open files. KScope also saves and restores these bookmarks as part of its session-management services.
 
-The **Bookmarks** dialogue is invoked by the **Go → Global Bookmarks** menu command. Once open, it displays the set bookmarks among all currently-open files. This includes the file path, the source line and the line's text (similar to other source views available in KScope).
+The **Bookmarks** dialogue is invoked by the **Go → Global Bookmarks** menu command. Once
+open, it displays the set bookmarks among all currently-open files. This includes the file
+path (relative to the project's source root), the source line and the line's text (similar
+to other source views available in KScope).
 
 ![The Bookmarks dialogue](bookmarks.png)
 

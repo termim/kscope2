@@ -46,7 +46,11 @@ Note that this dialogue is intended for creating an empty project only, and has 
 
 - **Source Root (Optional)**
 
-  The top-level directory that contains the source files to be included in the project. This path only serves as a hint to KScope, as files may later be added from different directories as well By default, this value is set to the root directory.
+  The top-level directory that contains the source files to be included in the project.
+  This path only serves as a hint to KScope, as files may later be added from different
+  directories as well. By default, this value is set to the root directory. KScope shows
+  the paths of files under this directory relative to it, unless it is the root directory
+  of the file system.
 
 ### File Types
 
