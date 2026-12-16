@@ -561,6 +561,50 @@ bool Project::create(const QString& sName, const QString& sPath,
 	return true;
 }
 
+/**
+ * Completes the configuration file of a project that cannot be opened. Sets
+ * the version, and adds the entries that are missing. Entries that can be read,
+ * including those of the last session, are kept.
+ * @param	sName	The project's name, if the file has none
+ * @param	sPath	The full path of the project's directory
+ * @param	opt		The options to use for missing entries
+ * @return	true if successful, false otherwise
+ */
+bool Project::repair(const QString& sName, const QString& sPath,
+	const Options& opt)
+{
+	KConfig conf(sPath + "/cscope.proj", KConfig::SimpleConfig);
+	KConfig confNew(QString(), KConfig::SimpleConfig);
+	int nAdded = 0;
+
+	// The entries of a complete file (in memory only)
+	KConfigGroup(&confNew, QStringLiteral("Project")).writeEntry("Name", sName);
+	writeOptions(&confNew, opt);
+	
+	// Add those that are missing
+	for (const char* szGroup : {"Project", "AutoCompletion"}) {
+		const KConfigGroup grpNew(&confNew, QLatin1String(szGroup));
+		KConfigGroup grp(&conf, QLatin1String(szGroup));
+		const QStringList slKeys = grpNew.keyList();
+		for (const QString& sKey : slKeys) {
+			if (!grp.hasKey(sKey)) {
+				grp.writeEntry(sKey, grpNew.readEntry(sKey, QString()));
+				nAdded++;
+			}
+		}
+	}
+	
+	versionGroup(&conf).writeEntry("Version", PROJECT_CONFIG_VER);
+	if (!Kde3Config::syncConfig(&conf)) {
+		qCWarning(lcProject) << "failed to write" << conf.name();
+		return false;
+	}
+
+	qCDebug(lcProject) << "project file repaired in" << sPath << "added"
+		<< nAdded << "entries";
+	return true;
+}
+
 void Project::writeOptions(KConfig* pConf, const Options& opt)
 {
 	KConfigGroup grp(pConf, QStringLiteral("Project"));

@@ -432,6 +432,9 @@ void TestForms::newProjectAccept()
 		ProjectBase::Options opt;
 		dlg.getOptions(opt);
 		QCOMPARE(opt.sSrcRootPath, QDir::homePath());
+
+		// The dialog may be shown again, with the text as entered
+		QCOMPARE(dlg.m_pSrcRootRequester->url(), QString("/no/such/dir"));
 	}
 	{
 		// That of an existing project becomes "/"

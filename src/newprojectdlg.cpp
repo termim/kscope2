@@ -30,6 +30,7 @@
 #include <QRegularExpression>
 #include <KLocalizedString>
 #include "newprojectdlg.h"
+#include "projectmanager.h"
 
 /**
  * Class constructor.
@@ -76,7 +77,7 @@ NewProjectDlg::NewProjectDlg(bool bNewProj, QWidget* pParent) :
 		// in the home directory than anywhere in the file system
 		ProjectBase::getDefOptions(opt);
 		opt.sSrcRootPath = QDir::homePath();
-		qCDebug(lcProject) << "[FIX] default source root" << opt.sSrcRootPath;
+		qCDebug(lcProject) << "default source root" << opt.sSrcRootPath;
 		setProperties("", "", opt);
 	}
 	else {
@@ -164,9 +165,18 @@ QString NewProjectDlg::getName()
 QString NewProjectDlg::getPath()
 {
 	if (m_pHiddenDirCheck->isChecked())
-		return QString(m_pSrcRootRequester->url()) + "/.cscope";
+		return getSrcRoot() + "/.cscope";
 	
 	return m_pPathRequester->url();
+}
+
+/**
+ * @return	The source root chosen by accept(), or the text in the dialog before
+ *			that
+ */
+QString NewProjectDlg::getSrcRoot() const
+{
+	return m_sSrcRoot.isEmpty() ? m_pSrcRootRequester->url() : m_sSrcRoot;
 }
 
 /**
@@ -175,7 +185,7 @@ QString NewProjectDlg::getPath()
  */
 void NewProjectDlg::getOptions(ProjectBase::Options& opt)
 {
-	opt.sSrcRootPath = m_pSrcRootRequester->url();
+	opt.sSrcRootPath = getSrcRoot();
 	opt.slFileTypes = m_slTypes;
 	opt.bKernel = m_pKernelCheck->isChecked();
 	opt.bInvIndex = m_pInvCheck->isChecked();
@@ -201,7 +211,48 @@ void NewProjectDlg::getOptions(ProjectBase::Options& opt)
 }
 
 /**
+ * Asks what to do with the existing project in the chosen directory: open it
+ * or, if this is not possible, repair or re-create it.
+ * @return	true to use this project, false to return to the dialog
+ */
+bool NewProjectDlg::askExisting()
+{
+	if (ProjectManager::canOpen(m_sExistingProj)) {
+		m_existingAction = OpenExisting;
+		return QMessageBox::question(this, i18n("KScope"), i18n("The directory "
+			"%1 already contains a project.\nWould you like to open this "
+			"project instead?", m_sExistingProj)) == QMessageBox::Yes;
+	}
+	
+	QMessageBox box(QMessageBox::Warning, i18n("KScope"), i18n("The directory "
+		"%1 already contains a project, but its project file (cscope.proj) is "
+		"damaged or not compatible with this version of KScope.\nWould you like "
+		"to repair or re-create it?", m_sExistingProj), QMessageBox::Cancel, this);
+	box.setInformativeText(i18n("Repair keeps the settings found in the file, and "
+		"takes only missing ones from the New Project dialogue. Re-create takes "
+		"all settings from the dialogue.\nBoth keep the list of source files and "
+		"a backup of the old project file."));
+	QPushButton* pRepair = box.addButton(i18n("&Repair"),
+		QMessageBox::AcceptRole);
+	QPushButton* pRecreate = box.addButton(i18n("Re-&create"),
+		QMessageBox::AcceptRole);
+	box.setDefaultButton(pRepair);
+	box.exec();
+	
+	if (box.clickedButton() == pRepair)
+		m_existingAction = RepairExisting;
+	else if (box.clickedButton() == pRecreate)
+		m_existingAction = RecreateExisting;
+	else
+		return false;
+	
+	return true;
+}
+
+/**
  * Ends the dialog after the user has clicked the "OK" button.
+ * If the directory of a new project already holds a project, asks whether to
+ * use that one instead. The dialog stays open if the user does not want this.
  */
 void NewProjectDlg::accept()
 {
@@ -221,22 +272,40 @@ void NewProjectDlg::accept()
 		}
 	}
 	
-	// Fill the string list with all file types
-	nCount = (int)m_pTypesList->count();
-	for (i = 0; i < nCount; i++)
-		m_slTypes.append(m_pTypesList->item(i)->text());
-
 	// Clean-up the source root. A missing directory is replaced by the default
 	QDir dir(m_pSrcRootRequester->url());
 	if (dir.exists()) {
-		m_pSrcRootRequester->setUrl(dir.absolutePath());
+		m_sSrcRoot = dir.absolutePath();
 	}
 	else {
-		const QString sRoot = m_bNewProj ? QDir::homePath() : QString("/");
-		qCDebug(lcProject) << "[FIX] missing source root" << dir.path()
-			<< "replaced by" << sRoot;
-		m_pSrcRootRequester->setUrl(sRoot);
+		m_sSrcRoot = m_bNewProj ? QDir::homePath() : QString("/");
+		qCDebug(lcProject) << "missing source root" << dir.path()
+			<< "replaced by" << m_sSrcRoot;
 	}
+
+	// The dialog for a new project may be shown again: keep the text as entered
+	if (!m_bNewProj)
+		m_pSrcRootRequester->setUrl(m_sSrcRoot);
+
+	// Offer to open a project that exists in the chosen directory. The source
+	// root must be final, as it may contain this directory
+	if (m_bNewProj) {
+		m_sExistingProj = ProjectManager::findProject(getName(), getPath());
+		if (!m_sExistingProj.isEmpty()) {
+			qCDebug(lcProject) << "project exists in" << m_sExistingProj;
+			if (!askExisting()) {
+				qCDebug(lcProject) << "back to the new project dialog";
+				m_sExistingProj.clear();
+				return;
+			}
+		}
+	}
+
+	// Fill the string list with all file types (the dialog may be shown again)
+	m_slTypes.clear();
+	nCount = (int)m_pTypesList->count();
+	for (i = 0; i < nCount; i++)
+		m_slTypes.append(m_pTypesList->item(i)->text());
 
 	qCDebug(lcProject) << "project dialog accepted, name" << getName()
 		<< "path" << getPath();

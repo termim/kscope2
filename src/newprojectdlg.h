@@ -91,6 +91,27 @@ public:
 	QString getPath();
 	void getOptions(ProjectBase::Options&);
 	
+	/** What to do with an existing project in the chosen directory. */
+	enum ExistingAction {
+		/** Open it as it is */
+		OpenExisting,
+		/** Add what is missing in its project file, then open it */
+		RepairExisting,
+		/** Write a new project file, then open it */
+		RecreateExisting
+	};
+	
+	/**
+	 * @return	The directory of an existing project that the user wants to use
+	 *			instead of creating a new one, or an empty string
+	 */
+	const QString& getExistingProject() const { return m_sExistingProj; }
+	
+	/**
+	 * @return	What to do with the project in getExistingProject()
+	 */
+	ExistingAction getExistingAction() const { return m_existingAction; }
+	
 protected slots:
 	void accept() override;
 	void slotAddType();
@@ -100,6 +121,19 @@ protected slots:
 private:
 	/** The file MIME-types associated with the new project. */
 	QStringList m_slTypes;
+	
+	/** The source root set by accept(). It differs from the text in the dialog if
+		a new project has a missing directory there. */
+	QString m_sSrcRoot;
+	
+	/** The existing project to open instead of creating a new one. */
+	QString m_sExistingProj;
+	
+	/** What to do with the existing project. */
+	ExistingAction m_existingAction = OpenExisting;
+	
+	QString getSrcRoot() const;
+	bool askExisting();
 	
 	/** A sub-dialogue for configuring symbol auto-completion parameters. */
 	AutoCompletionDlg* m_pAutoCompDlg;

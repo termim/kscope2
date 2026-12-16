@@ -128,6 +128,10 @@ private slots:
 	void openErrors();
 	void createProject_data();
 	void createProject();
+	void findHiddenProject();
+	void repairProject_data();
+	void repairProject();
+	void repairFails();
 	void setOptionsRoundTrip();
 	void cscopeFiles();
 	void updateFileList();
@@ -303,9 +307,10 @@ void TestProject::createProject_data()
 		<< QStringLiteral("p");
 	QTest::newRow("dot-cscope") << QStringLiteral("src")
 		<< QStringLiteral("src/.cscope") << true << QStringLiteral("src/.cscope");
-	QTest::newRow("existing") << QStringLiteral("p") << QString() << false
-		<< QStringLiteral("Cannot create a project inside an existing "
-			"directory (@/p)");
+	QTest::newRow("existing") << QStringLiteral("p") << QString() << true
+		<< QStringLiteral("p");
+	QTest::newRow("existing dot-cscope") << QStringLiteral("src/.cscope")
+		<< QStringLiteral("src/.cscope") << true << QStringLiteral("src/.cscope");
 	QTest::newRow("missing-parent") << QString() << QStringLiteral("nope")
 		<< false << QStringLiteral("The requested parent directory (@/nope) "
 			"does not exist");
@@ -345,6 +350,142 @@ void TestProject::createProject()
 	QVERIFY(QFile::exists(sProjDir + "/cscope.proj"));
 	QVERIFY(mgr.open(sProjDir));
 	QCOMPARE(mgr.curProject()->getName(), QStringLiteral("p"));
+
+	// An existing project is never overwritten
+	const QString sPathArg = sPath.isEmpty() ? sBase : sBase + "/" + sPath;
+	QCOMPARE(ProjectManager::findProject(QStringLiteral("p"), sPathArg),
+		sBase + "/" + sExpect);
+	opt.sSrcRootPath = QStringLiteral("/other");
+	QVERIFY(!mgr.create(QStringLiteral("p"), sPathArg, opt, sProjDir, &sError));
+	QCOMPARE(sError, QStringLiteral("The directory %1/%2 already contains a "
+		"project").arg(sBase, sExpect));
+	QVERIFY(mgr.open(sBase + "/" + sExpect));
+	QCOMPARE(mgr.curProject()->getSourceRoot(), QStringLiteral("/"));
+}
+
+// The project in a hidden directory is found, not one in a directory below it
+void TestProject::findHiddenProject()
+{
+	QTemporaryDir tmp;
+	QVERIFY(tmp.isValid());
+	const QString sHidden = QDir(tmp.path()).canonicalPath() + "/.cscope";
+	QVERIFY(QDir().mkpath(sHidden + "/p"));
+	QVERIFY(writeFile(sHidden + "/p/cscope.proj", "Version=2\n"));
+	QCOMPARE(ProjectManager::findProject(QStringLiteral("p"), sHidden),
+		QString());
+	QVERIFY(writeFile(sHidden + "/cscope.proj", "Version=2\n"));
+	QCOMPARE(ProjectManager::findProject(QStringLiteral("p"), sHidden), sHidden);
+}
+
+void TestProject::repairProject_data()
+{
+	QTest::addColumn<QByteArray>("baFile");
+	QTest::addColumn<bool>("bKeep");
+	QTest::addColumn<QString>("sName");
+	QTest::addColumn<uint>("nTabWidth");
+	QTest::addColumn<QString>("sLastFile");
+
+	const QByteArray baSession("\n[Session]\nLastOpenFile=/a.c\n");
+	const QByteArray baOld("Version=1\n\n[Project]\nName=old\nTabWidth=3\n" +
+		baSession);
+	const QByteArray baNoName("Version=2\n\n[Project]\nTabWidth=3\n" +
+		baSession);
+	const QByteArray baGarbage("\x01\x02[[\n=\nxx\xff\n[Proj");
+
+	QTest::newRow("version, repair") << baOld << true << "old" << 3u << "/a.c";
+	QTest::newRow("version, new") << baOld << false << "p" << 5u << "";
+	QTest::newRow("name, repair") << baNoName << true << "p" << 3u << "/a.c";
+	QTest::newRow("name, new") << baNoName << false << "p" << 5u << "";
+	QTest::newRow("garbage, repair") << baGarbage << true << "p" << 5u << "";
+	QTest::newRow("garbage, new") << baGarbage << false << "p" << 5u << "";
+	QTest::newRow("empty, repair") << QByteArray() << true << "p" << 5u << "";
+}
+
+// A project file that cannot be opened is completed or replaced
+void TestProject::repairProject()
+{
+	QFETCH(QByteArray, baFile);
+	QFETCH(bool, bKeep);
+	QFETCH(QString, sName);
+	QFETCH(uint, nTabWidth);
+	QFETCH(QString, sLastFile);
+	QTemporaryDir tmp;
+	ProjectBase::Options opt, res;
+	QString sError;
+	QVERIFY(tmp.isValid());
+	const QString sFile = tmp.path() + "/cscope.proj";
+	QVERIFY(writeFile(sFile, baFile));
+	QVERIFY(writeFile(sFile + ".bak", "earlier"));
+	QVERIFY(writeFile(tmp.path() + "/cscope.files", "/a.c\n"));
+
+	// The check changes nothing
+	QVERIFY(!ProjectManager::canOpen(tmp.path()));
+	QFile file(sFile);
+	QVERIFY(file.open(QIODevice::ReadOnly));
+	QCOMPARE(file.readAll(), baFile);
+	file.close();
+
+	ProjectBase::getDefOptions(opt);
+	opt.sSrcRootPath = QStringLiteral("/root");
+	opt.nTabWidth = 5;
+	QVERIFY2(ProjectManager::repair(tmp.path(), QStringLiteral("p"), opt, bKeep,
+		&sError), qPrintable(sError));
+	QVERIFY(ProjectManager::canOpen(tmp.path()));
+
+	Project proj;
+	QVERIFY(proj.open(tmp.path()));
+	QCOMPARE(proj.getName(), sName);
+	proj.getOptions(res);
+	QCOMPARE(res.nTabWidth, nTabWidth);
+	QCOMPARE(res.sSrcRootPath, opt.sSrcRootPath);
+	QCOMPARE(res.slFileTypes, opt.slFileTypes);
+	QCOMPARE(res.sCtagsCmd, opt.sCtagsCmd);
+	QCOMPARE(res.bACEnabled, opt.bACEnabled);
+	Project::Session sess;
+	proj.loadSession(sess);
+	QCOMPARE(sess.sLastFile, sLastFile);
+
+	// Other files stay, and so does the old project file
+	QCOMPARE(readFile(tmp.path() + "/cscope.files"), QStringLiteral("/a.c\n"));
+	QCOMPARE(readFile(sFile + ".bak"), QStringLiteral("earlier"));
+	QFile backup(sFile + ".bak2");
+	QVERIFY(backup.open(QIODevice::ReadOnly));
+	QCOMPARE(backup.readAll(), baFile);
+}
+
+// Nothing is changed if the old project file cannot be saved
+void TestProject::repairFails()
+{
+	QTemporaryDir tmp;
+	ProjectBase::Options opt;
+	QVERIFY(tmp.isValid());
+	const QString sFile = tmp.path() + "/cscope.proj";
+	QVERIFY(writeFile(sFile, "Version=1\n"));
+	ProjectBase::getDefOptions(opt);
+
+	const QFile::Permissions perm = QFile::permissions(tmp.path());
+	QVERIFY(QFile::setPermissions(tmp.path(),
+		QFile::ReadOwner | QFile::ExeOwner));
+	const bool bWritable = QFileInfo(tmp.path()).isWritable();
+	QString sRepair, sCreate;
+	bool bRepair = false, bCreate = false;
+	if (!bWritable) {
+		bRepair = ProjectManager::repair(tmp.path(), "p", opt, true, &sRepair);
+		bCreate = ProjectManager::repair(tmp.path(), "p", opt, false, &sCreate);
+	}
+	QVERIFY(QFile::setPermissions(tmp.path(), perm));
+	if (bWritable)
+		QSKIP("the user may write to any directory");
+
+	const QString sExpect = QStringLiteral("Failed to back up the project file "
+		"(%1)").arg(sFile);
+	QVERIFY(!bRepair);
+	QVERIFY(!bCreate);
+	QCOMPARE(sRepair, sExpect);
+	QCOMPARE(sCreate, sExpect);
+	QCOMPARE(readFile(sFile), QStringLiteral("Version=1\n"));
+	QCOMPARE(QDir(tmp.path()).entryList(QDir::Files),
+		QStringList(QStringLiteral("cscope.proj")));
 }
 
 // Project properties changed through setOptions() survive a reopen

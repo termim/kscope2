@@ -12,6 +12,9 @@ directory with the sources.
 `cscope.proj` is a KConfig file. KScope opens the project *directory*. Opening fails if
 `Version` is not 2 or if the key `Name` is missing.
 
+`ProjectManager::repair()` makes such a file usable again. It saves the old file as
+`cscope.proj.bak`, or as `cscope.proj.bak2` and so on if that exists.
+
 `Version` is in the group without a name and therefore comes before the first `[group]`.
 
 | Group            | Key               | Type                      | If missing | Meaning                                                          |

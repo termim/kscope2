@@ -1255,6 +1255,9 @@ private slots:
 	void projectOf162();
 	void createHiddenProject();
 	void createNamedProject();
+	void createInExistingDir();
+	void createExistingProject();
+	void createBrokenProject();
 	void projectFilesDialog();
 	void projectFilesUpdate();
 	void fileCheckNothing();
@@ -4997,7 +5000,7 @@ void TestApplication::createHiddenProject()
 
 /**
  * A project in a named directory, the question about the open project, and the
- * errors for a bad name and an existing directory.
+ * errors for a bad name and a directory that cannot be created.
  */
 void TestApplication::createNamedProject()
 {
@@ -5039,21 +5042,242 @@ void TestApplication::createNamedProject()
 	QVERIFY(QApplication::activeModalWidget() == nullptr);
 	QVERIFY(box.m_pWindow->windowTitle().startsWith(QLatin1String("sample2")));
 
-	// Yes closes it; <root>/.cscope exists already
+	// Yes closes it; a file with the name of the project is an error, after
+	// which the dialogue returns with its values
 	QString sError;
+	bool bReturned = false;
+	QVERIFY(createFile(dirParent.filePath(QStringLiteral("plain"))));
 	answerMessageBox(&context, QMessageBox::Yes, &sText);
 	onDialog<NewProjectDlg>(&context, [&](NewProjectDlg* pDlg) {
 		QVERIFY(!box.action("project_close")->isEnabled());
-		pDlg->m_pNameEdit->setText(QStringLiteral("sample"));
-		pDlg->m_pHiddenDirCheck->setChecked(true);
+		pDlg->m_pNameEdit->setText(QStringLiteral("plain"));
+		pDlg->m_pPathRequester->setUrl(dirParent.path());
 		pDlg->m_pSrcRootRequester->setUrl(box.root());
-		answerMessageBox(&context, QMessageBox::Ok, &sError);
+		pDlg->m_pTypesEdit->setText(QStringLiteral("*.y"));
+		pDlg->m_pAddButton->click();
+		onDialog<QMessageBox>(&context, [&](QMessageBox* pBox) {
+			sError = pBox->text();
+			onDialog<NewProjectDlg>(&context, [&](NewProjectDlg* pAgain) {
+				bReturned = true;
+				QCOMPARE(pAgain->m_pNameEdit->text(), QStringLiteral("plain"));
+				QCOMPARE(pAgain->m_pPathRequester->url(), dirParent.path());
+				QCOMPARE(pAgain->m_pSrcRootRequester->url(), box.root());
+				QCOMPARE(pAgain->m_pTypesList->count(), 3);
+				pAgain->m_pNameEdit->setText(QStringLiteral("plain2"));
+				onDialog<ProjectFilesDlg>(&context, [](ProjectFilesDlg* pFiles) {
+					pFiles->m_pCancelButton->click();
+				});
+				pAgain->m_pCreateButton->click();
+			});
+			pBox->button(QMessageBox::Ok)->click();
+		});
 		pDlg->m_pCreateButton->click();
 	});
 	box.action("project_new")->trigger();
-	QCOMPARE(sError, QStringLiteral("Cannot create a project inside an existing "
-		"directory (%1)").arg(box.projDir()));
-	QVERIFY(!box.action("project_close")->isEnabled());
+	QCOMPARE(sError, QStringLiteral("Failed to create the project directory "
+		"(%1/plain)").arg(QDir(dirParent.path()).canonicalPath()));
+	QVERIFY(bReturned);
+	QVERIFY(box.m_pWindow->windowTitle().startsWith(QLatin1String("plain2")));
+
+	// The file types are stored once
+	KConfig conf(dirParent.filePath(QStringLiteral("plain2/cscope.proj")),
+		KConfig::SimpleConfig);
+	QCOMPARE(conf.group(QStringLiteral("Project")).readEntry("FileTypes",
+		QString()), QStringLiteral("*.c *.h *.y"));
+}
+
+/**
+ * New Project in an existing directory without a project: its files stay, and
+ * an existing file list becomes the list of the project.
+ */
+void TestApplication::createInExistingDir()
+{
+	Sandbox box;
+	QTemporaryDir dirParent;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	const QString sDir = dirParent.filePath(QStringLiteral("import"));
+	QVERIFY(QDir().mkdir(sDir));
+	QVERIFY(createFile(sDir + QStringLiteral("/notes.txt")));
+	const QString sList = sDir + QStringLiteral("/cscope.files");
+	QVERIFY(QFile::copy(box.projDir() + QStringLiteral("/cscope.files"), sList));
+	const QString sStored = readFile(sList);
+
+	onDialog<NewProjectDlg>(&context, [&](NewProjectDlg* pDlg) {
+		pDlg->m_pNameEdit->setText(QStringLiteral("import"));
+		pDlg->m_pPathRequester->setUrl(dirParent.path());
+		pDlg->m_pSrcRootRequester->setUrl(box.root());
+		pDlg->m_pCreateButton->click();
+	});
+	box.action("project_new")->trigger();
+	QTRY_VERIFY_WITH_TIMEOUT(QFile::exists(sDir + QStringLiteral("/cscope.out")) &&
+		box.m_pWindow->findChild<ProgressDlg*>() == nullptr, TIMEOUT);
+	QVERIFY(box.m_pWindow->windowTitle().startsWith(QLatin1String("import")));
+	QVERIFY(QFile::exists(sDir + QStringLiteral("/cscope.proj")));
+	QVERIFY(QFile::exists(sDir + QStringLiteral("/notes.txt")));
+	QCOMPARE(readFile(sList), sStored);
+	QCOMPARE(box.listedFiles().size(), s_slSources.size());
+}
+
+/**
+ * New Project for a directory that holds a project already: Yes opens that
+ * project, and No returns to the dialogue, which keeps the values.
+ */
+void TestApplication::createExistingProject()
+{
+	const QString sQuestion = QStringLiteral("The directory %1 already contains "
+		"a project. Would you like to open this project instead?");
+	Sandbox box;
+	QTemporaryDir dirParent;
+	QObject context;
+	QString sText;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	const QString sProjFile = box.projDir() + QStringLiteral("/cscope.proj");
+	const QString sStored = readFile(sProjFile);
+
+	// A hidden directory: No, then Yes
+	onDialog<NewProjectDlg>(&context, [&](NewProjectDlg* pDlg) {
+		pDlg->m_pNameEdit->setText(QStringLiteral("other"));
+		pDlg->m_pHiddenDirCheck->setChecked(true);
+		pDlg->m_pSrcRootRequester->setUrl(box.root());
+		answerMessageBox(&context, QMessageBox::No, &sText);
+		pDlg->m_pCreateButton->click();
+		QCOMPARE(sText.simplified(), sQuestion.arg(box.projDir()));
+		QVERIFY(pDlg->isVisible());
+		QCOMPARE(pDlg->m_pNameEdit->text(), QStringLiteral("other"));
+		QVERIFY(pDlg->m_pHiddenDirCheck->isChecked());
+		QCOMPARE(pDlg->m_pSrcRootRequester->url(), box.root());
+
+		answerMessageBox(&context, QMessageBox::Yes, &sText);
+		pDlg->m_pCreateButton->click();
+		QVERIFY(!pDlg->isVisible());
+	});
+	box.action("project_new")->trigger();
+	QVERIFY(box.waitBuilt());
+	QVERIFY(box.m_pWindow->windowTitle().startsWith(QLatin1String("sample")));
+	QCOMPARE(box.storedFiles(), box.paths(s_slSources));
+	QCOMPARE(readFile(sProjFile), sStored);
+	QVERIFY(box.closeProject());
+
+	// A named directory: No, then another name
+	const QString sNamed = QDir(dirParent.path()).canonicalPath() +
+		QStringLiteral("/sample2");
+	QVERIFY(QDir().mkdir(sNamed));
+	QVERIFY(QFile::copy(sProjFile, sNamed + QStringLiteral("/cscope.proj")));
+	onDialog<NewProjectDlg>(&context, [&](NewProjectDlg* pDlg) {
+		pDlg->m_pNameEdit->setText(QStringLiteral("sample2"));
+		pDlg->m_pPathRequester->setUrl(dirParent.path());
+		pDlg->m_pSrcRootRequester->setUrl(box.root());
+		answerMessageBox(&context, QMessageBox::No, &sText);
+		pDlg->m_pCreateButton->click();
+		QCOMPARE(sText.simplified(), sQuestion.arg(sNamed));
+		QVERIFY(pDlg->isVisible());
+
+		// The project directory as the path
+		pDlg->m_pPathRequester->setUrl(sNamed);
+		pDlg->m_pNameEdit->setText(QStringLiteral("other"));
+		sText.clear();
+		answerMessageBox(&context, QMessageBox::No, &sText);
+		pDlg->m_pCreateButton->click();
+		QCOMPARE(sText.simplified(), sQuestion.arg(sNamed));
+		QVERIFY(pDlg->isVisible());
+		QVERIFY(!QFile::exists(sNamed + QStringLiteral("/other")));
+
+		pDlg->m_pPathRequester->setUrl(dirParent.path());
+		pDlg->m_pNameEdit->setText(QStringLiteral("sample3"));
+		pDlg->m_pCreateButton->click();
+	});
+	onDialog<ProjectFilesDlg>(&context, [](ProjectFilesDlg* pDlg) {
+		pDlg->m_pCancelButton->click();
+	});
+	box.action("project_new")->trigger();
+	QVERIFY(box.m_pWindow->windowTitle().startsWith(QLatin1String("sample3")));
+
+	// The file types are stored once
+	KConfig conf(dirParent.filePath(QStringLiteral("sample3/cscope.proj")),
+		KConfig::SimpleConfig);
+	QCOMPARE(conf.group(QStringLiteral("Project")).readEntry("FileTypes",
+		QString()), QStringLiteral("*.c *.h"));
+}
+
+/**
+ * New Project for a directory with a project that cannot be opened: Cancel
+ * returns to the dialogue, Repair keeps the settings in the file, and
+ * Re-create takes those of the dialogue. The file list and a copy of the old
+ * file stay.
+ */
+void TestApplication::createBrokenProject()
+{
+	const QByteArray baBroken("Version=1\n\n[Project]\nName=old\nTabWidth=3\n");
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	const QString sProjFile = box.projDir() + QStringLiteral("/cscope.proj");
+	const QString sList = box.projDir() + QStringLiteral("/cscope.files");
+	const QString sListed = readFile(sList);
+	const auto breakProject = [&]() {
+		QFile file(sProjFile);
+		return file.open(QIODevice::WriteOnly | QIODevice::Truncate) &&
+			file.write(baBroken) == baBroken.size();
+	};
+	const auto answer = [&](const QString& sButton) {
+		onDialog<QMessageBox>(&context, [sButton](QMessageBox* pBox) {
+			for (QAbstractButton* pButton : pBox->buttons()) {
+				if (pButton->text().remove('&') == sButton) {
+					pButton->click();
+					return;
+				}
+			}
+			QTest::qFail(qPrintable(QStringLiteral("no button %1 in: %2").arg(
+				sButton, pBox->text())), __FILE__, __LINE__);
+			pBox->reject();
+		});
+	};
+	const auto fill = [&](NewProjectDlg* pDlg) {
+		pDlg->m_pNameEdit->setText(QStringLiteral("fresh"));
+		pDlg->m_pHiddenDirCheck->setChecked(true);
+		pDlg->m_pSrcRootRequester->setUrl(box.root());
+	};
+
+	// Cancel changes nothing; then Repair
+	QVERIFY(breakProject());
+	onDialog<NewProjectDlg>(&context, [&](NewProjectDlg* pDlg) {
+		fill(pDlg);
+		answer(QStringLiteral("Cancel"));
+		pDlg->m_pCreateButton->click();
+		QVERIFY(pDlg->isVisible());
+		QCOMPARE(pDlg->m_pNameEdit->text(), QStringLiteral("fresh"));
+		QCOMPARE(readFile(sProjFile), QString::fromLatin1(baBroken));
+
+		answer(QStringLiteral("Repair"));
+		pDlg->m_pCreateButton->click();
+	});
+	box.action("project_new")->trigger();
+	QVERIFY(box.waitBuilt());
+	QVERIFY(box.m_pWindow->windowTitle().startsWith(QLatin1String("old")));
+	QCOMPARE(readFile(sList), sListed);
+	QCOMPARE(readFile(sProjFile + QStringLiteral(".bak")),
+		QString::fromLatin1(baBroken));
+	QVERIFY(box.closeProject());
+	QVERIFY(readFile(sProjFile).contains(QLatin1String("TabWidth=3\n")));
+
+	// Re-create
+	QVERIFY(breakProject());
+	onDialog<NewProjectDlg>(&context, [&](NewProjectDlg* pDlg) {
+		fill(pDlg);
+		answer(QStringLiteral("Re-create"));
+		pDlg->m_pCreateButton->click();
+	});
+	box.action("project_new")->trigger();
+	QVERIFY(box.m_pWindow->windowTitle().startsWith(QLatin1String("fresh")));
+	QCOMPARE(box.listedFiles().size(), s_slSources.size());
+	QCOMPARE(readFile(sList), sListed);
+	QVERIFY(readFile(sProjFile).contains(QLatin1String("TabWidth=0\n")));
+	QCOMPARE(readFile(sProjFile + QStringLiteral(".bak2")),
+		QString::fromLatin1(baBroken));
 }
 
 /**

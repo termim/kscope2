@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kscope\n"
 "Report-Msgid-Bugs-To: https://github.com/termim/kscope2/issues\n"
-"POT-Creation-Date: 2026-12-16 16:03-0500\n"
+"POT-Creation-Date: 2026-12-16 16:57-0500\n"
 "PO-Revision-Date: 2007-07-29 11:45+0800\n"
 "Last-Translator: Roy Qu <royqh1979@gmail.com>\n"
 "Language-Team: Simplified Chinese\n"
@@ -47,7 +47,7 @@ msgstr "最大条目数"
 #. i18n: file: src/projectfileslayout.ui:145
 #. i18n: file: src/searchresultslayout.ui:156
 #. i18n: file: src/symbollayout.ui:188
-#: rc.cpp:10 rc.cpp:336 rc.cpp:382 rc.cpp:416 src/newprojectdlg.cpp:85
+#: rc.cpp:10 rc.cpp:336 rc.cpp:382 rc.cpp:416 src/newprojectdlg.cpp:86
 #, kde-format
 msgid "OK"
 msgstr "确定"
@@ -1641,11 +1641,12 @@ msgid "Open Call"
 msgstr ""
 
 #: src/graphwidget.cpp:373 src/graphwidget.cpp:961 src/kscope.cpp:447
-#: src/kscope.cpp:468 src/kscope.cpp:517 src/kscope.cpp:550 src/kscope.cpp:739
-#: src/kscope.cpp:865 src/kscope.cpp:944 src/kscope.cpp:1426
-#: src/kscope.cpp:1451 src/kscope.cpp:1698 src/kscope.cpp:2058
-#: src/kscope.cpp:2395 src/kscope.cpp:2404 src/kscope.cpp:2429
-#: src/kscope.cpp:2457 src/kscope.cpp:2463 src/main.cpp:55
+#: src/kscope.cpp:487 src/kscope.cpp:533 src/kscope.cpp:566 src/kscope.cpp:755
+#: src/kscope.cpp:881 src/kscope.cpp:960 src/kscope.cpp:1442
+#: src/kscope.cpp:1467 src/kscope.cpp:1714 src/kscope.cpp:2074
+#: src/kscope.cpp:2411 src/kscope.cpp:2420 src/kscope.cpp:2445
+#: src/kscope.cpp:2473 src/kscope.cpp:2479 src/main.cpp:55
+#: src/newprojectdlg.cpp:222 src/newprojectdlg.cpp:227
 #, kde-format
 msgid "KScope"
 msgstr "KScope"
@@ -1667,7 +1668,7 @@ msgstr ""
 "将在图形中使用多重调用节点来替代。\n"
 "提示：可以通过点击对话框的\"偏好设置\"按扭来调整出/入边的最大数量。"
 
-#: src/handbookdlg.cpp:71 src/kscope.cpp:1385
+#: src/handbookdlg.cpp:71 src/kscope.cpp:1401
 #, fuzzy, kde-format
 #| msgid "KScope - Make"
 msgid "KScope Handbook"
@@ -1724,34 +1725,34 @@ msgstr ""
 "为了创建新工程，必须关闭当前工程。\n"
 "您要关闭当前工程吗？"
 
-#: src/kscope.cpp:517
+#: src/kscope.cpp:533
 #, kde-format
 msgid "The Add/Remove Files dialogue is not available for temporary projects."
 msgstr "在临时工程中不能使用添加/删除文件对话框。"
 
-#: src/kscope.cpp:550
+#: src/kscope.cpp:566
 #, kde-format
 msgid ""
 "The Project Properties dialogue is not available for temporary projects."
 msgstr "在临时工程中不能使用工程属性对话框。"
 
-#: src/kscope.cpp:600
+#: src/kscope.cpp:616
 #, fuzzy, kde-format
 #| msgid "Open &Cscope.out..."
 msgid "Open Cscope.out"
 msgstr "打开Cscope.out(&C)..."
 
-#: src/kscope.cpp:739
+#: src/kscope.cpp:755
 #, kde-format
 msgid "Please wait while KScope builds the database"
 msgstr "KScope正在建立数据库，请等待"
 
-#: src/kscope.cpp:1130
+#: src/kscope.cpp:1146
 #, kde-format
 msgid "Verifying Cscope installation..."
 msgstr "正在验证Cscope安装..."
 
-#: src/kscope.cpp:1386
+#: src/kscope.cpp:1402
 #, kde-format
 msgid ""
 "The KScope handbook is not installed.\n"
@@ -1759,12 +1760,12 @@ msgid ""
 "%1"
 msgstr ""
 
-#: src/kscope.cpp:1418
+#: src/kscope.cpp:1434
 #, kde-format
 msgid "Verifying Cscope installation...Done"
 msgstr "正在验证Cscope安装...完成"
 
-#: src/kscope.cpp:1426
+#: src/kscope.cpp:1442
 #, kde-format
 msgid ""
 "Cscope may not be properly installed on this system.\n"
@@ -1773,7 +1774,7 @@ msgstr ""
 "此系统上似乎没有安装Cscope。\n"
 "请在KScope配置对话框中检查Cscope路径。"
 
-#: src/kscope.cpp:1452
+#: src/kscope.cpp:1468
 #, kde-format
 msgid ""
 "KScope cannot run the kscope_config script, so it did not check Cscope.\n"
@@ -1782,40 +1783,40 @@ msgid ""
 "%1"
 msgstr ""
 
-#: src/kscope.cpp:1699
+#: src/kscope.cpp:1715
 #, kde-format
 msgid ""
 "Files cannot be opened: no text editor component is available.\n"
 "Please check the KTextEditor (Kate) installation."
 msgstr ""
 
-#: src/kscope.cpp:1943
+#: src/kscope.cpp:1959
 #, fuzzy, kde-format
 #| msgid "Project Files"
 msgid "Open Files"
 msgstr "工程文件"
 
-#: src/kscope.cpp:2004
+#: src/kscope.cpp:2020
 #, kde-format
 msgid "Rebuilding the cross reference database..."
 msgstr "正在重建交叉引用数据库..."
 
-#: src/kscope.cpp:2017
+#: src/kscope.cpp:2033
 #, kde-format
 msgid "Please wait while KScope builds the inverted index"
 msgstr "KScope正在建立反向索引，请等待"
 
-#: src/kscope.cpp:2023
+#: src/kscope.cpp:2039
 #, kde-format
 msgid "Rebuilding inverted index..."
 msgstr "正在重建反向索引..."
 
-#: src/kscope.cpp:2041
+#: src/kscope.cpp:2057
 #, kde-format
 msgid "Rebuilding the cross reference database...Done!"
 msgstr "正在重建反向索引...完成！"
 
-#: src/kscope.cpp:2058
+#: src/kscope.cpp:2074
 #, kde-format
 msgid ""
 "The database could not be built.\n"
@@ -1827,12 +1828,12 @@ msgstr ""
 "在此工程中将无法使用交叉引用信息。\n"
 "请检查\"设置\"对话框中的Cscope参数设置是否正确。"
 
-#: src/kscope.cpp:2067
+#: src/kscope.cpp:2083
 #, kde-format
 msgid "Rebuilding the cross reference database...Failed"
 msgstr "正在重建交叉引用数据库...失败"
 
-#: src/kscope.cpp:2314
+#: src/kscope.cpp:2330
 #, fuzzy, kde-format
 #| msgid "Project directory does not exist"
 msgid "One file of the project \"%2\" does not exist in %3:"
@@ -1840,7 +1841,7 @@ msgid_plural "%1 files of the project \"%2\" do not exist in %3:"
 msgstr[0] "工程目录不存在"
 msgstr[1] "工程目录不存在"
 
-#: src/kscope.cpp:2319
+#: src/kscope.cpp:2335
 #, fuzzy, kde-format
 #| msgid "Whould you like to add this file to the active project?"
 msgid "One new source file in %3 is not in the project \"%2\":"
@@ -1848,12 +1849,12 @@ msgid_plural "%1 new source files in %3 are not in the project \"%2\":"
 msgstr[0] "您想要把此文件加入当前工程吗？"
 msgstr[1] "您想要把此文件加入当前工程吗？"
 
-#: src/kscope.cpp:2379
+#: src/kscope.cpp:2395
 #, kde-format
 msgid "The missing files exist again"
 msgstr ""
 
-#: src/kscope.cpp:2383
+#: src/kscope.cpp:2399
 #, fuzzy, kde-format
 #| msgid "Whould you like to add this file to the active project?"
 msgid "Would you like to remove the missing file from the project?"
@@ -1861,19 +1862,19 @@ msgid_plural "Would you like to remove %1 missing files from the project?"
 msgstr[0] "您想要把此文件加入当前工程吗？"
 msgstr[1] "您想要把此文件加入当前工程吗？"
 
-#: src/kscope.cpp:2389
+#: src/kscope.cpp:2405
 #, kde-format
 msgid ""
 "None of the files of the project was found. Please check first that the disk "
 "with the files is available."
 msgstr ""
 
-#: src/kscope.cpp:2405 src/kscope.cpp:2430 src/kscope.cpp:2463
+#: src/kscope.cpp:2421 src/kscope.cpp:2446 src/kscope.cpp:2479
 #, kde-format
 msgid "Failed to write the file list."
 msgstr "写文件列表失败。"
 
-#: src/kscope.cpp:2458
+#: src/kscope.cpp:2474
 #, kde-format
 msgid "Whould you like to add this file to the active project?"
 msgstr "您想要把此文件加入当前工程吗？"
@@ -2154,23 +2155,57 @@ msgstr "关闭Make窗口"
 msgid "A make process is running. Would you like to stop it first?"
 msgstr "一个make进程正在运行。您要先停止它吗？"
 
-#: src/makedlg.cpp:186 src/newprojectdlg.cpp:218 src/newprojectdlg.cpp:265
+#: src/makedlg.cpp:186 src/newprojectdlg.cpp:269 src/newprojectdlg.cpp:334
 #, fuzzy, kde-format
 #| msgid "No error"
 msgid "Error"
 msgstr "无错误"
 
-#: src/newprojectdlg.cpp:84
+#: src/newprojectdlg.cpp:85
 #, kde-format
 msgid "Project Properties"
 msgstr "工程属性"
 
-#: src/newprojectdlg.cpp:218
+#: src/newprojectdlg.cpp:222
+#, kde-format
+msgid ""
+"The directory %1 already contains a project.\n"
+"Would you like to open this project instead?"
+msgstr ""
+
+#: src/newprojectdlg.cpp:227
+#, kde-format
+msgid ""
+"The directory %1 already contains a project, but its project file "
+"(cscope.proj) is damaged or not compatible with this version of KScope.\n"
+"Would you like to repair or re-create it?"
+msgstr ""
+
+#: src/newprojectdlg.cpp:231
+#, kde-format
+msgid ""
+"Repair keeps the settings found in the file, and takes only missing ones "
+"from the New Project dialogue. Re-create takes all settings from the "
+"dialogue.\n"
+"Both keep the list of source files and a backup of the old project file."
+msgstr ""
+
+#: src/newprojectdlg.cpp:235
+#, kde-format
+msgid "&Repair"
+msgstr ""
+
+#: src/newprojectdlg.cpp:237
+#, kde-format
+msgid "Re-&create"
+msgstr ""
+
+#: src/newprojectdlg.cpp:269
 #, kde-format
 msgid "Project names must not contain whitespace."
 msgstr "工程名中不能有空格。"
 
-#: src/newprojectdlg.cpp:266
+#: src/newprojectdlg.cpp:335
 #, kde-format
 msgid "This is not a valid file type!"
 msgstr "非法的文件类型！"
@@ -2346,31 +2381,36 @@ msgid ""
 "project?"
 msgstr "您确定要从工程中删除选中树里的全部文件吗？"
 
-#: src/projectmanager.cpp:83
+#: src/projectmanager.cpp:85
 #, fuzzy, kde-format
 #| msgid "Project directory does not exist"
 msgid "The requested parent directory (%1) does not exist"
 msgstr "工程目录不存在"
 
-#: src/projectmanager.cpp:90
-#, fuzzy, kde-format
-#| msgid "Cannot create a project inside an existing directory"
-msgid "Cannot create a project inside an existing directory (%1/%2)"
-msgstr "无法在已存在的目录中创建工程"
+#: src/projectmanager.cpp:92
+#, kde-format
+msgid "The directory %1/%2 already contains a project"
+msgstr ""
 
-#: src/projectmanager.cpp:97
+#: src/projectmanager.cpp:103
 #, fuzzy, kde-format
 #| msgid "Failed to create the project's directory"
 msgid "Failed to create the project directory (%1/%2)"
 msgstr "创建工程目录失败"
 
-#: src/projectmanager.cpp:103
+#: src/projectmanager.cpp:109 src/projectmanager.cpp:193
 #, fuzzy, kde-format
 #| msgid "Failed to write the file list."
 msgid "Failed to write the project file (%1)"
 msgstr "写文件列表失败。"
 
-#: src/projectmanager.cpp:199
+#: src/projectmanager.cpp:184
+#, fuzzy, kde-format
+#| msgid "Failed to write the file list."
+msgid "Failed to back up the project file (%1)"
+msgstr "写文件列表失败。"
+
+#: src/projectmanager.cpp:287
 #, kde-format
 msgid "No Project"
 msgstr "无工程"
@@ -2477,6 +2517,11 @@ msgstr "显示包含全部已打开标签页的列表"
 #, kde-format
 msgid "Open file dialog"
 msgstr ""
+
+#, fuzzy, kde-format
+#~| msgid "Cannot create a project inside an existing directory"
+#~ msgid "Cannot create a project inside an existing directory (%1/%2)"
+#~ msgstr "无法在已存在的目录中创建工程"
 
 #~ msgid "<b>Called Functions</b>"
 #~ msgstr "<b>调用的函数</b>"

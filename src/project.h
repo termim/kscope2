@@ -86,6 +86,7 @@ public:
 	virtual bool isTemporary() { return false; }
 	
 	static bool create(const QString&, const QString&, const Options&);
+	static bool repair(const QString&, const QString&, const Options&);
 	
 private:
 	/** The configuration file ("cscope.proj") */

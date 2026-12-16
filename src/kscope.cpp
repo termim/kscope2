@@ -456,20 +456,36 @@ void KScope::slotCreateProject()
 			return;
 	}
 	
-	// Display the "New Project" dialog
-	if (dlg.exec() != QDialog::Accepted)
-		return;
+	// Display the "New Project" dialog. If the project cannot be created, the
+	// dialog is shown again with its values
+	while (dlg.exec() == QDialog::Accepted) {
+		bool bResult = true;
+		
+		dlg.getOptions(opt);
+		sProjPath = dlg.getExistingProject();
+		if (sProjPath.isEmpty()) {
+			bResult = m_pProjMgr->create(dlg.getName(), dlg.getPath(), opt,
+				sProjPath, &sError);
+		}
+		else {
+			// The user prefers the project that exists in the chosen directory
+			qCDebug(lcApp) << "using the existing project" << sProjPath
+				<< "action" << dlg.getExistingAction();
+			if (dlg.getExistingAction() != NewProjectDlg::OpenExisting) {
+				bResult = ProjectManager::repair(sProjPath, dlg.getName(), opt,
+					dlg.getExistingAction() == NewProjectDlg::RepairExisting,
+					&sError);
+			}
+		}
+		
+		if (bResult) {
+			openProject(sProjPath);
+			return;
+		}
 
-	// Create and open the new project
-	dlg.getOptions(opt);
-	if (!m_pProjMgr->create(dlg.getName(), dlg.getPath(), opt, sProjPath,
-		&sError)) {
-		if (!sError.isEmpty())
-			QMessageBox::critical(this, i18n("KScope"), sError);
-		return;
+		qCDebug(lcApp) << "project not created, back to the dialog";
+		QMessageBox::critical(this, i18n("KScope"), sError);
 	}
-	
-	openProject(sProjPath);
 }
 
 /**

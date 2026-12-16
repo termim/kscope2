@@ -124,6 +124,29 @@ the list.
 
   Accepts the values entered in the dialogue, and creates a new project. If any mandatory values were omitted, or not entered correctly, the user is prompted.
 
+  If the chosen directory already contains a project, KScope asks whether to open that
+  project instead. Answer **No** to return to the dialogue and choose another
+  directory.
+
+  If the `cscope.proj` file of that project is damaged, or not compatible with this version
+  of KScope, KScope offers these choices:
+
+  - **Repair** keeps the settings found in the file, and takes only missing ones from the
+    dialogue.
+  - **Re-create** takes all settings from the dialogue.
+  - **Cancel** returns to the dialogue.
+
+  **Repair** and **Re-create** keep the list of source files. The old file is saved as
+  `cscope.proj.bak` in the same directory (or `cscope.proj.bak2` and so on, if there is
+  one already).
+
+  If the directory of the new project exists but does not contain a project, KScope creates
+  the project in it. Files in this directory are kept. A file list for Cscope
+  (`cscope.files`) that is already there becomes the list of source files of the project.
+
+  If the project cannot be created, KScope shows the reason and then returns to the
+  dialogue, which keeps the entered values.
+
 - **Cancel**
 
   Closes the dialogue without creating a new project.

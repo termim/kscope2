@@ -43,6 +43,10 @@ public:
 	bool create(const QString& sName, const QString& sPath,
 		const ProjectBase::Options& opt, QString& sProjDir,
 		QString* pError = nullptr);
+	static QString findProject(const QString& sName, const QString& sPath);
+	static bool canOpen(const QString& sProjDir);
+	static bool repair(const QString& sProjDir, const QString& sName,
+		const ProjectBase::Options& opt, bool bKeep, QString* pError = nullptr);
 	bool open(const QString& sPath, QString* pError = nullptr);
 	bool openCscopeOut(const QString& sFilePath, QString* pError = nullptr);
 	void close();
