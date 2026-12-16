@@ -118,6 +118,8 @@ class TestProject : public QObject
 private slots:
 	void initTestCase();
 
+	void relativePaths_data();
+	void relativePaths();
 	void readKde3Fixture_data();
 	void readKde3Fixture();
 	void portRoundTrip_data();
@@ -139,6 +141,48 @@ void TestProject::initTestCase()
 {
 	KLocalizedString::setApplicationDomain("kscope");
 	QVERIFY2(caseNames().count() >= 9, qPrintable(sFixtures));
+}
+
+void TestProject::relativePaths_data()
+{
+	QTest::addColumn<QString>("sPath");
+	QTest::addColumn<QString>("sRoot");
+	QTest::addColumn<QString>("sRelative");
+	QTest::addColumn<QString>("sAbsolute");
+
+	// Path, root, shown relative to the root, resolved from the shown form
+	auto row = [](const char* szName, const char* szPath, const char* szRoot,
+		const char* szRelative, const char* szAbsolute) {
+		QTest::newRow(szName) << QString::fromLatin1(szPath)
+			<< QString::fromLatin1(szRoot) << QString::fromLatin1(szRelative)
+			<< QString::fromLatin1(szAbsolute);
+	};
+	row("under", "/p/src/a.c", "/p", "src/a.c", "/p/src/a.c");
+	row("outside", "/usr/a.h", "/p", "/usr/a.h", "/usr/a.h");
+	row("prefix boundary", "/p2/x.c", "/p", "/p2/x.c", "/p2/x.c");
+	row("root inside path", "/x/p/a.c", "/p", "/x/p/a.c", "/x/p/a.c");
+	row("root twice", "/p/p/a.c", "/p", "p/a.c", "/p/p/a.c");
+	row("trailing slash", "/p/a.c", "/p/", "a.c", "/p/a.c");
+	row("dots in root", "/p/a.c", "/p/src/..", "a.c", "/p/a.c");
+	row("root is /", "/p/a.c", "/", "/p/a.c", "/p/a.c");
+	row("no root", "/p/a.c", "", "/p/a.c", "/p/a.c");
+	row("no path", "", "/p", "", "");
+	row("path is root", "/p", "/p", "/p", "/p");
+	row("dollar", "/p/$a/b$.c", "/p", "$a/b$.c", "/p/$a/b$.c");
+	row("already relative", "src/a.c", "/p", "src/a.c", "/p/src/a.c");
+	row("relative, no root", "src/a.c", "", "src/a.c", "src/a.c");
+	row("relative, dots", "../q/a.c", "/p", "../q/a.c", "/q/a.c");
+}
+
+void TestProject::relativePaths()
+{
+	QFETCH(QString, sPath);
+	QFETCH(QString, sRoot);
+	QFETCH(QString, sRelative);
+	QFETCH(QString, sAbsolute);
+
+	QCOMPARE(ProjectBase::relativePath(sPath, sRoot), sRelative);
+	QCOMPARE(ProjectBase::absolutePath(sRelative, sRoot), sAbsolute);
 }
 
 void TestProject::readKde3Fixture_data()

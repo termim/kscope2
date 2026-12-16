@@ -1516,15 +1516,15 @@ EditorPage* KScope::addEditor(const QString& sFilePath)
 	ProjectBase* pProj;
 	
 	// If the file name is given using a relative path, we need to convert
-	// it to an absolute one
-	// TODO: Project needs a translatePath() method
+	// it to an absolute one. Editors are found by comparing paths, so clean
+	// absolute paths, too
 	pProj = m_pProjMgr->curProject();
-	if (sFilePath[0] != '/' && pProj) {
-		sAbsFilePath = QDir::cleanPath(pProj->getSourceRoot() + "/" +
-			sFilePath);
-	}
-	else {
-		sAbsFilePath = QDir::cleanPath(sFilePath);
+	sAbsFilePath = QDir::cleanPath(pProj ?
+		ProjectBase::absolutePath(sFilePath, pProj->getSourceRoot()) :
+		sFilePath);
+	if (!sFilePath.startsWith('/')) {
+		qCDebug(lcApp) << "relative path" << sFilePath << "resolved to"
+			<< sAbsFilePath;
 	}
 	
 	// Do not open a new editor if one exists for this file

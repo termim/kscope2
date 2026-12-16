@@ -214,6 +214,9 @@ public:
 	virtual bool isEmpty() { return false; }
 	bool dbExists();
 	virtual void close() {}
+
+	static QString relativePath(const QString& sPath, const QString& sRoot);
+	static QString absolutePath(const QString& sPath, const QString& sRoot);
 	
 	virtual QString getFileTypes() const { return QString(); }
 	virtual void getOptions(Options&) const;

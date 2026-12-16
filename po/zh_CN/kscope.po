@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kscope\n"
 "Report-Msgid-Bugs-To: https://github.com/termim/kscope2/issues\n"
-"POT-Creation-Date: 2026-12-15 20:44-0500\n"
+"POT-Creation-Date: 2026-12-15 21:19-0500\n"
 "PO-Revision-Date: 2007-07-29 11:45+0800\n"
 "Last-Translator: Roy Qu <royqh1979@gmail.com>\n"
 "Language-Team: Simplified Chinese\n"
@@ -304,7 +304,7 @@ msgid "Detai&ls"
 msgstr "详细信息(&L)"
 
 #. i18n: file: src/newprojectlayout.ui:32
-#: rc.cpp:108 src/filelist.cpp:47
+#: rc.cpp:108 src/filelist.cpp:53
 #, kde-format
 msgid "Path"
 msgstr "路径"
@@ -1006,7 +1006,7 @@ msgid "Function"
 msgstr "函数"
 
 #. i18n: file: src/searchresultslayout.ui:74
-#: rc.cpp:348 src/filelist.cpp:46 src/queryview.cpp:104
+#: rc.cpp:348 src/filelist.cpp:52 src/queryview.cpp:104
 #, kde-format
 msgid "File"
 msgstr "文件"

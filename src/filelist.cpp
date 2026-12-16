@@ -31,6 +31,12 @@
 
 Q_LOGGING_CATEGORY(lcFileList, "kscope.project.filelist", QtInfoMsg)
 
+/** Column showing the file path. */
+#define PATH_COL 2
+
+/** Item data of the path column: the path as listed in the project. */
+#define PATH_ROLE Qt::UserRole
+
 /**
  * Class constructor.
  * With auto-sort on, the list is sorted by file name; otherwise it keeps the
@@ -122,12 +128,13 @@ bool FileList::autoSortFiles()
  * class. When a FileList object is given as a parameter to
  * ProjectManager::fillList(), this method is called for each file included
  * in the project. A new list item is created, containing the file's name and
- * path, and is added to the list.
+ * its path relative to the root, and is added to the list.
  * @param	sFilePath	The full path of a source file
  */
 void FileList::addItem(const QString& sFilePath)
 {
-	QString sFileType, sFileName, sPath;
+	QTreeWidgetItem* pItem;
+	QString sFileType, sFileName;
 	int nTypePos;
 
 	// Extract the file name
@@ -139,15 +146,11 @@ void FileList::addItem(const QString& sFilePath)
 	if (nTypePos > -1)
 		sFileType = sFileName.mid(nTypePos + 1);
 
-	// If a root path has been set, use a $ sign instead of that part of the
-	// path
-	sPath = sFilePath;
-	if (m_sRoot != "/")
-		sPath.replace(m_sRoot, "$");
-
-	// Create the list item
-	m_pList->addTopLevelItem(new QTreeWidgetItem(QStringList() << sFileType
-		<< sFileName << sPath));
+	// Create the list item, and keep the original path for opening the file
+	pItem = new QTreeWidgetItem(QStringList() << sFileType << sFileName
+		<< ProjectBase::relativePath(sFilePath, m_sRoot));
+	pItem->setData(PATH_COL, PATH_ROLE, sFilePath);
+	m_pList->addTopLevelItem(pItem);
 }
 
 /**
@@ -157,13 +160,12 @@ void FileList::addItem(const QString& sFilePath)
  */
 bool FileList::findFile(const QString& sPath)
 {
-	QString sFindPath(sPath);
+	const bool bFound = !m_pList->findItems(
+		ProjectBase::relativePath(sPath, m_sRoot),
+		Qt::MatchExactly | Qt::MatchCaseSensitive, PATH_COL).isEmpty();
 
-	if (m_sRoot != "/")
-		sFindPath.replace(m_sRoot, "$");
-
-	return !m_pList->findItems(sFindPath,
-		Qt::MatchExactly | Qt::MatchCaseSensitive, 2).isEmpty();
+	qCDebug(lcFileList) << "find file:" << sPath << "found:" << bFound;
+	return bFound;
 }
 
 /**
@@ -183,10 +185,8 @@ void FileList::processItemSelected(QTreeWidgetItem* pItem)
 {
 	QString sPath;
 
-	// Get the file path (replace the root symbol, if required)
-	sPath = pItem->text(2);
-	if (sPath.startsWith("$"))
-		sPath.replace("$", m_sRoot);
+	// Get the file path, as listed in the project
+	sPath = pItem->data(PATH_COL, PATH_ROLE).toString();
 
 	// Submit a request to open the file for editing
 	qCDebug(lcFileList) << "file requested:" << sPath;
@@ -203,30 +203,30 @@ void FileList::applyPrefs()
 
 /**
  * Associates a root directory with this list.
- * For each file in the list, the part of the path corresponding to the root
- * is replaced with a $ sign.
+ * The paths of files under the root are shown relative to it.
  * @param	sRoot	The new root path
  */
 void FileList::setRoot(const QString& sRoot)
 {
+	const bool bSorted = m_pList->isSortingEnabled();
 	QTreeWidgetItem* pItem;
-	QString sPath;
 	int i;
+
+	// A sorted list moves an item when its text changes, which would make the
+	// loop skip others
+	if (bSorted)
+		m_pList->setSortingEnabled(false);
 
 	// Update all items in the list
 	for (i = 0; i < m_pList->topLevelItemCount(); i++) {
 		pItem = m_pList->topLevelItem(i);
-		sPath = pItem->text(2);
-
-		// Restore the full path
-		sPath.replace("$", m_sRoot);
-
-		// Replace the root with a $ sign
-		if (sRoot != "/")
-			sPath.replace(sRoot, "$");
-
-		pItem->setText(2, sPath);
+		pItem->setText(PATH_COL, ProjectBase::relativePath(
+			pItem->data(PATH_COL, PATH_ROLE).toString(), sRoot));
 	}
+
+	// Sort again. A list in the order of the project stays so
+	if (bSorted)
+		m_pList->setSortingEnabled(true);
 
 	// Store the new root
 	qCDebug(lcFileList) << "root set:" << sRoot << "items:"
@@ -235,13 +235,14 @@ void FileList::setRoot(const QString& sRoot)
 }
 
 /**
- * Constructs a tool-tip for the given item.
+ * Constructs a tool-tip for the given item: the absolute path of the file.
  * @param	pItem	The item for which a tip is required
  * @param	sTip	The constructed tip string (on return)
  * @return	Always true
  */
 bool FileList::getTip(QTreeWidgetItem* pItem, QString& sTip)
 {
-	sTip = pItem->text(2);
+	sTip = ProjectBase::absolutePath(
+		pItem->data(PATH_COL, PATH_ROLE).toString(), m_sRoot);
 	return true;
 }

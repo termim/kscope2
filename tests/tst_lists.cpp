@@ -118,6 +118,8 @@ private slots:
 	void initTestCase();
 	void searchListFind();
 	void fileListRootAndSort();
+	void fileListPaths();
+	void fileListRootChange();
 	void fileListPrefs();
 	void fileTreeRoot();
 	void fileTreeHiddenRoot_data();
@@ -201,14 +203,14 @@ void TestLists::fileListRootAndSort()
 {
 	QVERIFY(FileList::autoSortFiles());
 	{
-		// Sorted by File, root replaced by $
+		// Sorted by File, paths relative to the root
 		FileList list;
 		list.setRoot(QStringLiteral("/p"));
 		list.addItem(QStringLiteral("/p/src/b.c"));
 		list.addItem(QStringLiteral("/p/a.c"));
 		QCOMPARE(columnTexts(*list.getList(), 1), (QStringList { "a.c", "b.c" }));
-		QCOMPARE(columnTexts(*list.getList(), 2), (QStringList { "$/a.c",
-			"$/src/b.c" }));
+		QCOMPARE(columnTexts(*list.getList(), 2), (QStringList { "a.c",
+			"src/b.c" }));
 		QCOMPARE(columnTexts(*list.getList(), 0), (QStringList { "c", "c" }));
 		QVERIFY(list.findFile(QStringLiteral("/p/a.c")));
 		QVERIFY(!list.findFile(QStringLiteral("/p/z.c")));
@@ -216,7 +218,7 @@ void TestLists::fileListRootAndSort()
 		// A new root rewrites the paths
 		list.setRoot(QStringLiteral("/p/src"));
 		QCOMPARE(columnTexts(*list.getList(), 2), (QStringList { "/p/a.c",
-			"$/b.c" }));
+			"b.c" }));
 	}
 
 	FileList::setAutoSortFiles(false);
@@ -237,6 +239,98 @@ void TestLists::fileListRootAndSort()
 		QCOMPARE(columnTexts(*pList, 1), (QStringList { "a.c", "b.c" }));
 	}
 	FileList::setAutoSortFiles(true);
+}
+
+/**
+ * The Path column is relative to the root. The tool-tip, opening and finding a
+ * file use the real path.
+ */
+void TestLists::fileListPaths()
+{
+	struct { QString sListed, sShown, sTip; } const aFiles[] = {
+		{ "/p/src/a.c", "src/a.c", "/p/src/a.c" },
+		{ "/p2/x.c", "/p2/x.c", "/p2/x.c" },
+		{ "/x/p/y.c", "/x/p/y.c", "/x/p/y.c" },
+		{ "/p/$d/z$.c", "$d/z$.c", "/p/$d/z$.c" },
+		// As listed by some temporary projects
+		{ "src/raw.c", "src/raw.c", "/p/src/raw.c" },
+	};
+	FileList list;
+	QTreeWidget* pList = list.getList();
+	QSignalSpy spy(&list, &FileList::fileRequested);
+
+	list.setRoot(QStringLiteral("/p"));
+	for (const auto& file : aFiles) {
+		list.clear();
+		list.addItem(file.sListed);
+		QTreeWidgetItem* pItem = pList->topLevelItem(0);
+		QCOMPARE(pItem->text(2), file.sShown);
+
+		QString sTip;
+		QVERIFY(list.getTip(pItem, sTip));
+		QCOMPARE(sTip, file.sTip);
+		QVERIFY(list.findFile(file.sTip));
+
+		spy.clear();
+		emit pList->itemActivated(pItem, 0);
+		QCOMPARE(spy.count(), 1);
+		QCOMPARE(spy.at(0).at(0).toString(), file.sListed);
+	}
+
+	// Nothing is shortened without a real root
+	for (const char* szRoot : { "/", "" }) {
+		FileList listAll;
+		listAll.setRoot(QLatin1String(szRoot));
+		listAll.addItem(QStringLiteral("/p/a.c"));
+		QCOMPARE(listAll.getList()->topLevelItem(0)->text(2),
+			QStringLiteral("/p/a.c"));
+		QVERIFY(listAll.findFile(QStringLiteral("/p/a.c")));
+	}
+
+	// The search box finds files by name
+	list.clear();
+	list.addItem(QStringLiteral("/p/src/a.c"));
+	list.addItem(QStringLiteral("/p/src/b.c"));
+	list.findChild<QLineEdit*>()->setText(QStringLiteral("b.c"));
+	QCOMPARE(pList->currentItem()->text(2), QStringLiteral("src/b.c"));
+}
+
+/**
+ * A new root updates every row, whatever the order of the list, and keeps that
+ * order.
+ */
+void TestLists::fileListRootChange()
+{
+	const QStringList slFiles { "/p/z.c", "/p/src/a.c", "/p/b.c", "/p/src/y.c",
+		"/p/m.c" };
+	const QStringList slSrc { "/p/z.c", "a.c", "/p/b.c", "y.c", "/p/m.c" };
+
+	for (Qt::SortOrder order : { Qt::AscendingOrder, Qt::DescendingOrder }) {
+		FileList list;
+		QTreeWidget* pList = list.getList();
+		list.setRoot(QStringLiteral("/p"));
+		for (const QString& sFile : slFiles)
+			list.addItem(sFile);
+		pList->sortByColumn(2, order);
+
+		list.setRoot(QStringLiteral("/p/src"));
+		QStringList slExpected = slSrc;
+		slExpected.sort();
+		if (order == Qt::DescendingOrder)
+			std::reverse(slExpected.begin(), slExpected.end());
+		QCOMPARE(columnTexts(*pList, 2), slExpected);
+		QVERIFY(pList->isSortingEnabled());
+	}
+
+	FileList::setAutoSortFiles(false);
+	auto guard = qScopeGuard([]() { FileList::setAutoSortFiles(true); });
+	FileList list;
+	list.setRoot(QStringLiteral("/p"));
+	for (const QString& sFile : slFiles)
+		list.addItem(sFile);
+	list.setRoot(QStringLiteral("/p/src"));
+	QCOMPARE(columnTexts(*list.getList(), 2), slSrc);
+	QVERIFY(!list.getList()->isSortingEnabled());
 }
 
 void TestLists::fileListPrefs()

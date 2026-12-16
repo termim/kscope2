@@ -4642,7 +4642,7 @@ void TestApplication::projectFilesDialog()
 	QVERIFY(box.waitBuilt());
 	QCOMPARE(box.storedFiles(), box.paths(slRest));
 	QStringList slListedRest = slListed;
-	slListedRest.removeAll(QStringLiteral("$/src/util/broken.c"));
+	slListedRest.removeAll(QStringLiteral("src/util/broken.c"));
 	QCOMPARE(slListedRest.size(), 7);
 	QCOMPARE(box.listedFiles(), slListedRest);
 
@@ -5067,7 +5067,7 @@ void TestApplication::newFileAdded()
 	slExpected << box.path("src/util/extra.c");
 	slExpected.sort();
 	QCOMPARE(box.storedFiles(), slExpected);
-	QVERIFY(box.listedFiles().contains(QStringLiteral("$/src/util/extra.c")));
+	QVERIFY(box.listedFiles().contains(QStringLiteral("src/util/extra.c")));
 	const int nExtra = box.editors()->currentIndex();
 	QCOMPARE(box.editors()->tabText(nExtra), QStringLiteral("extra.c"));
 	QVERIFY(box.query(CscopeFrontend::Definition, QStringLiteral("extra")));

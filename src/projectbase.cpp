@@ -229,3 +229,40 @@ bool ProjectBase::loadFileList(FileListTarget* pList)
 	file.close();
 	return true;
 }
+
+/**
+ * Shortens a file path for display.
+ * Only a leading root directory is removed, so paths outside the root stay
+ * absolute. Nothing is removed if the root is the file system's root.
+ * @param	sPath	The path of a file
+ * @param	sRoot	The source root (may be empty)
+ * @return	The path relative to the root, or sPath if it is not under the root
+ */
+QString ProjectBase::relativePath(const QString& sPath, const QString& sRoot)
+{
+	if (sRoot.isEmpty())
+		return sPath;
+
+	const QString sPrefix = QDir::cleanPath(sRoot) + '/';
+
+	// The prefix is "//" for the file system's root
+	if (sPrefix == QLatin1String("//") || !sPath.startsWith(sPrefix))
+		return sPath;
+
+	return sPath.mid(sPrefix.size());
+}
+
+/**
+ * Resolves a file path that may be relative to the source root.
+ * @param	sPath	The path of a file
+ * @param	sRoot	The source root (may be empty)
+ * @return	The absolute path, or sPath if it is empty, already absolute, or if
+ *			there is no root
+ */
+QString ProjectBase::absolutePath(const QString& sPath, const QString& sRoot)
+{
+	if (sPath.isEmpty() || sPath.startsWith('/') || sRoot.isEmpty())
+		return sPath;
+
+	return QDir::cleanPath(sRoot + '/' + sPath);
+}

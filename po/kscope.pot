@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kscope 2.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/termim/kscope2/issues\n"
-"POT-Creation-Date: 2026-12-15 20:44-0500\n"
+"POT-Creation-Date: 2026-12-15 21:19-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -302,7 +302,7 @@ msgid "Detai&ls"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:32
-#: rc.cpp:108 src/filelist.cpp:47
+#: rc.cpp:108 src/filelist.cpp:53
 #, kde-format
 msgid "Path"
 msgstr ""
@@ -989,7 +989,7 @@ msgid "Function"
 msgstr ""
 
 #. i18n: file: src/searchresultslayout.ui:74
-#: rc.cpp:348 src/filelist.cpp:46 src/queryview.cpp:104
+#: rc.cpp:348 src/filelist.cpp:52 src/queryview.cpp:104
 #, kde-format
 msgid "File"
 msgstr ""
