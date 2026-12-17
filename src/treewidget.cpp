@@ -25,6 +25,7 @@
  *
  ***************************************************************************/
 
+#include <utility>
 #include "treewidget.h"
 #include "queryviewdriver.h"
 
@@ -112,7 +113,7 @@ void TreeWidget::queryRoot()
 QJsonArray TreeWidget::toJson() const
 {
 	QJsonArray arrItems;
-	QList<QPair<const QTreeWidgetItem*, int>> listOpen;
+	QList<std::pair<const QTreeWidgetItem*, int>> listOpen;
 
 	// The tree may be empty
 	if (topLevelItem(0) != nullptr)
