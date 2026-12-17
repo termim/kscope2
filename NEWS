@@ -5,8 +5,9 @@ KScope runs on current desktops again: this version is a port of KScope 1.6.2 fr
 and KDE 3 to Qt 6 and KDE Frameworks 6.
 
 - It works like 1.6.2. The differences are listed in the file ChangeLog.
-- Projects of KScope 1.6 open with their session, and your settings are copied on the
-  first start. Window layout, toolbars and changed shortcuts start with the defaults.
+- Projects of KScope 1.6 open with their files and bookmarks, but without their locked
+  queries, history pages and call trees. Your settings are copied on the first start.
+  Window layout, toolbars and changed shortcuts start with the defaults.
 - If your external editor command has quotes around %F, remove them: KScope now quotes
   the file name itself.
 - The build uses CMake; see the file INSTALL.

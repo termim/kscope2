@@ -62,7 +62,13 @@ Dialogues with such lists are `QueryViewDlg`, `SymbolDlg`, `BookmarksDlg`, `Make
   are not lost in a crash, and remembers their names. `savePages()` saves a loaded page
   under its old name and deletes the files that are no longer needed. `QueryPage::clear()`
   forgets the name, as a new query has nothing to do with the old file. If a loaded page
-  cannot be saved, its previous file stays in the session.
+  cannot be saved, its previous file stays in the session. `loadPages()` returns the names
+  of files that exist but cannot be read; they are neither loaded nor deleted.
+- **Records as JSON.** `QueryView::toJsonRecord()` and `addJsonRecord()` convert an item,
+  for query pages and call trees. `QueryPageBase` reads and writes the files;
+  `readProperties()` and `writeProperties()` of the page classes add what is not a record.
+  `HistoryPage` adds the records from the last to the first, since `HistoryView` inserts
+  each at the top.
 - **Make errors.** `MakeDlg` sets the fixed font of the system for its output and its list
   of errors. The fonts of the preferences do not apply to them.
 - **Call trees** query a function when its node is opened for the first time.
@@ -114,7 +120,7 @@ in the menu of the file tree.
 | `kscope.query.page`        | Pages created, saved and loaded, names used again, bad files, history            |
 | `kscope.query.widget`      | Pages added, closed and loaded, page menu, files kept or removed                 |
 | `kscope.query.symbol`      | Hint queries                                                                     |
-| `kscope.calltree.tree`     | Nodes queried, trees saved                                                       |
+| `kscope.calltree.tree`     | Nodes queried, trees saved and loaded, items with a bad level                    |
 | `kscope.make`              | Start of make, errors, failures to run                                           |
 | `kscope.editor.bookmarks`  | Selected bookmark                                                                |
 | `kscope.editor.ctags`      | Tags loaded, sort order, search for the current line                             |

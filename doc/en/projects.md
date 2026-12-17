@@ -252,7 +252,7 @@ Existing projects can be opened using the **Project → Open...** menu command. 
 
   Closes the dialogue without opening a project.
 
-When a project is closed, it saves session information, such as source files being edited and the contents of locked queries. The session is restored when that project is opened again. If KScope ends unexpectedly, the session from the last time the project was closed is restored.
+When a project is closed, it saves session information, such as source files being edited and the contents of locked queries. The session is restored when that project is opened again. If KScope ends unexpectedly, the session from the last time the project was closed is restored. Locked queries, history pages and call trees that were saved by an older version of KScope cannot be restored: a message gives the names of their files, which stay in the project directory.
 
 After the project has been opened, KScope will invoke Cscope, which, in turn, will check whether any files have been modified since the last time the project had been closed. If any files have changed, Cscope will rebuild the cross-reference database.
 

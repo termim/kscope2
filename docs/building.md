@@ -4,16 +4,15 @@ KScope builds with CMake and KDE's Extra CMake Modules (ECM).
 
 ## Requirements
 
-| Tool / library                                   | Required   | Tested with                            | Used for                                |
-|--------------------------------------------------|------------|----------------------------------------|-----------------------------------------|
-| CMake                                            | 3.16       | 3.31.1                                 |                                         |
-| C++ compiler                                     | C++17      | GCC 14.3                               |                                         |
-| Qt 6 (Core, Widgets, Test)                       | 6.6        | 6.12.1                                 |                                         |
-| ECM (extra-cmake-modules)                        | 6.0        | 6.33.0                                 | Finding KF6, install directories, icons |
-| KF6 TextEditor, Config, I18n, XmlGui, CoreAddons | 6          | 6.33.0                                 | See [dependencies](#dependencies)       |
-| flex, bison                                      | any recent | 2.6.4, 3.8.2                           | The parser for saved call trees         |
-| Python 3                                         | 3          |                                        | Tests only                              |
-| cscope, ctags, dot, make, cc                     |            | see `tests/tooldata/fixtures/VERSIONS` | Running KScope, tests                   |
+| Tool / library                                   | Required | Tested with                            | Used for                                |
+|--------------------------------------------------|----------|----------------------------------------|-----------------------------------------|
+| CMake                                            | 3.16     | 3.31.1                                 |                                         |
+| C++ compiler                                     | C++17    | GCC 14.3                               |                                         |
+| Qt 6 (Core, Widgets, Test)                       | 6.6      | 6.12.1                                 |                                         |
+| ECM (extra-cmake-modules)                        | 6.0      | 6.33.0                                 | Finding KF6, install directories, icons |
+| KF6 TextEditor, Config, I18n, XmlGui, CoreAddons | 6        | 6.33.0                                 | See [dependencies](#dependencies)       |
+| Python 3                                         | 3        |                                        | Tests only                              |
+| cscope, ctags, dot, make, cc                     |          | see `tests/tooldata/fixtures/VERSIONS` | Running KScope, tests                   |
 
 ## Configure, build, test
 
@@ -46,8 +45,6 @@ see the number of sources per module.
   than one, so add a new file to the list of its module.
 - Every source except `main.cpp` is compiled into the object library `kscope_core`. The
   `kscope` executable is `main.cpp` linked with it, and the tests link it, too.
-- bison and flex generate the parser for saved call trees from `src/dotparse.ypp` and
-  `src/dotscan.lpp`.
 - `ki18n_wrap_ui` runs `uic` on the forms of `KSCOPE_UI_FORMS`, so that their strings go
   through gettext. `AUTOUIC` is off for this reason.
 - `src/kscope.qrc` embeds `kscopeui.rc` (menus and toolbar) and KScope's own pictures, so
@@ -100,8 +97,8 @@ The tests are Qt Tests and scripts in `tests/`. Those that show widgets run on Q
 | Test             | Label       | What it checks                                                                          |
 |------------------|-------------|-----------------------------------------------------------------------------------------|
 | `tool-output`    | `tools`     | The installed cscope, ctags, dot and make give the output recorded in `tests/tooldata/` |
-| `encoder`        | `unit`      | Text and quoted names in saved call trees and for dot                                   |
-| `sessionfile`    | `unit`      | The names of saved query pages and call trees                                           |
+| `encoder`        | `unit`      | Quoted names in the input and output of dot                                             |
+| `sessionfile`    | `unit`      | Names, reading and writing of saved query pages and call trees                          |
 | `frontends`      | `unit`      | Command lines and parsers of the [front-ends](front-ends.md#tests)                      |
 | `project`        | `unit`      | [Project files](project.md#tests), also those written by KScope 1.6                     |
 | `dirscanner`     | `unit`      | The source tree scanner                                                                 |
@@ -136,7 +133,7 @@ Test data:
 | `tests/tooldata/sample/`    | A small C project that the tools run on                                         |
 | `tests/tooldata/fixtures/`  | Recorded output of the tools for the sample                                     |
 | `tests/fixtures/`           | Project and settings files, saved pages, replacements for cscope, ctags and dot |
-| `tests/fixtures/saved-1.6/` | A project saved by KScope 1.6.2 with query pages and a call tree                |
+| `tests/fixtures/saved-1.6/` | A project saved by KScope 1.6.2; its query pages and call tree are not restored |
 | `tests/fixtures/old-tools/` | Output of old make and ctags versions that the parsers still accept             |
 
 After an update of cscope, ctags, dot or make, the test `tool-output` can fail because the

@@ -15,7 +15,7 @@ Requirements
 ------------
 
 To build:   CMake 3.16, a C++17 compiler, Qt 6.6, KDE Frameworks 6 (TextEditor, Config,
-            I18n, XmlGui, CoreAddons), Extra CMake Modules, flex and bison
+            I18n, XmlGui, CoreAddons), Extra CMake Modules
 To run:     cscope, ctags (Exuberant or Universal Ctags), dot (Graphviz), make
 
 Build and install
@@ -40,8 +40,9 @@ files on the command line.
 Coming from KScope 1.6
 ----------------------
 
-Projects open unchanged and the settings are copied on the first start. The files
-ChangeLog and NEWS list what is different.
+Projects open with their files and bookmarks, and the settings are copied on the first
+start. Saved queries, history pages and call trees are not restored. The files ChangeLog
+and NEWS list what is different.
 
 KScope 1.6.2, the last version for Qt 3 and KDE 3, is kept in the git tag v1.6.2.
 

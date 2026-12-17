@@ -55,9 +55,11 @@ database build that was waiting for the check starts.
 ## Session files
 
 `SessionFile` (`src/sessionfile.h`) makes the names of saved query pages and call trees,
-and checks the names in a project file ([File names](formats.md#file-names)). It is in
-this module because both the query pages and the call trees use it, and it needs no user
-interface.
+and checks the names in a project file ([File names](formats.md#file-names)). `read()` and
+`write()` handle the JSON files: they check or add the format and the version, and a file
+is replaced only after everything was written. `isUnreadable()` tells whether a file that
+could not be loaded exists. The code is in this module because both the query pages and
+the call trees use it, and it needs no user interface.
 
 ## Tokens
 
@@ -108,11 +110,11 @@ backslash as an escape and splits the default arguments (`DEF_CTAGS_COMMAND`) wr
 
 ## Logging
 
-| Category                  | Messages                                                               |
-|---------------------------|------------------------------------------------------------------------|
-| `kscope.frontend`         | Start and end of processes, arguments, program paths, parser decisions |
-| `kscope.frontend.records` | The running number of each record                                      |
-| `kscope.session`          | Names of session files that were changed or refused                    |
+| Category                  | Messages                                                                                  |
+|---------------------------|-------------------------------------------------------------------------------------------|
+| `kscope.frontend`         | Start and end of processes, arguments, program paths, parser decisions                    |
+| `kscope.frontend.records` | The running number of each record                                                         |
+| `kscope.session`          | Names of session files that were changed or refused, files that cannot be read or written |
 
 ## Tests
 
@@ -122,7 +124,7 @@ the real cscope and make on a copy of the sample project. The recorded output is
 `tests/tooldata/fixtures/`; `tests/fixtures/old-tools/` has that of GNU make 3.81 and
 Exuberant Ctags 5.7, which differs from today's.
 
-`tests/tst_sessionfile.cpp` checks the names of session files.
+`tests/tst_sessionfile.cpp` checks the names of session files, reading and writing.
 
 ## See also
 

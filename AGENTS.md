@@ -13,7 +13,7 @@ kept in the git tag `v1.6.2`; its projects and settings must stay readable.
 
 - **Programming language:** C++17 (older parts in C++98 style)
 - **Framework:** Qt 6 + KF6 (TextEditor, Config, I18n, XmlGui, CoreAddons)
-- **Build system:** CMake + ECM; flex/bison; moc (see `docs/building.md`)
+- **Build system:** CMake + ECM; moc (see `docs/building.md`)
 - **Database:** none
 - **External tools at runtime:** cscope, ctags, dot (Graphviz), make
 
@@ -22,7 +22,6 @@ kept in the git tag `v1.6.2`; its projects and settings must stay readable.
 ```
 kscope/
 ├── src/                  # All application sources (flat): *.cpp/*.h, Designer *.ui,
-│                         #   parser for saved call trees (dotscan.lpp, dotparse.ypp),
 │                         #   kscopeui.rc (XMLGUI), kscope.qrc, icons, desktop entry,
 │                         #   metainfo, kscope_config
 ├── doc/en/               # Markdown user handbook with screenshots
@@ -54,7 +53,7 @@ kscope/
 | src/frontend.h/.cpp       | `QProcess`-based base class of the tool front-ends                |
 | src/cscopefrontend.h/.cpp | Cscope process control, queries and output parsing                |
 | src/datafiles.h/.cpp      | Finds the `kscope_config` script and the handbook                 |
-| src/sessionfile.h/.cpp    | Names of saved query pages and call trees                         |
+| src/sessionfile.h/.cpp    | Names, reading and writing of saved query pages and call trees    |
 | src/projectmanager.h/.cpp | Project create/open/close                                         |
 | src/project.h/.cpp        | Reads and writes `cscope.proj`                                    |
 | src/dirscanner.h/.cpp     | Source tree scanning on a `QThread`, progress via signals         |

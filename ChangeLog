@@ -3,8 +3,9 @@
 * New: KScope runs on Qt 6 and KDE Frameworks 6, with the KTextEditor component as its
   editor. The versions for KDE 3 end with 1.6.2
 * New: The program is built with CMake instead of the autotools (see INSTALL)
-* New: Projects of KScope 1.6 open unchanged, with their open files, bookmarks, locked
-  queries and call graphs
+* New: Projects of KScope 1.6 open with their open files and bookmarks. Locked queries,
+  history pages and call trees are saved in a new format (JSON), and those of KScope 1.6
+  are not restored. A message names their files, which stay in the project directory
 * New: The settings of KScope 1.6 are copied on the first start. The window layout,
   toolbars and changed shortcuts are not taken over
 * New: KScope shows its handbook itself, without the KDE help centre
@@ -56,9 +57,12 @@
   file is damaged or incompatible. The old file is kept as cscope.proj.bak
 * Bug fix: Locked query pages are restored for any query text, such as one with a slash,
   and also after KScope has ended unexpectedly
+* Bug fix: Restored queries keep the option to ignore the case, and restored history pages
+  keep their order
 * Bug fix: Call trees and graphs are restored with any function name, such as <global> or
   a C++ name, with multiple-call nodes, at any zoom and with more than 10000 calls. A new
   window no longer replaces the saved one for the same function
+* Bug fix: The functions of a restored call tree can be opened
 * Bug fix: Graphs with C++ names are drawn, and graphs no longer vanish after zooming out
   many times
 * Bug fix: Source lines with other than ASCII characters are kept in saved call graphs
