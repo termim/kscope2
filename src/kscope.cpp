@@ -176,7 +176,7 @@ KScope::KScope(QWidget* pParent) : KXmlGuiWindow(pParent)
 	m_pQueryDock->setObjectName(QStringLiteral("QueryDock"));
 	m_pQueryDock->setWidget(m_pQueryWidget);
 	addDockWidget(Qt::BottomDockWidgetArea, m_pQueryDock);
-	m_pFileViewDock = new QDockWidget(i18n("File List Window"), this);
+	m_pFileViewDock = new QDockWidget(i18n("Project Files"), this);
 	m_pFileViewDock->setObjectName(QStringLiteral("FileViewDock"));
 	m_pFileViewDock->setWidget(m_pFileView);
 	addDockWidget(Qt::RightDockWidgetArea, m_pFileViewDock);
