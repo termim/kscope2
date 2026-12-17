@@ -966,49 +966,24 @@ void TestQueryViews::treeSave()
 {
 	// formats.md section 5 example: main calls init at /src/main.c:12
 	// (a source root does not change the stored path)
+	const QJsonObject objRoot{{"level", 0}, {"function", "main"},
+		{"queried", true}};
+	const QJsonObject objCall{{"level", 1}, {"function", "init"},
+		{"file", "/src/main.c"}, {"line", 12}, {"text", "\tinit();"},
+		{"queried", false}};
 	QueryView::setSourceRoot(QStringLiteral("/src"));
-	{
-		TreeWidget tree;
-		tree.setMode(TreeWidget::Called);
-		tree.setRoot(QStringLiteral("main"));
-		tree.addRecord(QStringLiteral("init"), QStringLiteral("/src/main.c"),
-			QStringLiteral("12"), QStringLiteral("\tinit();"), tree.topLevelItem(0));
+	TreeWidget tree;
 
-		QString sSaved;
-		QTextStream str(&sSaved);
-		tree.save(str);
-		QCOMPARE(sSaved, QStringLiteral(
-			"calltree {\n"
-			"main\n"
-			"{\n"
-			"init [ kscope_file=\"/src/main.c\", kscope_line=12, "
-			"kscope_text=\"09696E697428293B\"]\n"
-			"{\n"
-			"}\n"
-			"}\n"
-			"}\n"));
-	}
-	{
-		// The calling tree uses its own block name
-		TreeWidget tree;
-		tree.setMode(TreeWidget::Calling);
-		tree.setRoot(QStringLiteral("main"));
-		QString sSaved;
-		QTextStream str(&sSaved);
-		tree.save(str);
-		QCOMPARE(sSaved,
-			QStringLiteral("callingtree {\nmain\n{\n}\n}\n"));
-	}
-	{
-		// A tree without a root writes nothing
-		TreeWidget tree;
-		QString sSaved;
-		QTextStream str(&sSaved);
-		QTest::ignoreMessage(QtWarningMsg,
-			QRegularExpression(QStringLiteral("save: the tree has no root")));
-		tree.save(str);
-		QVERIFY(sSaved.isEmpty());
-	}
+	// A tree without a root is empty
+	QCOMPARE(tree.toJson(), QJsonArray());
+
+	tree.setRoot(QStringLiteral("main"));
+	QCOMPARE(tree.toJson(), (QJsonArray{QJsonObject{{"level", 0},
+		{"function", "main"}, {"queried", false}}}));
+
+	tree.addRecord(QStringLiteral("init"), QStringLiteral("/src/main.c"),
+		QStringLiteral("12"), QStringLiteral("\tinit();"), tree.topLevelItem(0));
+	QCOMPARE(tree.toJson(), (QJsonArray{objRoot, objCall}));
 }
 
 void TestQueryViews::makeErrors()

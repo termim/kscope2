@@ -67,12 +67,6 @@ if(_missing OR _unknown)
 endif()
 message(STATUS "kscope: ${_n_unique} sources in ${CMAKE_CURRENT_SOURCE_DIR}")
 
-# --- Generated parser for saved call-tree/graph files ---------------------------
-BISON_TARGET(dotparse dotparse.ypp ${CMAKE_CURRENT_BINARY_DIR}/dotparse.cpp
-             DEFINES_FILE ${CMAKE_CURRENT_BINARY_DIR}/dotparse.h)
-FLEX_TARGET(dotscan dotscan.lpp ${CMAKE_CURRENT_BINARY_DIR}/dotscan.cpp)
-ADD_FLEX_BISON_DEPENDENCY(dotscan dotparse)
-
 # --- Designer forms ---------------------------------------------------------------
 # ki18n_wrap_ui makes uic use tr2i18n (gettext).
 set(KSCOPE_UI_FORMS
@@ -90,11 +84,10 @@ list(LENGTH KSCOPE_UI_FORMS _n_forms)
 message(STATUS "kscope: ${_n_forms} Designer forms")
 
 # --- Program code without main() (kscope_core) --------------------------------------
-# With the generated parser for saved call-tree files, the forms and the resources.
+# With the forms and the resources.
 set(kscope_core_SRCS ${kscope_SRCS})
 list(REMOVE_ITEM kscope_core_SRCS main.cpp)
-add_library(kscope_core OBJECT ${kscope_core_SRCS} ${BISON_dotparse_OUTPUTS}
-    ${FLEX_dotscan_OUTPUTS} ${kscope_UI_HDRS} ${KSCOPE_RESOURCES})
+add_library(kscope_core OBJECT ${kscope_core_SRCS} ${kscope_UI_HDRS} ${KSCOPE_RESOURCES})
 set_target_properties(kscope_core PROPERTIES AUTOMOC ON AUTOUIC OFF AUTORCC ON)
 target_include_directories(kscope_core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR} ${PROJECT_BINARY_DIR})

@@ -25,12 +25,19 @@
  *
  ***************************************************************************/
 
-#include <QTextStream>
 #include "treewidget.h"
-#include "encoder.h"
 #include "queryviewdriver.h"
 
 Q_LOGGING_CATEGORY(lcTreeWidget, "kscope.calltree.tree", QtInfoMsg)
+
+namespace
+{
+/** The key of an item's level in a saved tree. */
+const QLatin1String LEVEL_KEY("level");
+
+/** The key that tells whether an item of a saved tree was queried. */
+const QLatin1String QUERIED_KEY("queried");
+}
 
 /**
  * Class constructor.
@@ -97,59 +104,104 @@ void TreeWidget::queryRoot()
 }
 
 /**
- * Writes the tree contents to the given stream.
- * @param	str	The stream to write to
+ * Converts the tree to a list of items.
+ * Every item follows its parent, and has its level in the tree: 0 for the root,
+ * 1 for its children.
+ * @return	The items, an empty list for a tree without a root
  */
-void TreeWidget::save(QTextStream& str)
+QJsonArray TreeWidget::toJson() const
 {
-	QTreeWidgetItem* pRoot;
-	int i;
+	QJsonArray arrItems;
+	QList<QPair<const QTreeWidgetItem*, int>> listOpen;
 
 	// The tree may be empty
-	pRoot = topLevelItem(0);
-	if (pRoot == nullptr) {
-		qCWarning(lcTreeWidget) << "save: the tree has no root, nothing written";
-		return;
+	if (topLevelItem(0) != nullptr)
+		listOpen.append({topLevelItem(0), 0});
+
+	// A list of the items to visit instead of recursion: trees can be deep
+	while (!listOpen.isEmpty()) {
+		const auto [pItem, nLevel] = listOpen.takeLast();
+		QJsonObject obj = toJsonRecord(pItem);
+
+		obj[LEVEL_KEY] = nLevel;
+		obj[QUERIED_KEY] = isQueried(pItem);
+		arrItems.append(obj);
+
+		for (int i = pItem->childCount() - 1; i >= 0; i--)
+			listOpen.append({pItem->child(i), nLevel + 1});
 	}
 
-	if (m_nQueryType == CscopeFrontend::Called)
-		str << "calltree {\n";
-	else
-		str << "callingtree {\n";
-
-	// Write the tree to the file
-	str << Encoder::quoteName(pRoot->text(0)) << "\n{\n";
-	for (i = 0; i < pRoot->childCount(); i++)
-		saveItems(pRoot->child(i), str);
-	str << "}\n}\n";
-
-	qCDebug(lcTreeWidget) << "saved tree of" << pRoot->text(0) << "children:"
-		<< pRoot->childCount();
+	qCDebug(lcTreeWidget) << "saved tree of"
+		<< (topLevelItem(0) ? topLevelItem(0)->text(0) : QString())
+		<< "items:" << arrItems.size();
+	return arrItems;
 }
 
 /**
- * Recursively writes a tree item and its descendants to a stream.
- * @param	pItem	The item to write
- * @param	str		The stream to write to
+ * Replaces the tree by a list of items.
+ * The tree does not change if the list is not good. No queries are started.
+ * @param	arrItems	The items (see toJson()); an empty list for an empty tree
+ * @return	true if successful, false if an entry is not an object or if the
+ *			levels do not describe a tree with one root
  */
-void TreeWidget::saveItems(QTreeWidgetItem* pItem, QTextStream& str)
+bool TreeWidget::fromJson(const QJsonArray& arrItems)
 {
-	const QString sLine = pItem->text(2);
-	int i;
+	QList<QTreeWidgetItem*> listParents, listExpand;
+	int nPrev = -1;
 
-	// Write function parameters
-	str << Encoder::quoteName(pItem->text(0)) << " [ "
-		<< "kscope_file=\"" << Encoder::escape(pItem->text(1)) << "\", "
-		<< "kscope_line=" << (sLine.isEmpty() ? QStringLiteral("0") : sLine)
-		<< ", "
-		<< "kscope_text=\"" << Encoder::encode(pItem->text(3)) << "\""
-		<< "]\n";
+	// The first item is the root, and the only one at its level. Others are at
+	// most one level below the item before
+	for (int i = 0; i < arrItems.size(); i++) {
+		const int nLevel = arrItems.at(i).toObject().value(LEVEL_KEY).toInt(-1);
+		if (nLevel < (i == 0 ? 0 : 1) || nLevel > nPrev + 1) {
+			qCWarning(lcTreeWidget) << "load: bad item" << i << "level" << nLevel;
+			return false;
+		}
 
-	// Write child items
-	str << "{\n";
-	for (i = 0; i < pItem->childCount(); i++)
-		saveItems(pItem->child(i), str);
-	str << "}\n";
+		nPrev = nLevel;
+	}
+
+	clear();
+	for (const QJsonValue& val : arrItems) {
+		const QJsonObject obj = val.toObject();
+
+		// The last item of every level above is the list of parents
+		listParents.resize(obj[LEVEL_KEY].toInt());
+		QTreeWidgetItem* pParent =
+			listParents.isEmpty() ? nullptr : listParents.constLast();
+		QTreeWidgetItem* pItem = addJsonRecord(obj, pParent);
+
+		// Items have an expand marker, unless a query found nothing
+		if (obj[QUERIED_KEY].toBool())
+			pItem->setChildIndicatorPolicy(QTreeWidgetItem::DontShowIndicator);
+		if (pParent != nullptr && pParent->childCount() == 1) {
+			pParent->setChildIndicatorPolicy(QTreeWidgetItem::ShowIndicator);
+			listExpand.append(pParent);
+		}
+
+		listParents.append(pItem);
+	}
+
+	// Items with children are not queried when they are expanded
+	for (QTreeWidgetItem* pItem : std::as_const(listExpand))
+		pItem->setExpanded(true);
+
+	qCDebug(lcTreeWidget) << "loaded tree of"
+		<< (topLevelItem(0) ? topLevelItem(0)->text(0) : QString())
+		<< "items:" << arrItems.size();
+	return true;
+}
+
+/**
+ * Determines whether the calls of an item are known.
+ * @param	pItem	The item to check
+ * @return	true if the item has children, or if it has lost its expand marker
+ *			after a query without results
+ */
+bool TreeWidget::isQueried(const QTreeWidgetItem* pItem)
+{
+	return pItem->childCount() > 0 ||
+		pItem->childIndicatorPolicy() != QTreeWidgetItem::ShowIndicator;
 }
 
 /**
@@ -204,9 +256,7 @@ void TreeWidget::queryFinished(uint nResults, QTreeWidgetItem* pParent)
 void TreeWidget::slotQueryItem(QTreeWidgetItem* pItem)
 {
 	// Do nothing if the item was already queried
-	// An item has been queried if it has children or has no expand marker
-	if (pItem == nullptr || pItem->childCount() > 0 ||
-		pItem->childIndicatorPolicy() != QTreeWidgetItem::ShowIndicator)
+	if (pItem == nullptr || isQueried(pItem))
 		return;
 
 	// Run the query

@@ -32,6 +32,7 @@
 #include <QFont>
 #include <QGraphicsView>
 #include <QHash>
+#include <QJsonObject>
 #include <QLoggingCategory>
 #include <QPolygon>
 #include "cscopefrontend.h"
@@ -127,10 +128,10 @@ public:
 	void addCall(const CallData&);
 	void addMultiCall(const QString&, bool);
 	void draw();
-	void save(QTextStream&);
 	void save(const QString&);
 	void zoom(bool);
-	void setZoom(double);
+	QJsonObject toJson() const;
+	bool fromJson(const QJsonObject&);
 	void rotate();
 	
 	void setGraphSize(int, int);
@@ -241,7 +242,7 @@ private:
 	bool m_bRedrawPending = false;
 	
 	void applyPrefs();
-	void write(QTextStream&, const QString&, const QString&, bool);
+	void write(QTextStream&, const QString&, const QString&);
 	void removeEdges(GraphNode*, bool);
 	void removeDisconnected(GraphNode*);
 	void showNodeMenu(GraphNode*, const QPoint&);

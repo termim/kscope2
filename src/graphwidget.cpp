@@ -32,7 +32,7 @@
 #include <QFontInfo>
 #include <QGraphicsScene>
 #include <QHelpEvent>
-#include <QLocale>
+#include <QJsonArray>
 #include <QMenu>
 #include <QMessageBox>
 #include <QMouseEvent>
@@ -381,7 +381,7 @@ void GraphWidget::draw()
 	// Write the graph contents to the temporary file
 	{
 		QTextStream str(m_pDrawFile);
-		write(str, "graph", "--", false);
+		write(str, "graph", "--");
 	}
 	
 	// Close the file (it is removed when the object is deleted)
@@ -408,13 +408,94 @@ void GraphWidget::draw()
 }
 
 /**
- * Writes a graph to the given stream, with the information on every call.
- * The graph is described in the dot language.
- * @param	str	The stream to write to
+ * Converts the graph to an object that fromJson() reads.
+ * Nodes and calls are sorted by the names of the functions. Empty values of
+ * calls, such as those to multi-call nodes, are left out.
+ * @return	The zoom factor, the nodes and the calls
  */
-void GraphWidget::save(QTextStream& str)
+QJsonObject GraphWidget::toJson() const
 {
-	write(str, "digraph", "->", true);
+	QJsonArray arrNodes, arrCalls;
+	
+	QStringList slNodes = m_dictNodes.keys();
+	slNodes.sort();
+	for (const QString& sNode : std::as_const(slNodes)) {
+		arrNodes.append(sNode);
+		
+		const QHash<QString, GraphEdge*>& dictEdges =
+			m_dictNodes.value(sNode)->getOutEdges();
+		QStringList slEdges = dictEdges.keys();
+		slEdges.sort();
+		for (const QString& sEdge : std::as_const(slEdges)) {
+			const GraphEdge* pEdge = dictEdges.value(sEdge);
+			QJsonObject obj;
+			
+			obj[QLatin1String("caller")] = sNode;
+			obj[QLatin1String("callee")] = sEdge;
+			if (!pEdge->getFile().isEmpty())
+				obj[QLatin1String("file")] = pEdge->getFile();
+			if (pEdge->getLine() > 0)
+				obj[QLatin1String("line")] = int(pEdge->getLine());
+			if (!pEdge->getText().isEmpty())
+				obj[QLatin1String("text")] = pEdge->getText();
+			
+			arrCalls.append(obj);
+		}
+	}
+	
+	return {{QLatin1String("zoom"), m_dZoom},
+		{QLatin1String("nodes"), arrNodes}, {QLatin1String("calls"), arrCalls}};
+}
+
+/**
+ * Adds the nodes and calls of a saved graph, and sets the zoom factor.
+ * The graph does not change if the object is not good. It is not drawn.
+ * @param	obj	The saved graph (see toJson()). Missing lists are empty, and a
+ *				zoom factor that is not a positive number is read as 1
+ * @return	true if successful, false if a node or a call has no name
+ */
+bool GraphWidget::fromJson(const QJsonObject& obj)
+{
+	const QJsonValue valNodes = obj[QLatin1String("nodes")];
+	const QJsonValue valCalls = obj[QLatin1String("calls")];
+	const QJsonArray arrNodes = valNodes.toArray();
+	const QJsonArray arrCalls = valCalls.toArray();
+	
+	// Check everything first
+	const auto isList = [](const QJsonValue& val) {
+		return val.isArray() || val.isUndefined();
+	};
+	const bool bNodes = std::all_of(arrNodes.begin(), arrNodes.end(),
+		[](const QJsonValue& val) { return val.isString(); });
+	const bool bCalls = std::all_of(arrCalls.begin(), arrCalls.end(),
+		[](const QJsonValue& val) {
+			return val[QLatin1String("caller")].isString() &&
+				val[QLatin1String("callee")].isString();
+		});
+	if (!isList(valNodes) || !isList(valCalls) || !bNodes || !bCalls) {
+		qCWarning(lcGraph) << "load: bad graph";
+		return false;
+	}
+	
+	m_dZoom = obj[QLatin1String("zoom")].toDouble();
+	if (m_dZoom <= 0)
+		m_dZoom = 1.0;
+	
+	for (const QJsonValue& val : arrNodes)
+		addNode(val.toString());
+	
+	for (const QJsonValue& val : arrCalls) {
+		const QJsonValue valLine = val[QLatin1String("line")];
+		addCall({val[QLatin1String("caller")].toString(),
+			val[QLatin1String("callee")].toString(),
+			val[QLatin1String("file")].toString(),
+			valLine.isDouble() ? QString::number(valLine.toInt()) : QString(),
+			val[QLatin1String("text")].toString()});
+	}
+	
+	qCDebug(lcGraph) << "loaded nodes:" << arrNodes.size() << "calls:"
+		<< arrCalls.size() << "zoom" << m_dZoom;
+	return true;
 }
 
 /**
@@ -432,7 +513,7 @@ void GraphWidget::save(const QString& sFile)
 	}
 		
 	QTextStream str(&file);
-	write(str, "digraph", "->", false);
+	write(str, "digraph", "->");
 }
 
 /**
@@ -450,17 +531,6 @@ void GraphWidget::zoom(bool bIn)
 	// Apply the transformation
 	setTransform(QTransform::fromScale(m_dZoom, m_dZoom));
 	qCDebug(lcGraph) << "zoom" << m_dZoom;
-}
-
-/**
- * Determines the initial zoom factor.
- * This method is called from the file parser and therefore does not redraw
- * the widget.
- * @param	dZoom	The zoom factor to use
- */
-void GraphWidget::setZoom(double dZoom)
-{
-	m_dZoom = dZoom;
 }
 
 /**
@@ -734,10 +804,9 @@ bool GraphWidget::viewportEvent(QEvent* pEvent)
  * @param	str			The stream to write to
  * @param	sType		Either "graph" or "digraph"
  * @param	sEdge		The edge connector ("--" or "->")
- * @param	bWriteCall	true to write call information, false otherwise
  */
 void GraphWidget::write(QTextStream& str, const QString& sType, 
-	const QString& sEdge, bool bWriteCall)
+	const QString& sEdge)
 {
 	QFont font;
 	GraphEdge* pEdge;
@@ -752,11 +821,8 @@ void GraphWidget::write(QTextStream& str, const QString& sType,
 	// Header
 	str << sType << " G {\n";
 	
-	// Graph attributes (dot does not understand numbers with an exponent)
-	str << "\tgraph [rankdir=" << orientation() << ", "
-		<< "kscope_zoom=" << QString::number(m_dZoom, 'f',
-			QLocale::FloatingPointShortest)
-		<< "];\n";
+	// Graph attributes
+	str << "\tgraph [rankdir=" << orientation() << "];\n";
 	
 	// Default node attributes
 	str << "\tnode [shape=box, height=\"0.01\", style=filled, "
@@ -784,20 +850,8 @@ void GraphWidget::write(QTextStream& str, const QString& sType,
 		for (const QString& sEdgeKey : std::as_const(slEdges)) {
 			pEdge = dictEdges.value(sEdgeKey);
 			str << "\t" << Encoder::quoteName(pEdge->getHead()->getFunc())
-				<< sEdge << Encoder::quoteName(pEdge->getTail()->getFunc());
-				
-			// Write call information
-			if (bWriteCall) {
-				str << " ["
-					<< "kscope_file=\"" << Encoder::escape(pEdge->getFile())
-					<< "\","
-					<< "kscope_line=" << pEdge->getLine() << ","
-					<< "kscope_text=\"" << Encoder::encode(pEdge->getText())
-					<< "\""
-					<< "]";
-			}
-			
-			str << ";\n";
+				<< sEdge << Encoder::quoteName(pEdge->getTail()->getFunc())
+				<< ";\n";
 		}
 	}
 	

@@ -21,6 +21,8 @@
 #include <QDir>
 #include <QFile>
 #include <QGraphicsScene>
+#include <QJsonArray>
+#include <QJsonObject>
 #include <QMenu>
 #include <QMessageBox>
 #include <QRegularExpression>
@@ -105,6 +107,9 @@ private slots:
 	void zoomAndRotate();
 	void saveExport();
 	void saveSession();
+	void loadBadGraph_data();
+	void loadBadGraph();
+	void loadBadZoom();
 	void prefsApplied();
 
 private:
@@ -717,7 +722,7 @@ void TestCallGraph::saveExport()
 	QStringList sl = readLines(sPath);
 	QCOMPARE(sl.size(), 9);
 	QCOMPARE(sl.first(), QStringLiteral("digraph G {"));
-	QCOMPARE(sl.at(1), QStringLiteral("\tgraph [rankdir=TB, kscope_zoom=1];"));
+	QCOMPARE(sl.at(1), QStringLiteral("\tgraph [rankdir=TB];"));
 	QCOMPARE(sl.at(2), QStringLiteral("\tnode [shape=box, height=\"0.01\", "
 		"style=filled, fillcolor=\"#c0ff80\", fontcolor=\"#000000\", "
 		"fontname=\"%1\", fontsize=10];").arg(prefs.font.family()));
@@ -735,15 +740,66 @@ void TestCallGraph::saveSession()
 		QStringLiteral("/src/main.c"), QStringLiteral("12"),
 		QStringLiteral("\tinit();") });
 
-	QString sSaved;
-	QTextStream str(&sSaved);
-	g.save(str);
+	g.addCall({ QStringLiteral("init"), QStringLiteral("abort"), {}, {}, {} });
+	g.zoom(false);
 
-	const QStringList sl = sSaved.split(QLatin1Char('\n'));
-	QCOMPARE(sl.first(), QStringLiteral("digraph G {"));
-	QVERIFY2(sl.contains(QStringLiteral("\tmain->init [kscope_file=\"/src/main.c\","
-		"kscope_line=12,kscope_text=\"09696E697428293B\"];")),
-		qPrintable(sSaved));
+	// Sorted by name; empty values are left out
+	const QJsonObject obj{{"zoom", 0.5},
+		{"nodes", QJsonArray{"abort", "init", "main"}},
+		{"calls", QJsonArray{
+			QJsonObject{{"caller", "init"}, {"callee", "abort"}},
+			QJsonObject{{"caller", "main"}, {"callee", "init"},
+				{"file", "/src/main.c"}, {"line", 12}, {"text", "\tinit();"}}}}};
+	QCOMPARE(g.toJson(), obj);
+
+	GraphWidget gLoaded;
+	QVERIFY(gLoaded.fromJson(obj));
+	QCOMPARE(gLoaded.toJson(), obj);
+
+	// Nothing is required
+	GraphWidget gEmpty;
+	QVERIFY(gEmpty.fromJson(QJsonObject()));
+	QVERIFY(gEmpty.getNodes().isEmpty());
+	QCOMPARE(gEmpty.getZoom(), 1.0);
+}
+
+void TestCallGraph::loadBadGraph_data()
+{
+	QTest::addColumn<QJsonObject>("obj");
+
+	QTest::newRow("nodes are no list") << QJsonObject{{"nodes", "main"}};
+	QTest::newRow("node is no text") << QJsonObject{{"nodes", QJsonArray{1}}};
+	QTest::newRow("calls are no list") << QJsonObject{{"calls", 1}};
+	QTest::newRow("call is no object") << QJsonObject{{"calls", QJsonArray{"a"}}};
+	QTest::newRow("no callee") << QJsonObject{{"nodes", QJsonArray{"main"}},
+		{"calls", QJsonArray{QJsonObject{{"caller", "main"}}}}};
+}
+
+/**
+ * A bad graph is refused as a whole.
+ */
+void TestCallGraph::loadBadGraph()
+{
+	QFETCH(QJsonObject, obj);
+	GraphWidget g;
+
+	QTest::ignoreMessage(QtWarningMsg, QRegularExpression("load: bad graph"));
+	QVERIFY(!g.fromJson(obj));
+	QVERIFY(g.getNodes().isEmpty());
+}
+
+/**
+ * A zoom that cannot be used is read as 1.
+ */
+void TestCallGraph::loadBadZoom()
+{
+	const QList<QJsonValue> listZooms = {0, -2, "2", QJsonValue()};
+
+	for (const QJsonValue& val : listZooms) {
+		GraphWidget g;
+		QVERIFY(g.fromJson(QJsonObject{{"zoom", val}}));
+		QCOMPARE(g.getZoom(), 1.0);
+	}
 }
 
 void TestCallGraph::prefsApplied()

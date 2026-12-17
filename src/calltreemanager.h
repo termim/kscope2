@@ -52,7 +52,7 @@ public:
 	~CallTreeManager() override;
 	
 	void saveOpenDialogs(const QString&, QStringList&);
-	void loadOpenDialogs(const QString&, const QStringList&);
+	QStringList loadOpenDialogs(const QString&, const QStringList&);
 	CallTreeDlg* addDialog();
 	void closeAll();
 	

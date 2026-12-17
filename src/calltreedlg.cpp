@@ -29,10 +29,8 @@
 #include <QCloseEvent>
 #include <QFile>
 #include <QFileDialog>
-#include <QSaveFile>
 #include <QShowEvent>
 #include <QStackedWidget>
-#include <QTextStream>
 #include <QToolButton>
 #include <KLocalizedString>
 #include "calltreedlg.h"
@@ -43,8 +41,17 @@
 
 Q_LOGGING_CATEGORY(lcCallTree, "kscope.calltree.dlg", QtInfoMsg)
 
-/** The currently supported version of saved call-tree files. */
-#define FILE_VERSION		5
+namespace
+{
+/** The format of the files that hold call trees. */
+const QLatin1String FILE_FORMAT("kscope-calltree");
+
+/** The keys of a call tree file. */
+const QLatin1String VIEW_KEY("view");
+const QLatin1String CALLED_KEY("called");
+const QLatin1String CALLING_KEY("calling");
+const QLatin1String GRAPH_KEY("graph");
+}
 
 /**
  * @return	The default view shared by all dialogues (writable)
@@ -222,9 +229,6 @@ void CallTreeDlg::closeEvent(QCloseEvent* pEvent)
 	QWidget::closeEvent(pEvent);
 }
 
-extern void yyinit(CallTreeDlg*, FILE*);
-extern int yyparse();
-
 /**
  * Restores a call tree from the given call tree file.
  * The file is kept until the user closes the dialogue.
@@ -234,51 +238,34 @@ extern int yyparse();
  */
 bool CallTreeDlg::load(const QString& sProjPath, const QString& sFileName)
 {
-	QString sPath;
-	FILE* pFile;
-	int nVersion, nView, nResult;
+	QJsonObject obj;
 	
 	// The name comes from the project file
 	if (!SessionFile::isValidName(sFileName))
 		return false;
 	
-	// Create the full path name
-	sPath = sProjPath + "/" + sFileName;
+	const QString sPath = sProjPath + "/" + sFileName;
+	if (!SessionFile::read(sPath, FILE_FORMAT, obj))
+		return false;
 	
-	// Open the file for reading
-	pFile = fopen(QFile::encodeName(sPath).constData(), "r");
-	if (pFile == nullptr) {
-		qCWarning(lcCallTree) << "cannot open" << sPath;
+	// Read the call trees and the graph. A missing one is empty
+	const QJsonValue valCalled = obj.value(CALLED_KEY);
+	const QJsonValue valCalling = obj.value(CALLING_KEY);
+	const QJsonValue valGraph = obj.value(GRAPH_KEY);
+	if (!(valCalled.isArray() || valCalled.isUndefined()) ||
+		!(valCalling.isArray() || valCalling.isUndefined()) ||
+		!(valGraph.isObject() || valGraph.isUndefined()) ||
+		!m_pCalledWidget->fromJson(valCalled.toArray()) ||
+		!m_pCallingWidget->fromJson(valCalling.toArray()) ||
+		!m_pGraphWidget->fromJson(valGraph.toObject())) {
+		qCWarning(lcCallTree) << "load: bad contents in" << sPath;
 		return false;
 	}
-		
-	// Check file version
-	if ((fscanf(pFile, "VERSION=%d\n", &nVersion) != 1) || 
-		(nVersion != FILE_VERSION)) {
-		qCWarning(lcCallTree) << "unsupported version in" << sPath;
-		fclose(pFile);
-		return false;
-	}
-		
+	
 	// Get default view
-	if ((fscanf(pFile, "View=%d\n", &nView) == 1) &&
-		(nView >= 0) &&
-		(nView <= 2)) {
+	const int nView = obj.value(VIEW_KEY).toInt(-1);
+	if (nView >= 0 && nView <= 2)
 		m_nDefView = nView;
-	}
-	
-	// Read the call trees and the graph stored on this file
-	yyinit(this, pFile);
-	nResult = yyparse();
-		 
-	// Close the file
-	fclose(pFile);
-	
-	// Check the result returned by the parser
-	if (nResult != 0) {
-		qCWarning(lcCallTree) << "cannot parse" << sPath;
-		return false;
-	}
 	
 	// Store the file name
 	m_sFileName = sFileName;
@@ -302,7 +289,8 @@ bool CallTreeDlg::load(const QString& sProjPath, const QString& sFileName)
  */
 bool CallTreeDlg::store(const QString& sProjPath)
 {
-	QString sFileName, sPath;
+	QString sFileName;
+	QJsonObject obj;
 	int nView;
 	
 	// Get the file name to use
@@ -312,35 +300,21 @@ bool CallTreeDlg::store(const QString& sProjPath)
 	else
 		qCDebug(lcCallTree) << "file name used again:" << sFileName;
 	
-	// Open a file for writing (create if necessary)
-	sPath = sProjPath + "/" + sFileName;
-	QSaveFile file(sPath);
-	if (!file.open(QIODevice::WriteOnly)) {
-		qCWarning(lcCallTree) << "cannot write" << sPath << file.errorString();
-		return false;
-	}
-	
-	QTextStream str(&file);
-		
-	// Write header (a dialogue that was never shown has no checked view
-	// button: store the view it would show)
+	// A dialogue that was never shown has no checked view button: store the
+	// view it would show
 	nView = m_pViewButtons->checkedId();
 	if (nView < 0)
 		nView = m_nDefView;
-	str << "VERSION=" << FILE_VERSION << "\n";
-	str << "View=" << nView << "\n";
 	
 	// Save the contents of all widgets
-	m_pCalledWidget->save(str);
-	m_pCallingWidget->save(str);
-	m_pGraphWidget->save(str);
+	obj[VIEW_KEY] = nView;
+	obj[CALLED_KEY] = m_pCalledWidget->toJson();
+	obj[CALLING_KEY] = m_pCallingWidget->toJson();
+	obj[GRAPH_KEY] = m_pGraphWidget->toJson();
 	
-	// Replace the previous file only if everything was written
-	str.flush();
-	if (str.status() != QTextStream::Ok || !file.commit()) {
-		qCWarning(lcCallTree) << "cannot write" << sPath << file.errorString();
+	const QString sPath = sProjPath + "/" + sFileName;
+	if (!SessionFile::write(sPath, FILE_FORMAT, obj))
 		return false;
-	}
 	
 	m_sFileName = sFileName;
 	m_sFilePath = sPath;

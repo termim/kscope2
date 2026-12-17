@@ -1,0 +1,8 @@
+{"format": "kscope-calltree", "version": 1, "view": 0,
+ "called": [{"level": 0, "function": "main", "queried": true},
+  {"level": 1, "function": "init", "file": "/src/main.c", "line": 12, "text": "\tinit();",
+   "queried": false}],
+ "calling": [{"level": 0, "function": "main", "queried": false}],
+ "graph": {"zoom": 1, "nodes": ["init", "main"],
+  "calls": [{"caller": "main", "callee": "init", "file": "/src/main.c", "line": 12,
+   "text": "\tinit();"}]}}

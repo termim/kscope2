@@ -28,9 +28,9 @@
 #ifndef TREEWIDGET_H
 #define TREEWIDGET_H
 
+#include <QJsonArray>
 #include "queryview.h"
 
-class QTextStream;
 class QueryViewDriver;
 
 Q_DECLARE_LOGGING_CATEGORY(lcTreeWidget)
@@ -58,7 +58,8 @@ public:
 	void setMode(Mode);
 	void setRoot(const QString&);
 	void queryRoot();
-	void save(QTextStream&);
+	QJsonArray toJson() const;
+	bool fromJson(const QJsonArray&);
 	
 	QTreeWidgetItem* addRecord(const QString&, const QString&, const QString&,
 		const QString&, QTreeWidgetItem* pParent = nullptr) override;
@@ -71,7 +72,7 @@ private:
 	/** Runs queries and outputs the results as tree items. */
 	QueryViewDriver* m_pDriver;
 	
-	void saveItems(QTreeWidgetItem*, QTextStream&);
+	static bool isQueried(const QTreeWidgetItem*);
 
 private slots:
 	void slotQueryItem(QTreeWidgetItem*);

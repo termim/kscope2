@@ -1,11 +1,10 @@
 /*
  * tst_calltree: Qt Test for the call tree dialogue:
- * CallTreeDlg with its saved call-tree files (the generated flex/bison
- * parser), its views and preferences, CallTreeManager, GraphPrefDlg and
- * ProgressDlg.
+ * CallTreeDlg with its saved call-tree files, its views and preferences,
+ * CallTreeManager, GraphPrefDlg and ProgressDlg.
  *
  * The saved-file example comes from docs/formats.md
- * (tests/fixtures/calltree/main1). Layouts come from
+ * (tests/fixtures/calltree/main1.json). Layouts come from
  * tests/fixtures/fake-dot.sh; tree queries run
  * tests/fixtures/fake-cscope.sh on an empty result.
  *
@@ -17,9 +16,13 @@
 #include <QApplication>
 #include <QDir>
 #include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QPointer>
 #include <QPushButton>
 #include <QRegularExpression>
+#include <QScopeGuard>
 #include <QSignalSpy>
 #include <QSpinBox>
 #include <QStackedWidget>
@@ -68,6 +71,19 @@ bool writeFile(const QString& sPath, const QByteArray& ba)
 	return file.write(ba) == ba.size();
 }
 
+QJsonObject readJson(const QString& sPath)
+{
+	return QJsonDocument::fromJson(readFile(sPath)).object();
+}
+
+/** Writes a call tree file with the given members. */
+bool writeCallTree(const QString& sPath, QJsonObject obj)
+{
+	obj["format"] = "kscope-calltree";
+	obj["version"] = 1;
+	return writeFile(sPath, QJsonDocument(obj).toJson());
+}
+
 QList<CallTreeDlg*> visibleCallTrees()
 {
 	QList<CallTreeDlg*> list;
@@ -90,9 +106,14 @@ private slots:
 	void cleanup();
 	void storeLoadRoundTrip();
 	void loadDocExample();
-	void load162File();
-	void loadBadVersion();
-	void loadAfterParseError();
+	void loadOldFiles();
+	void loadBadContents_data();
+	void loadBadContents();
+	void loadBadLevels_data();
+	void loadBadLevels();
+	void restoredTreeExpands();
+	void restoredRootQueried();
+	void emptyTreeRestored();
 	void viewSwitch();
 	void closeDeletesFileAndDialog();
 	void managerSaveLoad();
@@ -106,7 +127,7 @@ private slots:
 	void saveZoomAndFont();
 	void saveMultiCall();
 	void loadLargeTree();
-	void loadUnquotedNames();
+	void loadDeepTree();
 	void restoredNameKept();
 	void foreignNamesRefused();
 	void failedStoreKeepsFile();
@@ -170,15 +191,13 @@ void TestCallTree::storeLoadRoundTrip()
 	d1.m_pGraphWidget->zoom(true);
 	d1.store(dir.path());
 
-	const QByteArray ba = readFile(dir.filePath(d1.getFileName()));
-	QVERIFY2(ba.startsWith("VERSION=5\nView=0\n"), ba.constData());
-	const qsizetype nCalled = ba.indexOf("calltree {");
-	const qsizetype nCalling = ba.indexOf("callingtree {");
-	const qsizetype nGraph = ba.indexOf("digraph G {");
-	QVERIFY(nCalled > 0);
-	QVERIFY(nCalling > nCalled);
-	QVERIFY(nGraph > nCalling);
-	QVERIFY(ba.contains("kscope_zoom=2"));
+	const QJsonArray arrRoot{QJsonObject{{"level", 0}, {"function", "main"},
+		{"queried", false}}};
+	QCOMPARE(readJson(dir.filePath(d1.getFileName())), (QJsonObject{
+		{"format", "kscope-calltree"}, {"version", 1}, {"view", 0},
+		{"called", arrRoot}, {"calling", arrRoot},
+		{"graph", d1.m_pGraphWidget->toJson()}}));
+	QCOMPARE(d1.m_pGraphWidget->toJson()["zoom"].toDouble(), 2.0);
 
 	CallTreeDlg d2;
 	QSignalSpy spy(d2.m_pGraphWidget, &GraphWidget::drawn);
@@ -236,7 +255,7 @@ void TestCallTree::loadDocExample()
 {
 	QTemporaryDir dir;
 	QVERIFY(dir.isValid());
-	QVERIFY(QFile::copy(fixture(QStringLiteral("tests/fixtures/calltree/main1")),
+	QVERIFY(QFile::copy(fixture(QStringLiteral("tests/fixtures/calltree/main1.json")),
 		dir.filePath(QStringLiteral("main1"))));
 
 	CallTreeDlg d;
@@ -245,100 +264,236 @@ void TestCallTree::loadDocExample()
 	checkDocExample(d);
 	QVERIFY(spy.wait(5000));
 	QVERIFY(d.m_pGraphWidget->getNodes().value(QStringLiteral("init"))->isVisible());
+
+	// Storing it again changes nothing
+	const QJsonObject objSaved = readJson(dir.filePath("main1"));
+	QVERIFY(d.store(dir.path()));
+	QCOMPARE(readJson(dir.filePath("main1")), objSaved);
 }
 
 /**
- * A file written by KScope 1.6.2: loading
- * and storing it keeps every call of the trees and the graph.
+ * Files of KScope 1.6.2 and damaged files are refused and stay. The next file
+ * can be loaded.
  */
-void TestCallTree::load162File()
+void TestCallTree::loadOldFiles()
 {
-	const QString sName = QStringLiteral("run_app1");
 	QTemporaryDir dir;
 	QVERIFY(dir.isValid());
-	const QByteArray baSaved = readFile(fixture(QStringLiteral(
+	const QByteArray baOld = readFile(fixture(QStringLiteral(
 		"tests/fixtures/saved-1.6/run_app1")));
-	QVERIFY(baSaved.startsWith("VERSION=5\n"));
-	QVERIFY(writeFile(dir.filePath(sName), baSaved));
+	const QByteArray baGood = readFile(fixture(QStringLiteral(
+		"tests/fixtures/calltree/main1.json")));
+	QVERIFY(baOld.startsWith("VERSION=5\n"));
 
-	CallTreeDlg d;
-	QVERIFY(d.load(dir.path(), sName));
-	QCOMPARE(d.m_pCalledWidget->topLevelItem(0)->childCount(), 9);
-	QCOMPARE(d.m_pCallingWidget->topLevelItem(0)->childCount(), 1);
-	QCOMPARE(d.m_pGraphWidget->getNodes().size(), 8);
-	GraphNode* pRoot = d.m_pGraphWidget->getNodes().value(
-		QStringLiteral("run_app"));
-	QVERIFY(pRoot != nullptr);
-	QCOMPARE(pRoot->getOutEdges().size(), 7);
-	GraphEdge* pEdge = pRoot->getOutEdges().value(QStringLiteral("str_reverse"));
-	QVERIFY(pEdge != nullptr);
-	QCOMPARE(pEdge->getFile(), QStringLiteral("$SAMPLE/src/main.c"));
-	QCOMPARE(pEdge->getLine(), 27u);
-	QCOMPARE(pEdge->getText(), QStringLiteral("str_reverse(name);"));
-
-	// Loaded calls are sorted by function; calls of the same
-	// function keep their order
-	QList<QTreeWidgetItem*> listItems = d.m_pCalledWidget->findItems(
-		QStringLiteral("process_items"), Qt::MatchExactly | Qt::MatchRecursive);
-	QCOMPARE(listItems.size(), 1);
-	QVERIFY(listItems.at(0)->isExpanded());
-	QStringList slCalls;
-	for (int i = 0; i < listItems.at(0)->childCount(); i++) {
-		slCalls << listItems.at(0)->child(i)->text(0) + ':' +
-			listItems.at(0)->child(i)->text(2);
-	}
-	QCOMPARE(slCalls, (QStringList{"compute_area:13", "log_msg:11",
-		"log_msg:14", "log_msg:15"}));
-
-	// Storing loses nothing. The font of the "node [...]" line is a preference.
-	d.store(dir.path());
-	auto sortedLines = [](const QByteArray& ba) {
-		QList<QByteArray> list = ba.split('\n');
-		list.removeIf([](const QByteArray& baLine) {
-			return baLine.startsWith("\tnode [");
-		});
-		std::sort(list.begin(), list.end());
-		return list;
-	};
-	QCOMPARE(sortedLines(readFile(dir.filePath(sName))), sortedLines(baSaved));
-}
-
-void TestCallTree::loadBadVersion()
-{
-	QTemporaryDir dir;
-	QVERIFY(dir.isValid());
-	QVERIFY(writeFile(dir.filePath(QStringLiteral("old1")),
-		"VERSION=4\nView=0\ncalltree {\nmain\n{\n}\n}\n"));
-
-	CallTreeDlg d;
-	QTest::ignoreMessage(QtWarningMsg, QRegularExpression("version"));
-	QVERIFY(!d.load(dir.path(), QStringLiteral("old1")));
-	QVERIFY(d.getFileName().isEmpty());
-}
-
-void TestCallTree::loadAfterParseError()
-{
-	QTemporaryDir dir;
-	QVERIFY(dir.isValid());
-
-	// A file cut off inside the called tree
-	QVERIFY(writeFile(dir.filePath(QStringLiteral("cut1")),
-		"VERSION=5\nView=0\ncalltree {\nmain\n{\ninit [ kscope_file=\""));
-	{
+	for (const QByteArray& ba : {baOld, baGood.left(baGood.size() / 2)}) {
+		QVERIFY(writeFile(dir.filePath("old1"), ba));
 		CallTreeDlg d;
-		QTest::ignoreMessage(QtWarningMsg, QRegularExpression("saved call tree"));
-		QTest::ignoreMessage(QtWarningMsg, QRegularExpression("cannot parse"));
-		QVERIFY(!d.load(dir.path(), QStringLiteral("cut1")));
+		QTest::ignoreMessage(QtWarningMsg,
+			QRegularExpression("not a JSON object"));
+		QVERIFY(!d.load(dir.path(), QStringLiteral("old1")));
+		QVERIFY(d.getFileName().isEmpty());
+		QCOMPARE(readFile(dir.filePath("old1")), ba);
 	}
 
-	// The parser starts afresh on the next file
-	QVERIFY(QFile::copy(fixture(QStringLiteral("tests/fixtures/calltree/main1")),
-		dir.filePath(QStringLiteral("main1"))));
+	QVERIFY(writeFile(dir.filePath("main1"), baGood));
 	CallTreeDlg d;
 	QSignalSpy spy(d.m_pGraphWidget, &GraphWidget::drawn);
 	QVERIFY(d.load(dir.path(), QStringLiteral("main1")));
 	checkDocExample(d);
 	QVERIFY(spy.wait(5000));
+}
+
+void TestCallTree::loadBadContents_data()
+{
+	QTest::addColumn<QJsonObject>("obj");
+
+	QTest::newRow("called") << QJsonObject{{"called", "main"}};
+	QTest::newRow("calling") << QJsonObject{{"calling", QJsonObject()}};
+	QTest::newRow("graph") << QJsonObject{{"graph", QJsonArray()}};
+}
+
+/**
+ * A tree or graph of another JSON type is refused.
+ */
+void TestCallTree::loadBadContents()
+{
+	QFETCH(QJsonObject, obj);
+	QTemporaryDir dir;
+
+	QVERIFY(dir.isValid());
+	QVERIFY(writeCallTree(dir.filePath("bad1"), obj));
+	CallTreeDlg d;
+	QTest::ignoreMessage(QtWarningMsg, QRegularExpression("load: bad contents"));
+	QVERIFY(!d.load(dir.path(), "bad1"));
+	QVERIFY(d.getFileName().isEmpty());
+}
+
+void TestCallTree::loadBadLevels_data()
+{
+	const auto item = [](const QJsonValue& valLevel) {
+		return QJsonObject{{"level", valLevel}, {"function", "f"}};
+	};
+	QTest::addColumn<QJsonArray>("arr");
+
+	QTest::newRow("starts at 1") << QJsonArray{item(1)};
+	QTest::newRow("two roots") << QJsonArray{item(0), item(0)};
+	QTest::newRow("second root at the end")
+		<< QJsonArray{item(0), item(1), item(0)};
+	QTest::newRow("level left out") << QJsonArray{item(0), item(2)};
+	QTest::newRow("negative") << QJsonArray{item(0), item(-1)};
+	QTest::newRow("fraction") << QJsonArray{item(0), item(0.5)};
+	QTest::newRow("text") << QJsonArray{item(0), item("1")};
+	QTest::newRow("no level") << QJsonArray{QJsonObject{{"function", "f"}}};
+	QTest::newRow("no object") << QJsonArray{item(0), 1};
+}
+
+/**
+ * A tree with a wrong order of levels is refused.
+ */
+void TestCallTree::loadBadLevels()
+{
+	QFETCH(QJsonArray, arr);
+	QTemporaryDir dir;
+
+	QVERIFY(dir.isValid());
+	for (const char* szTree : {"called", "calling"}) {
+		QVERIFY(writeCallTree(dir.filePath("bad1"), QJsonObject{{szTree, arr}}));
+		CallTreeDlg d;
+		QTest::ignoreMessage(QtWarningMsg, QRegularExpression("load: bad item"));
+		QTest::ignoreMessage(QtWarningMsg,
+			QRegularExpression("load: bad contents"));
+		QVERIFY(!d.load(dir.path(), "bad1"));
+		QCOMPARE(d.m_pCalledWidget->topLevelItemCount(), 0);
+		QCOMPARE(d.m_pCallingWidget->topLevelItemCount(), 0);
+	}
+}
+
+/**
+ * Restored items can be expanded if they were not queried before. Those that
+ * were queried are not queried again, and loading starts no query.
+ */
+void TestCallTree::restoredTreeExpands()
+{
+	const auto item = [](int nLevel, const char* szFunc, bool bQueried) {
+		return QJsonObject{{"level", nLevel}, {"function", szFunc},
+			{"queried", bQueried}};
+	};
+	QTemporaryDir dir;
+
+	QVERIFY(dir.isValid());
+	useEmptyLayout();
+	const QString sLog = dir.filePath("queries.log");
+	const auto queryCount = [&sLog]() { return readFile(sLog).count('\n'); };
+	qputenv("KSCOPE_FAKE_CSCOPE_LOG", sLog.toLocal8Bit());
+	const auto restore = qScopeGuard([]() {
+		qunsetenv("KSCOPE_FAKE_CSCOPE_LOG");
+	});
+
+	QVERIFY(writeCallTree(dir.filePath("main1"), QJsonObject{{"called",
+		QJsonArray{item(0, "main", true), item(1, "a", false),
+			item(1, "b", true), item(1, "c", true), item(2, "d", false)}}}));
+	CallTreeDlg dlg;
+	QVERIFY(dlg.load(dir.path(), "main1"));
+	TreeWidget* pTree = dlg.m_pCalledWidget;
+	QTreeWidgetItem* pRoot = pTree->topLevelItem(0);
+	QCOMPARE(pRoot->childCount(), 3);
+	QTreeWidgetItem* pA = pRoot->child(0);
+	QTreeWidgetItem* pB = pRoot->child(1);
+	QTreeWidgetItem* pC = pRoot->child(2);
+	QCOMPARE(pC->text(0), QString("c"));
+	QCOMPARE(pC->childCount(), 1);
+
+	QVERIFY(pRoot->isExpanded());
+	QVERIFY(pC->isExpanded());
+	QCOMPARE(pA->childIndicatorPolicy(), QTreeWidgetItem::ShowIndicator);
+	QCOMPARE(pB->childIndicatorPolicy(), QTreeWidgetItem::DontShowIndicator);
+	QCOMPARE(pC->child(0)->childIndicatorPolicy(),
+		QTreeWidgetItem::ShowIndicator);
+	QTest::qWait(100);
+	QCOMPARE(queryCount(), 0);
+
+	// Known results
+	pB->setExpanded(true);
+	pC->setExpanded(false);
+	pC->setExpanded(true);
+	QTest::qWait(100);
+	QCOMPARE(queryCount(), 0);
+
+	// The fake cscope finds nothing
+	pA->setExpanded(true);
+	QTRY_COMPARE(pA->childIndicatorPolicy(), QTreeWidgetItem::DontShowIndicator);
+	QCOMPARE(queryCount(), 1);
+
+	// The result of the query is stored
+	QVERIFY(dlg.store(dir.path()));
+	const QJsonArray arr = readJson(dir.filePath("main1"))["called"].toArray();
+	QCOMPARE(arr, (QJsonArray{item(0, "main", true), item(1, "a", true),
+		item(1, "b", true), item(1, "c", true), item(2, "d", false)}));
+}
+
+/**
+ * The trees of a window that was stored in the graph view are queried when they
+ * are shown for the first time.
+ */
+void TestCallTree::restoredRootQueried()
+{
+	QTemporaryDir dir;
+
+	QVERIFY(dir.isValid());
+	const QString sLog = dir.filePath("queries.log");
+	const auto queryCount = [&sLog]() { return readFile(sLog).count('\n'); };
+	CallTreeDlg d1;
+	d1.setRoot("main");
+	QVERIFY(d1.store(dir.path()));
+
+	qputenv("KSCOPE_FAKE_CSCOPE_LOG", sLog.toLocal8Bit());
+	const auto restore = qScopeGuard([]() {
+		qunsetenv("KSCOPE_FAKE_CSCOPE_LOG");
+	});
+	CallTreeDlg d2;
+	QVERIFY(d2.load(dir.path(), d1.getFileName()));
+	d2.show();
+	QVERIFY(QTest::qWaitForWindowExposed(&d2));
+	QCOMPARE(queryCount(), 0);
+
+	const auto isQueried = [](TreeWidget* pTree) {
+		return pTree->topLevelItem(0)->childIndicatorPolicy() ==
+			QTreeWidgetItem::DontShowIndicator;
+	};
+	d2.m_pCalledButton->click();
+	QTRY_VERIFY(isQueried(d2.m_pCalledWidget));
+	QCOMPARE(queryCount(), 1);
+	d2.m_pCallingButton->click();
+	QTRY_VERIFY(isQueried(d2.m_pCallingWidget));
+	QCOMPARE(queryCount(), 2);
+
+	d2.m_pGraphButton->click();
+	d2.m_pCalledButton->click();
+	d2.m_pCallingButton->click();
+	QTest::qWait(100);
+	QCOMPARE(queryCount(), 2);
+}
+
+/**
+ * A tree whose root was removed comes back empty, beside its graph.
+ */
+void TestCallTree::emptyTreeRestored()
+{
+	QTemporaryDir dir;
+
+	QVERIFY(dir.isValid());
+	CallTreeDlg d1;
+	d1.setRoot("main");
+	delete d1.m_pCalledWidget->topLevelItem(0);
+	QVERIFY(d1.store(dir.path()));
+	QCOMPARE(readJson(dir.filePath(d1.getFileName()))["called"],
+		QJsonValue(QJsonArray()));
+
+	CallTreeDlg d2;
+	QVERIFY(d2.load(dir.path(), d1.getFileName()));
+	QCOMPARE(d2.m_pCalledWidget->topLevelItemCount(), 0);
+	QCOMPARE(d2.m_pCallingWidget->topLevelItemCount(), 1);
+	QVERIFY(d2.m_pGraphWidget->getNodes().contains("main"));
 }
 
 void TestCallTree::viewSwitch()
@@ -424,7 +579,14 @@ void TestCallTree::managerSaveLoad()
 
 	QTest::ignoreMessage(QtWarningMsg, QRegularExpression("cannot open.*missing1"));
 	QTest::ignoreMessage(QtWarningMsg, QRegularExpression("dropped call tree.*missing1"));
-	mgr.loadOpenDialogs(dir.path(), sl + QStringList { "missing1" });
+	QTest::ignoreMessage(QtWarningMsg, QRegularExpression("not a JSON object"));
+	QTest::ignoreMessage(QtWarningMsg, QRegularExpression("dropped call tree.*old1"));
+
+	// Only files that exist are reported
+	const QByteArray baOld("VERSION=5\nView=0\n");
+	QVERIFY(writeFile(dir.filePath("old1"), baOld));
+	QCOMPARE(mgr.loadOpenDialogs(dir.path(),
+		sl + QStringList { "missing1", "old1" }), QStringList { "old1" });
 
 	const QList<CallTreeDlg*> list = visibleCallTrees();
 	QCOMPARE(list.size(), 2);
@@ -435,6 +597,13 @@ void TestCallTree::managerSaveLoad()
 	QStringList slExpected = sl;
 	slExpected.sort();
 	QCOMPARE(slNames, slExpected);
+
+	// The unreadable file stays, but is not listed again
+	QStringList slStored;
+	mgr.saveOpenDialogs(dir.path(), slStored);
+	slStored.sort();
+	QCOMPARE(slStored, slExpected);
+	QCOMPARE(readFile(dir.filePath("old1")), baOld);
 
 	mgr.closeAll();
 	QVERIFY(visibleCallTrees().isEmpty());
@@ -693,21 +862,20 @@ void TestCallTree::saveMultiCall()
 }
 
 /**
- * A tree can have more calls than the stack of the parser has places.
+ * A tree with many calls.
  */
 void TestCallTree::loadLargeTree()
 {
 	const int nCalls = 12000;
 	QTemporaryDir dir;
+	QJsonArray arr{QJsonObject{{"level", 0}, {"function", "main"}}};
 
 	QVERIFY(dir.isValid());
-	QByteArray ba = "VERSION=5\nView=0\ncalltree {\nmain\n{\n";
 	for (int i = 0; i < nCalls; i++) {
-		ba += "init [ kscope_file=\"/src/main.c\", kscope_line=" +
-			QByteArray::number(i + 1) + ", kscope_text=\"3A\"]\n{\n}\n";
+		arr.append(QJsonObject{{"level", 1}, {"function", "init"},
+			{"file", "/src/main.c"}, {"line", i + 1}, {"text", ":"}});
 	}
-	ba += "}\n}\ncallingtree {\nmain\n{\n}\n}\ndigraph G {\n\tmain;\n}\n";
-	QVERIFY(writeFile(dir.filePath("main1"), ba));
+	QVERIFY(writeCallTree(dir.filePath("main1"), QJsonObject{{"called", arr}}));
 
 	CallTreeDlg d;
 	QVERIFY(d.load(dir.path(), "main1"));
@@ -715,47 +883,25 @@ void TestCallTree::loadLargeTree()
 }
 
 /**
- * Files written before names were quoted.
+ * A chain of calls that is much deeper than any a user opens.
  */
-void TestCallTree::loadUnquotedNames()
+void TestCallTree::loadDeepTree()
 {
+	const int nLevels = 2000;
 	QTemporaryDir dir;
+	QJsonArray arr;
 
 	QVERIFY(dir.isValid());
-	useEmptyLayout();
-	QVERIFY(writeFile(dir.filePath("old1"),
-		"VERSION=5\nView=0\n"
-		"calltree {\nFoo::bar\n{\n"
-		"<global> [ kscope_file=\"/src/a.cpp\", kscope_line=3, "
-		"kscope_text=\"(/\"]\n{\n}\n}\n}\n"
-		"callingtree {\nFoo::bar\n{\n}\n}\n"
-		"digraph G {\n"
-		"\tgraph [rankdir=TB, kscope_zoom=3.05176e-05];\n"
-		"\tnode [shape=box, height=\"0.01\", fontsize=-1];\n"
-		"\t0000;\n\t00a1;\n"
-		"\t00a1->Foo::bar [kscope_file=\"\",kscope_line=0,kscope_text=\"\"];\n"
-		"\t<global>;\n"
-		"\t<global>->Foo::bar [kscope_file=\"/src/a.cpp\",kscope_line=3,"
-		"kscope_text=\"3A\"];\n"
-		"\tFoo::bar;\n"
-		"\tFoo::bar->0000 [kscope_file=\"\",kscope_line=0,kscope_text=\"\"];\n"
-		"}\n"));
+	for (int i = 0; i < nLevels; i++) {
+		arr.append(QJsonObject{{"level", i}, {"function", "f"},
+			{"queried", true}});
+	}
+	QVERIFY(writeCallTree(dir.filePath("main1"), QJsonObject{{"called", arr}}));
 
 	CallTreeDlg d;
-	QVERIFY(d.load(dir.path(), "old1"));
-	const QTreeWidgetItem* pRoot = d.m_pCalledWidget->topLevelItem(0);
-	QCOMPARE(pRoot->text(0), QString("Foo::bar"));
-	QCOMPARE(pRoot->child(0)->text(0), QString("<global>"));
-
-	const auto& dictNodes = d.m_pGraphWidget->getNodes();
-	QStringList slNodes = dictNodes.keys();
-	slNodes.sort();
-	QCOMPARE(slNodes, (QStringList{"0000", "00a1", "<global>", "Foo::bar"}));
-	QVERIFY(dictNodes.value("0000")->isMultiCall());
-	QVERIFY(dictNodes.value("00a1")->isMultiCall());
-	QVERIFY(!dictNodes.value("<global>")->isMultiCall());
-	QCOMPARE(dictNodes.value("<global>")->getOutEdges().value("Foo::bar")
-		->getText(), QString(":"));
+	QVERIFY(d.load(dir.path(), "main1"));
+	QVERIFY(d.store(dir.path()));
+	QCOMPARE(readJson(dir.filePath("main1"))["called"].toArray(), arr);
 }
 
 /**
@@ -769,7 +915,7 @@ void TestCallTree::restoredNameKept()
 	QStringList slFiles;
 
 	QVERIFY(dir.isValid());
-	QVERIFY(QFile::copy(fixture(QStringLiteral("tests/fixtures/calltree/main1")),
+	QVERIFY(QFile::copy(fixture(QStringLiteral("tests/fixtures/calltree/main1.json")),
 		dir.filePath("main1")));
 	// Listed twice: one window
 	QTest::ignoreMessage(QtWarningMsg, QRegularExpression("listed twice"));
@@ -799,7 +945,7 @@ void TestCallTree::foreignNamesRefused()
 
 	QVERIFY(dir.isValid());
 	QVERIFY(QDir(dir.path()).mkdir("project"));
-	QVERIFY(QFile::copy(fixture(QStringLiteral("tests/fixtures/calltree/main1")),
+	QVERIFY(QFile::copy(fixture(QStringLiteral("tests/fixtures/calltree/main1.json")),
 		dir.filePath("main1")));
 	CallTreeDlg d;
 	QTest::ignoreMessage(QtWarningMsg, QRegularExpression("file name refused"));
@@ -813,7 +959,7 @@ void TestCallTree::foreignNamesRefused()
 void TestCallTree::failedStoreKeepsFile()
 {
 	const QString sFixture = fixture(
-		QStringLiteral("tests/fixtures/calltree/main1"));
+		QStringLiteral("tests/fixtures/calltree/main1.json"));
 	QTemporaryDir dir;
 	CallTreeManager mgr(nullptr);
 	QStringList slFiles;
@@ -831,8 +977,8 @@ void TestCallTree::failedStoreKeepsFile()
 		QSKIP("the user can write everywhere");
 	}
 
-	QTest::ignoreMessage(QtWarningMsg, QRegularExpression("cannot write.*main1"));
-	QTest::ignoreMessage(QtWarningMsg, QRegularExpression("cannot write.*init1"));
+	QTest::ignoreMessage(QtWarningMsg, QRegularExpression("cannot open.*main1"));
+	QTest::ignoreMessage(QtWarningMsg, QRegularExpression("cannot open.*init1"));
 	mgr.saveOpenDialogs(dir.path(), slFiles);
 	QVERIFY(QFile::setPermissions(dir.path(), perms));
 	QCOMPARE(slFiles, QStringList{"main1"});

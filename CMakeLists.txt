@@ -22,8 +22,6 @@ include(ECMInstallIcons)
 # --- Dependencies ------------------------------------------------------------
 find_package(Qt6 6.6 REQUIRED COMPONENTS Core Widgets)  # 6.6: QRegularExpression::NonPathWildcardConversion
 find_package(KF6 REQUIRED COMPONENTS TextEditor Config I18n XmlGui CoreAddons)
-find_package(FLEX REQUIRED)
-find_package(BISON REQUIRED)
 
 # --- Options -------------------------------------------------------------------
 option(KSCOPE_BUILD_APP "Build the kscope executable in the default target" ON)
@@ -32,7 +30,7 @@ configure_file(config.h.cmake ${PROJECT_BINARY_DIR}/config.h)
 
 message(STATUS "kscope: version ${PROJECT_VERSION}")
 message(STATUS "kscope: Qt ${Qt6_VERSION}, KF6 TextEditor ${KF6TextEditor_VERSION}, "
-               "ECM ${ECM_VERSION}, flex ${FLEX_VERSION}, bison ${BISON_VERSION}")
+               "ECM ${ECM_VERSION}")
 message(STATUS "kscope: KSCOPE_BUILD_APP=${KSCOPE_BUILD_APP}")
 
 add_subdirectory(src)

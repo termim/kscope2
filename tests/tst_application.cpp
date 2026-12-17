@@ -2788,11 +2788,13 @@ void TestApplication::callTreeRestored()
 	QVERIFY(box.callTrees().isEmpty());
 
 	const QString sPath = box.projDir() + '/' + sFile;
-	const QString sText = readFile(sPath);
-	QVERIFY2(sText.startsWith(QLatin1String("VERSION=5\nView=1\ncalltree {")),
-		qPrintable(sText.left(60)));
-	QVERIFY(sText.contains(QLatin1String("\ncallingtree {")));
-	QVERIFY(sText.contains(QLatin1String("\ndigraph G {")));
+	const QJsonObject obj = QJsonDocument::fromJson(
+		readFile(sPath).toUtf8()).object();
+	QCOMPARE(obj["format"].toString(), QStringLiteral("kscope-calltree"));
+	QCOMPARE(obj["view"].toInt(-1), 1);
+	QCOMPARE(obj["called"].toArray().size(), 1 + 9 + 4);
+	QCOMPARE(obj["calling"].toArray().size(), 1);
+	QVERIFY(obj["graph"].isObject());
 	QCOMPARE(box.session().readEntry("CallTreeFiles", QStringList()),
 		QStringList{sFile});
 
@@ -5953,8 +5955,8 @@ void TestApplication::temporaryProject()
 }
 
 /**
- * A project written by KScope 1.6.2 opens with its files, cursors and the call
- * graph dialogue. Its saved pages are not restored, but can be queried again.
+ * A project written by KScope 1.6.2 opens with its files and cursors. Its saved
+ * pages and call trees are not restored, but can be queried again.
  */
 void TestApplication::projectOf162()
 {
@@ -5986,15 +5988,7 @@ void TestApplication::projectOf162()
 	QVERIFY(box.query(CscopeFrontend::Reference, QStringLiteral("log_msg")));
 	QCOMPARE(box.records(box.currentView()).size(), 8);
 
-	QList<CallTreeDlg*> listGraphs;
-	for (QWidget* pWidget : QApplication::topLevelWidgets()) {
-		auto* pDlg = qobject_cast<CallTreeDlg*>(pWidget);
-		if (pDlg != nullptr && pDlg->isVisible())
-			listGraphs << pDlg;
-	}
-	QCOMPARE(listGraphs.size(), 1);
-	QCOMPARE(listGraphs.at(0)->getFileName(), QStringLiteral("run_app1"));
-	QCOMPARE(listGraphs.at(0)->m_pGraphWidget->getNodes().size(), 8);
+	QVERIFY(box.callTrees().isEmpty());
 }
 
 /**

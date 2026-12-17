@@ -29,6 +29,7 @@
 #include <QLoggingCategory>
 #include "calltreemanager.h"
 #include "calltreedlg.h"
+#include "sessionfile.h"
 
 Q_LOGGING_CATEGORY(lcCallTreeMgr, "kscope.calltree.manager", QtInfoMsg)
 
@@ -84,12 +85,14 @@ void CallTreeManager::saveOpenDialogs(const QString& sProjPath,
  * Loads all call trees according to the list of files 
  * @param	sProjPath	The project's directory
  * @param	slFiles		A list of file names to open
+ * @return	The names of files that exist but are damaged or of an older version.
+ *			These files stay on disk
  */
-void CallTreeManager::loadOpenDialogs(const QString& sProjPath,
+QStringList CallTreeManager::loadOpenDialogs(const QString& sProjPath,
 	const QStringList& slFiles)
 {
 	QStringList::ConstIterator itr;
-	QStringList slSeen;
+	QStringList slSeen, slUnreadable;
 	CallTreeDlg *pDlg;
 	
 	for (itr = slFiles.begin(); itr != slFiles.end(); ++itr) {
@@ -109,12 +112,18 @@ void CallTreeManager::loadOpenDialogs(const QString& sProjPath,
 			qCWarning(lcCallTreeMgr) << "dropped call tree" << *itr;
 			if (m_lstDialogs.removeOne(pDlg))
 				delete pDlg;
+			if (SessionFile::isUnreadable(sProjPath, *itr))
+				slUnreadable += *itr;
 			continue;
 		}
 		
 		// Show the call tree
 		pDlg->show();
 	}
+	
+	qCDebug(lcCallTreeMgr) << "loaded" << slFiles.size() << "files, unreadable:"
+		<< slUnreadable.size();
+	return slUnreadable;
 }
 
 /** 
