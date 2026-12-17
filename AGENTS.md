@@ -69,6 +69,7 @@ kscope/
 | src/editorpage.h/.cpp     | One KTextEditor document + view with its tag list                 |
 | src/imagepage.h/.cpp      | One image, read only, in an editor tab                            |
 | src/handbookdlg.h/.cpp    | Handbook viewer for Help > KScope Handbook                        |
+| src/imageviewerdlg.h/.cpp | Asks which program should open images                             |
 | src/imagefile.h/.cpp      | Tells whether a file is an image, is text or can be shown         |
 | src/CMakeLists.txt        | Module source lists, `kscope_core`, `kscope`, install rules       |
 | tests/CMakeLists.txt      | Registration of all tests                                         |

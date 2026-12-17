@@ -82,6 +82,7 @@ private slots:
 	void invalidEnums();
 	void toolBarStyle();
 	void treeOptions();
+	void imageViewer();
 	void migration();
 	void noMigrationWhenNewExists();
 	void noMigrationWithExplicitPath();
@@ -289,6 +290,7 @@ void TestKScopeConfig::defaultsOnEmptyFile()
 		QCOMPARE(conf.getToolBarStyle(), KScopeConfig::DesktopDefault);
 		QCOMPARE(conf.getTreeDirsFirst(), true);
 		QCOMPARE(conf.getTreeShowHidden(), false);
+		QVERIFY(conf.getImageViewer().isEmpty());
 		QCOMPARE(conf.getGraphOrientation(), QStringLiteral("TB"));
 		QCOMPARE(conf.getGraphMaxNodeDegree(), 10);
 		QCOMPARE(conf.getDefGraphView(), 0);
@@ -453,6 +455,29 @@ void TestKScopeConfig::treeOptions()
 	confRead.loadDefault();
 	QCOMPARE(confRead.getTreeDirsFirst(), true);
 	QCOMPARE(confRead.getTreeShowHidden(), false);
+}
+
+/**
+ * The program that opens images is stored, and the defaults forget it.
+ */
+void TestKScopeConfig::imageViewer()
+{
+	QTemporaryDir dir;
+	const QString sFile = dir.filePath(QStringLiteral("kscoperc"));
+	const QString sProgram = QStringLiteral("/opt/my viewer/view");
+
+	KScopeConfig conf;
+	conf.setFilePath(sFile);
+	conf.load();
+	conf.setImageViewer(sProgram);
+	conf.store();
+
+	KScopeConfig confRead;
+	confRead.setFilePath(sFile);
+	confRead.load();
+	QCOMPARE(confRead.getImageViewer(), sProgram);
+	confRead.loadDefault();
+	QVERIFY(confRead.getImageViewer().isEmpty());
 }
 
 void TestKScopeConfig::migration()

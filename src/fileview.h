@@ -97,6 +97,7 @@ public:
 	void setRoot(const QString&);
 	void setDirsFirst(bool bDirsFirst);
 	void setShowHidden(bool bShow);
+	void setExtEditorEnabled(bool bEnable);
 	void clear();
 
 signals:
@@ -114,6 +115,40 @@ signals:
 	 * @param	sPath	The full path of the selected file
 	 */
 	void treeFileRequested(const QString& sPath);
+
+	/**
+	 * Emitted when the menu of the file tree should show an image.
+	 * @param	sPath	The full path of the image
+	 */
+	void imageRequested(const QString& sPath);
+
+	/**
+	 * Emitted when the menu of the file tree should open the source of an
+	 * image, which is text, in an editor.
+	 * @param	sPath	The full path of the image
+	 */
+	void sourceRequested(const QString& sPath);
+
+	/**
+	 * Emitted when the menu of the file tree should open an image in another
+	 * program.
+	 * @param	sPath	The full path of the image
+	 */
+	void imageProgramRequested(const QString& sPath);
+
+	/**
+	 * Emitted when the menu of the file tree should open a file in the
+	 * external editor.
+	 * @param	sPath	The full path of the file
+	 */
+	void extEditorRequested(const QString& sPath);
+
+	/**
+	 * Emitted when the menu of the file tree should show the folder of a file
+	 * in the file browser.
+	 * @param	sPath	The full path of the file
+	 */
+	void folderRequested(const QString& sPath);
 
 	/**
 	 * Emitted when the user changes the order of the file tree in its menu.
@@ -141,6 +176,25 @@ private:
 
 	/** The context menu of the file tree. */
 	QMenu* m_pTreeMenu = nullptr;
+
+	/** The path of the item for which the menu was opened, empty if there is
+		none. */
+	QString m_sMenuPath;
+
+	/** Menu command: show an image. */
+	QAction* m_pShowImageAction = nullptr;
+
+	/** Menu command: edit the source of an image. */
+	QAction* m_pEditSourceAction = nullptr;
+
+	/** Menu command: open an image in another program. */
+	QAction* m_pImageProgramAction = nullptr;
+
+	/** Menu command: open a file in the external editor. */
+	QAction* m_pExtEditorAction = nullptr;
+
+	/** Menu command: show the folder of a file. */
+	QAction* m_pOpenFolderAction = nullptr;
 
 	/** The check mark for listing directories first. */
 	QAction* m_pDirsFirstAction = nullptr;

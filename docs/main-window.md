@@ -136,6 +136,11 @@ text has paths relative to the source root, which the headings name; `m_slMissin
   Open as an image, if `ImageFile::canShow()` is true and the file can be read. Otherwise
   it calls `slotShowEditor()`, which all other ways of opening a file use directly: the
   file list, query results, make errors, drops, the command line and the session.
+- **Image program.** `KScope::slotOpenImageProgram()` starts the program of the setting
+  `Options/ImageViewer` with the path as its only argument. If there is none, or if it
+  does not start, `ImageViewerDlg` asks for one; it is stored once it has started. Unlike
+  the external editor, it is started by `QProcess::startDetached()` without a shell: the
+  path needs no quotes, and KScope notices that the program does not exist.
 - **Current tab.** While an image is shown there is no current editor: the actions of
   `Group::File` are disabled, and the status bar shows no position. `m_sCurFilePath` and
   `m_nCurLine` still belong to the last editor. The session stores no images.
@@ -149,13 +154,13 @@ text has paths relative to the source root, which the headings name; `m_slMissin
 
 ## Logging
 
-| Category              | Messages                                                                                                                                              |
-|-----------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `kscope.app`          | Menus built, dock layout restored or default, session restored, files opened as image or in an editor, start and result of the check of the file list |
-| `kscope.app.actions`  | Actions created, state of the action groups                                                                                                           |
-| `kscope.app.pixmaps`  | Pictures and icons loaded, missing icons                                                                                                              |
-| `kscope.app.main`     | Command line, languages, last project                                                                                                                 |
-| `kscope.project.open` | Recent projects listed and removed                                                                                                                    |
+| Category              | Messages                                                                                                                                                                                |
+|-----------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `kscope.app`          | Menus built, dock layout restored or default, session restored, files opened as image or in an editor, image program and folders opened, start and result of the check of the file list |
+| `kscope.app.actions`  | Actions created, state of the action groups                                                                                                                                             |
+| `kscope.app.pixmaps`  | Pictures and icons loaded, missing icons                                                                                                                                                |
+| `kscope.app.main`     | Command line, languages, last project                                                                                                                                                   |
+| `kscope.project.open` | Recent projects listed and removed                                                                                                                                                      |
 
 ## Tests
 

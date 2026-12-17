@@ -155,6 +155,7 @@ describes how the settings of KScope 1.6 are taken over. Values follow the
 | `Options`       | `ToolBarStyle`                              | enum     | 0                   | Toolbar buttons: 0 as the desktop, 1 icons only, 2 icons and text                       |
 | `Options`       | `TreeDirsFirst`                             | bool     | true                | List directories before files in the file tree                                          |
 | `Options`       | `TreeShowHidden`                            | bool     | false               | Show hidden files in the file tree                                                      |
+| `Options`       | `ImageViewer`                               | string   | empty               | Program that opens images: a path or a name, not a command line                         |
 | `General`       | `FirstTime`                                 | bool     | `true`              | The next start is the first one                                                         |
 | `General`       | `ShowWelcomeDlg`                            | bool     | `true`              | Show the Welcome message                                                                |
 | `Workspace`     | `Qt6State`                                  | base64   | empty               | Layout of the docks                                                                     |

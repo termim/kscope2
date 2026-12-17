@@ -55,6 +55,8 @@ PrefOpt::PrefOpt(QWidget* pParent) : QWidget(pParent)
 	connect(m_pAutoSortCheck, &QCheckBox::toggled, this, &PrefOpt::modified);
 	connect(m_pExtEditorEdit, &QLineEdit::textChanged, this,
 		&PrefOpt::modified);
+	connect(m_pImageViewerURL, &UrlRequester::textChanged, this,
+		&PrefOpt::modified);
 	connect(m_pSysProfileCB, &QComboBox::activated, this, &PrefOpt::modified);
 	connect(m_pEditorPopupCB, &QComboBox::activated, this, &PrefOpt::modified);
 	connect(m_pToolBarStyleCB, &QComboBox::activated, this, &PrefOpt::modified);
@@ -80,6 +82,7 @@ void PrefOpt::load()
 	m_pWarnModifiedOnDiskCheck->setChecked(Config().getWarnModifiedOnDisk());
 	m_pAutoSortCheck->setChecked(Config().getAutoSortFiles());
 	m_pExtEditorEdit->setText(Config().getExtEditor());
+	m_pImageViewerURL->setUrl(Config().getImageViewer());
 	
 	switch (Config().getSysProfile()) {
 	case KScopeConfig::Fast:
@@ -117,6 +120,10 @@ void PrefOpt::apply()
 	Config().setWarnModifiedOnDisk(m_pWarnModifiedOnDiskCheck->isChecked());
 	Config().setAutoSortFiles(m_pAutoSortCheck->isChecked());
 	Config().setExtEditor(m_pExtEditorEdit->text());
+	
+	// The program is started without a shell, which would expand "~"
+	Config().setImageViewer(UrlRequester::expandPath(
+		m_pImageViewerURL->lineEdit()->text().trimmed()));
 	
 	switch (m_pSysProfileCB->currentIndex()) {
 	case 0 :

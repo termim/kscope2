@@ -132,7 +132,8 @@ KScopeConfig::ConfParams KScopeConfig::s_cpDef = {
 	0, // Default graph view
 	DesktopDefault, // Toolbar buttons
 	true, // List directories first in the file tree
-	false // Show hidden files in the file tree
+	false, // Show hidden files in the file tree
+	"" // Image program
 };
 
 /**
@@ -344,6 +345,7 @@ void KScopeConfig::load()
 		s_cpDef.bTreeDirsFirst);
 	m_cp.bTreeShowHidden = Kde3Config::readBool(grp, "TreeShowHidden",
 		s_cpDef.bTreeShowHidden);
+	m_cp.sImageViewer = grp.readEntry("ImageViewer", s_cpDef.sImageViewer);
 	
 	// Main window layout; the dock keys of KScope 1.6 in this group are
 	// not used and stay untouched
@@ -419,6 +421,7 @@ void KScopeConfig::store()
 	grp.writeEntry("ToolBarStyle", (uint)m_cp.toolBarStyle);
 	grp.writeEntry("TreeDirsFirst", m_cp.bTreeDirsFirst);
 	grp.writeEntry("TreeShowHidden", m_cp.bTreeShowHidden);
+	grp.writeEntry("ImageViewer", m_cp.sImageViewer);
 	
 	// Do not report it's the first time on the next run
 	grp = conf()->group(QStringLiteral("General"));
@@ -1035,6 +1038,23 @@ bool KScopeConfig::getTreeShowHidden() const
 void KScopeConfig::setTreeShowHidden(bool bShow)
 {
 	m_cp.bTreeShowHidden = bShow;
+}
+
+/**
+ * @return	The program that opens images, empty if none was chosen yet
+ */
+const QString& KScopeConfig::getImageViewer() const
+{
+	return m_cp.sImageViewer;
+}
+
+/**
+ * @param	sProgram	The path or name of the program that opens images, without
+ *						options
+ */
+void KScopeConfig::setImageViewer(const QString& sProgram)
+{
+	m_cp.sImageViewer = sProgram;
 }
 
 /**

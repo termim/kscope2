@@ -160,6 +160,8 @@ private slots:
 	void fileTreeOrder();
 	void fileTreeOptions();
 	void fileTreeOptionsMenu();
+	void fileTreeMenu_data();
+	void fileTreeMenu();
 	void imageFiles_data();
 	void imageFiles();
 	void projectFilesRemove();
@@ -630,6 +632,123 @@ void TestLists::fileTreeOptionsMenu()
 	QVERIFY(!pShowHidden->isChecked());
 	QCOMPARE(spyDirs.count(), 1);
 	QCOMPARE(spyHidden.count(), 1);
+}
+
+void TestLists::fileTreeMenu_data()
+{
+	QTest::addColumn<QString>("sItem");
+	QTest::addColumn<bool>("bExtEditor");
+	// Object names without "tree_", with "-" in front of disabled entries
+	QTest::addColumn<QStringList>("slExpected");
+
+	QTest::newRow("file") << "main.c" << true
+		<< QStringList{"ext_editor", "open_folder"};
+	QTest::newRow("file, no external editor") << "main.c" << false
+		<< QStringList{"-ext_editor", "open_folder"};
+	QTest::newRow("image") << "logo.png" << true
+		<< QStringList{"show_image", "-edit_source", "image_viewer",
+			"open_folder"};
+	QTest::newRow("image, no external editor") << "logo.png" << false
+		<< QStringList{"show_image", "-edit_source", "image_viewer",
+			"open_folder"};
+	QTest::newRow("image with source") << "icon.xpm" << true
+		<< QStringList{"show_image", "edit_source", "image_viewer",
+			"open_folder"};
+	QTest::newRow("unknown image") << "a.xcf" << true
+		<< QStringList{"-show_image", "-edit_source", "image_viewer",
+			"open_folder"};
+	QTest::newRow("directory") << "dir" << true << QStringList();
+	QTest::newRow("empty area") << QString() << true << QStringList();
+}
+
+/**
+ * The menu of the tree has the commands that fit to the clicked item, and each
+ * one reports the path of the item.
+ */
+void TestLists::fileTreeMenu()
+{
+	QFETCH(QString, sItem);
+	QFETCH(bool, bExtEditor);
+	QFETCH(QStringList, slExpected);
+	QTemporaryDir dir;
+	const QDir dirTop(QDir(dir.path()).canonicalPath());
+	QVERIFY(dirTop.mkdir(QStringLiteral("dir")));
+	QVERIFY(addFile(dirTop, "main.c"));
+	QImage image(8, 8, QImage::Format_RGB32);
+	image.fill(Qt::red);
+	QVERIFY(image.save(dirTop.filePath(QStringLiteral("logo.png"))));
+	QVERIFY(image.save(dirTop.filePath(QStringLiteral("icon.xpm"))));
+	QFile file(dirTop.filePath(QStringLiteral("a.xcf")));
+	QVERIFY(file.open(QIODevice::WriteOnly));
+	QVERIFY(file.write("gimp xcf file") > 0);
+	file.close();
+
+	FileView view;
+	QTreeView* pTree = view.m_pFileTree;
+	view.resize(300, 400);
+	view.show();
+	QVERIFY(QTest::qWaitForWindowExposed(&view));
+	view.m_pTabWidget->setCurrentWidget(view.m_pFileTreePage);
+	view.setExtEditorEnabled(bExtEditor);
+	view.setRoot(dirTop.path());
+	QTRY_COMPARE(treeNames(pTree).size(), 5);
+
+	// Open the menu on the item, or below the last row
+	const int nRow = treeNames(pTree).indexOf(sItem);
+	QPoint pt(5, pTree->viewport()->height() - 2);
+	if (!sItem.isEmpty()) {
+		QVERIFY(nRow >= 0);
+		const QModelIndex idxRoot = pTree->model()->index(0, 0,
+			pTree->rootIndex());
+		QTRY_VERIFY(pTree->visualRect(pTree->model()->index(nRow, 0, idxRoot))
+			.isValid());
+		pt = pTree->visualRect(pTree->model()->index(nRow, 0, idxRoot))
+			.center();
+	}
+	emit pTree->customContextMenuRequested(pt);
+	auto* pMenu = view.findChild<QMenu*>(QStringLiteral("tree_menu"));
+	QVERIFY(pMenu->isVisible());
+	pMenu->close();
+
+	QStringList slShown;
+	QList<QAction*> listEnabled;
+	for (QAction* pAction : pMenu->actions()) {
+		if (pAction->isSeparator() || !pAction->isVisible())
+			continue;
+
+		const QString sName = pAction->objectName().mid(5);
+		slShown << (pAction->isEnabled() ? sName : '-' + sName);
+		if (pAction->isEnabled() && !pAction->isCheckable())
+			listEnabled << pAction;
+	}
+	QCOMPARE(slShown, slExpected + QStringList({"dirs_first", "show_hidden"}));
+
+	// Each command emits its own signal
+	const QHash<QString, void (FileView::*)(const QString&)> hashSignals = {
+		{"show_image", &FileView::imageRequested},
+		{"edit_source", &FileView::sourceRequested},
+		{"image_viewer", &FileView::imageProgramRequested},
+		{"ext_editor", &FileView::extEditorRequested},
+		{"open_folder", &FileView::folderRequested}};
+	for (QAction* pAction : std::as_const(listEnabled)) {
+		const QString sName = pAction->objectName().mid(5);
+		QVERIFY2(hashSignals.contains(sName), qPrintable(sName));
+		int nOthers = 0;
+		QStringList slPaths;
+		QObject context;
+		for (auto itr = hashSignals.begin(); itr != hashSignals.end(); ++itr) {
+			connect(&view, itr.value(), &context,
+				[&, bOwn = itr.key() == sName](const QString& sPath) {
+					if (bOwn)
+						slPaths << sPath;
+					else
+						nOthers++;
+				});
+		}
+		pAction->trigger();
+		QCOMPARE(slPaths, QStringList{dirTop.filePath(sItem)});
+		QCOMPARE(nOthers, 0);
+	}
 }
 
 void TestLists::imageFiles_data()

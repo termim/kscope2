@@ -64,6 +64,7 @@ private slots:
 	void defaultOptions();
 	void optionsPage();
 	void toolBarStyle();
+	void imageViewer();
 
 private:
 	QTemporaryDir m_dir;
@@ -282,6 +283,7 @@ void TestPreferences::defaultsApplied()
 	Config().setEditorPopup(KScopeConfig::KScopeOnly);
 	Config().setToolBarStyle(KScopeConfig::IconsOnly);
 	Config().setExtEditor(QStringLiteral("vi"));
+	Config().setImageViewer(QStringLiteral("gimp"));
 	PreferencesDlg dlg;
 	QSignalSpy spy(&dlg, &PreferencesDlg::applyPref);
 	dlg.show();
@@ -314,6 +316,7 @@ void TestPreferences::defaultsApplied()
 void TestPreferences::checkDefaultOptions(const PrefOpt* pOpt)
 {
 	QCOMPARE(pOpt->m_pExtEditorEdit->text(), QStringLiteral("kate --line %L %F"));
+	QVERIFY(pOpt->m_pImageViewerURL->url().isEmpty());
 	QVERIFY(!pOpt->m_pReadOnlyCheck->isChecked());
 	QVERIFY(pOpt->m_pLastProjCheck->isChecked());
 	QVERIFY(pOpt->m_pTagHlCheck->isChecked());
@@ -391,6 +394,30 @@ void TestPreferences::toolBarStyle()
 		emit pList->activated(nNext);
 		QCOMPARE(spy.size(), 1);
 	}
+}
+
+/**
+ * The program for images can be changed and cleared on the Options page.
+ */
+void TestPreferences::imageViewer()
+{
+	Config().setImageViewer(QStringLiteral("gimp"));
+	PreferencesDlg dlg;
+	auto* pField = dlg.findChild<PrefOpt*>()->m_pImageViewerURL;
+	QPushButton* pApply = dialogButton(dlg, QDialogButtonBox::Apply);
+	QCOMPARE(pField->url(), QStringLiteral("gimp"));
+	QVERIFY(!pApply->isEnabled());
+
+	pField->setUrl(QStringLiteral(" ~/bin/view "));
+	QVERIFY(pApply->isEnabled());
+	pApply->click();
+	QCOMPARE(Config().getImageViewer(), QDir::homePath() +
+		QStringLiteral("/bin/view"));
+
+	pField->setUrl(QString());
+	QVERIFY(pApply->isEnabled());
+	pApply->click();
+	QVERIFY(Config().getImageViewer().isEmpty());
 }
 
 QTEST_MAIN(TestPreferences)

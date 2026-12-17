@@ -26,6 +26,7 @@
  ***************************************************************************/
 
 #include <QAction>
+#include <QDesktopServices>
 #include <QDir>
 #include <QDockWidget>
 #include <QDropEvent>
@@ -61,6 +62,7 @@
 #include "fileview.h"
 #include "filelist.h"
 #include "imagefile.h"
+#include "imageviewerdlg.h"
 #include "querywidget.h"
 #include "editormanager.h"
 #include "cscopefrontend.h"
@@ -234,6 +236,18 @@ KScope::KScope(QWidget* pParent) : KXmlGuiWindow(pParent)
 		&KScope::slotShowEditor);
 	connect(m_pFileView, &FileView::treeFileRequested, this,
 		&KScope::slotOpenFileOrImage);
+
+	// Commands in the menu of the file tree
+	connect(m_pFileView, &FileView::imageRequested, this,
+		&KScope::slotShowImage);
+	connect(m_pFileView, &FileView::sourceRequested, this,
+		[this](const QString& sFile) { slotShowEditor(sFile, 0); });
+	connect(m_pFileView, &FileView::imageProgramRequested, this,
+		&KScope::slotOpenImageProgram);
+	connect(m_pFileView, &FileView::extEditorRequested, this,
+		[this](const QString& sFile) { startExtEditor(sFile, 1); });
+	connect(m_pFileView, &FileView::folderRequested, this,
+		&KScope::slotOpenFolder);
 
 	// Store the options chosen in the menu of the file tree
 	connect(m_pFileView, &FileView::dirsFirstChanged, this,
@@ -1292,11 +1306,19 @@ bool KScope::slotCloseProject()
  */
 void KScope::slotExtEdit()
 {
-	QString sCmdLine;
+	startExtEditor(m_sCurFilePath, m_nCurLine);
+}
 
+/**
+ * Starts the external editor.
+ * @param	sPath	The path of the file to edit
+ * @param	nLine	The line for the cursor, starting at 1
+ */
+void KScope::startExtEditor(const QString& sPath, int nLine)
+{
 	// Create the command line for the external editor	
-	sCmdLine = extEditorCommand(Config().getExtEditor(), m_sCurFilePath,
-		m_nCurLine);
+	const QString sCmdLine = extEditorCommand(Config().getExtEditor(), sPath,
+		nLine);
 	
 	// Run the external editor through the shell
 	if (!QProcess::startDetached(QStringLiteral("/bin/sh"),
@@ -1953,6 +1975,68 @@ void KScope::slotOpenFileOrImage(const QString& sPath)
 }
 
 /**
+ * Shows an image, or a message if it cannot be read.
+ * @param	sPath	The full path of the image
+ */
+void KScope::slotShowImage(const QString& sPath)
+{
+	if (!showImage(sPath)) {
+		QMessageBox::critical(this, i18n("KScope"),
+			i18n("The image cannot be shown: %1", sPath));
+	}
+}
+
+/**
+ * Opens an image in the program that the user has chosen.
+ * If there is none, or if it does not start, the user is asked for a program. It
+ * is remembered once it has started. No shell is used, so a path with special
+ * characters is safe, and a failed start is noticed.
+ * @param	sPath	The full path of the image
+ */
+void KScope::slotOpenImageProgram(const QString& sPath)
+{
+	QString sProgram = Config().getImageViewer();
+	bool bAsk = sProgram.isEmpty();
+
+	while (true) {
+		if (bAsk) {
+			ImageViewerDlg dlg(sProgram, this);
+			if (dlg.exec() != QDialog::Accepted)
+				return;
+
+			sProgram = dlg.getProgram();
+		}
+
+		if (QProcess::startDetached(sProgram, {sPath})) {
+			qCDebug(lcApp) << "image program started:" << sProgram << sPath;
+			Config().setImageViewer(sProgram);
+			return;
+		}
+
+		qCWarning(lcApp) << "cannot start the image program:" << sProgram;
+		QMessageBox::critical(this, i18n("KScope"),
+			i18n("Cannot start the program %1.", sProgram));
+		bAsk = true;
+	}
+}
+
+/**
+ * Shows the folder of a file in the file browser of the desktop.
+ * @param	sPath	The full path of the file
+ */
+void KScope::slotOpenFolder(const QString& sPath)
+{
+	const QString sDir = QFileInfo(sPath).absolutePath();
+
+	qCDebug(lcApp) << "opening folder" << sDir;
+	if (!QDesktopServices::openUrl(QUrl::fromLocalFile(sDir))) {
+		qCWarning(lcApp) << "cannot open folder" << sDir;
+		QMessageBox::warning(this, i18n("KScope"),
+			i18n("Cannot open the folder %1.", sDir));
+	}
+}
+
+/**
  * Updates the window title and the status bar when a tab with an image becomes
  * the current one. The path and line of the last editor are kept: an editor
  * reports its position again when it is selected.
@@ -2219,6 +2303,7 @@ void KScope::applyTreeSettings()
 {
 	m_pFileView->setDirsFirst(Config().getTreeDirsFirst());
 	m_pFileView->setShowHidden(Config().getTreeShowHidden());
+	m_pFileView->setExtEditorEnabled(Config().useExtEditor());
 }
 
 /**

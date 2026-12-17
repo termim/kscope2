@@ -26,6 +26,7 @@
 #include <QFontDialog>
 #include <QDialogButtonBox>
 #include <QCompleter>
+#include <QDesktopServices>
 #include <QImage>
 #include <QLineEdit>
 #include <QListWidget>
@@ -82,6 +83,7 @@
 #include "kscopeconfig.h"
 #include "historycombo.h"
 #include "imagepage.h"
+#include "imageviewerdlg.h"
 #include "makedlg.h"
 #include "newprojectdlg.h"
 #include "openprojectdlg.h"
@@ -613,6 +615,43 @@ void setOptions(QObject* pContext, QAction* pAction, Function fn)
 }
 
 /**
+ * Writes a program that stores its arguments, one per line, in a file.
+ * @param	sPath	The path of the program
+ * @param	sOut	The path of the file that it writes
+ * @return	true if successful
+ */
+bool createViewer(const QString& sPath, const QString& sOut)
+{
+	QFile file(sPath);
+
+	if (!QDir().mkpath(QFileInfo(sPath).absolutePath()) ||
+		!file.open(QIODevice::WriteOnly)) {
+		return false;
+	}
+
+	// The file appears only when it is complete
+	file.write(QStringLiteral("#!/bin/sh\nprintf '%s\\n' \"$@\" > '%1.tmp'\n"
+		"mv '%1.tmp' '%1'\n").arg(sOut).toLocal8Bit());
+	file.close();
+	return file.setPermissions(QFile::ReadOwner | QFile::WriteOwner |
+		QFile::ExeOwner);
+}
+
+/**
+ * Receives the addresses that are passed to the desktop.
+ */
+class UrlReceiver : public QObject
+{
+	Q_OBJECT
+
+public:
+	QList<QUrl> m_listUrls;
+
+public slots:
+	void openUrl(const QUrl& url) { m_listUrls << url; }
+};
+
+/**
  * Passes a fixed list of files to Project::storeFileList().
  */
 class ListSource : public FileListSource
@@ -704,6 +743,7 @@ public:
 	QStringList treeRoots() const;
 	QModelIndex treeIndex(const QString& sFile) const;
 	bool activateInTree(const QString& sFile) const;
+	bool treeAction(const QString& sFile, const char* szName) const;
 	QList<CallTreeDlg*> callTrees() const;
 	CallTreeDlg* callTree(QObject* pContext, const QString& sFunc);
 	MakeDlg* makeWindow();
@@ -1215,6 +1255,36 @@ bool Sandbox::activateInTree(const QString& sFile) const
 }
 
 /**
+ * Chooses an entry of the context menu of the file tree.
+ * @param	sFile	The path of the clicked file, relative to the root
+ * @param	szName	The object name of the action
+ * @return	true if the file is in the tree and the entry is shown and enabled
+ */
+bool Sandbox::treeAction(const QString& sFile, const char* szName) const
+{
+	const QModelIndex index = treeIndex(sFile);
+	auto* pView = m_pWindow->findChild<FileView*>();
+	QTreeView* pTree = pView->m_pFileTree;
+
+	if (!index.isValid())
+		return false;
+
+	pTree->scrollTo(index);
+	emit pTree->customContextMenuRequested(pTree->visualRect(index).center());
+	auto* pMenu = pView->findChild<QMenu*>(QStringLiteral("tree_menu"));
+	if (pMenu == nullptr || !pMenu->isVisible())
+		return false;
+
+	pMenu->close();
+	auto* pAction = pMenu->findChild<QAction*>(QLatin1String(szName));
+	if (pAction == nullptr || !pAction->isVisible() || !pAction->isEnabled())
+		return false;
+
+	pAction->trigger();
+	return true;
+}
+
+/**
  * @return	The visible call tree dialogues
  */
 QList<CallTreeDlg*> Sandbox::callTrees() const
@@ -1299,6 +1369,12 @@ private slots:
 	void imageNotShown();
 	void imageElsewhere();
 	void imageAndSession();
+	void treeExternalEditor();
+	void treeImageCommands();
+	void treeImageProgram();
+	void treeImageProgramFails();
+	void treeImageProgramCancelled();
+	void treeOpenFolder();
 	void tagLists();
 	void tagListSettings();
 	void manualCompletion();
@@ -1401,6 +1477,7 @@ void TestApplication::init()
 	Config().setToolBarStyle(KScopeConfig::DesktopDefault);
 	Config().setTreeDirsFirst(true);
 	Config().setTreeShowHidden(false);
+	Config().setImageViewer(QString());
 	Config().store();
 
 	// KDE Frameworks store the look of each toolbar
@@ -3279,6 +3356,180 @@ void TestApplication::imageAndSession()
 	QVERIFY(box.closeProject());
 	QVERIFY(box.openProject());
 	QCOMPARE(box.editors()->count(), 0);
+}
+
+/**
+ * The menu of the file tree opens a file in the external editor.
+ */
+void TestApplication::treeExternalEditor()
+{
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	const QString sOut = box.path("ext.txt");
+
+	setOptions(&context, box.action("options_configure"),
+		[sOut](PrefOpt* pPage) {
+			pPage->m_pExtEditorEdit->setText(
+				QStringLiteral("sh -c 'echo %F:%L > ") + sOut + '\'');
+		});
+	QVERIFY(box.treeAction("src/main.c", "tree_ext_editor"));
+	QTRY_COMPARE(readFile(sOut), box.path("src/main.c") + ":1\n");
+	QCOMPARE(box.editors()->count(), 0);
+
+	setOptions(&context, box.action("options_configure"), [](PrefOpt* pPage) {
+		pPage->m_pExtEditorEdit->clear();
+	});
+	QVERIFY(!box.treeAction("src/main.c", "tree_ext_editor"));
+}
+
+/**
+ * An image can be edited and shown at the same time. Showing a damaged one
+ * reports an error.
+ */
+void TestApplication::treeImageCommands()
+{
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(saveImage(box.path("icon.xpm")));
+	QVERIFY(saveImage(box.path("cut.png")));
+	QVERIFY(QFile::resize(box.path("cut.png"),
+		QFileInfo(box.path("cut.png")).size() / 2));
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+
+	QVERIFY(box.treeAction("icon.xpm", "tree_edit_source"));
+	QCOMPARE(box.editors()->count(), 1);
+	QVERIFY(box.editors()->getCurrentPage() != nullptr);
+	QVERIFY(box.treeAction("icon.xpm", "tree_show_image"));
+	QCOMPARE(box.editors()->count(), 2);
+	QVERIFY(qobject_cast<ImagePage*>(box.editors()->currentWidget()));
+
+	QString sText;
+	answerMessageBox(&context, QMessageBox::Ok, &sText);
+	QVERIFY(box.treeAction("cut.png", "tree_show_image"));
+	QCOMPARE(sText, "The image cannot be shown: " + box.path("cut.png"));
+	QCOMPARE(box.editors()->count(), 2);
+}
+
+/**
+ * KScope asks once which program opens images. The program gets the path as one
+ * argument.
+ */
+void TestApplication::treeImageProgram()
+{
+	Sandbox box;
+	QObject context;
+	const QString sImage = QStringLiteral("my $(logo); 'x'.png");
+	QVERIFY(box.create());
+	QVERIFY(saveImage(box.path(sImage)));
+	const QString sOut = box.path("viewer.txt");
+	const QString sViewer = box.path("my tools/viewer");
+	QVERIFY(createViewer(sViewer, sOut));
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+
+	onDialog<ImageViewerDlg>(&context, [sViewer](ImageViewerDlg* pDlg) {
+		QVERIFY(pDlg->getProgram().isEmpty());
+		pDlg->m_pProgramURL->setUrl(sViewer);
+		pDlg->m_pOKButton->click();
+	});
+	QVERIFY(box.treeAction(sImage, "tree_image_viewer"));
+	QTRY_COMPARE(readFile(sOut), box.path(sImage) + '\n');
+	QCOMPARE(Config().getImageViewer(), sViewer);
+
+	// The second time, a dialogue would block the test
+	QVERIFY(QFile::remove(sOut));
+	QVERIFY(box.treeAction(sImage, "tree_image_viewer"));
+	QTRY_COMPARE(readFile(sOut), box.path(sImage) + '\n');
+	QCOMPARE(box.editors()->count(), 0);
+}
+
+/**
+ * If the stored program does not start, KScope says so and asks again.
+ */
+void TestApplication::treeImageProgramFails()
+{
+	Sandbox box;
+	QObject context;
+	const QString sBad = QStringLiteral("/no/such/program");
+	QVERIFY(box.create());
+	QVERIFY(saveImage(box.path("logo.png")));
+	const QString sOut = box.path("viewer.txt");
+	const QString sViewer = box.path("tools/viewer");
+	QVERIFY(createViewer(sViewer, sOut));
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	Config().setImageViewer(sBad);
+
+	// Cancel
+	QString sText, sShown;
+	answerMessageBox(&context, QMessageBox::Ok, &sText);
+	onDialog<ImageViewerDlg>(&context, [&sShown](ImageViewerDlg* pDlg) {
+		sShown = pDlg->getProgram();
+		pDlg->m_pCancelButton->click();
+	});
+	QVERIFY(box.treeAction("logo.png", "tree_image_viewer"));
+	QCOMPARE(sText, "Cannot start the program " + sBad + '.');
+	QCOMPARE(sShown, sBad);
+	QCOMPARE(Config().getImageViewer(), sBad);
+
+	// Another program
+	answerMessageBox(&context, QMessageBox::Ok, &sText);
+	onDialog<ImageViewerDlg>(&context, [sViewer](ImageViewerDlg* pDlg) {
+		pDlg->m_pProgramURL->setUrl(sViewer);
+		pDlg->m_pOKButton->click();
+	});
+	QVERIFY(box.treeAction("logo.png", "tree_image_viewer"));
+	QTRY_COMPARE(readFile(sOut), box.path("logo.png") + '\n');
+	QCOMPARE(Config().getImageViewer(), sViewer);
+}
+
+/**
+ * Cancelling the question for the program does nothing.
+ */
+void TestApplication::treeImageProgramCancelled()
+{
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(saveImage(box.path("logo.png")));
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+
+	bool bAsked = false;
+	onDialog<ImageViewerDlg>(&context, [&bAsked](ImageViewerDlg* pDlg) {
+		bAsked = true;
+		pDlg->m_pCancelButton->click();
+	});
+	QVERIFY(box.treeAction("logo.png", "tree_image_viewer"));
+	QVERIFY(bAsked);
+	QVERIFY(Config().getImageViewer().isEmpty());
+	QCOMPARE(box.editors()->count(), 0);
+}
+
+/**
+ * The folder of a file is opened by the desktop.
+ */
+void TestApplication::treeOpenFolder()
+{
+	Sandbox box;
+	UrlReceiver receiver;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+
+	QDesktopServices::setUrlHandler(QStringLiteral("file"), &receiver,
+		"openUrl");
+	const auto guard = qScopeGuard([]() {
+		QDesktopServices::unsetUrlHandler(QStringLiteral("file"));
+	});
+	QVERIFY(box.treeAction("src/util/log.c", "tree_open_folder"));
+	QCOMPARE(receiver.m_listUrls,
+		QList<QUrl>{QUrl::fromLocalFile(box.path("src/util"))});
 }
 
 /**

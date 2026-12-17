@@ -34,6 +34,7 @@
 #include <KLocalizedString>
 #include "fileview.h"
 #include "filelist.h"
+#include "imagefile.h"
 
 /**
  * Class constructor.
@@ -278,12 +279,46 @@ void FileView::setShowHidden(bool bShow)
 }
 
 /**
+ * Enables or disables the menu command that opens the external editor.
+ * @param	bEnable	true if an external editor is configured, false otherwise
+ */
+void FileView::setExtEditorEnabled(bool bEnable)
+{
+	m_pExtEditorAction->setEnabled(bEnable);
+}
+
+/**
  * Creates the context menu of the file tree.
+ * The commands for files work on m_sMenuPath.
  */
 void FileView::createTreeMenu()
 {
 	m_pTreeMenu = new QMenu(this);
 	m_pTreeMenu->setObjectName("tree_menu");
+
+	const auto addCommand = [this](const QString& sText, const char* szName,
+		void (FileView::*signal)(const QString&)) {
+		QAction* pAction = m_pTreeMenu->addAction(sText);
+		pAction->setObjectName(QLatin1String(szName));
+		connect(pAction, &QAction::triggered, this, [this, signal]() {
+			emit (this->*signal)(m_sMenuPath);
+		});
+		return pAction;
+	};
+
+	m_pShowImageAction = addCommand(i18n("Show &Image"),
+		"tree_show_image", &FileView::imageRequested);
+	m_pEditSourceAction = addCommand(i18n("Edit Image &Source"),
+		"tree_edit_source", &FileView::sourceRequested);
+	m_pImageProgramAction = addCommand(i18n("Open in External &Program"),
+		"tree_image_viewer", &FileView::imageProgramRequested);
+	m_pExtEditorAction = addCommand(i18n("Open in E&xternal Editor"),
+		"tree_ext_editor", &FileView::extEditorRequested);
+	m_pOpenFolderAction = addCommand(i18n("Open &Containing Folder"),
+		"tree_open_folder", &FileView::folderRequested);
+
+	// Options. The menu hides the separator if no command is shown
+	m_pTreeMenu->addSeparator();
 
 	// The signal triggered() is not emitted by setChecked(), so the setters
 	// report nothing
@@ -312,7 +347,8 @@ void FileView::createTreeMenu()
 }
 
 /**
- * Shows the context menu of the file tree.
+ * Shows the context menu of the file tree, with the commands that fit to the
+ * clicked item.
  * This slot is connected to the customContextMenuRequested() signal of the
  * tree view.
  * @param	ptLocal	The clicked point, in coordinates of the viewport
@@ -322,7 +358,25 @@ void FileView::slotTreeMenu(const QPoint& ptLocal)
 	const QModelIndex src = m_pProxy->mapToSource(
 		m_pFileTree->indexAt(ptLocal));
 
-	qCDebug(lcFileList) << "tree menu for" << m_pModel->filePath(src);
+	const bool bFile = src.isValid() && !m_pModel->isDir(src);
+
+	m_sMenuPath = src.isValid() ? m_pModel->filePath(src) : QString();
+	const bool bImage = bFile && ImageFile::isImage(m_sMenuPath);
+
+	for (QAction* pAction : {m_pShowImageAction, m_pEditSourceAction,
+		m_pImageProgramAction}) {
+		pAction->setVisible(bImage);
+	}
+	if (bImage) {
+		m_pShowImageAction->setEnabled(ImageFile::canShow(m_sMenuPath));
+		m_pEditSourceAction->setEnabled(ImageFile::isSourceText(m_sMenuPath));
+	}
+	m_pExtEditorAction->setVisible(bFile && !bImage);
+	m_pOpenFolderAction->setVisible(bFile);
+
+	qCDebug(lcFileList) << "tree menu for" << m_sMenuPath << "kind"
+		<< (bImage ? "image" : bFile ? "file" : src.isValid() ? "directory" :
+		"none");
 	m_pTreeMenu->popup(m_pFileTree->viewport()->mapToGlobal(ptLocal));
 }
 

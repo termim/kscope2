@@ -87,6 +87,13 @@ This page allows the user to configure certain parameters that affect the behavi
   replace the escape sequence %F with the file path, quoted for the shell, and the
   sequence %L with the current line number.
 
+- **Image Program**
+
+  The program for **Open in External Program** in the menu of the
+  [file tree](editing.md). Enter its path or its name, without options. If the program
+  needs options, write a small script that starts it, and enter the path of the script. If
+  the field is empty, KScope asks for a program when it needs one.
+
 - **Read-Only Mode**
 
   If set, the embedded editor will be work in read-only mode, i.e., KScope will not allow any changes to the displayed source files (but you can still use the external editor).

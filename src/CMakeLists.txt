@@ -13,7 +13,7 @@ set(kscope_app_SRCS
     main.cpp kscope.cpp kscopeactions.cpp kscopepixmaps.cpp tabwidget.cpp
     searchlist.cpp progressdlg.cpp
     historycombo.cpp urlrequester.cpp pathcompleter.cpp welcomedlg.cpp
-    handbookdlg.cpp)
+    handbookdlg.cpp imageviewerdlg.cpp)
 set(kscope_config_SRCS
     kscopeconfig.cpp kde3config.cpp preferencesdlg.cpp prefcolor.cpp preffont.cpp
     preffrontend.cpp prefopt.cpp)
@@ -77,8 +77,8 @@ ADD_FLEX_BISON_DEPENDENCY(dotscan dotparse)
 # ki18n_wrap_ui makes uic use tr2i18n (gettext).
 set(KSCOPE_UI_FORMS
     autocompletionlayout.ui bookmarkslayout.ui calltreelayout.ui cscopemsglayout.ui
-    fileviewlayout.ui graphpreflayout.ui makelayout.ui newprojectlayout.ui
-    openprojectlayout.ui prefcolorlayout.ui preffontlayout.ui preffrontendlayout.ui
+    fileviewlayout.ui graphpreflayout.ui imageviewerlayout.ui makelayout.ui
+    newprojectlayout.ui openprojectlayout.ui prefcolorlayout.ui preffontlayout.ui preffrontendlayout.ui
     prefoptlayout.ui projectfileslayout.ui queryviewlayout.ui querywidgetlayout.ui
     scanprogresslayout.ui searchresultslayout.ui symbollayout.ui welcomelayout.ui)
 ki18n_wrap_ui(kscope_UI_HDRS ${KSCOPE_UI_FORMS})

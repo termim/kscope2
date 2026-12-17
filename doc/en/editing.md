@@ -29,8 +29,21 @@ theme. A root directory for the file tree is set on a per-project basis by using
 **Set Root...** button. The file tree also sports a **Find File...** button for launching
 the file search Cscope query.
 
-Click the file tree with the right mouse button to open a menu with two options. They
-apply to all projects, and KScope remembers them:
+Click a file in the tree with the right mouse button to open a menu with commands for it:
+
+- **Open in External Editor** starts the editor that is set on the
+  [Options page](config_dlg.md#the-options-page) of the preferences.
+- **Show Image** shows an [image](#images) in a tab.
+- **Edit Image Source** opens an image that is a text file, such as SVG or XPM, in the
+  editor.
+- **Open in External Program** opens an image in another program. The first time, KScope
+  asks for the program and remembers it. You can change it later under **Image Program**
+  on the Options page.
+- **Open Containing Folder** shows the folder of the file in the file browser.
+
+The first command is there for all files but images, the next three for images only.
+
+The menu also has two options. They apply to all projects, and KScope remembers them:
 
 - **List Folders First** lists directories before files. Without the check mark, they are
   mixed and sorted by name.

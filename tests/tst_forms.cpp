@@ -2,7 +2,8 @@
  * tst_forms: Qt Test for the Designer forms. Sets up every form that
  * has no custom widget, checks its key widgets and the connections kept in the
  * forms, and exercises the simple dialogs: NewProjectDlg (with AutoCompletionDlg), SearchResultsDlg,
- * ScanProgressDlg, CscopeMsgDlg, WelcomeDlg and the path field of OpenProjectDlg.
+ * ScanProgressDlg, CscopeMsgDlg, WelcomeDlg, ImageViewerDlg and the path field of
+ * OpenProjectDlg.
  *
  * See docs/forms.md.
  */
@@ -21,6 +22,7 @@
 
 #include "cscopemsgdlg.h"
 #include "historycombo.h"
+#include "imageviewerdlg.h"
 #include "newprojectdlg.h"
 #include "openprojectdlg.h"
 #include "scanprogressdlg.h"
@@ -31,6 +33,7 @@
 #include "ui_autocompletionlayout.h"
 #include "ui_cscopemsglayout.h"
 #include "ui_graphpreflayout.h"
+#include "ui_imageviewerlayout.h"
 #include "ui_newprojectlayout.h"
 #include "ui_openprojectlayout.h"
 #include "ui_prefcolorlayout.h"
@@ -109,6 +112,7 @@ private slots:
 	void cscopeMsg();
 	void cscopeMsgActions();
 	void welcome();
+	void imageViewerDialog();
 };
 
 void TestForms::initTestCase()
@@ -133,6 +137,10 @@ void TestForms::setupAll_data()
 	QTest::newRow("graphpref")
 		<< form<QDialog, Ui::GraphPrefLayout>() << "GraphPrefLayout"
 		<< QStringList({"m_pMaxDegSpin:QSpinBox"});
+	QTest::newRow("imageviewer")
+		<< form<QDialog, Ui::ImageViewerLayout>() << "ImageViewerLayout"
+		<< QStringList({"m_pProgramURL:UrlRequester",
+			"m_pOKButton:QPushButton"});
 	QTest::newRow("newproject")
 		<< form<QDialog, Ui::NewProjectLayout>() << "NewProjectLayout"
 		<< QStringList({"m_pTypesList:QListWidget",
@@ -157,7 +165,8 @@ void TestForms::setupAll_data()
 			"m_pDotURL:UrlRequester", "m_pScriptText:QTextEdit"});
 	QTest::newRow("prefopt")
 		<< form<QWidget, Ui::PrefOptLayout>() << "PrefOptLayout"
-		<< QStringList({"m_pExtEditorEdit:QLineEdit"});
+		<< QStringList({"m_pExtEditorEdit:QLineEdit",
+			"m_pImageViewerURL:UrlRequester"});
 	QTest::newRow("projectfiles")
 		<< form<QDialog, Ui::ProjectFilesLayout>() << "ProjectFilesLayout"
 		<< QStringList({"m_pFileList:QTreeWidget",
@@ -670,6 +679,34 @@ void TestForms::welcome()
 	QCOMPARE(dlg.m_pBrowser->palette().color(QPalette::Base), QColor(Qt::white));
 	dlg.m_pCloseButton->click();
 	QCOMPARE(dlg.result(), int(QDialog::Accepted));
+}
+
+/**
+ * The question for the image program accepts one program, without spaces around
+ * it.
+ */
+void TestForms::imageViewerDialog()
+{
+	ImageViewerDlg dlgOld(QStringLiteral("/opt/my viewer/view"));
+	QCOMPARE(dlgOld.getProgram(), QStringLiteral("/opt/my viewer/view"));
+	QVERIFY(dlgOld.m_pOKButton->isEnabled());
+
+	ImageViewerDlg dlg{QString()};
+	QVERIFY(!dlg.m_pOKButton->isEnabled());
+	dlg.m_pProgramURL->setUrl(QStringLiteral("  "));
+	QVERIFY(!dlg.m_pOKButton->isEnabled());
+	dlg.m_pProgramURL->setUrl(QStringLiteral(" gimp "));
+	QVERIFY(dlg.m_pOKButton->isEnabled());
+	QCOMPARE(dlg.getProgram(), QStringLiteral("gimp"));
+	dlg.m_pProgramURL->setUrl(QStringLiteral(" ~/bin/view "));
+	QCOMPARE(dlg.getProgram(), QDir::homePath() + QStringLiteral("/bin/view"));
+
+	dlg.m_pOKButton->click();
+	QCOMPARE(dlg.result(), int(QDialog::Accepted));
+	dlgOld.show();
+	dlgOld.m_pCancelButton->click();
+	QCOMPARE(dlgOld.result(), int(QDialog::Rejected));
+	QVERIFY(!dlgOld.isVisible());
 }
 
 QTEST_MAIN(TestForms)

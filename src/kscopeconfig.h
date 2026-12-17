@@ -152,6 +152,8 @@ public:
 	void setTreeDirsFirst(bool);
 	bool getTreeShowHidden() const;
 	void setTreeShowHidden(bool);
+	const QString& getImageViewer() const;
+	void setImageViewer(const QString&);
 	
 private:
 	/** The configuration file, opened on first use (@see conf()). */
@@ -244,6 +246,10 @@ private:
 		
 		/** Whether the file tree shows hidden files. */
 		bool bTreeShowHidden;
+		
+		/** The program that opens images, empty if none was chosen. This is a
+			path or a name, not a command line. */
+		QString sImageViewer;
 	};
 
 	/** The current configuration parameters */
