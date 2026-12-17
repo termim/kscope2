@@ -185,8 +185,7 @@ FileView::FileView(QWidget* pParent) : QWidget(pParent),
 	connect(m_pFileTree, &QWidget::customContextMenuRequested, this,
 		&FileView::slotTreeMenu);
 
-	// Send the fileRequested() signal whenever a file is selected in either
-	// the list or the tree
+	// Send a signal whenever a file is selected in either the list or the tree
 	connect(m_pFileList, &FileList::fileRequested, this,
 		&FileView::fileRequested);
 	connect(m_pFileTree, &QAbstractItemView::activated, this,
@@ -410,7 +409,7 @@ void FileView::clear()
 }
 
 /**
- * Emits the fileRequested() signal when a file name is selected in the file
+ * Emits the treeFileRequested() signal when a file name is selected in the file
  * tree. An item is selected by either double-clicking it or by hitting
  * "ENTER" when it is highlighted.
  * This slot is connected to the activated() signal of the tree view.
@@ -430,5 +429,5 @@ void FileView::slotTreeItemSelected(const QModelIndex& idx)
 		return;
 	}
 
-	emit fileRequested(m_pModel->filePath(src), 0);
+	emit treeFileRequested(m_pModel->filePath(src));
 }

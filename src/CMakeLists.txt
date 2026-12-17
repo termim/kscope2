@@ -23,7 +23,7 @@ set(kscope_frontends_SRCS
 set(kscope_project_SRCS
     projectbase.cpp project.cpp projectmanager.cpp dirscanner.cpp filelist.cpp
     fileview.cpp newprojectdlg.cpp openprojectdlg.cpp projectfilesdlg.cpp
-    scanprogressdlg.cpp)
+    scanprogressdlg.cpp imagefile.cpp)
 set(kscope_query_SRCS
     queryviewdriver.cpp queryview.cpp querypagebase.cpp querypage.cpp historypage.cpp
     historyview.cpp querywidget.cpp queryresultsmenu.cpp queryviewdlg.cpp
@@ -33,7 +33,7 @@ set(kscope_calltree_SRCS
     graphedge.cpp graphprefdlg.cpp)
 set(kscope_editor_SRCS
     editormanager.cpp editortabs.cpp editorpage.cpp ctagslist.cpp symbolcompletion.cpp
-    bookmarksdlg.cpp)
+    bookmarksdlg.cpp imagepage.cpp)
 set(kscope_make_SRCS
     makedlg.cpp)
 

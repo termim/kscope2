@@ -307,7 +307,7 @@ KTextEditor::View* EditorPage::getView()
  * @return	The path of the file associated with the Document object, empty
  *			string if no file is currently open
  */
-QString EditorPage::getFilePath()
+QString EditorPage::getFilePath() const
 {
 	return m_pDoc->url().toLocalFile();
 }

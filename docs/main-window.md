@@ -43,11 +43,11 @@ The Bookmarks menu contains only Global Bookmarks. Each time it opens,
 `KScopeActions` creates the actions with `KActionCollection::setDefaultShortcut()`, so
 that the user can change the shortcuts with Settings > Configure Keyboard Shortcuts.
 
-| Group            | Enabled                 | Actions                                                                                                                  |
-|------------------|-------------------------|--------------------------------------------------------------------------------------------------------------------------|
-| `Group::Project` | While a project is open | `project_*` (except new and open), `cscope_*`, `query_*`, `go_prev_result`, `go_next_result`, `file_open_file_from_list` |
-| `Group::File`    | While a file is open    | `edit_external_editor`, `edit_goto_tag`, `edit_comp_symbol`                                                              |
-| `Group::None`    | Always                  | All others                                                                                                               |
+| Group            | Enabled                            | Actions                                                                                                                  |
+|------------------|------------------------------------|--------------------------------------------------------------------------------------------------------------------------|
+| `Group::Project` | While a project is open            | `project_*` (except new and open), `cscope_*`, `query_*`, `go_prev_result`, `go_next_result`, `file_open_file_from_list` |
+| `Group::File`    | While an editor is the current tab | `edit_external_editor`, `edit_goto_tag`, `edit_comp_symbol`                                                              |
+| `Group::None`    | Always                             | All others                                                                                                               |
 
 Standard actions, such as New and Quit, come from `KStandardAction`.
 
@@ -132,6 +132,13 @@ text has paths relative to the source root, which the headings name; `m_slMissin
 - **External editor.** The command runs with `/bin/sh -c`. `%F` is replaced by the quoted
   path (`KScope::extEditorCommand()`), so that a file name cannot run commands. The user's
   command must not put its own quotes around `%F`.
+- **Images.** `KScope::slotOpenFileOrImage()` shows a file from the file tree or File >
+  Open as an image, if `ImageFile::canShow()` is true and the file can be read. Otherwise
+  it calls `slotShowEditor()`, which all other ways of opening a file use directly: the
+  file list, query results, make errors, drops, the command line and the session.
+- **Current tab.** While an image is shown there is no current editor: the actions of
+  `Group::File` are disabled, and the status bar shows no position. `m_sCurFilePath` and
+  `m_nCurLine` still belong to the last editor. The session stores no images.
 - **Icons** have freedesktop names and come from the icon theme, except for KScope's own
   pictures, which are embedded at `:/kscope/pics/`. A missing icon is logged.
 - **Window icon.** The constructor of `KScope` sets the embedded `16-apps-kscope.png` and
@@ -142,20 +149,20 @@ text has paths relative to the source root, which the headings name; `m_slMissin
 
 ## Logging
 
-| Category              | Messages                                                                                                       |
-|-----------------------|----------------------------------------------------------------------------------------------------------------|
-| `kscope.app`          | Menus built, dock layout restored or default, session restored, start and result of the check of the file list |
-| `kscope.app.actions`  | Actions created, state of the action groups                                                                    |
-| `kscope.app.pixmaps`  | Pictures and icons loaded, missing icons                                                                       |
-| `kscope.app.main`     | Command line, languages, last project                                                                          |
-| `kscope.project.open` | Recent projects listed and removed                                                                             |
+| Category              | Messages                                                                                                                                              |
+|-----------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `kscope.app`          | Menus built, dock layout restored or default, session restored, files opened as image or in an editor, start and result of the check of the file list |
+| `kscope.app.actions`  | Actions created, state of the action groups                                                                                                           |
+| `kscope.app.pixmaps`  | Pictures and icons loaded, missing icons                                                                                                              |
+| `kscope.app.main`     | Command line, languages, last project                                                                                                                 |
+| `kscope.project.open` | Recent projects listed and removed                                                                                                                    |
 
 ## Tests
 
-| Test          | Source                      | Checks                                                                                                                                                                |
-|---------------|-----------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `mainwindow`  | `tests/tst_mainwindow.cpp`  | Menus, actions, shortcuts, docks, saved layout, command line, drops, icons, external editor, handbook                                                                 |
-| `application` | `tests/tst_application.cpp` | The whole program on the sample project with the real cscope, ctags, dot and make: queries, call graphs, editor, make, sessions, projects, the check of the file list |
+| Test          | Source                      | Checks                                                                                                                                                                        |
+|---------------|-----------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `mainwindow`  | `tests/tst_mainwindow.cpp`  | Menus, actions, shortcuts, docks, saved layout, command line, drops, icons, external editor, handbook                                                                         |
+| `application` | `tests/tst_application.cpp` | The whole program on the sample project with the real cscope, ctags, dot and make: queries, call graphs, editor, images, make, sessions, projects, the check of the file list |
 
 Both start with an own `kscoperc` and own `XDG_*` directories, and delete the saved window
 state after each test. Otherwise a layout from an earlier test would hide docks in the

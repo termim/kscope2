@@ -5,7 +5,7 @@
  * a tab and its icons, captions, icons, tool tips, the Window menu, Go
  * Left/Right, bookmarks and the session file list, the question about unsaved
  * changes, closing pages, saving and copying the path from the menu of a tab,
- * the tag list toggle and URL drops).
+ * the tag list toggle, URL drops and tabs with images).
  *
  * Pages hold real KTextEditor 6 documents on the offscreen platform. Files
  * are copies of tests/tooldata/sample/src in a temporary directory; ctags is
@@ -21,6 +21,7 @@
 #include <QDropEvent>
 #include <QFile>
 #include <QFileDialog>
+#include <QImage>
 #include <QLabel>
 #include <QLineEdit>
 #include <QLoggingCategory>
@@ -30,6 +31,7 @@
 #include <QMouseEvent>
 #include <QPixmap>
 #include <QPointer>
+#include <QRandomGenerator>
 #include <QRegularExpression>
 #include <QScopeGuard>
 #include <QSignalSpy>
@@ -49,6 +51,7 @@
 #include "editormanager.h"
 #include "editorpage.h"
 #include "editortabs.h"
+#include "imagepage.h"
 #include "queryview.h"
 #include "tabwidget.h"
 
@@ -241,6 +244,11 @@ private slots:
 	void closePageDeletesDocument();
 	void toggleTagList();
 	void dropUrls();
+	void imageTab();
+	void imageTabScaled();
+	void imageBesideEditors();
+	void imageTabCloses();
+	void imageTabMenu();
 
 private:
 	QTemporaryDir m_tmp;
@@ -255,6 +263,8 @@ private:
 		const QString& sPath);
 	EditorPage* newPage(EditorTabs& tabs, EditorManager& mgr);
 	bool waitForTags(EditorPage& page);
+	QString saveImage(const QString& sName, const QSize& size = {40, 30});
+	QWidget* addImage(EditorTabs& tabs, const QString& sName);
 	void connectDeleter(EditorTabs& tabs, EditorManager& mgr);
 	void closeNextMessageBox(QMessageBox::StandardButton button);
 	void answerFileDialog(const QString& sPath);
@@ -315,6 +325,42 @@ bool TestEditorTabs::waitForTags(EditorPage& page)
 	return QTest::qWaitFor([&]() {
 		return page.getTagList()->getList()->topLevelItemCount() == 7;
 	}, 5000);
+}
+
+/**
+ * Writes a picture to the temporary directory.
+ * @param	sName	The file name
+ * @param	size	The size of the picture
+ * @return	The full path, empty if the file cannot be written
+ */
+QString TestEditorTabs::saveImage(const QString& sName, const QSize& size)
+{
+	const QString sPath = m_tmp.filePath(sName);
+	QImage image(size, QImage::Format_RGB32);
+
+	// Noise, so that half of the file does not hold the whole picture
+	QRandomGenerator random(1);
+	for (int y = 0; y < size.height(); y++) {
+		for (int x = 0; x < size.width(); x++)
+			image.setPixel(x, y, 0xff000000u | random.bounded(0x1000000));
+	}
+
+	return image.save(sPath) ? sPath : QString();
+}
+
+/**
+ * Writes a picture and shows it.
+ * @param	tabs	The editor tabs
+ * @param	sName	The file name
+ * @return	The new current page, nullptr if the picture is not shown
+ */
+QWidget* TestEditorTabs::addImage(EditorTabs& tabs, const QString& sName)
+{
+	const QString sPath = saveImage(sName);
+	if (sPath.isEmpty() || !tabs.showImage(sPath))
+		return nullptr;
+
+	return qobject_cast<ImagePage*>(tabs.currentWidget());
 }
 
 /**
@@ -1496,6 +1542,232 @@ void TestEditorTabs::dropUrls()
 	enterText.setAccepted(true);
 	QApplication::sendEvent(&tabs, &enterText);
 	QVERIFY(!enterText.isAccepted());
+}
+
+/**
+ * An image is shown in one tab, and read again when it is shown again. A file
+ * that is no readable picture opens no tab.
+ */
+void TestEditorTabs::imageTab()
+{
+	EditorTabs tabs;
+	QVERIFY(showTabs(tabs));
+	QSignalSpy spy(&tabs, &EditorTabs::imageShown);
+
+	const QString sPath = saveImage(QStringLiteral("logo.png"));
+	QVERIFY(tabs.showImage(sPath));
+	QCOMPARE(tabs.count(), 1);
+	QCOMPARE(tabs.tabText(0), QStringLiteral("logo.png"));
+	QCOMPARE(tabs.tabToolTip(0), sPath);
+	QVERIFY(tabs.getCurrentPage() == nullptr);
+	QCOMPARE(spy.count(), 1);
+	QCOMPARE(spy.at(0).at(0).toString(), sPath);
+	auto* pPage = qobject_cast<ImagePage*>(tabs.currentWidget());
+	QVERIFY(pPage);
+	QCOMPARE(pPage->getFilePath(), sPath);
+	QCOMPARE(pPage->imageRect().size(), QSize(40, 30));
+
+	// The same file again, with another picture
+	QCOMPARE(saveImage(QStringLiteral("logo.png"), {50, 20}), sPath);
+	QVERIFY(tabs.showImage(sPath));
+	QCOMPARE(tabs.count(), 1);
+	QCOMPARE(pPage->imageRect().size(), QSize(50, 20));
+
+	// A second image: the signal reports the change between images
+	QVERIFY(addImage(tabs, QStringLiteral("second.png")));
+	QCOMPARE(tabs.count(), 2);
+	QCOMPARE(spy.count(), 2);
+	QVERIFY(tabs.showImage(sPath));
+	QCOMPARE(tabs.currentWidget(), pPage);
+	QCOMPARE(spy.count(), 3);
+	QCOMPARE(spy.at(2).at(0).toString(), sPath);
+
+	// Files that cannot be shown
+	const QString sCut = saveImage(QStringLiteral("cut.png"));
+	QVERIFY(QFile::resize(sCut, QFileInfo(sCut).size() / 2));
+	const QString sEmpty = m_tmp.filePath(QStringLiteral("empty.png"));
+	QFile fileEmpty(sEmpty);
+	QVERIFY(fileEmpty.open(QIODevice::WriteOnly));
+	fileEmpty.close();
+	for (const QString& sBad : {sCut, sEmpty,
+		m_tmp.filePath(QStringLiteral("missing.png"))}) {
+		QVERIFY2(!tabs.showImage(sBad), qPrintable(sBad));
+		QCOMPARE(tabs.count(), 2);
+		QCOMPARE(tabs.currentWidget(), pPage);
+	}
+
+	// An open image that is damaged later keeps its picture
+	QVERIFY(QFile::resize(sPath, QFileInfo(sPath).size() / 2));
+	QVERIFY(!tabs.showImage(sPath));
+	QCOMPARE(tabs.count(), 2);
+	QCOMPARE(pPage->imageRect().size(), QSize(50, 20));
+	QCOMPARE(spy.count(), 3);
+}
+
+/**
+ * A large image is made smaller to fit, and a small one keeps its size.
+ */
+void TestEditorTabs::imageTabScaled()
+{
+	ImagePage page;
+	page.resize(400, 400);
+	QVERIFY(page.imageRect().isEmpty());
+
+	QVERIFY(page.load(saveImage(QStringLiteral("large.png"), {2000, 1000})));
+	QCOMPARE(page.imageRect(), QRect(0, 100, 400, 200));
+	QVERIFY(page.load(saveImage(QStringLiteral("small.png"), {20, 10})));
+	QCOMPARE(page.imageRect(), QRect(190, 195, 20, 10));
+
+	// The picture is painted there, and only there
+	page.setStyleSheet(QStringLiteral("background: white"));
+	QImage red(20, 10, QImage::Format_RGB32);
+	red.fill(Qt::red);
+	const QString sRed = m_tmp.filePath(QStringLiteral("red.png"));
+	QVERIFY(red.save(sRed));
+	QVERIFY(page.load(sRed));
+	const QImage image = page.grab().toImage().scaled(400, 400);
+	QCOMPARE(image.pixelColor(200, 200), QColor(Qt::red));
+	QVERIFY(image.pixelColor(180, 200) != QColor(Qt::red));
+}
+
+/**
+ * Functions for editors leave images alone.
+ */
+void TestEditorTabs::imageBesideEditors()
+{
+	EditorManager mgr;
+	EditorTabs tabs;
+	connectDeleter(tabs, mgr);
+	QVERIFY(showTabs(tabs));
+	QSignalSpy spy(&tabs, &EditorTabs::editorChanged);
+
+	EditorPage* pMain = openPage(tabs, mgr, copySample(QStringLiteral("main.c")));
+	QVERIFY(pMain);
+	spy.clear();
+	QWidget* pImage = addImage(tabs, QStringLiteral("beside.png"));
+	QVERIFY(pImage);
+	QCOMPARE(spy.count(), 1);
+	QCOMPARE(spy.at(0).at(0).value<EditorPage*>(), pMain);
+	QVERIFY(spy.at(0).at(1).value<EditorPage*>() == nullptr);
+	EditorPage* pShapes = openPage(tabs, mgr,
+		copySample(QStringLiteral("shapes.c")));
+	QVERIFY(pShapes);
+	QCOMPARE(spy.count(), 2);
+	QVERIFY(spy.at(1).at(0).value<EditorPage*>() == nullptr);
+	QCOMPARE(spy.at(1).at(1).value<EditorPage*>(), pShapes);
+	QCOMPARE(tabs.count(), 3);
+
+	FileLocationList fll;
+	tabs.getOpenFiles(fll);
+	QCOMPARE(fll.count(), 2);
+	qDeleteAll(fll);
+	QVERIFY(tabs.findEditorPage(
+		m_tmp.filePath(QStringLiteral("beside.png"))) == nullptr);
+
+	// With the image as the current page, too
+	for (QWidget* pPage : {static_cast<QWidget*>(pShapes), pImage}) {
+		tabs.setCurrentWidget(pPage);
+		tabs.slotSaveAll();
+		tabs.applyPrefs();
+		tabs.slotToggleTagList();
+		tabs.slotToggleTagList();
+		QueryView view;
+		tabs.showBookmarks(&view);
+		QCOMPARE(view.topLevelItemCount(), 0);
+	}
+	QCOMPARE(tabs.currentWidget(), pImage);
+	QTRY_VERIFY(pImage->hasFocus());
+}
+
+/**
+ * Image tabs can be closed in all ways. They have no document to delete.
+ */
+void TestEditorTabs::imageTabCloses()
+{
+	EditorManager mgr;
+	EditorTabs tabs;
+	connectDeleter(tabs, mgr);
+	QVERIFY(showTabs(tabs));
+	QSignalSpy spyRemoved(&tabs, &EditorTabs::editorRemoved);
+	QSignalSpy spyShown(&tabs, &EditorTabs::imageShown);
+
+	QList<QPointer<QWidget>> listImages;
+	for (const char* szName : {"a.png", "b.png", "c.png", "d.png"}) {
+		listImages << addImage(tabs, QLatin1String(szName));
+		QVERIFY(listImages.last());
+	}
+
+	emit tabs.tabCloseRequested(0);
+	QCOMPARE(tabs.count(), 3);
+	QTRY_VERIFY(listImages.at(0).isNull());
+
+	// The next image is reported
+	spyShown.clear();
+	tabs.removeCurrentPage();
+	QCOMPARE(tabs.count(), 2);
+	QTRY_VERIFY(listImages.at(3).isNull());
+	QCOMPARE(spyShown.count(), 1);
+	QCOMPARE(spyShown.at(0).at(0).toString(),
+		m_tmp.filePath(QStringLiteral("c.png")));
+	QCOMPARE(spyRemoved.count(), 0);
+
+	QVERIFY(openPage(tabs, mgr, copySample(QStringLiteral("main.c"))));
+	QVERIFY(addImage(tabs, QStringLiteral("e.png")));
+	QVERIFY(tabs.removeAllPages());
+	QCOMPARE(tabs.count(), 0);
+	QCOMPARE(spyRemoved.count(), 1);
+	QTRY_VERIFY(listImages.at(1).isNull());
+	QTRY_VERIFY(listImages.at(2).isNull());
+}
+
+/**
+ * The menu of an image tab has no commands that save, and the others work.
+ */
+void TestEditorTabs::imageTabMenu()
+{
+	EditorManager mgr;
+	EditorTabs tabs;
+	connectDeleter(tabs, mgr);
+	QVERIFY(showTabs(tabs));
+	EditorPage* pMain = openPage(tabs, mgr, copySample(QStringLiteral("main.c")));
+	QVERIFY(pMain);
+	QVERIFY(waitForTags(*pMain));
+	QWidget* pImage = addImage(tabs, QStringLiteral("menu.png"));
+	QVERIFY(pImage);
+
+	QCOMPARE(enabledTabs(tabs, "tab_save"), QStringLiteral("00"));
+	QCOMPARE(enabledTabs(tabs, "tab_save_as"), QStringLiteral("10"));
+	QCOMPARE(enabledTabs(tabs, "tab_copy_path"), QStringLiteral("11"));
+	QGuiApplication::clipboard()->clear();
+	QVERIFY(chooseTabAction(tabs, 1, "tab_copy_path"));
+	QCOMPARE(QGuiApplication::clipboard()->text(),
+		m_tmp.filePath(QStringLiteral("menu.png")));
+
+	// The moved image keeps the focus
+	QVERIFY(chooseTabAction(tabs, 1, "tab_move_left"));
+	QCOMPARE(tabs.indexOf(pImage), 0);
+	QTRY_VERIFY(pImage->hasFocus());
+
+	// Close Others on an editor
+	QVERIFY(chooseTabAction(tabs, 1, "tab_close_others"));
+	QCOMPARE(tabs.count(), 1);
+	QCOMPARE(tabs.currentWidget(), pMain);
+
+	// Close Others on an image asks about the editors
+	pImage = addImage(tabs, QStringLiteral("menu.png"));
+	QVERIFY(pImage);
+	QVERIFY(addImage(tabs, QStringLiteral("other.png")));
+	pMain->getDocument()->insertText(KTextEditor::Cursor(0, 0),
+		QStringLiteral("x"));
+	closeNextMessageBox(QMessageBox::Cancel);
+	QVERIFY(chooseTabAction(tabs, 1, "tab_close_others"));
+	QVERIFY(!m_sBoxText.isEmpty());
+	QCOMPARE(tabs.count(), 3);
+	closeNextMessageBox(QMessageBox::No);
+	QVERIFY(chooseTabAction(tabs, 1, "tab_close_others"));
+	QVERIFY(!m_sBoxText.isEmpty());
+	QCOMPARE(tabs.count(), 1);
+	QCOMPARE(tabs.currentWidget(), pImage);
 }
 
 QTEST_MAIN(TestEditorTabs)

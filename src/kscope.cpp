@@ -60,6 +60,7 @@
 #include "editortabs.h"
 #include "fileview.h"
 #include "filelist.h"
+#include "imagefile.h"
 #include "querywidget.h"
 #include "editormanager.h"
 #include "cscopefrontend.h"
@@ -227,10 +228,12 @@ KScope::KScope(QWidget* pParent) : KXmlGuiWindow(pParent)
 		QIcon(GET_PIXMAP(ButtonZoomOut)), QIcon(GET_PIXMAP(ButtonRotate)),
 		QIcon(GET_PIXMAP(ButtonPref))});
 	
-	// Open a file for editing when selected in the project's file list or the
-	// file tree
+	// Open a file for editing when selected in the project's file list. The
+	// file tree also shows images
 	connect(m_pFileView, &FileView::fileRequested, this,
 		&KScope::slotShowEditor);
+	connect(m_pFileView, &FileView::treeFileRequested, this,
+		&KScope::slotOpenFileOrImage);
 
 	// Store the options chosen in the menu of the file tree
 	connect(m_pFileView, &FileView::dirsFirstChanged, this,
@@ -252,6 +255,8 @@ KScope::KScope(QWidget* pParent) : KXmlGuiWindow(pParent)
 	// Set an editor as the active part whenever its owner tab is selected
 	connect(m_pEditTabs, &EditorTabs::editorChanged, this,
 		&KScope::slotChangeEditor);
+	connect(m_pEditTabs, &EditorTabs::imageShown, this,
+		&KScope::slotImageShown);
 
 	// Store the tag list visibility toggled in the editor tabs (the
 	// editor classes do not write the configuration themselves)
@@ -1218,7 +1223,9 @@ bool KScope::slotCloseProject()
 	if (m_pEditTabs->count() > 0) {
 		// Save session information for persistent projects
 		if (!pProj->isTemporary()) {
-			sess.sLastFile = m_pEditTabs->getCurrentPage()->getFilePath();
+			// Images are not part of the session
+			if (EditorPage* pPage = m_pEditTabs->getCurrentPage())
+				sess.sLastFile = pPage->getFilePath();
 			m_pEditTabs->getOpenFiles(sess.fllOpenFiles);
 			m_pEditTabs->getBookmarks(sess.fllBookmarks);
 		}
@@ -1864,8 +1871,10 @@ void KScope::slotChangeEditor(EditorPage* pOldPage, EditorPage* pNewPage)
 	// Enable/disable file-related actions, if necessary
 	if (pOldPage && !pNewPage)
 		m_pActions->slotEnableFileActions(false);
-	else if (!pOldPage && pNewPage)
+	else if (!pOldPage && pNewPage) {
 		m_pActions->slotEnableFileActions(true);
+		m_pActions->enableExtEditor(Config().useExtEditor());
+	}
 }
 
 /**
@@ -1891,10 +1900,7 @@ void KScope::slotShowEditor(const QString& sFilePath, uint nLine)
 	if (pPage == nullptr)
 		return;
 	
-	// Make sure the main window is visible
-	raise();
-	setWindowState((windowState() & ~Qt::WindowMinimized) | Qt::WindowActive);
-	activateWindow();
+	activateMainWindow();
 	
 	if (nLine != 0) {
 		// Set the cursor to the requested line
@@ -1904,6 +1910,61 @@ void KScope::slotShowEditor(const QString& sFilePath, uint nLine)
 		m_pQueryWidget->addHistoryRecord(m_sCurFilePath, m_nCurLine,
 			pPage->getLineContents(m_nCurLine));
 	}
+}
+
+/**
+ * Makes sure that the main window is visible.
+ */
+void KScope::activateMainWindow()
+{
+	raise();
+	setWindowState((windowState() & ~Qt::WindowMinimized) | Qt::WindowActive);
+	activateWindow();
+}
+
+/**
+ * Shows an image, read only, in a tab beside the editors.
+ * @param	sPath	The full path of the image
+ * @return	true if successful, false if the image cannot be read
+ */
+bool KScope::showImage(const QString& sPath)
+{
+	if (!m_pEditTabs->showImage(QDir::cleanPath(sPath)))
+		return false;
+
+	activateMainWindow();
+	return true;
+}
+
+/**
+ * Shows a file as an image if possible, and opens an editor otherwise.
+ * This slot is connected to the treeFileRequested() signal of the file view.
+ * @param	sPath	The full path of the file
+ */
+void KScope::slotOpenFileOrImage(const QString& sPath)
+{
+	if (ImageFile::canShow(sPath) && showImage(sPath)) {
+		qCDebug(lcApp) << "opened as an image:" << sPath;
+		return;
+	}
+
+	qCDebug(lcApp) << "opened in an editor:" << sPath;
+	slotShowEditor(sPath, 0);
+}
+
+/**
+ * Updates the window title and the status bar when a tab with an image becomes
+ * the current one. The path and line of the last editor are kept: an editor
+ * reports its position again when it is selected.
+ * @param	sPath	The full path of the image
+ */
+void KScope::slotImageShown(const QString& sPath)
+{
+	if (!m_bUpdateGUI)
+		return;
+
+	setCaption(m_pProjMgr->getProjName() + " - " + sPath);
+	m_pCursorLabel->setText(i18n(" Line: N/A Col: N/A "));
 }
 
 /**
@@ -1956,7 +2017,8 @@ void KScope::slotNewFile()
 
 /**
  * Handles the "File->Open" menu command.
- * Prompts the user for a file name, and opens it in a new editor page.
+ * Prompts the user for file names, and opens each file in a new editor page, or
+ * shows it as an image.
  */
 void KScope::slotOpenFile()
 {
@@ -1972,7 +2034,7 @@ void KScope::slotOpenFile()
 	// Open all selected files.
 	for (itr = slFiles.begin(); itr != slFiles.end(); ++itr) {
 		if (!(*itr).isEmpty())
-			slotShowEditor(*itr, 0);
+			slotOpenFileOrImage(*itr);
 	}
 }
 
@@ -2212,8 +2274,10 @@ void KScope::slotApplyPref()
 	m_pEditTabs->applyPrefs();
 	m_pEditMgr->applyPrefs();
 
-	// Enable/disable the external editor menu item
-	m_pActions->enableExtEditor(Config().useExtEditor());
+	// Enable/disable the external editor menu item. It needs a current editor:
+	// an image may be shown
+	m_pActions->enableExtEditor(Config().useExtEditor() &&
+		m_pEditTabs->getCurrentPage() != nullptr);
 
 	applyToolBarStyle();
 	applyTreeSettings();

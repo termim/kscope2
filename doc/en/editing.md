@@ -65,6 +65,22 @@ tab, which does not have to be the current one:
 If several files are closed and some of them have unsaved changes, KScope asks once
 whether to save them. If a file cannot be saved, all files stay open.
 
+### Images
+
+An image that you open in the file tree, or with **File → Open...**, is shown in a tab
+beside the editors, if its format is supported:
+
+- The image is read-only. A large image is made smaller to fit in the window; a small one
+  keeps its size. Only the first picture of an animation is shown.
+- Image tabs can be moved and closed like the tabs of editors. They are not opened again
+  with the project.
+- If an image cannot be shown, because its format is not supported or the file is
+  damaged, it opens in the editor.
+
+The file list, query results and files dropped on the window always use the editor.
+
+### New Files
+
 To work on a new file, the user first needs to create it using the **File → New...** menu command. This opens an empty editor, that is not associated with a file name or path. Upon saving the work in this new editor, KScope will prompt the user for a file name and directory. Note that this does not add the file to the project. The user still needs to invoke the **Project Files** dialogue and add the new file to an open project.
 
 ## File Tags

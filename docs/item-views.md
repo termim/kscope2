@@ -47,6 +47,12 @@ Dialogues with such lists are `QueryViewDlg`, `SymbolDlg`, `BookmarksDlg`, `Make
   `setDirsFirst()` sorts again and keeps open nodes open.
   If the tree cannot show the root, `FileView::treeProblem()` finds the reason, which is
   shown above the tree and logged.
+- **Opening files.** `FileView::fileRequested()` reports a file chosen in the list, and
+  `treeFileRequested()` one chosen in the tree. `KScope` shows images only for the latter.
+- **Images.** The functions of `ImageFile` (`src/imagefile.h`) find out by the MIME type
+  whether a file is an image, and whether it is also text. SVG inherits `text/plain`, but
+  the types of XPM and XBM do not, although these files are C source code, so they are
+  named in the code. `canShow()` asks `QImageReader`, which knows the installed plugins.
 - **Call trees** query a function when its node is opened for the first time.
 
 The helpers are in `src/listprefs.h`.
@@ -103,11 +109,11 @@ in the menu of the file tree.
 
 ## Tests
 
-| Test          | Source                      | Checks                                                                                                           |
-|---------------|-----------------------------|------------------------------------------------------------------------------------------------------------------|
-| `queryviews`  | `tests/tst_queryviews.cpp`  | Results, sorting, filter, next and previous, copy, relative paths, saved pages, history, call trees, make errors |
-| `querywidget` | `tests/tst_querywidget.cpp` | Pages, captions, lock, closing, page menu                                                                        |
-| `lists`       | `tests/tst_lists.cpp`       | Search order and keys, file list and tree, relative paths, project files, tag list, symbol hints                 |
+| Test          | Source                      | Checks                                                                                                            |
+|---------------|-----------------------------|-------------------------------------------------------------------------------------------------------------------|
+| `queryviews`  | `tests/tst_queryviews.cpp`  | Results, sorting, filter, next and previous, copy, relative paths, saved pages, history, call trees, make errors  |
+| `querywidget` | `tests/tst_querywidget.cpp` | Pages, captions, lock, closing, page menu                                                                         |
+| `lists`       | `tests/tst_lists.cpp`       | Search order and keys, file list and tree, kinds of images, relative paths, project files, tag list, symbol hints |
 
 Widgets that start cscope themselves run `tests/fixtures/fake-cscope.sh` in these tests.
 It prints the file named by `KSCOPE_FAKE_CSCOPE_OUT` and writes each call to

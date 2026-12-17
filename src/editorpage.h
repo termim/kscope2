@@ -92,7 +92,7 @@ public:
 
 	KTextEditor::Document* getDocument();
 	KTextEditor::View* getView();
-	QString getFilePath();
+	QString getFilePath() const;
 	QString getFileName();
 	bool isWritable();
 	bool isModified();

@@ -92,7 +92,9 @@ prefix. If `--prefix` names another directory, this can print
 complete in spite of this message.
 
 At run time KScope needs cscope. ctags is needed for the tag list, dot for call graphs and
-make for Project > Make.
+make for Project > Make. Images are read by the image plugins of Qt: SVG files need the
+SVG plugin, and further plugins add further formats. Without a plugin, the files open in
+the editor.
 
 ## Tests
 

@@ -24,6 +24,8 @@
   does the same at any time
 * New: The file tree has a menu. It lists folders first or mixed with the files, and shows
   or hides hidden files
+* New: Images that are opened in the file tree or with File > Open are shown, read only,
+  in a tab beside the editors
 * Improved: Output of the external tools is read in the character set of the locale, such
   as UTF-8
 * Improved: Accurate progress for building the database and for queries

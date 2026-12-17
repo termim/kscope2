@@ -67,7 +67,9 @@ kscope/
 | src/graphwidget.h/.cpp    | Call-graph view on `QGraphicsView`, layout by dot                 |
 | src/editortabs.h/.cpp     | Editor tab widget, Window menu, bookmarks                         |
 | src/editorpage.h/.cpp     | One KTextEditor document + view with its tag list                 |
+| src/imagepage.h/.cpp      | One image, read only, in an editor tab                            |
 | src/handbookdlg.h/.cpp    | Handbook viewer for Help > KScope Handbook                        |
+| src/imagefile.h/.cpp      | Tells whether a file is an image, is text or can be shown         |
 | src/CMakeLists.txt        | Module source lists, `kscope_core`, `kscope`, install rules       |
 | tests/CMakeLists.txt      | Registration of all tests                                         |
 

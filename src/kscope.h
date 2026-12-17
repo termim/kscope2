@@ -222,6 +222,8 @@ private:
 	void setSourceRoot(const QString& sRoot);
 	EditorPage* addEditor(const QString&s);
 	EditorPage* createEditorPage();
+	bool showImage(const QString& sPath);
+	void activateMainWindow();
 	void dropEditorShortcuts(KXMLGUIClient*);
 	inline bool isAutoRebuildEnabled();
 	void restoreSession();
@@ -278,6 +280,8 @@ private slots:
 	void slotDeleteEditor(EditorPage*);
 	void slotChangeEditor(EditorPage*, EditorPage*);
 	void slotShowEditor(const QString&, uint);
+	void slotOpenFileOrImage(const QString&);
+	void slotImageShown(const QString&);
 	void slotFileOpened(EditorPage*, const QString&);
 	void slotFileSaved(const QString&, bool);
 	void slotCscopeError(const QString&);

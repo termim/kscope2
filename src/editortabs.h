@@ -64,7 +64,8 @@ typedef QMap<QString, EditorPage*> EditorMap;
 /**
  * A tab widget that holds several editor windows.
  * This class provides the main widget in the KScope window. All editors are
- * opened as pages of the tab widgets.
+ * opened as pages of the tab widgets. Other pages show images; functions for
+ * editors leave them out.
  * @author Elad Lahav
  */
 class EditorTabs : public TabWidget
@@ -81,6 +82,7 @@ public:
 	void addEditorPage(EditorPage*);
 	EditorPage* findEditorPage(const QString&, bool bForceChange = false);
 	EditorPage* getCurrentPage();
+	bool showImage(const QString& sPath);
 	void removeCurrentPage();
 	bool removeAllPages();
 	void applyPrefs();
@@ -130,6 +132,13 @@ signals:
 	 */
 	void closeAllRequested();
 
+	/**
+	 * Emitted when a tab with an image becomes the current one, after
+	 * editorChanged() if an editor was the current page before.
+	 * @param	sPath	The full path of the image
+	 */
+	void imageShown(const QString& sPath);
+
 protected:
 	void dragEnterEvent(QDragEnterEvent*) override;
 	void dragMoveEvent(QDragMoveEvent*) override;
@@ -155,7 +164,7 @@ private:
 
 	/** The page whose tab was clicked to open the context menu. It may be
 		closed while the menu is open. */
-	QPointer<EditorPage> m_pMenuPage;
+	QPointer<QWidget> m_pMenuPage;
 
 	/** Actions of the context menu that need a tab to the left. */
 	QList<QAction*> m_listLeftActions;
@@ -168,6 +177,9 @@ private:
 
 	/** Saves the clicked page. */
 	QAction* m_pSaveAction = nullptr;
+
+	/** Saves the clicked page under another name. */
+	QAction* m_pSaveAsAction = nullptr;
 
 	/** Saves all pages. */
 	QAction* m_pSaveAllAction = nullptr;
@@ -182,13 +194,16 @@ private:
 
 	EditorPage* pageAt(int) const;
 	QList<EditorPage*> pages(int nFirst, int nEnd) const;
+	QList<QWidget*> tabs(int nFirst, int nEnd) const;
+	static QString filePath(const QWidget* pPage);
+	void changeCurrentPage(EditorPage* pNewPage);
 	static bool anyModified(const QList<EditorPage*>& listPages);
 	bool prepareClose(const QList<EditorPage*>& listPages);
 	void detachFile(EditorPage*);
 	bool removePage(QWidget*, bool);
 	void createTabMenu();
 	void moveMenuTab(int nTo);
-	void closeTabs(const QList<EditorPage*>& listPages);
+	void closeTabs(const QList<QWidget*>& listTabs);
 
 private slots:
 	void slotCurrentChanged(int);

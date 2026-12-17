@@ -32,6 +32,7 @@
 #include <QDrag>
 #include <QDragEnterEvent>
 #include <QDropEvent>
+#include <QFileInfo>
 #include <QIcon>
 #include <QMenu>
 #include <QMessageBox>
@@ -41,6 +42,7 @@
 #include <KLocalizedString>
 #include <KTextEditor/Document>
 #include "editortabs.h"
+#include "imagepage.h"
 #include "queryview.h"
 
 Q_LOGGING_CATEGORY(lcEditorTabs, "kscope.editor.tabs", QtInfoMsg)
@@ -153,6 +155,37 @@ QList<EditorPage*> EditorTabs::pages(int nFirst, int nEnd) const
 }
 
 /**
+ * Returns the pages of a range of tabs, editors and images.
+ * @param	nFirst	The index of the first tab
+ * @param	nEnd	The index after the last tab
+ * @return	The pages, in the order of their tabs
+ */
+QList<QWidget*> EditorTabs::tabs(int nFirst, int nEnd) const
+{
+	QList<QWidget*> listTabs;
+
+	for (int i = nFirst; i < nEnd; i++)
+		listTabs << widget(i);
+
+	return listTabs;
+}
+
+/**
+ * @param	pPage	An editor page or a page with an image
+ * @return	The full path of its file, empty for a new file or another widget
+ */
+QString EditorTabs::filePath(const QWidget* pPage)
+{
+	if (auto* pEditPage = qobject_cast<const EditorPage*>(pPage))
+		return pEditPage->getFilePath();
+
+	if (auto* pImagePage = qobject_cast<const ImagePage*>(pPage))
+		return pImagePage->getFilePath();
+
+	return QString();
+}
+
+/**
  * @param	listPages	The pages to check
  * @return	true if at least one page has unsaved changes, false otherwise
  */
@@ -206,6 +239,43 @@ void EditorTabs::addEditorPage(EditorPage* pNewPage)
 	// signal handler, so we need to do it manually
 	if (count() == 1)
 		slotCurrentChanged(0);
+}
+
+/**
+ * Shows an image, read only, in a tab of its own.
+ * If there is already a tab for this image, it is selected, and the file is
+ * read again. Nothing changes if the image cannot be read.
+ * @param	sPath	The full, clean path of the image
+ * @return	true if successful, false otherwise
+ */
+bool EditorTabs::showImage(const QString& sPath)
+{
+	for (QWidget* pTab : tabs(0, count())) {
+		auto* pOpen = qobject_cast<ImagePage*>(pTab);
+		if (!pOpen || pOpen->getFilePath() != sPath)
+			continue;
+
+		if (!pOpen->load(sPath))
+			return false;
+
+		setCurrentWidget(pOpen);
+		qCDebug(lcEditorTabs) << "image shown again:" << sPath;
+		return true;
+	}
+
+	auto* pPage = new ImagePage(this);
+	if (!pPage->load(sPath)) {
+		delete pPage;
+		return false;
+	}
+
+	const int nTab = addTab(pPage,
+		QIcon::fromTheme(QStringLiteral("image-x-generic")),
+		QFileInfo(sPath).fileName());
+	setTabToolTip(nTab, sPath);
+	setCurrentWidget(pPage);
+	qCDebug(lcEditorTabs) << "image shown:" << sPath << "tabs:" << count();
+	return true;
 }
 
 /**
@@ -351,27 +421,38 @@ bool EditorTabs::removeAllPages()
 }
 
 /**
- * Keeps track of the currently active editor page, and notifies on a change
- * in the active page.
+ * Keeps track of the currently active page, and notifies on a change.
  * This slot is connected to the currentChanged() signal of the QTabWidget
  * object.
  * @param	nIndex	The index of the new active page, or -1 if there is none
  */
 void EditorTabs::slotCurrentChanged(int nIndex)
 {
-	EditorPage* pOldPage;
-	EditorPage* pWidget = (nIndex >= 0) ? pageAt(nIndex) : nullptr;
+	EditorPage* pNewPage = (nIndex >= 0) ? pageAt(nIndex) : nullptr;
 
 	// TODO:
 	// For some reason, this slot is being called twice for every external
 	// tab activation (e.g., through the Window menu).
 	// We avoid it, but this really needs to be fixed properly.
-	if (pWidget == m_pCurPage)
-		return;
+	if (pNewPage != m_pCurPage)
+		changeCurrentPage(pNewPage);
 
+	// There is no current editor while an image is shown
+	if (auto* pImage = qobject_cast<ImagePage*>(widget(nIndex))) {
+		pImage->setFocus();
+		emit imageShown(pImage->getFilePath());
+	}
+}
+
+/**
+ * Makes another editor the current one.
+ * @param	pNewPage	The new current editor, or nullptr if there is none
+ */
+void EditorTabs::changeCurrentPage(EditorPage* pNewPage)
+{
 	// Set the new active page
-	pOldPage = m_pCurPage;
-	m_pCurPage = pWidget;
+	EditorPage* pOldPage = m_pCurPage;
+	m_pCurPage = pNewPage;
 
 	qCDebug(lcEditorTabs) << "current page changed from"
 		<< (pOldPage ? pOldPage->getFilePath() : QString())
@@ -657,18 +738,18 @@ void EditorTabs::dropEvent(QDropEvent* pEvent)
  */
 void EditorTabs::slotInitiateDrag(QWidget* pWidget)
 {
-	EditorPage* pPage = qobject_cast<EditorPage*>(pWidget);
-	if (!pPage || pPage->getFilePath().isEmpty())
+	const QString sPath = filePath(pWidget);
+	if (sPath.isEmpty())
 		return;
 
 	// Create a URL list containing the appropriate file path
 	QMimeData* pData = new QMimeData;
-	pData->setUrls({QUrl::fromLocalFile(pPage->getFilePath())});
+	pData->setUrls({QUrl::fromLocalFile(sPath)});
 
 	// Start the drag
 	QDrag* pDrag = new QDrag(this);
 	pDrag->setMimeData(pData);
-	qCDebug(lcEditorTabs) << "dragging" << pPage->getFilePath();
+	qCDebug(lcEditorTabs) << "dragging" << sPath;
 	pDrag->exec(Qt::CopyAction);
 }
 
@@ -772,12 +853,12 @@ void EditorTabs::slotWindowMenuTriggered(QAction* pAction)
 }
 
 /**
- * Closes an edited file, and removes its page.
+ * Closes an edited file or an image, and removes its page.
  * Once a file has been closed, its page is removed from the tab widget stack,
  * and all other references to it are removed.
  * Note that the operation may fail if the user chooses not to close the file
  * when prompted for unsaved changes.
- * @param	pPage	The EditorPage object to remove
+ * @param	pPage	The EditorPage or ImagePage object to remove
  * @param	bForce	true to close the page even if there are unsaved changes,
  *					false otherwise
  * @return	true if the page was removed, false otherwise
@@ -786,6 +867,17 @@ bool EditorTabs::removePage(QWidget* pPage, bool bForce)
 {
 	EditorPage* pEditPage;
 	QString sFilePath;
+
+	// An image has no document, so the main window has nothing to clean up
+	if (qobject_cast<ImagePage*>(pPage)) {
+		removeTab(indexOf(pPage));
+		qCDebug(lcEditorTabs) << "image closed:" << filePath(pPage)
+			<< "tabs left:" << count();
+		pPage->deleteLater();
+		if (currentWidget() == nullptr)
+			slotCurrentChanged(-1);
+		return true;
+	}
 
 	pEditPage = qobject_cast<EditorPage*>(pPage);
 	if (!pEditPage)
@@ -853,15 +945,15 @@ void EditorTabs::createTabMenu()
 	m_pCloseOthersAction = add(i18n("Close &Others"), "tab_close_others",
 		"tab-close-other", [this]() {
 		const int nTab = indexOf(m_pMenuPage);
-		closeTabs(pages(0, nTab) + pages(nTab + 1, count()));
+		closeTabs(tabs(0, nTab) + tabs(nTab + 1, count()));
 	});
 	m_listLeftActions << add(i18n("Close L&eft"), "tab_close_left",
 		"view-left-close", [this]() {
-		closeTabs(pages(0, indexOf(m_pMenuPage)));
+		closeTabs(tabs(0, indexOf(m_pMenuPage)));
 	});
 	m_listRightActions << add(i18n("Close Ri&ght"), "tab_close_right",
 		"view-right-close", [this]() {
-		closeTabs(pages(indexOf(m_pMenuPage) + 1, count()));
+		closeTabs(tabs(indexOf(m_pMenuPage) + 1, count()));
 	});
 	add(i18n("Close &All"), "tab_close_all",
 		"window-close", [this]() { emit closeAllRequested(); });
@@ -870,13 +962,13 @@ void EditorTabs::createTabMenu()
 	m_pTabMenu->addSeparator();
 	m_pSaveAction = add(i18n("&Save"), "tab_save",
 		"document-save", [this]() {
-		if (m_pMenuPage)
-			m_pMenuPage->save();
+		if (auto* pPage = qobject_cast<EditorPage*>(m_pMenuPage))
+			pPage->save();
 	});
-	add(i18n("Sa&ve As..."), "tab_save_as",
+	m_pSaveAsAction = add(i18n("Sa&ve As..."), "tab_save_as",
 		"document-save-as", [this]() {
-		if (m_pMenuPage)
-			m_pMenuPage->saveAs();
+		if (auto* pPage = qobject_cast<EditorPage*>(m_pMenuPage))
+			pPage->saveAs();
 	});
 	m_pSaveAllAction = add(i18n("Save Al&l"), "tab_save_all",
 		"document-save-all", &EditorTabs::slotSaveAll);
@@ -898,8 +990,9 @@ void EditorTabs::slotTabBarMenu(const QPoint& ptLocal)
 {
 	const int nTab = tabBar()->tabAt(ptLocal);
 
-	m_pMenuPage = pageAt(nTab);
-	if (!m_pMenuPage)
+	EditorPage* pEditPage = pageAt(nTab);
+	m_pMenuPage = widget(nTab);
+	if (!pEditPage && !qobject_cast<ImagePage*>(m_pMenuPage))
 		return;
 
 	for (QAction* pAction : std::as_const(m_listLeftActions))
@@ -907,9 +1000,10 @@ void EditorTabs::slotTabBarMenu(const QPoint& ptLocal)
 	for (QAction* pAction : std::as_const(m_listRightActions))
 		pAction->setEnabled(nTab < count() - 1);
 	m_pCloseOthersAction->setEnabled(count() > 1);
-	m_pSaveAction->setEnabled(m_pMenuPage->isModified());
+	m_pSaveAction->setEnabled(pEditPage && pEditPage->isModified());
+	m_pSaveAsAction->setEnabled(pEditPage != nullptr);
 	m_pSaveAllAction->setEnabled(anyModified(pages(0, count())));
-	m_pCopyPathAction->setEnabled(!m_pMenuPage->getFilePath().isEmpty());
+	m_pCopyPathAction->setEnabled(!filePath(m_pMenuPage).isEmpty());
 
 	qCDebug(lcEditorTabs) << "tab menu for tab" << nTab << "of" << count();
 	m_pTabMenu->popup(tabBar()->mapToGlobal(ptLocal));
@@ -934,21 +1028,27 @@ void EditorTabs::moveMenuTab(int nTo)
  * Closes other tabs than the one for which the context menu was opened.
  * The user is asked once about unsaved changes. Nothing is closed if the page
  * of the menu does not exist any more, as the list was made from its position.
- * @param	listPages	The pages to close, without the page of the menu
+ * @param	listTabs	The pages to close, without the page of the menu
  */
-void EditorTabs::closeTabs(const QList<EditorPage*>& listPages)
+void EditorTabs::closeTabs(const QList<QWidget*>& listTabs)
 {
+	QList<EditorPage*> listPages;
+
 	if (!m_pMenuPage)
 		return;
 
+	for (QWidget* pPage : listTabs) {
+		if (auto* pEditPage = qobject_cast<EditorPage*>(pPage))
+			listPages << pEditPage;
+	}
 	if (!prepareClose(listPages))
 		return;
 
 	// Otherwise each closed page would activate the next one
-	if (listPages.contains(m_pCurPage))
+	if (listTabs.contains(currentWidget()))
 		setCurrentWidget(m_pMenuPage);
 
-	for (EditorPage* pPage : listPages) {
+	for (QWidget* pPage : listTabs) {
 		if (!removePage(pPage, true)) {
 			qCWarning(lcEditorTabs) << "closing tabs stopped: a page could not"
 				" be closed";
@@ -956,11 +1056,11 @@ void EditorTabs::closeTabs(const QList<EditorPage*>& listPages)
 		}
 	}
 
-	qCDebug(lcEditorTabs) << "tabs closed:" << listPages.size();
+	qCDebug(lcEditorTabs) << "tabs closed:" << listTabs.size();
 }
 
 /**
- * Gives the keyboard focus back to the editor after its tab was moved.
+ * Gives the keyboard focus back to the page after its tab was moved.
  * The tab bar takes the focus when the current tab is moved.
  * This slot is connected to the tabMoved() signal of the tab bar, which is
  * emitted for drags, too.
@@ -972,6 +1072,10 @@ void EditorTabs::slotTabMoved(int nFrom, int nTo)
 	qCDebug(lcEditorTabs) << "tab moved from" << nFrom << "to" << nTo;
 	if (m_pCurPage && widget(nTo) == m_pCurPage)
 		m_pCurPage->setEditorFocus();
+	else if (auto* pImage = qobject_cast<ImagePage*>(currentWidget());
+		pImage && widget(nTo) == pImage) {
+		pImage->setFocus();
+	}
 }
 
 /**
@@ -983,7 +1087,7 @@ void EditorTabs::slotCopyPath()
 	if (!m_pMenuPage)
 		return;
 
-	const QString sPath = m_pMenuPage->getFilePath();
+	const QString sPath = filePath(m_pMenuPage);
 	QApplication::clipboard()->setText(sPath, QClipboard::Clipboard);
 	qCDebug(lcEditorTabs) << "path copied:" << sPath;
 }

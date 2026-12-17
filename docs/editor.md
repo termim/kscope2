@@ -7,6 +7,7 @@ KScope embeds KTextEditor, the editor component of Kate.
 | `EditorTabs`       | The tabs with the open files, the Window menu, bookmarks of all files           |
 | `EditorPage`       | One file: a KTextEditor document and view with the tag list beside it           |
 | `EditorManager`    | Creates and deletes the documents                                               |
+| `ImagePage`        | One image, read only, on a tab of its own                                       |
 | `SymbolCompletion` | Completes symbols with a cscope query                                           |
 | `TabWidget`        | A `QTabWidget` with a button that lists the tabs; also used by the query window |
 
@@ -47,6 +48,13 @@ KScope shows one message per window and opens nothing.
 - **Saving.** A save emits `fileOpened()` and `cursorPosChanged()`, also for a page that is
   not the current one, so `KScope` checks the page before it changes the title and the
   cursor position. After Save As, `EditorTabs` forgets the old path of the page.
+- **Images.** `EditorTabs::showImage()` opens a tab with an `ImagePage`, which is no
+  `EditorPage` and has no document. So `getCurrentPage()` and `pageAt()` can be null also
+  while a tab is open, and code for editors must check this. `count()` includes images,
+  `getOpenFiles()` does not. Selecting an image emits `editorChanged()` with a null page
+  if an editor was current before, and then `imageShown()`. Closing one emits no
+  `editorRemoved()`. `ImagePage` reads the file with `QImageReader`; if this fails,
+  `showImage()` returns `false` and opens no tab.
 - **New files.** `Document::save()` fails without a message if a file has no name, so
   `EditorPage::save()` calls `documentSave()` for it, which asks for the name.
 - **Drops on the text** use the private signal `dropEventPass(QDropEvent*)` of
@@ -97,16 +105,17 @@ Changes that the user makes are reported by signals, and `KScope` stores them:
 | `kscope.editor.page`       | Open, save and close, bookmarks, layout, cursor, tab width |
 | `kscope.editor.tabs`       | Pages, paths, tab menu, moves, closing, bookmarks, menus   |
 | `kscope.editor.completion` | Queries, filtering, insertion, automatic completion        |
+| `kscope.editor.image`      | Images loaded, files that cannot be read                   |
 | `kscope.app.tabwidget`     | List button, drags with Ctrl, scrolling to a moved tab     |
 
 The text of documents is never logged.
 
 ## Tests
 
-| Test         | Source                     | Checks                                                                                                                                   |
-|--------------|----------------------------|------------------------------------------------------------------------------------------------------------------------------------------|
-| `editor`     | `tests/tst_editor.cpp`     | Documents, positions, bookmarks, read-only mode, saving, tag list, context menu, completion, drops                                       |
-| `editortabs` | `tests/tst_editortabs.cpp` | Tab list, dragging, tab menu and its icons, scrolling to a moved tab, captions and icons, Window menu, closing, saving, bookmarks, drops |
+| Test         | Source                     | Checks                                                                                                                                           |
+|--------------|----------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------|
+| `editor`     | `tests/tst_editor.cpp`     | Documents, positions, bookmarks, read-only mode, saving, tag list, context menu, completion, drops                                               |
+| `editortabs` | `tests/tst_editortabs.cpp` | Tab list, dragging, tab menu and its icons, scrolling to a moved tab, captions and icons, Window menu, closing, saving, bookmarks, drops, images |
 
 Both use real KTextEditor documents. `tests/fixtures/fake-ctags.sh` stands in for ctags
 and prints the file named by `KSCOPE_FAKE_CTAGS_OUT`. Completion queries run

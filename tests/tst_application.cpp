@@ -26,11 +26,13 @@
 #include <QFontDialog>
 #include <QDialogButtonBox>
 #include <QCompleter>
+#include <QImage>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QMimeData>
 #include <QPlainTextEdit>
 #include <QPointer>
 #include <QProcess>
@@ -79,6 +81,7 @@
 #include "kscope.h"
 #include "kscopeconfig.h"
 #include "historycombo.h"
+#include "imagepage.h"
 #include "makedlg.h"
 #include "newprojectdlg.h"
 #include "openprojectdlg.h"
@@ -263,6 +266,24 @@ bool createFile(const QString& sPath)
 
 	return QDir().mkpath(QFileInfo(sPath).absolutePath()) &&
 		file.open(QIODevice::WriteOnly);
+}
+
+/**
+ * Writes a picture of 40 x 30 in the format given by the suffix.
+ * @param	sPath	The path of the file
+ * @return	true if successful
+ */
+bool saveImage(const QString& sPath)
+{
+	QImage image(40, 30, QImage::Format_RGB32);
+
+	// Many colours, so that half of a PNG file does not hold the whole picture
+	for (int y = 0; y < image.height(); y++) {
+		for (int x = 0; x < image.width(); x++)
+			image.setPixelColor(x, y, QColor(x * 6, y * 8, (x * y) % 256));
+	}
+
+	return image.save(sPath);
 }
 
 /**
@@ -681,6 +702,8 @@ public:
 	QString positionText() const;
 	QString tabText() const;
 	QStringList treeRoots() const;
+	QModelIndex treeIndex(const QString& sFile) const;
+	bool activateInTree(const QString& sFile) const;
 	QList<CallTreeDlg*> callTrees() const;
 	CallTreeDlg* callTree(QObject* pContext, const QString& sFunc);
 	MakeDlg* makeWindow();
@@ -1140,6 +1163,58 @@ QStringList Sandbox::treeRoots() const
 }
 
 /**
+ * Shows the file tree and opens the directories that lead to a file.
+ * @param	sFile	The path of the file, relative to the root
+ * @return	The index of the file in the tree, invalid if it does not appear
+ */
+QModelIndex Sandbox::treeIndex(const QString& sFile) const
+{
+	auto* pFiles = m_pWindow->findChild<FileView*>();
+	QTreeView* pTree = pFiles->m_pFileTree;
+	const QAbstractItemModel* pModel = pTree->model();
+	const QStringList slNames = (QFileInfo(m_sRoot).fileName() + '/' + sFile)
+		.split('/');
+	QPersistentModelIndex index = pTree->rootIndex();
+
+	pFiles->m_pTabWidget->setCurrentWidget(pFiles->m_pFileTreePage);
+	for (const QString& sName : slNames) {
+		const QPersistentModelIndex parent = index;
+		if (parent != pTree->rootIndex())
+			pTree->expand(parent);
+
+		if (!QTest::qWaitFor([&]() {
+			for (int i = 0; i < pModel->rowCount(parent); i++) {
+				index = pModel->index(i, 0, parent);
+				if (index.data().toString() == sName)
+					return true;
+			}
+			return false;
+		})) {
+			qWarning("not in the file tree: %s", qPrintable(sName));
+			return QModelIndex();
+		}
+	}
+
+	return index;
+}
+
+/**
+ * Double-clicks a file in the file tree.
+ * @param	sFile	The path of the file, relative to the root
+ * @return	true if the file is in the tree
+ */
+bool Sandbox::activateInTree(const QString& sFile) const
+{
+	const QModelIndex index = treeIndex(sFile);
+
+	if (!index.isValid())
+		return false;
+
+	doubleClick(m_pWindow->findChild<FileView*>()->m_pFileTree, index);
+	return true;
+}
+
+/**
  * @return	The visible call tree dialogues
  */
 QList<CallTreeDlg*> Sandbox::callTrees() const
@@ -1218,6 +1293,12 @@ private slots:
 	void fileListOpensFiles();
 	void fileTreeOpensFiles();
 	void fileTreeOptionsRemembered();
+	void imageFromTree();
+	void imageStatus();
+	void imageFromOpenDialog();
+	void imageNotShown();
+	void imageElsewhere();
+	void imageAndSession();
 	void tagLists();
 	void tagListSettings();
 	void manualCompletion();
@@ -2998,29 +3079,8 @@ void TestApplication::fileTreeOpensFiles()
 	QVERIFY(box.openWindow());
 	QVERIFY(box.openProject());
 
-	auto* pFiles = box.m_pWindow->findChild<FileView*>();
-	QTreeView* pTree = pFiles->m_pFileTree;
-	pFiles->m_pTabWidget->setCurrentWidget(pFiles->m_pFileTreePage);
-	QTRY_COMPARE(box.treeRoots(), QStringList{"root"});
-
-	QModelIndex index = pTree->model()->index(0, 0, pTree->rootIndex());
-	for (const QString& sName : {QStringLiteral("src"), QStringLiteral("util"),
-		QStringLiteral("log.c")}) {
-		QPersistentModelIndex child;
-		const QPersistentModelIndex parent = index;
-		pTree->expand(parent);
-		QTRY_VERIFY2(([&]() {
-			for (int i = 0; i < pTree->model()->rowCount(parent); i++) {
-				child = pTree->model()->index(i, 0, parent);
-				if (child.data().toString() == sName)
-					return true;
-			}
-			return false;
-		})(), qPrintable(sName));
-		index = child;
-	}
-
-	doubleClick(pTree, index);
+	QVERIFY(box.activateInTree(QStringLiteral("src/util/log.c")));
+	QCOMPARE(box.treeRoots(), QStringList{"root"});
 	QTRY_COMPARE(box.cursor(), QStringLiteral("src/util/log.c:1:1"));
 }
 
@@ -3049,6 +3109,176 @@ void TestApplication::fileTreeOptionsRemembered()
 	QVERIFY(box.openWindow());
 	QVERIFY(!option(box, "tree_dirs_first")->isChecked());
 	QVERIFY(option(box, "tree_show_hidden")->isChecked());
+}
+
+/**
+ * Images that are activated in the file tree are shown in tabs. Commands that
+ * need an editor are disabled meanwhile.
+ */
+void TestApplication::imageFromTree()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(saveImage(box.path("logo.png")));
+	QVERIFY(saveImage(box.path("icon.xpm")));
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+
+	for (const char* szFile : {"logo.png", "icon.xpm"}) {
+		const QString sFile = QLatin1String(szFile);
+		QVERIFY(box.openAt("src/main.c", 28, 1));
+		QVERIFY(box.action("edit_external_editor")->isEnabled());
+
+		QVERIFY(box.activateInTree(sFile));
+		QVERIFY(qobject_cast<ImagePage*>(box.editors()->currentWidget()));
+		QCOMPARE(box.tabText(), sFile);
+		QVERIFY2(box.m_pWindow->windowTitle().contains(box.path(sFile)),
+			qPrintable(box.m_pWindow->windowTitle()));
+		QVERIFY(!box.action("edit_external_editor")->isEnabled());
+	}
+	QCOMPARE(box.editors()->count(), 3);
+
+	QVERIFY(box.openAt("src/main.c", 28, 1));
+	QVERIFY(box.action("edit_external_editor")->isEnabled());
+}
+
+/**
+ * The status bar shows no cursor position for an image, and the external editor
+ * cannot be started with the last file instead.
+ */
+void TestApplication::imageStatus()
+{
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(saveImage(box.path("logo.png")));
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+
+	QVERIFY(box.openAt("src/main.c", 28, 1));
+	QTRY_COMPARE(box.positionText(), QStringLiteral(" Line: 28 Col: 1 "));
+	QWidget* pEditor = box.editors()->currentWidget();
+	QVERIFY(box.activateInTree("logo.png"));
+	QCOMPARE(box.positionText(), QStringLiteral(" Line: N/A Col: N/A "));
+
+	setOptions(&context, box.action("options_configure"), [](PrefOpt* pPage) {
+		pPage->m_pBriefQueryCaptCheck->toggle();
+	});
+	QVERIFY(!box.action("edit_external_editor")->isEnabled());
+	Config().setUseBriefQueryCaptions(false);
+
+	box.editors()->setCurrentWidget(pEditor);
+	QCOMPARE(box.positionText(), QStringLiteral(" Line: 28 Col: 1 "));
+	QVERIFY(box.action("edit_external_editor")->isEnabled());
+
+	// Coming back from an image does not enable a missing external editor
+	setOptions(&context, box.action("options_configure"), [](PrefOpt* pPage) {
+		pPage->m_pExtEditorEdit->clear();
+	});
+	QVERIFY(!box.action("edit_external_editor")->isEnabled());
+	QVERIFY(box.activateInTree("logo.png"));
+	box.editors()->setCurrentWidget(pEditor);
+	QVERIFY(!box.action("edit_external_editor")->isEnabled());
+}
+
+/**
+ * File > Open shows images, too.
+ */
+void TestApplication::imageFromOpenDialog()
+{
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(saveImage(box.path("logo.png")));
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+
+	chooseFile(&context, box.path("logo.png"));
+	box.action("file_open")->trigger();
+	QCOMPARE(box.editors()->count(), 1);
+	QVERIFY(qobject_cast<ImagePage*>(box.editors()->currentWidget()));
+	QCOMPARE(box.editors()->tabToolTip(0), box.path("logo.png"));
+}
+
+/**
+ * Images that Qt cannot read are opened in the editor, without a message.
+ */
+void TestApplication::imageNotShown()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(createFile(box.path("empty.png")));
+	QVERIFY(saveImage(box.path("cut.png")));
+	QVERIFY(QFile::resize(box.path("cut.png"),
+		QFileInfo(box.path("cut.png")).size() / 2));
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+
+	int nFiles = 0;
+	for (const char* szFile : {"empty.png", "cut.png"}) {
+		const QString sFile = QLatin1String(szFile);
+		QVERIFY(box.activateInTree(sFile));
+		QCOMPARE(box.editors()->count(), ++nFiles);
+		QVERIFY(box.editors()->getCurrentPage() != nullptr);
+		QTRY_COMPARE(box.tabText(), sFile);
+		QVERIFY(QApplication::activeModalWidget() == nullptr);
+	}
+}
+
+/**
+ * The file list and drops open images in the editor.
+ */
+void TestApplication::imageElsewhere()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(saveImage(box.path("icon.xpm")));
+	QVERIFY(saveImage(box.path("drop.xpm")));
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+
+	emit box.m_pWindow->findChild<FileList*>()->fileRequested(
+		box.path("icon.xpm"), 0);
+	QCOMPARE(box.editors()->count(), 1);
+	QVERIFY(box.editors()->findEditorPage(box.path("icon.xpm")) != nullptr);
+
+	QMimeData data;
+	data.setUrls({QUrl::fromLocalFile(box.path("drop.xpm"))});
+	QDropEvent event(QPointF(5, 5), Qt::CopyAction, &data, Qt::LeftButton, {});
+	emit box.editors()->filesDropped(&event);
+	QCOMPARE(box.editors()->count(), 2);
+	QVERIFY(box.editors()->findEditorPage(box.path("drop.xpm")) != nullptr);
+}
+
+/**
+ * A project can be closed while it shows an image. The image is not opened
+ * again with the project.
+ */
+void TestApplication::imageAndSession()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(saveImage(box.path("logo.png")));
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+
+	QVERIFY(box.openAt("src/main.c", 28, 1));
+	QVERIFY(box.activateInTree("logo.png"));
+	QCOMPARE(box.editors()->count(), 2);
+	QVERIFY(box.closeProject());
+	QCOMPARE(box.editors()->count(), 0);
+	QVERIFY(box.openProject());
+	QCOMPARE(box.editors()->count(), 1);
+	QTRY_COMPARE(box.cursor(), QStringLiteral("src/main.c:28:1"));
+
+	// Without an editor
+	box.action("window_close_all")->trigger();
+	QCOMPARE(box.editors()->count(), 0);
+	QVERIFY(box.activateInTree("logo.png"));
+	QCOMPARE(box.editors()->count(), 1);
+	QVERIFY(box.closeProject());
+	QVERIFY(box.openProject());
+	QCOMPARE(box.editors()->count(), 0);
 }
 
 /**

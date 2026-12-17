@@ -101,12 +101,19 @@ public:
 
 signals:
 	/**
-	 * Emitted when a file is selected, by either double-clicking a list
-	 * item, or by highlighting an item and pressing the ENTER key.
+	 * Emitted when a file is selected in the file list, by either
+	 * double-clicking a list item, or by highlighting an item and pressing
+	 * the ENTER key.
 	 * @param	sPath	The full path of the selected file
 	 * @param	nLine	Line number, always set to 0
 	 */
 	void fileRequested(const QString& sPath, uint nLine);
+
+	/**
+	 * Emitted when a file is selected in the file tree in the same way.
+	 * @param	sPath	The full path of the selected file
+	 */
+	void treeFileRequested(const QString& sPath);
 
 	/**
 	 * Emitted when the user changes the order of the file tree in its menu.

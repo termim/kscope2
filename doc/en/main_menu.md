@@ -10,7 +10,7 @@ This section describes the menu entries declared by KScope only. Additional entr
 
 - **File → Open...** (Ctrl+O)
 
-  Opens a file for editing.
+  Opens a file for editing. An image is shown in a tab, read only, if possible.
 
 - **File → Close** (Ctrl+W)
 

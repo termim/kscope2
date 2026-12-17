@@ -18,6 +18,8 @@
 #include <QFileSystemModel>
 #include <QSortFilterProxyModel>
 #include <QHeaderView>
+#include <QImage>
+#include <QImageReader>
 #include <QLabel>
 #include <QMenu>
 #include <QPainter>
@@ -34,6 +36,7 @@
 #include "filelist.h"
 #include "fileview.h"
 #include "historycombo.h"
+#include "imagefile.h"
 #include "project.h"
 #include "projectfilesdlg.h"
 #include "symboldlg.h"
@@ -157,6 +160,8 @@ private slots:
 	void fileTreeOrder();
 	void fileTreeOptions();
 	void fileTreeOptionsMenu();
+	void imageFiles_data();
+	void imageFiles();
 	void projectFilesRemove();
 	void projectFilesFilter();
 	void ctagsListFromFixture();
@@ -420,7 +425,9 @@ void TestLists::fileTreeRoot()
 	QVERIFY(!childNames(idxOf(sRoot)).contains(QStringLiteral(".gitignore")));
 
 	// Activating a file opens it; a directory opens nothing
-	QSignalSpy spy(&view, &FileView::fileRequested);
+	// The signal is not that of the file list
+	QSignalSpy spyList(&view, &FileView::fileRequested);
+	QSignalSpy spy(&view, &FileView::treeFileRequested);
 	emit pTree->activated(idxOf(sRoot + "/src"));
 	QCOMPARE(spy.count(), 0);
 
@@ -429,7 +436,7 @@ void TestLists::fileTreeRoot()
 	emit pTree->activated(idxOf(sRoot + "/src/main.c"));
 	QCOMPARE(spy.count(), 1);
 	QCOMPARE(spy.at(0).at(0).toString(), sRoot + QStringLiteral("/src/main.c"));
-	QCOMPARE(spy.at(0).at(1).toUInt(), 0u);
+	QCOMPARE(spyList.count(), 0);
 
 	// An empty root empties the tree
 	view.setRoot(QString());
@@ -623,6 +630,79 @@ void TestLists::fileTreeOptionsMenu()
 	QVERIFY(!pShowHidden->isChecked());
 	QCOMPARE(spyDirs.count(), 1);
 	QCOMPARE(spyHidden.count(), 1);
+}
+
+void TestLists::imageFiles_data()
+{
+	QTest::addColumn<QString>("sFile");
+	// The contents; null for a picture that Qt writes
+	QTest::addColumn<QByteArray>("baData");
+	QTest::addColumn<bool>("bImage");
+	QTest::addColumn<bool>("bSourceText");
+	// 1 or 0, -1 if it is not compared
+	QTest::addColumn<int>("nShow");
+
+	const bool bSvg = QImageReader::supportedImageFormats().contains("svg");
+	for (const char* szFile : {"a.png", "a.jpg", "a.bmp", "a.ppm"}) {
+		QTest::newRow(szFile) << QString::fromLatin1(szFile) << QByteArray()
+			<< true << false << 1;
+	}
+	for (const char* szFile : {"a.xpm", "a.xbm"}) {
+		QTest::newRow(szFile) << QString::fromLatin1(szFile) << QByteArray()
+			<< true << true << 1;
+	}
+	QTest::newRow("a.svg") << "a.svg" << QByteArray("<?xml version=\"1.0\"?>\n"
+		"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\">"
+		"<rect width=\"10\" height=\"10\" fill=\"red\"/></svg>\n")
+		<< true << true << (bSvg ? 1 : -1);
+	QTest::newRow("a.eps") << "a.eps"
+		<< QByteArray("%!PS-Adobe-3.0 EPSF-3.0\n") << true << true << -1;
+	// Without the zero byte at its end, the header is wrong also for the XCF
+	// plugin of KDE, which may be installed
+	QTest::newRow("a.xcf") << "a.xcf" << QByteArray("gimp xcf file")
+		<< true << false << 0;
+	QTest::newRow("empty.png") << "empty.png" << QByteArray("")
+		<< true << false << 0;
+	QTest::newRow("main.c") << "main.c" << QByteArray("int main;\n")
+		<< false << false << -1;
+	QTest::newRow("README") << "README" << QByteArray("Read me\n")
+		<< false << false << -1;
+	QTest::newRow("source tree") << sSourceDir +
+		QStringLiteral("/src/32-apps-kscope.png") << QByteArray()
+		<< true << false << 1;
+}
+
+/**
+ * Files are images by their MIME type; some of them are also text. Qt reads
+ * most of them.
+ */
+void TestLists::imageFiles()
+{
+	QFETCH(QString, sFile);
+	QFETCH(QByteArray, baData);
+	QFETCH(bool, bImage);
+	QFETCH(bool, bSourceText);
+	QFETCH(int, nShow);
+	QTemporaryDir dir;
+	const QString sPath = QDir(dir.path()).absoluteFilePath(sFile);
+
+	if (!baData.isNull()) {
+		QFile file(sPath);
+		QVERIFY(file.open(QIODevice::WriteOnly));
+		QCOMPARE(file.write(baData), baData.size());
+	}
+	else if (!QFile::exists(sPath)) {
+		QImage image(8, 8, QImage::Format_RGB32);
+		image.fill(Qt::red);
+		QVERIFY(image.save(sPath));
+	}
+
+	QCOMPARE(ImageFile::isImage(sPath), bImage);
+	QCOMPARE(ImageFile::isSourceText(sPath), bSourceText);
+	if (nShow >= 0)
+		QCOMPARE(ImageFile::canShow(sPath), nShow == 1);
+	else if (!bImage)
+		QVERIFY(!ImageFile::canShow(sPath));
 }
 
 /**
