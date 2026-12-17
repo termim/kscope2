@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kscope\n"
 "Report-Msgid-Bugs-To: https://github.com/termim/kscope2/issues\n"
-"POT-Creation-Date: 2026-12-16 19:58-0500\n"
+"POT-Creation-Date: 2026-12-16 23:58-0500\n"
 "PO-Revision-Date: 2007-07-29 11:45+0800\n"
 "Last-Translator: Roy Qu <royqh1979@gmail.com>\n"
 "Language-Team: Simplified Chinese\n"
@@ -83,7 +83,7 @@ msgstr "关闭"
 
 #. i18n: file: src/calltreelayout.ui:17
 #. i18n: file: src/calltreelayout.ui:43
-#: rc.cpp:18 rc.cpp:22 src/calltreedlg.cpp:422
+#: rc.cpp:18 rc.cpp:22 src/calltreedlg.cpp:410
 #, kde-format
 msgid "Call Graph"
 msgstr "调用图"
@@ -99,13 +99,13 @@ msgid "..."
 msgstr "..."
 
 #. i18n: file: src/calltreelayout.ui:59
-#: rc.cpp:26 src/calltreedlg.cpp:430
+#: rc.cpp:26 src/calltreedlg.cpp:418
 #, kde-format
 msgid "Called Functions Tree"
 msgstr "函数调用情况树"
 
 #. i18n: file: src/calltreelayout.ui:75
-#: rc.cpp:30 src/calltreedlg.cpp:439
+#: rc.cpp:30 src/calltreedlg.cpp:427
 #, kde-format
 msgid "Calling Functions Tree"
 msgstr "被其它函数调用情况树"
@@ -184,7 +184,7 @@ msgid "Clear"
 msgstr "清除"
 
 #. i18n: file: src/cscopemsglayout.ui:75
-#: rc.cpp:62 src/graphwidget.cpp:145 src/graphwidget.cpp:156
+#: rc.cpp:62 src/graphwidget.cpp:164 src/graphwidget.cpp:175
 #, kde-format
 msgid "Hide"
 msgstr "隐藏"
@@ -722,7 +722,7 @@ msgstr "最近的工程"
 
 #. i18n: file: src/openprojectlayout.ui:62
 #. i18n: file: src/projectfileslayout.ui:83
-#: rc.cpp:238 rc.cpp:336 src/graphwidget.cpp:164 src/graphwidget.cpp:175
+#: rc.cpp:238 rc.cpp:336 src/graphwidget.cpp:183 src/graphwidget.cpp:194
 #, kde-format
 msgid "Remove"
 msgstr "删除"
@@ -1079,25 +1079,25 @@ msgid "Search In:"
 msgstr "在...中查找:"
 
 #. i18n: file: src/searchresultslayout.ui:69
-#: rc.cpp:374 src/ctagslist.cpp:215 src/queryview.cpp:148
+#: rc.cpp:374 src/ctagslist.cpp:215 src/queryview.cpp:154
 #, kde-format
 msgid "Function"
 msgstr "函数"
 
 #. i18n: file: src/searchresultslayout.ui:74
-#: rc.cpp:376 src/filelist.cpp:52 src/queryview.cpp:148
+#: rc.cpp:376 src/filelist.cpp:52 src/queryview.cpp:154
 #, kde-format
 msgid "File"
 msgstr "文件"
 
 #. i18n: file: src/searchresultslayout.ui:79
-#: rc.cpp:378 src/ctagslist.cpp:95 src/queryview.cpp:149
+#: rc.cpp:378 src/ctagslist.cpp:95 src/queryview.cpp:155
 #, kde-format
 msgid "Line"
 msgstr "行号"
 
 #. i18n: file: src/searchresultslayout.ui:84
-#: rc.cpp:380 src/queryview.cpp:149
+#: rc.cpp:380 src/queryview.cpp:155
 #, kde-format
 msgid "Text"
 msgstr "文字"
@@ -1421,12 +1421,12 @@ msgstr "查询"
 msgid "Workspace"
 msgstr "工作空间"
 
-#: src/calltreedlg.cpp:424
+#: src/calltreedlg.cpp:412
 #, kde-format
 msgid "Right-click a function node or an arrow head for more options."
 msgstr "右击函数节点或箭头以获取更多选项。"
 
-#: src/calltreedlg.cpp:432 src/calltreedlg.cpp:441
+#: src/calltreedlg.cpp:420 src/calltreedlg.cpp:429
 #, kde-format
 msgid "Right-click a tree item for more options."
 msgstr "右击树中的节点以获取更多选项。"
@@ -1486,7 +1486,7 @@ msgstr "Label"
 msgid "Include"
 msgstr "Include"
 
-#: src/dotfrontend.cpp:104
+#: src/dotfrontend.cpp:106
 #, kde-format
 msgid "Dot cannot be found in the given path"
 msgstr "在给定的路径中找不到"
@@ -1662,78 +1662,78 @@ msgstr ""
 msgid "Cannot restart while another process is still running"
 msgstr "正在运行其它处理，无法重启"
 
-#: src/frontend.cpp:110 src/frontend.cpp:143
+#: src/frontend.cpp:110 src/frontend.cpp:144
 #, kde-format
 msgid ": Failed to start process"
 msgstr ":启动处理失败"
 
-#: src/frontend.cpp:153
+#: src/frontend.cpp:154
 #, kde-format
 msgid "No error"
 msgstr "无错误"
 
-#: src/graphwidget.cpp:138
+#: src/graphwidget.cpp:157
 #, fuzzy, kde-format
 #| msgid "&Called Functions..."
 msgid "Called Functions"
 msgstr "调用的函数(&C)..."
 
-#: src/graphwidget.cpp:139 src/graphwidget.cpp:150
+#: src/graphwidget.cpp:158 src/graphwidget.cpp:169
 #, kde-format
 msgid "Show"
 msgstr "显示"
 
-#: src/graphwidget.cpp:142 src/graphwidget.cpp:153
+#: src/graphwidget.cpp:161 src/graphwidget.cpp:172
 #, kde-format
 msgid "List/Filter..."
 msgstr "列表/过滤..."
 
-#: src/graphwidget.cpp:149
+#: src/graphwidget.cpp:168
 #, fuzzy, kde-format
 #| msgid "C&alling Functions..."
 msgid "Calling Functions"
 msgstr "调用它的函数(&A)..."
 
-#: src/graphwidget.cpp:160
+#: src/graphwidget.cpp:179
 #, fuzzy, kde-format
 #| msgid "<b>This Function</b>"
 msgid "This Function"
 msgstr "<b>此函数</b>"
 
-#: src/graphwidget.cpp:161
+#: src/graphwidget.cpp:180
 #, kde-format
 msgid "Find Definition"
 msgstr "查找定义"
 
-#: src/graphwidget.cpp:171
+#: src/graphwidget.cpp:190
 #, kde-format
 msgid "List..."
 msgstr "列表..."
 
-#: src/graphwidget.cpp:182
+#: src/graphwidget.cpp:201
 #, kde-format
 msgid "Open Call"
 msgstr ""
 
-#: src/graphwidget.cpp:373 src/graphwidget.cpp:961 src/kscope.cpp:481
+#: src/graphwidget.cpp:401 src/graphwidget.cpp:1048 src/kscope.cpp:481
 #: src/kscope.cpp:521 src/kscope.cpp:567 src/kscope.cpp:604 src/kscope.cpp:794
-#: src/kscope.cpp:920 src/kscope.cpp:1000 src/kscope.cpp:1494
-#: src/kscope.cpp:1519 src/kscope.cpp:1766 src/kscope.cpp:1997
-#: src/kscope.cpp:2030 src/kscope.cpp:2047 src/kscope.cpp:2243
-#: src/kscope.cpp:2606 src/kscope.cpp:2615 src/kscope.cpp:2640
-#: src/kscope.cpp:2668 src/kscope.cpp:2674 src/kscope.cpp:2751
-#: src/kscope.cpp:2829 src/kscope.cpp:2864 src/main.cpp:54
+#: src/kscope.cpp:920 src/kscope.cpp:1000 src/kscope.cpp:1116
+#: src/kscope.cpp:1513 src/kscope.cpp:1538 src/kscope.cpp:1785
+#: src/kscope.cpp:2016 src/kscope.cpp:2049 src/kscope.cpp:2066
+#: src/kscope.cpp:2262 src/kscope.cpp:2625 src/kscope.cpp:2634
+#: src/kscope.cpp:2659 src/kscope.cpp:2687 src/kscope.cpp:2693
+#: src/kscope.cpp:2770 src/kscope.cpp:2848 src/kscope.cpp:2883 src/main.cpp:54
 #: src/newprojectdlg.cpp:222 src/newprojectdlg.cpp:227
 #, kde-format
 msgid "KScope"
 msgstr "KScope"
 
-#: src/graphwidget.cpp:374
+#: src/graphwidget.cpp:402
 #, kde-format
 msgid "Generating graph, please wait"
 msgstr "正在生成图形，请等待"
 
-#: src/graphwidget.cpp:962
+#: src/graphwidget.cpp:1049
 #, kde-format
 msgid ""
 "The query produced too many results.\n"
@@ -1745,7 +1745,7 @@ msgstr ""
 "将在图形中使用多重调用节点来替代。\n"
 "提示：可以通过点击对话框的\"偏好设置\"按扭来调整出/入边的最大数量。"
 
-#: src/handbookdlg.cpp:71 src/kscope.cpp:1453
+#: src/handbookdlg.cpp:71 src/kscope.cpp:1472
 #, fuzzy, kde-format
 #| msgid "KScope - Make"
 msgid "KScope Handbook"
@@ -1766,12 +1766,12 @@ msgstr ""
 msgid "Contents"
 msgstr ""
 
-#: src/historypage.cpp:112
+#: src/historypage.cpp:120
 #, kde-format
 msgid "HIS "
 msgstr "历史"
 
-#: src/historypage.cpp:112
+#: src/historypage.cpp:120
 #, kde-format
 msgid "History "
 msgstr "历史"
@@ -1788,7 +1788,7 @@ msgstr "切换查询窗口"
 msgid "File List Window"
 msgstr "关闭Make窗口"
 
-#: src/kscope.cpp:384 src/kscope.cpp:2064
+#: src/kscope.cpp:384 src/kscope.cpp:2083
 #, kde-format
 msgid " Line: N/A Col: N/A "
 msgstr "行: N/A 列: N/A "
@@ -1824,12 +1824,24 @@ msgstr "打开Cscope.out(&C)..."
 msgid "Please wait while KScope builds the database"
 msgstr "KScope正在建立数据库，请等待"
 
-#: src/kscope.cpp:1186
+#: src/kscope.cpp:1116
+#, kde-format
+msgid ""
+"%1 saved query page or call tree could not be restored. It was saved by an "
+"older version of KScope, or is damaged. The file is still in the project "
+"directory."
+msgid_plural ""
+"%1 saved query pages or call trees could not be restored. They were saved by "
+"an older version of KScope, or are damaged. The files are still in the "
+"project directory."
+msgstr[0] ""
+
+#: src/kscope.cpp:1205
 #, kde-format
 msgid "Verifying Cscope installation..."
 msgstr "正在验证Cscope安装..."
 
-#: src/kscope.cpp:1454
+#: src/kscope.cpp:1473
 #, kde-format
 msgid ""
 "The KScope handbook is not installed.\n"
@@ -1837,12 +1849,12 @@ msgid ""
 "%1"
 msgstr ""
 
-#: src/kscope.cpp:1486
+#: src/kscope.cpp:1505
 #, kde-format
 msgid "Verifying Cscope installation...Done"
 msgstr "正在验证Cscope安装...完成"
 
-#: src/kscope.cpp:1494
+#: src/kscope.cpp:1513
 #, kde-format
 msgid ""
 "Cscope may not be properly installed on this system.\n"
@@ -1851,7 +1863,7 @@ msgstr ""
 "此系统上似乎没有安装Cscope。\n"
 "请在KScope配置对话框中检查Cscope路径。"
 
-#: src/kscope.cpp:1520
+#: src/kscope.cpp:1539
 #, kde-format
 msgid ""
 "KScope cannot run the kscope_config script, so it did not check Cscope.\n"
@@ -1860,55 +1872,55 @@ msgid ""
 "%1"
 msgstr ""
 
-#: src/kscope.cpp:1767
+#: src/kscope.cpp:1786
 #, kde-format
 msgid ""
 "Files cannot be opened: no text editor component is available.\n"
 "Please check the KTextEditor (Kate) installation."
 msgstr ""
 
-#: src/kscope.cpp:1998
+#: src/kscope.cpp:2017
 #, kde-format
 msgid "The image cannot be shown: %1"
 msgstr "无法显示图像：%1"
 
-#: src/kscope.cpp:2031
+#: src/kscope.cpp:2050
 #, kde-format
 msgid "Cannot start the program %1."
 msgstr "无法启动程序 %1。"
 
-#: src/kscope.cpp:2048
+#: src/kscope.cpp:2067
 #, kde-format
 msgid "Cannot open the folder %1."
 msgstr "无法打开文件夹 %1。"
 
-#: src/kscope.cpp:2128
+#: src/kscope.cpp:2147
 #, fuzzy, kde-format
 #| msgid "Project Files"
 msgid "Open Files"
 msgstr "工程文件"
 
-#: src/kscope.cpp:2189
+#: src/kscope.cpp:2208
 #, kde-format
 msgid "Rebuilding the cross reference database..."
 msgstr "正在重建交叉引用数据库..."
 
-#: src/kscope.cpp:2202
+#: src/kscope.cpp:2221
 #, kde-format
 msgid "Please wait while KScope builds the inverted index"
 msgstr "KScope正在建立反向索引，请等待"
 
-#: src/kscope.cpp:2208
+#: src/kscope.cpp:2227
 #, kde-format
 msgid "Rebuilding inverted index..."
 msgstr "正在重建反向索引..."
 
-#: src/kscope.cpp:2226
+#: src/kscope.cpp:2245
 #, kde-format
 msgid "Rebuilding the cross reference database...Done!"
 msgstr "正在重建反向索引...完成！"
 
-#: src/kscope.cpp:2243
+#: src/kscope.cpp:2262
 #, kde-format
 msgid ""
 "The database could not be built.\n"
@@ -1920,12 +1932,12 @@ msgstr ""
 "在此工程中将无法使用交叉引用信息。\n"
 "请检查\"设置\"对话框中的Cscope参数设置是否正确。"
 
-#: src/kscope.cpp:2252
+#: src/kscope.cpp:2271
 #, kde-format
 msgid "Rebuilding the cross reference database...Failed"
 msgstr "正在重建交叉引用数据库...失败"
 
-#: src/kscope.cpp:2513
+#: src/kscope.cpp:2532
 #, fuzzy, kde-format
 #| msgid "Project directory does not exist"
 msgid "One file of the project \"%2\" does not exist in %3:"
@@ -1933,7 +1945,7 @@ msgid_plural "%1 files of the project \"%2\" do not exist in %3:"
 msgstr[0] "工程目录不存在"
 msgstr[1] "工程目录不存在"
 
-#: src/kscope.cpp:2518
+#: src/kscope.cpp:2537
 #, fuzzy, kde-format
 #| msgid "Whould you like to add this file to the active project?"
 msgid "One new source file in %3 is not in the project \"%2\":"
@@ -1941,12 +1953,12 @@ msgid_plural "%1 new source files in %3 are not in the project \"%2\":"
 msgstr[0] "您想要把此文件加入当前工程吗？"
 msgstr[1] "您想要把此文件加入当前工程吗？"
 
-#: src/kscope.cpp:2590 src/kscope.cpp:2849
+#: src/kscope.cpp:2609 src/kscope.cpp:2868
 #, kde-format
 msgid "The missing files exist again"
 msgstr ""
 
-#: src/kscope.cpp:2594
+#: src/kscope.cpp:2613
 #, fuzzy, kde-format
 #| msgid "Whould you like to add this file to the active project?"
 msgid "Would you like to remove the missing file from the project?"
@@ -1954,30 +1966,30 @@ msgid_plural "Would you like to remove %1 missing files from the project?"
 msgstr[0] "您想要把此文件加入当前工程吗？"
 msgstr[1] "您想要把此文件加入当前工程吗？"
 
-#: src/kscope.cpp:2600
+#: src/kscope.cpp:2619
 #, kde-format
 msgid ""
 "None of the files of the project was found. Please check first that the disk "
 "with the files is available."
 msgstr ""
 
-#: src/kscope.cpp:2616 src/kscope.cpp:2641 src/kscope.cpp:2674
-#: src/kscope.cpp:2865
+#: src/kscope.cpp:2635 src/kscope.cpp:2660 src/kscope.cpp:2693
+#: src/kscope.cpp:2884
 #, kde-format
 msgid "Failed to write the file list."
 msgstr "写文件列表失败。"
 
-#: src/kscope.cpp:2669
+#: src/kscope.cpp:2688
 #, kde-format
 msgid "Whould you like to add this file to the active project?"
 msgstr "您想要把此文件加入当前工程吗？"
 
-#: src/kscope.cpp:2752
+#: src/kscope.cpp:2771
 #, kde-format
 msgid "Failed to read the file list."
 msgstr "读取文件列表失败。"
 
-#: src/kscope.cpp:2830
+#: src/kscope.cpp:2849
 #, kde-format
 msgid "No new or missing files"
 msgstr "没有新增或缺失的文件"
@@ -2248,17 +2260,17 @@ msgid ""
 "cscope.proj file or a project directory)"
 msgstr ""
 
-#: src/makedlg.cpp:142
+#: src/makedlg.cpp:150
 #, kde-format
 msgid "Close Make Window"
 msgstr "关闭Make窗口"
 
-#: src/makedlg.cpp:143
+#: src/makedlg.cpp:151
 #, kde-format
 msgid "A make process is running. Would you like to stop it first?"
 msgstr "一个make进程正在运行。您要先停止它吗？"
 
-#: src/makedlg.cpp:186 src/newprojectdlg.cpp:269 src/newprojectdlg.cpp:334
+#: src/makedlg.cpp:194 src/newprojectdlg.cpp:269 src/newprojectdlg.cpp:334
 #, fuzzy, kde-format
 #| msgid "No error"
 msgid "Error"
@@ -2398,19 +2410,19 @@ msgstr "正在查找Dot..."
 msgid "Checking -Tplain..."
 msgstr "正在检查-Tplian参数..."
 
-#: src/project.cpp:120
+#: src/project.cpp:132
 #, kde-format
 msgid "Project directory does not exist"
 msgstr "工程目录不存在"
 
-#: src/project.cpp:135
+#: src/project.cpp:147
 #, kde-format
 msgid ""
 "Your project is not compatible with this version of KScope.\n"
 "Please re-create the project."
 msgstr "此版本的KScope不兼容您的工程。请重新创建此工程。"
 
-#: src/project.cpp:147
+#: src/project.cpp:159
 #, kde-format
 msgid "Cannot read project name"
 msgstr "无法读工程名。"
@@ -2571,18 +2583,18 @@ msgstr ""
 msgid "&Copy Text"
 msgstr "复制(&C)"
 
-#: src/queryview.cpp:404
+#: src/queryview.cpp:449
 #, kde-format
 msgid "No results"
 msgstr "无结果"
 
-#: src/querywidget.cpp:539
+#: src/querywidget.cpp:582
 #, fuzzy, kde-format
 #| msgid "KScope Query"
 msgid "Close Query"
 msgstr "KScope查询"
 
-#: src/querywidget.cpp:540
+#: src/querywidget.cpp:583
 #, kde-format
 msgid ""
 "You about about to close a locked page.\n"

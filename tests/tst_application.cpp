@@ -1467,6 +1467,7 @@ private slots:
 	void relativeArguments();
 	void temporaryProject();
 	void projectOf162();
+	void damagedPageReported();
 	void createHiddenProject();
 	void createNamedProject();
 	void createInExistingDir();
@@ -5956,15 +5957,29 @@ void TestApplication::temporaryProject()
 
 /**
  * A project written by KScope 1.6.2 opens with its files and cursors. Its saved
- * pages and call trees are not restored, but can be queried again.
+ * pages and call trees are not restored, which one message tells, but can be
+ * queried again.
  */
 void TestApplication::projectOf162()
 {
+	const QStringList slPages = {"References_to_log_msg1",
+		"Definition_of_log_msg1", "History_1", "run_app1"};
 	Sandbox box;
+	QObject context;
+	QString sText, sDetails;
 	QVERIFY(box.create());
 	QVERIFY(box.useSavedProject());
 	QVERIFY(box.openWindow());
+	answerFileQuestion(&context, QMessageBox::Ok, &sText, &sDetails);
 	QVERIFY(box.openProject());
+	QTRY_VERIFY(!sText.isEmpty());
+	QVERIFY2(sText.startsWith(QLatin1String("4 saved query pages or call trees "
+		"could not be restored.")), qPrintable(sText));
+	QStringList slDetails = sDetails.split('\n');
+	QStringList slExpected = slPages;
+	slDetails.sort();
+	slExpected.sort();
+	QCOMPARE(slDetails, slExpected);
 	QVERIFY(box.m_pWindow->windowTitle().startsWith(
 		QLatin1String("baseline")));
 	QCOMPARE(box.m_pWindow->findChild<FileList*>()->getList()
@@ -5989,6 +6004,62 @@ void TestApplication::projectOf162()
 	QCOMPARE(box.records(box.currentView()).size(), 8);
 
 	QVERIFY(box.callTrees().isEmpty());
+
+	// The files stay, and the next session does not list them
+	QVERIFY(box.closeProject());
+	for (const QString& sFile : slPages) {
+		const QString sSaved = readFile(s_sSourceDir +
+			QStringLiteral("/tests/fixtures/saved-1.6/") + sFile);
+		QCOMPARE(readFile(box.projDir() + '/' + sFile),
+			QString(sSaved).replace(QLatin1String("$SAMPLE"), box.root()));
+	}
+	QVERIFY(box.openProject());
+	QVERIFY(box.m_pWindow->findChildren<QMessageBox*>().isEmpty());
+}
+
+/**
+ * A damaged page is reported when the project is opened. A new project and a
+ * page whose file is missing give no message.
+ */
+void TestApplication::damagedPageReported()
+{
+	const QString sFile = QStringLiteral("Definition_of_log_msg1");
+	Sandbox box;
+	QObject context;
+	QString sText, sDetails;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	const auto messages = [&box]() {
+		return box.m_pWindow->findChildren<QMessageBox*>().size();
+	};
+	QCOMPARE(messages(), 0);
+
+	// Stores the locked page with the project
+	const auto storePage = [&box]() {
+		const bool bQueried = box.query(CscopeFrontend::Definition,
+			QStringLiteral("log_msg"));
+		box.queries()->slotLockCurrent(true);
+		return bQueried && box.closeProject();
+	};
+	QVERIFY(storePage());
+	const QString sPath = box.projDir() + '/' + sFile;
+	QVERIFY(QFile::remove(sPath));
+	QVERIFY(box.openProject());
+	QCOMPARE(messages(), 0);
+
+	QVERIFY(storePage());
+	QVERIFY(QFile::resize(sPath, 50));
+	answerFileQuestion(&context, QMessageBox::Ok, &sText, &sDetails);
+	QVERIFY(box.openProject());
+	QTRY_VERIFY(!sText.isEmpty());
+	QVERIFY2(sText.startsWith(QLatin1String("1 saved query page or call tree "
+		"could not be restored.")), qPrintable(sText));
+	QCOMPARE(sDetails, sFile);
+	QCOMPARE(QFileInfo(sPath).size(), 50);
+
+	// The message is deleted when it is closed
+	QTRY_COMPARE(messages(), 0);
 }
 
 /**
@@ -6522,6 +6593,8 @@ void TestApplication::projectFilesUpdate()
 void TestApplication::fileCheckNothing()
 {
 	Sandbox box;
+	QObject context;
+	QString sText;
 	QVERIFY(box.create());
 	QVERIFY(box.openWindow());
 	QVERIFY(box.openProject());
@@ -6529,9 +6602,12 @@ void TestApplication::fileCheckNothing()
 	QVERIFY(!box.messages()->isVisible());
 	QCOMPARE(box.fileButtons(), QString());
 
+	// The message about the pages of 1.6.2 is another one
 	QVERIFY(box.closeProject());
 	QVERIFY(box.useSavedProject());
+	answerMessageBox(&context, QMessageBox::Ok, &sText);
 	QVERIFY(box.openProject());
+	QTRY_VERIFY(!sText.isEmpty());
 	QVERIFY(box.waitChecked());
 	QVERIFY2(!box.messages()->isVisible(), qPrintable(box.messageText()));
 	QCOMPARE(box.fileButtons(), QString());
