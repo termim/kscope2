@@ -180,6 +180,7 @@ private slots:
 	void fileListRootChange();
 	void fileListIcons();
 	void fileListIconsPainted();
+	void fileListIconsOfVisibleRows();
 	void fileListSortByType();
 	void fileListPrefs();
 	void fileTreeRoot();
@@ -477,6 +478,38 @@ void TestLists::fileListIconsPainted()
 	QCOMPARE(list.getList()->topLevelItem(0)->text(2),
 		QStringLiteral("src/raw.c"));
 	QTRY_COMPARE(icons.m_slPaths, QStringList("/q/src/raw.c"));
+}
+
+/**
+ * Only the visible rows need icons. Fitting the columns must not ask for more,
+ * as each one may read a file.
+ */
+void TestLists::fileListIconsOfVisibleRows()
+{
+	const FakeIcons icons(makeIcons(1).first());
+	FileList list;
+	QTreeWidget* pList = list.getList();
+	list.setIconProvider(&icons);
+	for (int i = 0; i < 500; i++)
+		list.addItem(QStringLiteral("/p/file%1.c").arg(i));
+
+	// Fit the columns of the hidden list
+	const int nPathWidth = pList->columnWidth(2);
+	QTRY_VERIFY(pList->columnWidth(2) > nPathWidth);
+	QCOMPARE(icons.m_slPaths, QStringList());
+
+	list.resize(300, 300);
+	list.show();
+	QVERIFY(QTest::qWaitForWindowExposed(&list));
+	QTRY_VERIFY(!icons.m_slPaths.isEmpty());
+	const int nRows = pList->viewport()->height() /
+		pList->visualItemRect(pList->topLevelItem(0)).height() + 1;
+	QVERIFY2(icons.m_slPaths.size() <= nRows,
+		qPrintable(QString::number(icons.m_slPaths.size())));
+
+	// The icon fits into its column
+	QVERIFY(pList->columnWidth(0) >= pList->style()->pixelMetric(
+		QStyle::PM_SmallIconSize, nullptr, pList));
 }
 
 /**

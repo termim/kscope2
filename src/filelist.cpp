@@ -29,6 +29,7 @@
 #include <QFileInfo>
 #include <QIcon>
 #include <QLineEdit>
+#include <QStyle>
 #include <KLocalizedString>
 #include "filelist.h"
 
@@ -68,10 +69,16 @@ public:
 	/**
 	 * @param	nCol	The column
 	 * @param	nRole	The kind of data
-	 * @return	The icon of the file for the type column, or the stored data
+	 * @return	The icon of the file or its size for the type column, or the
+	 *			stored data
 	 */
 	QVariant data(int nCol, int nRole) const override
 	{
+		// Without a size, fitting the columns would look up the icons of many
+		// rows that are not visible
+		if (nCol == TYPE_COL && nRole == Qt::SizeHintRole)
+			return iconSize();
+
 		if (nCol != TYPE_COL || nRole != Qt::DecorationRole)
 			return QTreeWidgetItem::data(nCol, nRole);
 
@@ -112,6 +119,21 @@ private:
 
 	/** Whether the icon was looked up. */
 	mutable bool m_bIconKnown = false;
+
+	/**
+	 * @return	The size of an icon with the margins of the style
+	 */
+	QSize iconSize() const
+	{
+		const QTreeWidget* pList = m_pFileList->m_pList;
+		const QStyle* pStyle = pList->style();
+		const int nIcon = pStyle->pixelMetric(QStyle::PM_SmallIconSize,
+			nullptr, pList);
+		const int nMargin = pStyle->pixelMetric(QStyle::PM_FocusFrameHMargin,
+			nullptr, pList) + 1;
+
+		return QSize(nIcon + 2 * nMargin, nIcon);
+	}
 
 	/**
 	 * @return	The icon of the file, null if there is none
