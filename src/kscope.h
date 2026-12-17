@@ -248,6 +248,7 @@ private:
 	void stopFileCheck();
 	void fileCheckDone();
 	void updateFileCheck();
+	static void dropObsolete(const QStringList&, QStringList&, QStringList&);
 	void dirScanProgress(int);
 	void dirScanDone(const QString&);
 	void stopDirScan();

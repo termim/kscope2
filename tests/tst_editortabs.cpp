@@ -1664,6 +1664,11 @@ void TestEditorTabs::imageBesideEditors()
 	QVERIFY(tabs.findEditorPage(
 		m_tmp.filePath(QStringLiteral("beside.png"))) == nullptr);
 
+	FileLocationList fllMarks;
+	fllMarks.append(new FileLocation(pMain->getFilePath(), 18, 0));
+	tabs.setBookmarks(fllMarks);
+	qDeleteAll(fllMarks);
+
 	// With the image as the current page, too
 	for (QWidget* pPage : {static_cast<QWidget*>(pShapes), pImage}) {
 		tabs.setCurrentWidget(pPage);
@@ -1673,7 +1678,7 @@ void TestEditorTabs::imageBesideEditors()
 		tabs.slotToggleTagList();
 		QueryView view;
 		tabs.showBookmarks(&view);
-		QCOMPARE(view.topLevelItemCount(), 0);
+		QCOMPARE(view.topLevelItemCount(), 1);
 	}
 	QCOMPARE(tabs.currentWidget(), pImage);
 	QTRY_VERIFY(pImage->hasFocus());

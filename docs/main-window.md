@@ -138,7 +138,10 @@ is nothing to change, and calls `Project::updateFileList()` after OK.
 - `ScanProgressDlg` does not block the window, so the list can change or the project can
   close during the search. `dirScanDone()` compares the results with the current list.
 - `stopDirScan()` deletes the scanner and the progress window. It is called in the same
-  places as `stopFileCheck()`, but not by it, as `startFileCheck()` calls that, too.
+  places as `stopFileCheck()`, but not by it, as `startFileCheck()` calls that, too. It is
+  also called before the Project Files dialogue opens: that has a copy of the list, and
+  its OK would undo the changes of an update that ends meanwhile.
+- Closing the progress window cancels the search, as its Cancel button does.
 - The number is compared again after the dialogue, and missing files are tested again, as
   they may be back.
 - The menu entry is disabled without a project and for temporary projects.

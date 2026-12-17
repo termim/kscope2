@@ -815,7 +815,10 @@ void TestLists::imageFiles()
 		QVERIFY(file.open(QIODevice::WriteOnly));
 		QCOMPARE(file.write(baData), baData.size());
 	}
-	else if (!QFile::exists(sPath)) {
+	else if (QDir::isAbsolutePath(sFile)) {
+		QVERIFY(QFile::exists(sPath));
+	}
+	else {
 		QImage image(8, 8, QImage::Format_RGB32);
 		image.fill(Qt::red);
 		QVERIFY(image.save(sPath));

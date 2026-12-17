@@ -569,6 +569,10 @@ void KScope::slotProjectFiles()
 		return;
 	}
 
+	// The dialogue works on a copy of the file list, and would overwrite changes
+	// made by Update Directory while it is open
+	stopDirScan();
+
 	// Display the files dialog
 	ProjectFilesDlg dlg((Project*)pProj, this);
 	if (dlg.exec() != QDialog::Accepted)
@@ -2520,6 +2524,26 @@ void KScope::fileCheckDone()
 }
 
 /**
+ * Drops found files that a newer file list has made obsolete: missing files that
+ * are not listed any more, and new files that are listed now.
+ * @param	slListed	The current file list
+ * @param	slMissing	The missing files
+ * @param	slNew		The new files
+ */
+void KScope::dropObsolete(const QStringList& slListed, QStringList& slMissing,
+	QStringList& slNew)
+{
+	const QSet<QString> setListed(slListed.begin(), slListed.end());
+	
+	slMissing.removeIf([&setListed](const QString& sFile) {
+		return !setListed.contains(sFile);
+	});
+	slNew.removeIf([&setListed](const QString& sFile) {
+		return setListed.contains(sFile);
+	});
+}
+
+/**
  * Drops found files that the current file list has made obsolete: missing files
  * that are not listed any more, and new files that are listed now. Shows the
  * buttons in the error dialogue for the others.
@@ -2535,16 +2559,8 @@ void KScope::updateFileCheck()
 	}
 	
 	pProj = m_pProjMgr->curProject();
-	if (pProj && pProj->loadFileList(&files)) {
-		const QSet<QString> setListed(files.m_slFiles.begin(),
-			files.m_slFiles.end());
-		m_slMissing.removeIf([&setListed](const QString& sFile) {
-			return !setListed.contains(sFile);
-		});
-		m_slNew.removeIf([&setListed](const QString& sFile) {
-			return setListed.contains(sFile);
-		});
-	}
+	if (pProj && pProj->loadFileList(&files))
+		dropObsolete(files.m_slFiles, m_slMissing, m_slNew);
 	
 	m_pMsgDlg->setFileActions(!m_slMissing.isEmpty(), !m_slNew.isEmpty());
 }
@@ -2727,8 +2743,13 @@ void KScope::slotUpdateDirectory(const QString& sDir)
 	FileListCollector files;
 	
 	pProj = m_pProjMgr->curProject();
-	if (!pProj || pProj->isTemporary() || m_pDirScan != nullptr ||
-		!pProj->loadFileList(&files)) {
+	if (!pProj || pProj->isTemporary() || m_pDirScan != nullptr)
+		return;
+	
+	if (!pProj->loadFileList(&files)) {
+		qCWarning(lcApp) << "cannot read the file list of" << pProj->getPath();
+		QMessageBox::critical(this, i18n("KScope"),
+			i18n("Failed to read the file list."));
 		return;
 	}
 	
@@ -2764,6 +2785,10 @@ void KScope::dirScanProgress(int nFiles)
 		m_pDirScanDlg = new ScanProgressDlg(this);
 		connect(m_pDirScanDlg, &ScanProgressDlg::cancelled, m_pDirScan,
 			&DirScanner::cancel, Qt::DirectConnection);
+		
+		// Closing the window or pressing Escape
+		connect(m_pDirScanDlg, &QDialog::rejected, m_pDirScan,
+			&DirScanner::cancel, Qt::DirectConnection);
 	}
 	
 	m_pDirScanDlg->addFiles(nFiles);
@@ -2795,16 +2820,8 @@ void KScope::dirScanDone(const QString& sDir)
 	}
 	
 	// The list may have changed in the meantime
-	if (pProj->loadFileList(&files)) {
-		const QSet<QString> setListed(files.m_slFiles.begin(),
-			files.m_slFiles.end());
-		slMissing.removeIf([&setListed](const QString& sFile) {
-			return !setListed.contains(sFile);
-		});
-		slNew.removeIf([&setListed](const QString& sFile) {
-			return setListed.contains(sFile);
-		});
-	}
+	if (pProj->loadFileList(&files))
+		dropObsolete(files.m_slFiles, slMissing, slNew);
 	
 	qCDebug(lcApp) << "directory compared: missing" << slMissing.count()
 		<< "new" << slNew.count();

@@ -40,6 +40,7 @@
 #include <QPushButton>
 #include <QRadioButton>
 #include <QScopeGuard>
+#include <QSemaphore>
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QStatusBar>
@@ -211,6 +212,29 @@ void onDialog(QObject* pContext, Function fn)
 	});
 	pTimer->start();
 }
+
+/**
+ * Closes modal windows that should not appear, so that a test fails instead of
+ * waiting for them.
+ */
+class ModalGuard : public QTimer
+{
+public:
+	ModalGuard()
+	{
+		callOnTimeout([this]() {
+			if (QWidget* pWidget = QApplication::activeModalWidget()) {
+				m_slSeen << QString::fromLatin1(
+					pWidget->metaObject()->className());
+				pWidget->close();
+			}
+		});
+		start(20);
+	}
+
+	/** The classes of the windows that were closed. */
+	QStringList m_slSeen;
+};
 
 /**
  * Answers the next message box by clicking one of its buttons.
@@ -1385,6 +1409,9 @@ private slots:
 	void updateDirectoryFails();
 	void updateDirectoryReturned();
 	void updateDirectoryTemporary();
+	void updateDirectoryProjectFiles();
+	void updateDirectoryProgressClosed();
+	void updateDirectoryNoList();
 	void tagLists();
 	void tagListSettings();
 	void manualCompletion();
@@ -1488,6 +1515,7 @@ void TestApplication::init()
 	Config().setTreeDirsFirst(true);
 	Config().setTreeShowHidden(false);
 	Config().setImageViewer(QString());
+	Config().setUseBriefQueryCaptions(false);
 	Config().store();
 
 	// KDE Frameworks store the look of each toolbar
@@ -3252,7 +3280,6 @@ void TestApplication::imageStatus()
 		pPage->m_pBriefQueryCaptCheck->toggle();
 	});
 	QVERIFY(!box.action("edit_external_editor")->isEnabled());
-	Config().setUseBriefQueryCaptions(false);
 
 	box.editors()->setCurrentWidget(pEditor);
 	QCOMPARE(box.positionText(), QStringLiteral(" Line: 28 Col: 1 "));
@@ -3301,6 +3328,7 @@ void TestApplication::imageNotShown()
 	QVERIFY(box.openWindow());
 	QVERIFY(box.openProject());
 
+	ModalGuard guard;
 	int nFiles = 0;
 	for (const char* szFile : {"empty.png", "cut.png"}) {
 		const QString sFile = QLatin1String(szFile);
@@ -3308,7 +3336,7 @@ void TestApplication::imageNotShown()
 		QCOMPARE(box.editors()->count(), ++nFiles);
 		QVERIFY(box.editors()->getCurrentPage() != nullptr);
 		QTRY_COMPARE(box.tabText(), sFile);
-		QVERIFY(QApplication::activeModalWidget() == nullptr);
+		QCOMPARE(guard.m_slSeen, QStringList());
 	}
 }
 
@@ -3451,10 +3479,12 @@ void TestApplication::treeImageProgram()
 	QTRY_COMPARE(readFile(sOut), box.path(sImage) + '\n');
 	QCOMPARE(Config().getImageViewer(), sViewer);
 
-	// The second time, a dialogue would block the test
+	// The second time, KScope does not ask
+	ModalGuard guard;
 	QVERIFY(QFile::remove(sOut));
 	QVERIFY(box.treeAction(sImage, "tree_image_viewer"));
 	QTRY_COMPARE(readFile(sOut), box.path(sImage) + '\n');
+	QCOMPARE(guard.m_slSeen, QStringList());
 	QCOMPARE(box.editors()->count(), 0);
 }
 
@@ -3673,6 +3703,7 @@ void TestApplication::updateDirectoryClosed()
 		QVERIFY(createFile(box.path(QStringLiteral("src/d%1/x.c").arg(i))));
 
 	// No events are processed before the project is closed
+	ModalGuard guard;
 	QVERIFY(box.treeAction("src", "tree_update_dir"));
 	QVERIFY(box.m_pWindow->findChild<DirScanner*>(QString(),
 		Qt::FindDirectChildrenOnly) != nullptr);
@@ -3683,7 +3714,7 @@ void TestApplication::updateDirectoryClosed()
 	box.m_pWindow->openProject(box.projDir());
 	QVERIFY(box.waitChecked());
 	QTest::qWait(300);
-	QVERIFY(QApplication::activeModalWidget() == nullptr);
+	QCOMPARE(guard.m_slSeen, QStringList());
 	QVERIFY(box.m_pWindow->findChild<ScanProgressDlg*>() == nullptr);
 	QCOMPARE(box.storedFiles(), box.paths(s_slSources));
 
@@ -3771,6 +3802,90 @@ void TestApplication::updateDirectoryTemporary()
 	box.m_pWindow->openProject(box.projDir());
 	QVERIFY(pAction->isEnabled());
 	QVERIFY(box.waitChecked());
+}
+
+/**
+ * Add/Remove Files stops the search. Otherwise its OK would write the old list
+ * over the changes of Update Directory.
+ */
+void TestApplication::updateDirectoryProjectFiles()
+{
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.waitChecked());
+	QVERIFY(createFile(box.path("src/util/new.c")));
+	QVERIFY(box.treeAction("src/util", "tree_update_dir"));
+
+	onDialog<ProjectFilesDlg>(&context, [&box](ProjectFilesDlg* pDlg) {
+		QVERIFY(box.m_pWindow->findChild<DirScanner*>(QString(),
+			Qt::FindDirectChildrenOnly) == nullptr);
+		pDlg->m_pCancelButton->click();
+	});
+	box.action("project_add_rem_files")->trigger();
+
+	ModalGuard guard;
+	QTest::qWait(200);
+	QCOMPARE(guard.m_slSeen, QStringList());
+	QCOMPARE(box.storedFiles(), box.paths(s_slSources));
+}
+
+/**
+ * Closing the progress window cancels the search, as its button does.
+ */
+void TestApplication::updateDirectoryProgressClosed()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.waitChecked());
+	for (int i = 0; i < 300; i++)
+		QVERIFY(createFile(box.path(QStringLiteral("src/d%1/x.c").arg(i))));
+	QVERIFY(box.treeAction("src", "tree_update_dir"));
+
+	// Hold the thread after its next directory
+	QSemaphore sem;
+	auto* pScanner = box.m_pWindow->findChild<DirScanner*>(QString(),
+		Qt::FindDirectChildrenOnly);
+	QVERIFY(pScanner != nullptr);
+	const auto release = qScopeGuard([&sem]() { sem.release(1000); });
+	connect(pScanner, &DirScanner::progress, pScanner,
+		[&sem]() { sem.acquire(); }, Qt::DirectConnection);
+
+	ModalGuard guard;
+	QTRY_VERIFY(box.m_pWindow->findChild<ScanProgressDlg*>() != nullptr);
+	QVERIFY(!pScanner->wasCancelled());
+	box.m_pWindow->findChild<ScanProgressDlg*>()->close();
+	QVERIFY(pScanner->wasCancelled());
+
+	sem.release(1000);
+	QVERIFY(box.waitChecked());
+	QTest::qWait(50);
+	QCOMPARE(guard.m_slSeen, QStringList());
+	QVERIFY(box.m_pWindow->findChild<ScanProgressDlg*>() == nullptr);
+	QCOMPARE(box.storedFiles(), box.paths(s_slSources));
+}
+
+/**
+ * A message tells that the list cannot be read.
+ */
+void TestApplication::updateDirectoryNoList()
+{
+	Sandbox box;
+	QObject context;
+	QString sText;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.waitChecked());
+	QVERIFY(QFile::remove(box.projDir() + QStringLiteral("/cscope.files")));
+
+	answerMessageBox(&context, QMessageBox::Ok, &sText);
+	QVERIFY(box.treeAction("src/util", "tree_update_dir"));
+	QTRY_COMPARE(sText, QStringLiteral("Failed to read the file list."));
 }
 
 /**
