@@ -27,10 +27,12 @@
 
 #include <QFile>
 #include <QHBoxLayout>
+#include <QSaveFile>
 #include <QTextStream>
 #include <QTreeWidgetItemIterator>
 #include "querypagebase.h"
 #include "queryview.h"
+#include "sessionfile.h"
 
 Q_LOGGING_CATEGORY(lcQueryPage, "kscope.query.page", QtInfoMsg)
 
@@ -112,7 +114,8 @@ void QueryPageBase::setView(QueryView* pView)
 
 /**
  * Restores a locked query from the given query file.
- * NOTE: The query file is deleted when loading is complete.
+ * The file stays, so that the page is not lost if the program ends without
+ * saving it again (@see QueryWidget::savePages()).
  * @param	sProjPath	The full path of the project directory
  * @param	sFileName	The name of the query file to load
  * @return	true if successful, false otherwise
@@ -122,69 +125,68 @@ bool QueryPageBase::load(const QString& sProjPath, const QString& sFileName)
 	QString sTemp, sFile, sFunc, sLine, sText;
 	int nState, nRecords;
 
+	// The name comes from the project file
+	if (!SessionFile::isValidName(sFileName))
+		return false;
+
 	// Try to open the query file for reading
 	QFile file(sProjPath + "/" + sFileName);
 	if (!file.open(QIODevice::ReadOnly)) {
-		qCDebug(lcQueryPage) << "load: cannot open" << file.fileName();
+		qCWarning(lcQueryPage) << "load: cannot open" << file.fileName()
+			<< file.errorString();
 		return false;
 	}
 	
-	{
-		// Use a new scope for the QTextStream object, to ensure its 
-		// destruction before the file is deleted
-		QTextStream str(&file);
-		
-		// Make sure the file's version is correct
-		sTemp = str.readLine();
-		if (sTemp != FILE_VERSION) {
-			qCWarning(lcQueryPage) << "load: version mismatch, file removed:"
-				<< file.fileName();
-			file.remove();
-			return false;
-		}
+	QTextStream str(&file);
+	
+	// Make sure the file's version is correct
+	sTemp = str.readLine();
+	if (sTemp != FILE_VERSION) {
+		qCWarning(lcQueryPage) << "load: version mismatch in"
+			<< file.fileName();
+		return false;
+	}
 
-		// Try to read the file header
-		if (!readHeader(str)) {
-			qCWarning(lcQueryPage) << "load: bad header in" << file.fileName();
-			return false;
-		}
+	// Try to read the file header
+	if (!readHeader(str)) {
+		qCWarning(lcQueryPage) << "load: bad header in" << file.fileName();
+		return false;
+	}
 
-		// Read query records
-		sTemp = str.readLine();
-		nState = 0;
-		nRecords = 0;
-		while (!sTemp.isNull()) {
-			switch (nState) {
-			// File path
-			case 0:
-				sFile = sTemp;
-				break;
-				
-			// Function name
-			case 1:
-				sFunc = sTemp;
-				break;
-				
-			// Line number
-			case 2:
-				sLine = sTemp;
-				break;
-				
-			// Text string
-			case 3:
-				sText = sTemp;
-				addRecord(sFile, sFunc, sLine, sText);
-				nRecords++;
-				break;
-			}
+	// Read query records
+	sTemp = str.readLine();
+	nState = 0;
+	nRecords = 0;
+	while (!sTemp.isNull()) {
+		switch (nState) {
+		// File path
+		case 0:
+			sFile = sTemp;
+			break;
 			
-			nState = (nState + 1) % 4;
-			sTemp = str.readLine();
+		// Function name
+		case 1:
+			sFunc = sTemp;
+			break;
+			
+		// Line number
+		case 2:
+			sLine = sTemp;
+			break;
+			
+		// Text string
+		case 3:
+			sText = sTemp;
+			addRecord(sFile, sFunc, sLine, sText);
+			nRecords++;
+			break;
 		}
+		
+		nState = (nState + 1) % 4;
+		sTemp = str.readLine();
 	}
 	
-	// Delete the query file
-	file.remove();
+	m_sFileName = sFileName;
 	qCDebug(lcQueryPage) << "loaded" << sFileName << "records:" << nRecords;
 
 	return true;
@@ -192,8 +194,9 @@ bool QueryPageBase::load(const QString& sProjPath, const QString& sFileName)
 
 /**
  * Writes the contents of the page to a file.
- * This method is called for pages that shoukld be stored before the owner 
- * project is closed (@see shouldSave()).
+ * This method is called for pages that should be stored before the owner 
+ * project is closed (@see shouldSave()). A page that has a file uses it again.
+ * If writing fails, the previous contents of the file are kept.
  * @param	sProjPath	The full path of the project directory
  * @param	sFileName	Holds the file name to which the page was saved, upon
  *						return
@@ -204,12 +207,17 @@ bool QueryPageBase::save(const QString& sProjPath, QString& sFileName)
 	int nRecords;
 
 	// Get the file name to use
-	sFileName = getFileName(sProjPath);
+	sFileName = m_sFileName;
+	if (sFileName.isEmpty())
+		sFileName = getFileName(sProjPath);
+	else
+		qCDebug(lcQueryPage) << "file name used again:" << sFileName;
+	
 	if (sFileName.isEmpty())
 		return false;
 
 	// Open the query file for writing
-	QFile file(sProjPath + "/" + sFileName);
+	QSaveFile file(sProjPath + "/" + sFileName);
 	if (!file.open(QIODevice::WriteOnly)) {
 		qCWarning(lcQueryPage) << "save: cannot open" << file.fileName()
 			<< file.errorString();
@@ -233,6 +241,15 @@ bool QueryPageBase::save(const QString& sProjPath, QString& sFileName)
 		nRecords++;
 	}
 
+	// Replace the previous file only if everything was written
+	str.flush();
+	if (str.status() != QTextStream::Ok || !file.commit()) {
+		qCWarning(lcQueryPage) << "save: cannot write" << file.fileName()
+			<< file.errorString();
+		return false;
+	}
+
+	m_sFileName = sFileName;
 	qCDebug(lcQueryPage) << "saved" << sFileName << "records:" << nRecords;
 	return true;
 }

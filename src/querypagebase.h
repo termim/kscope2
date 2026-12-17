@@ -83,6 +83,12 @@ public:
 	bool isLocked() { return m_bLocked; }
 	
 	/**
+	 * @return	The name of the file that holds this page, empty if the page was
+	 *			neither loaded nor saved
+	 */
+	const QString& fileName() const { return m_sFileName; }
+	
+	/**
 	 * Determines whether this page should be saved when the project is closed.
 	 * By default, pages are saved if and only if they are locked.
 	 * @return	true to save the page, false otherwise
@@ -115,6 +121,10 @@ protected:
 		session is closed. */
 	bool m_bLocked;
 
+	/** The name of the file that holds this page in the project directory, if
+		there is one. */
+	QString m_sFileName;
+
 	void setView(QueryView* pView);
 
 	/**
@@ -129,11 +139,11 @@ protected:
 		const QString& sLine, const QString& sText) = 0;
 	
 	/**
-	 * Creates a file path to store this page.
-	 * The path is composed of the project's path and a unique file name
-	 * in that directory.
+	 * Finds a name for a new file to store this page.
+	 * The name is not used by any file in the project's directory.
 	 * @param	sProjPath	The project's directory
-	 * @return	The page's file path
+	 * @return	The name of the file, or an empty string if there is nothing to
+	 *			store
 	 */
 	virtual QString getFileName(const QString& sProjPath) const = 0;
 	

@@ -30,6 +30,7 @@
 
 #include "cscopefrontend.h"
 #include "querypagebase.h"
+#include "queryview.h"
 #include "querywidget.h"
 
 namespace {
@@ -99,6 +100,76 @@ void answerMessageBox(QObject* pContext, QMessageBox::StandardButton button,
 	pTimer->start();
 }
 
+/** Two records of a query page, in display order. */
+const QList<QStringList> s_listRecords = {
+	{"<global>", "/src/a b.c", "1", QStringLiteral("\tint n = f(\"\u00e9\");")},
+	{"main", "/src/main.c", "12", ""}};
+
+/**
+ * Adds a locked query page with the records of s_listRecords.
+ * @param	widget	The query window
+ * @param	sText	The text of the query
+ */
+void addLockedPage(QueryWidget& widget, const QString& sText)
+{
+	widget.initQuery(CscopeFrontend::Text, sText, true);
+	auto* pView = widget.m_pQueryTabs->currentWidget()->findChild<QueryView*>();
+	for (const QStringList& slRecord : s_listRecords) {
+		pView->addRecord(slRecord.at(0), slRecord.at(1), slRecord.at(2),
+			slRecord.at(3));
+	}
+	widget.slotLockCurrent(true);
+}
+
+/**
+ * @param	widget	The query window
+ * @param	nIndex	The index of a page
+ * @return	The records of the page
+ */
+QList<QStringList> recordsOf(const QueryWidget& widget, int nIndex)
+{
+	QList<QStringList> list;
+	auto* pView = widget.m_pQueryTabs->widget(nIndex)->findChild<QueryView*>();
+
+	for (int i = 0; i < pView->topLevelItemCount(); i++) {
+		const QTreeWidgetItem* pItem = pView->topLevelItem(i);
+		list << QStringList{pItem->text(0), pItem->text(1), pItem->text(2),
+			pItem->text(3)};
+	}
+
+	return list;
+}
+
+/**
+ * @param	widget	The query window
+ * @return	The full captions of all pages
+ */
+QStringList captionsOf(const QueryWidget& widget)
+{
+	QStringList sl;
+
+	for (int i = 0; i < widget.m_pQueryTabs->count(); i++)
+		sl << widget.m_pQueryTabs->tabToolTip(i);
+
+	return sl;
+}
+
+/**
+ * Writes a file.
+ * @param	sPath	The path of the file
+ * @param	ba		The contents
+ * @return	true if successful, false otherwise
+ */
+bool writeFile(const QString& sPath, const QByteArray& ba)
+{
+	QFile file(sPath);
+
+	return file.open(QIODevice::WriteOnly) && file.write(ba) == ba.size();
+}
+
+/** A saved page without records. */
+const QByteArray s_baPage("VERSION=2\nSearch for victim\n4\nvictim\n");
+
 } // namespace
 
 /**
@@ -120,6 +191,13 @@ private slots:
 	void closeAllResets();
 	void menuWithoutPage();
 	void pagesOf162();
+	void saveAnyText_data();
+	void saveAnyText();
+	void pagesAfterCrash();
+	void outdatedFilesRemoved();
+	void nameListedTwice();
+	void foreignFilesKept();
+	void failedSaveKeepsFile();
 
 private:
 	/** Icon passed for unlocked pages. */
@@ -395,7 +473,7 @@ void TestQueryWidget::pagesOf162()
 	QueryWidget widget;
 	QStringList slStored;
 
-	// Loading deletes the files
+	// Saving replaces the files
 	QVERIFY(dir.isValid());
 	for (const QString& sFile : slFiles)
 		QVERIFY(QFile::copy(sSaved + sFile, dir.filePath(sFile)));
@@ -410,7 +488,7 @@ void TestQueryWidget::pagesOf162()
 		QVERIFY(pPage->isLocked());
 		QCOMPARE(pPage->findChild<QTreeWidget*>()->topLevelItemCount(),
 			nRecords[i]);
-		QVERIFY(!QFile::exists(dir.filePath(slFiles.at(i))));
+		QVERIFY(QFile::exists(dir.filePath(slFiles.at(i))));
 	}
 
 	QStringList slRecords;
@@ -437,6 +515,199 @@ void TestQueryWidget::pagesOf162()
 		QVERIFY(fileStored.open(QIODevice::ReadOnly));
 		QCOMPARE(sortedLines(fileStored), sortedLines(fileSaved));
 	}
+}
+
+/**
+ * Texts of queries that are not usual file names.
+ */
+void TestQueryWidget::saveAnyText_data()
+{
+	QTest::addColumn<QString>("sText");
+
+	QTest::newRow("plain") << "log_msg";
+	QTest::newRow("slash") << "a/b";
+	QTest::newRow("global") << "<global>";
+	QTest::newRow("method") << "Foo::bar";
+	QTest::newRow("parent directory") << "../x";
+	QTest::newRow("300 characters") << QString(300, 'x');
+	QTest::newRow("not ASCII") << QStringLiteral("\u00e9");
+	QTest::newRow("quotes") << "a \"b\" * c";
+}
+
+/**
+ * A locked page comes back with its caption and records for any query text.
+ */
+void TestQueryWidget::saveAnyText()
+{
+	QFETCH(QString, sText);
+	QTemporaryDir dir;
+	QStringList slFiles;
+
+	QVERIFY(dir.isValid());
+	{
+		QueryWidget widget;
+		addLockedPage(widget, sText);
+		widget.savePages(dir.path(), slFiles);
+	}
+	QCOMPARE(slFiles.size(), 1);
+
+	QueryWidget widget;
+	widget.loadPages(dir.path(), slFiles);
+	QCOMPARE(captionsOf(widget), QStringList{"Search for " + sText});
+	QCOMPARE(recordsOf(widget, 0), s_listRecords);
+	QVERIFY(qobject_cast<QueryPageBase*>(widget.m_pQueryTabs->widget(0))
+		->isLocked());
+}
+
+/**
+ * Pages that were loaded but not saved, as after a crash, can be loaded again.
+ */
+void TestQueryWidget::pagesAfterCrash()
+{
+	QTemporaryDir dir;
+	QStringList slFiles;
+
+	QVERIFY(dir.isValid());
+	{
+		QueryWidget widget;
+		addLockedPage(widget, "one");
+		addLockedPage(widget, "two");
+		widget.addHistoryRecord("/src/main.c", 12, "init();");
+		widget.selectActiveHistory();
+		widget.slotLockCurrent(true);
+		widget.savePages(dir.path(), slFiles);
+	}
+	QCOMPARE(slFiles.size(), 3);
+
+	for (int i = 0; i < 2; i++) {
+		QueryWidget widget;
+		widget.loadPages(dir.path(), slFiles);
+		QCOMPARE(widget.m_pQueryTabs->count(), 3);
+		QCOMPARE(captionsOf(widget).mid(0, 2),
+			(QStringList{"Search for one", "Search for two"}));
+		QCOMPARE(recordsOf(widget, 1), s_listRecords);
+		QCOMPARE(recordsOf(widget, 2).size(), 1);
+	}
+}
+
+/**
+ * Saving removes the files of pages that are closed, unlocked or used again,
+ * and keeps the names of the others.
+ */
+void TestQueryWidget::outdatedFilesRemoved()
+{
+	QTemporaryDir dir;
+	QStringList slFiles, slNew;
+
+	QVERIFY(dir.isValid());
+	{
+		QueryWidget widget;
+		for (const char* szText : {"closed", "kept", "reused", "unlocked"})
+			addLockedPage(widget, QLatin1String(szText));
+		widget.savePages(dir.path(), slFiles);
+	}
+	QCOMPARE(slFiles, (QStringList{"Search_for_closed1", "Search_for_kept1",
+		"Search_for_reused1", "Search_for_unlocked1"}));
+
+	QueryWidget widget;
+	widget.loadPages(dir.path(), slFiles);
+	QCOMPARE(widget.m_pQueryTabs->count(), 4);
+	widget.m_pQueryTabs->setCurrentIndex(3);
+	widget.slotLockCurrent(false);
+	widget.m_pQueryTabs->setCurrentIndex(2);
+	widget.slotLockCurrent(false);
+	addLockedPage(widget, "kept");
+	widget.m_pQueryTabs->setCurrentIndex(0);
+	widget.slotLockCurrent(false);
+	widget.slotCloseCurrent();
+	widget.savePages(dir.path(), slNew);
+
+	// The page of "reused" now shows a second query for "kept"
+	QCOMPARE(slNew, (QStringList{"Search_for_kept1", "Search_for_kept2"}));
+	QCOMPARE(QDir(dir.path()).entryList(QDir::Files, QDir::Name), slNew);
+}
+
+/**
+ * A name that is listed twice gives one page.
+ */
+void TestQueryWidget::nameListedTwice()
+{
+	QTemporaryDir dir;
+	QueryWidget widget;
+	QStringList slFiles;
+
+	QVERIFY(dir.isValid());
+	QVERIFY(writeFile(dir.filePath("page1"), s_baPage));
+	widget.loadPages(dir.path(), {"page1", "page1"});
+	QCOMPARE(captionsOf(widget), QStringList{"Search for victim"});
+	widget.savePages(dir.path(), slFiles);
+	QCOMPARE(slFiles, QStringList{"page1"});
+}
+
+/**
+ * Files outside the project directory and files that are not pages survive
+ * loading and saving.
+ */
+void TestQueryWidget::foreignFilesKept()
+{
+	QTemporaryDir dir;
+	QueryWidget widget;
+	QStringList slFiles;
+
+	QVERIFY(dir.isValid());
+	QVERIFY(QDir(dir.path()).mkdir("project"));
+	const QString sProject = dir.filePath("project");
+	QVERIFY(writeFile(dir.filePath("victim"), s_baPage));
+	QVERIFY(writeFile(sProject + "/old", "VERSION=1\nDefinition of x\n1\nx\n"));
+	QVERIFY(writeFile(sProject + "/cut", "VERSION=2\nDefinition of x\n"));
+
+	QTest::ignoreMessage(QtWarningMsg,
+		QRegularExpression(QStringLiteral("file name refused")));
+	QTest::ignoreMessage(QtWarningMsg,
+		QRegularExpression(QStringLiteral("load: version mismatch")));
+	QTest::ignoreMessage(QtWarningMsg,
+		QRegularExpression(QStringLiteral("load: bad header")));
+	widget.loadPages(sProject, {"../victim", "old", "cut"});
+	widget.savePages(sProject, slFiles);
+	QCOMPARE(slFiles, QStringList());
+	QVERIFY(QFile::exists(dir.filePath("victim")));
+	QVERIFY(QFile::exists(sProject + "/old"));
+	QVERIFY(QFile::exists(sProject + "/cut"));
+}
+
+/**
+ * If a restored page cannot be saved, its file stays in the session as it was.
+ */
+void TestQueryWidget::failedSaveKeepsFile()
+{
+	QTemporaryDir dir;
+	QueryWidget widget;
+	QStringList slFiles;
+
+	QVERIFY(dir.isValid());
+	QVERIFY(writeFile(dir.filePath("page1"), s_baPage));
+	widget.loadPages(dir.path(), {"page1"});
+	addLockedPage(widget, "new");
+
+	const QFile::Permissions perms = QFile::permissions(dir.path());
+	QVERIFY(QFile::setPermissions(dir.path(),
+		QFile::ReadOwner | QFile::ExeOwner));
+	if (QFileInfo(dir.path()).isWritable()) {
+		QVERIFY(QFile::setPermissions(dir.path(), perms));
+		QSKIP("the user can write everywhere");
+	}
+
+	for (int i = 0; i < 2; i++) {
+		QTest::ignoreMessage(QtWarningMsg,
+			QRegularExpression(QStringLiteral("save: cannot")));
+	}
+	widget.savePages(dir.path(), slFiles);
+	QVERIFY(QFile::setPermissions(dir.path(), perms));
+
+	QCOMPARE(slFiles, QStringList{"page1"});
+	QFile file(dir.filePath("page1"));
+	QVERIFY(file.open(QIODevice::ReadOnly));
+	QCOMPARE(file.readAll(), s_baPage);
 }
 
 QTEST_MAIN(TestQueryWidget)

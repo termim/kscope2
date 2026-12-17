@@ -1,0 +1,109 @@
+/***************************************************************************
+ *
+ * Copyright (C) 2026 Mikhail Terekhov
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions
+ * are met:
+ * 
+ * 1. Redistributions of source code must retain the above copyright
+ *    notice, this list of conditions and the following disclaimer.
+ * 2. Redistributions in binary form must reproduce the above copyright
+ *    notice, this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ * 
+ * THIS SOFTWARE IS PROVIDED BY THE AUTHOR AS IS'' AND ANY EXPRESS OR
+ * IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES
+ * OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
+ * IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT,
+ * INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
+ * NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+ * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+ * THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+ * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
+ * THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ *
+ ***************************************************************************/
+
+#include <QFileInfo>
+#include "sessionfile.h"
+
+Q_LOGGING_CATEGORY(lcSession, "kscope.session", QtInfoMsg)
+
+namespace
+{
+/** The longest base of a file name, without the number. */
+const int MAX_BASE_LENGTH = 100;
+
+/**
+ * Determines whether a character can be used in a file name as it is.
+ * @param	ch	The character to test
+ * @return	true for ASCII letters, digits, '_', '-' and '.', false otherwise
+ */
+bool isSafeChar(QChar ch)
+{
+	const ushort nCode = ch.unicode();
+
+	return (nCode >= 'a' && nCode <= 'z') || (nCode >= 'A' && nCode <= 'Z') ||
+		(nCode >= '0' && nCode <= '9') || nCode == '_' || nCode == '-' ||
+		nCode == '.';
+}
+}
+
+/**
+ * Finds a name for a new file.
+ * The base can be any text, such as a query or the name of a function.
+ * Characters that do not belong in a file name are replaced, and a long text
+ * is cut. The text itself is stored inside the file.
+ * @param	sDir	The directory of the file
+ * @param	sBase	The text to start the name with
+ * @param	nFirst	The first number to try
+ * @return	The name, with a number that no file in the directory uses
+ */
+QString SessionFile::freeName(const QString& sDir, const QString& sBase,
+	int nFirst)
+{
+	QString sSafe, sName;
+	int i;
+
+	sSafe = sBase.left(MAX_BASE_LENGTH);
+	for (QChar& ch : sSafe) {
+		if (!isSafeChar(ch))
+			ch = QLatin1Char('_');
+	}
+
+	// No hidden files
+	if (sSafe.startsWith(QLatin1Char('.')))
+		sSafe[0] = QLatin1Char('_');
+
+	if (sSafe.isEmpty())
+		sSafe = QStringLiteral("saved");
+
+	if (sSafe != sBase)
+		qCDebug(lcSession) << "file name" << sSafe << "used for" << sBase;
+
+	i = nFirst;
+	do {
+		sName = sSafe + QString::number(i++);
+	} while (QFileInfo::exists(sDir + QLatin1Char('/') + sName));
+
+	return sName;
+}
+
+/**
+ * Determines whether a name read from a project file can be a saved page or
+ * call tree.
+ * @param	sName	The name to test
+ * @return	true if the name is that of a file in the project directory, false
+ *			if it is empty or leads to another directory
+ */
+bool SessionFile::isValidName(const QString& sName)
+{
+	if (!sName.isEmpty() && sName != QLatin1String(".") &&
+		sName != QLatin1String("..") && !sName.contains(QLatin1Char('/'))) {
+		return true;
+	}
+
+	qCWarning(lcSession) << "file name refused:" << sName;
+	return false;
+}

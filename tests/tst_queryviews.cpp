@@ -610,7 +610,7 @@ void TestQueryViews::pageSaveLoad()
 	const QString sSaved = QString::fromUtf8(readFile(sProjPath + "/" + sFileName));
 	QCOMPARE(sSaved, slExpected.join('\n') + '\n');
 
-	// Load restores the rows and deletes the file. The new page sorts by
+	// Load restores the rows and keeps the file. The new page sorts by
 	// Function (sort column 0 by default)
 	{
 		QueryPage page;
@@ -631,10 +631,11 @@ void TestQueryViews::pageSaveLoad()
 		std::sort(rows.begin(), rows.end(), lessRow);
 		QCOMPARE(loaded, rows);
 		QCOMPARE(page.getCaption(), QStringLiteral("Definition of log_msg"));
-		QVERIFY(!QFile::exists(sProjPath + "/" + sFileName));
+		QCOMPARE(page.fileName(), sFileName);
+		QCOMPARE(QString::fromUtf8(readFile(sProjPath + "/" + sFileName)), sSaved);
 	}
 
-	// A file of another version is rejected and removed
+	// A file of another version is rejected and kept
 	{
 		QFile file(sProjPath + "/old1");
 		QVERIFY(file.open(QIODevice::WriteOnly));
@@ -644,7 +645,8 @@ void TestQueryViews::pageSaveLoad()
 		QTest::ignoreMessage(QtWarningMsg,
 			QRegularExpression(QStringLiteral("load: version mismatch")));
 		QVERIFY(!page.load(sProjPath, QStringLiteral("old1")));
-		QVERIFY(!QFile::exists(sProjPath + "/old1"));
+		QVERIFY(page.fileName().isEmpty());
+		QVERIFY(QFile::exists(sProjPath + "/old1"));
 	}
 }
 

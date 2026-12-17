@@ -26,6 +26,7 @@
  ***************************************************************************/
 
 #include <QAction>
+#include <QFile>
 #include <QList>
 #include <QLoggingCategory>
 #include <QMenu>
@@ -156,6 +157,8 @@ void QueryWidget::applyPrefs()
 
 /**
  * Loads all pages saved when the project was closed.
+ * The files stay until savePages() is called, so that the pages are not lost if
+ * the program ends without it.
  * @param	sProjPath		The full path of the project directory
  * @param	slFiles	The list of query file names to load
  */
@@ -164,10 +167,17 @@ void QueryWidget::loadPages(const QString& sProjPath,
 {
 	QStringList::ConstIterator itr;
 	QueryPageBase* pPage;
-	QString sName;
+	
+	m_slLoadedFiles.clear();
 	
 	// Iterate through query files
 	for (itr = slFiles.begin(); itr != slFiles.end(); ++itr) {
+		// Two pages cannot share a file
+		if (m_slLoadedFiles.contains(*itr)) {
+			qCWarning(lcQueryWidget) << "page listed twice:" << *itr;
+			continue;
+		}
+		
 		// Set the target page, based on the file type (query or history)
 		if ((*itr).startsWith("History")) {
 			findHistoryPage();
@@ -187,12 +197,18 @@ void QueryWidget::loadPages(const QString& sProjPath,
 		if (pPage->load(sProjPath, *itr)) {
 			setPageCaption(pPage);
 			setPageLocked(pPage, true);
+			m_slLoadedFiles.append(*itr);
 		}
 	}
+	
+	qCDebug(lcQueryWidget) << "pages loaded:" << m_slLoadedFiles.size() << "of"
+		<< slFiles.size();
 }
 
 /**
  * Stores all pages marked for saving into files in the project directory.
+ * Files of loaded pages that were closed, unlocked or used for another query
+ * are deleted. No other files are.
  * @param	sProjPath		The full path of the project directory
  * @param	slFiles			Holds a list of query file names, upon return
  */
@@ -213,10 +229,29 @@ void QueryWidget::savePages(const QString& sProjPath, QStringList& slFiles)
 		
 		if (pPage->shouldSave()) {
 			// Store this query page
-			if (pPage->save(sProjPath, sFileName) && !sFileName.isEmpty())
+			if (pPage->save(sProjPath, sFileName)) {
 				slFiles.append(sFileName);
+			}
+			else if (!pPage->fileName().isEmpty()) {
+				// The page as it was loaded is better than none
+				qCDebug(lcQueryWidget) << "previous file kept:"
+					<< pPage->fileName();
+				slFiles.append(pPage->fileName());
+			}
 		}
 	}
+	
+	// Delete the outdated files
+	for (const QString& sLoaded : std::as_const(m_slLoadedFiles)) {
+		if (slFiles.contains(sLoaded))
+			continue;
+		
+		if (QFile::remove(sProjPath + "/" + sLoaded))
+			qCDebug(lcQueryWidget) << "outdated file removed:" << sLoaded;
+		else
+			qCWarning(lcQueryWidget) << "cannot remove" << sLoaded;
+	}
+	m_slLoadedFiles.clear();
 }
 
 /**

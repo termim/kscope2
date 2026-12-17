@@ -28,6 +28,7 @@
 #include <KLocalizedString>
 #include "historypage.h"
 #include "historyview.h"
+#include "sessionfile.h"
 
 int HistoryPage::s_nMaxPageID = 0;
 
@@ -115,10 +116,13 @@ QString HistoryPage::getCaption(bool bBrief) const
 
 /**
  * Creates a unique file name for saving the contents of the history page.
+ * The name has the number of the page, if no other file uses it.
+ * @param	sProjPath	The full path of the project directory
  * @return	The unique file name to use
  */
-QString HistoryPage::getFileName(const QString&) const
+QString HistoryPage::getFileName(const QString& sProjPath) const
 {
-	return QString("History_") + QString::number(m_nPageID);
+	return SessionFile::freeName(sProjPath, QStringLiteral("History_"),
+		m_nPageID);
 }
 

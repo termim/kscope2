@@ -25,11 +25,11 @@
  *
  ***************************************************************************/
 
-#include <QFile>
 #include <QTextStream>
 #include "querypage.h"
 #include "queryview.h"
 #include "queryviewdriver.h"
+#include "sessionfile.h"
 
 const char* QUERY_TYPES[][2] = {
 	{ "References to ", "REF " },
@@ -98,6 +98,8 @@ void QueryPage::refresh()
 
 /**
  * Resets the query page by deleting all records.
+ * The page gets a new file when it is saved, as its contents have nothing to
+ * do with the previous one.
  */
 void QueryPage::clear()
 {
@@ -105,6 +107,7 @@ void QueryPage::clear()
 	m_nType = CscopeFrontend::None;
 	m_sText = QString();
 	m_sName = QString();
+	m_sFileName = QString();
 }
 
 /**
@@ -148,55 +151,38 @@ void QueryPage::addRecord(const QString& sCol0, const QString& sCol1,
  */
 QString QueryPage::getFileName(const QString& sProjPath) const
 {
-	QString sFileName, sFileNameBase;
-	int i = 0;
-	
 	// Do nothing if not initialised
 	if (m_sName.isEmpty())
-		return "";
+		return QString();
 	
-	// Create a unique file name
-	sFileNameBase = m_sName;
-	sFileNameBase.replace(' ', '_');
-	do {
-		sFileName = sFileNameBase + QString::number(++i);
-	} while (QFile(sProjPath + "/" + sFileName).exists());
-	
-	return sFileName;
+	return SessionFile::freeName(sProjPath, m_sName);
 }
 
 /**
  * Reads query parameters from a file.
- * This mehtod is used as part of the loading process.
+ * This method is used as part of the loading process. The page changes only if
+ * the whole header is good.
  * @param	str	A text stream set to the correct place in the file
  * @return	true if successful, false otherwise
  */
 bool QueryPage::readHeader(QTextStream& str)
 {
-	QString sTemp;
+	QString sName, sText;
+	uint nType;
+	bool bOk;
 	
-	// Read the query name
-	m_sName = str.readLine();
-	if (m_sName.isNull() || m_sName.isEmpty())
+	// Read the query's name, type and text
+	sName = str.readLine();
+	nType = str.readLine().toUInt(&bOk);
+	sText = str.readLine();
+	if (sName.isEmpty() || !bOk || nType >= CscopeFrontend::None ||
+		sText.isEmpty()) {
 		return false;
-		
-	// Read the query's type
-	sTemp = str.readLine();
-	if (sTemp.isNull() || sTemp.isEmpty())
-		return false;
+	}
 	
-	// Convert the type string to an integer
-	m_nType = sTemp.toUInt();
-	if (m_nType >= CscopeFrontend::None) {
-		m_nType = CscopeFrontend::None;
-		return false;
-	}		
-				
-	// Read the query's text
-	m_sText = str.readLine();
-	if (m_sText.isNull() || m_sText.isEmpty())
-		return false;
-
+	m_sName = sName;
+	m_nType = nType;
+	m_sText = sText;
 	return true;
 }
 

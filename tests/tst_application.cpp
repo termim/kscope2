@@ -5390,7 +5390,7 @@ void TestApplication::lockedPageRestored()
 	QVERIFY(qobject_cast<QueryPageBase*>(box.queryTabs()->widget(nTab))
 		->isLocked());
 	QCOMPARE(box.findTab(QStringLiteral("Definition of count_items")), -1);
-	QVERIFY(!QFile::exists(box.projDir() + '/' + sFile));
+	QVERIFY(QFile::exists(box.projDir() + '/' + sFile));
 
 	// The page is sorted after loading
 	QList<Record> listLoaded = box.records(box.view(nTab));
@@ -5613,7 +5613,7 @@ void TestApplication::sessionRestored()
 	std::sort(listRestored.begin(), listRestored.end());
 	std::sort(listHistory.begin(), listHistory.end());
 	QCOMPARE(listRestored, listHistory);
-	QVERIFY(!QFile::exists(box.projDir() + QStringLiteral("/History_1")));
+	QVERIFY(QFile::exists(box.projDir() + QStringLiteral("/History_1")));
 
 	int nGraphs = 0;
 	for (QWidget* pWidget : QApplication::topLevelWidgets()) {

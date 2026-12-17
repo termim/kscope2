@@ -30,6 +30,7 @@
 
 #include <QIcon>
 #include <QPoint>
+#include <QStringList>
 #include <QWidget>
 #include "ui_querywidgetlayout.h"
 #include "tabwidget.h"
@@ -118,6 +119,10 @@ private:
 	
 	/** The number of query pages currently open. */
 	int m_nQueryPages = 0;
+	
+	/** The names of the files whose pages were loaded. savePages() deletes
+		those that are outdated. */
+	QStringList m_slLoadedFiles;
 	
 	void setPageCaption(QueryPageBase*);
 	
