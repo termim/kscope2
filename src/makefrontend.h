@@ -33,8 +33,8 @@
 /**
  * A shell-process front-end intended for running make-like tasks.
  * Records are single-line tokens delimited by newline characters. The parser
- * replaces references to source lines (e.g., filename:123) with hypertext
- * links for use in a browser.
+ * turns each line into HTML for use in a browser, and references to source lines
+ * (e.g., filename:123) into links. White space is kept as it is.
  * @author Elad Lahav
  */
 class MakeFrontend : public Frontend

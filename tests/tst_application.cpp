@@ -4795,6 +4795,36 @@ void TestApplication::makeErrors()
 	QCOMPARE(pErrors->topLevelItem(0)->text(3), sQuoted);
 	QVERIFY(pOutput->toPlainText().startsWith("a.c:1: " + sQuoted));
 
+	// So do angle brackets and several spaces
+	pDlg->m_pCommandHistory->setCurrentText(QStringLiteral(
+		"printf 'a.c:1:\\040vector<int>\\040\\040bad\\n'"));
+	pDlg->m_pMakeButton->click();
+	QVERIFY(run());
+	QCOMPARE(pErrors->topLevelItemCount(), 1);
+	QCOMPARE(pErrors->topLevelItem(0)->text(3),
+		QStringLiteral("vector<int>  bad"));
+	QCOMPARE(pOutput->toPlainText(),
+		QStringLiteral("a.c:1: vector<int>  bad\nSuccess"));
+
+	// Recorded output looks as it was printed, with each caret in its place.
+	// The line that leaves a directory names the one known to KScope
+	const QString sRecorded = s_sSourceDir +
+		QStringLiteral("/tests/tooldata/fixtures/make/broken.out");
+	QFile file(sRecorded);
+	QVERIFY(file.open(QIODevice::ReadOnly));
+	QStringList slRecorded = QString::fromUtf8(file.readAll()).trimmed()
+		.split('\n');
+	QCOMPARE(slRecorded.filter(QStringLiteral("^")).size(), 3);
+	const qsizetype nLeave = slRecorded.indexOf(
+		QStringLiteral("make[1]: Leaving directory '$SAMPLE/src/util'"));
+	QVERIFY(nLeave >= 0);
+	slRecorded[nLeave] = QStringLiteral("Leaving directory ") + box.root();
+	slRecorded << QStringLiteral("Success");
+	pDlg->m_pCommandHistory->setCurrentText("cat '" + sRecorded + '\'');
+	pDlg->m_pMakeButton->click();
+	QVERIFY(run());
+	QCOMPARE(pOutput->toPlainText().split('\n'), slRecorded);
+
 	// Remake
 	pDlg->m_pCommandHistory->setCurrentText(QStringLiteral("make broken"));
 	pDlg->close();

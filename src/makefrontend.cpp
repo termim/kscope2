@@ -52,6 +52,9 @@ MakeFrontend::MakeFrontend(bool bAutoDelete) : Frontend(1, bAutoDelete)
 	
 	// Each token represent a complete line
 	m_delim = Newline;
+	
+	// Compilers mark a position with a caret in the line below the source line
+	m_bKeepIndent = true;
 }
 
 /**
@@ -87,8 +90,10 @@ bool MakeFrontend::run(const QString& sName, const QStringList& slArgs,
 }
 
 /**
- * Parses lines of output produced by the make command.
- * @param	sToken	A single line of output
+ * Parses lines of output produced by the make command, and turns them into HTML.
+ * The href of a link to a source line is the path, an ampersand and the line.
+ * @param	sToken	A single line of output; holds the HTML on return
+ * @return	RecordReady, or DiscardToken for a line with nothing but white space
  */
 Frontend::ParseResult MakeFrontend::parseStdout(QString& sToken, ParserDelim)
 {
@@ -96,14 +101,14 @@ Frontend::ParseResult MakeFrontend::parseStdout(QString& sToken, ParserDelim)
 	static const QRegularExpression reEntDir(RE_ENTER_DIR);
 	static const QRegularExpression reExtDir(RE_EXIT_DIR);
 	QRegularExpressionMatch match;
-	QString sRep;
-	int nPos;
 	QString sFile, sLine, sText;
+	
+	if (sToken.trimmed().isEmpty())
+		return DiscardToken;
 	
 	if ((match = reErrWarn.match(sToken)).hasMatch()) {
 		// An error/warning message
-		nPos = match.capturedStart(0);
-		if (sToken.at(nPos) == '/') {
+		if (match.captured(1).startsWith('/')) {
 			sFile = match.captured(1);
 		}
 		else if (!m_slPathStack.isEmpty()) {
@@ -123,23 +128,29 @@ Frontend::ParseResult MakeFrontend::parseStdout(QString& sToken, ParserDelim)
 		qCDebug(lcFrontend) << "make: error/warning link" << sFile << sLine;
 		emit error(sFile, sLine, sText);
 		
-		sRep = QString("<a href=\"") + sFile + "&\\2\">\\1:\\2</a>\\3: \\4";
-		sToken.replace(reErrWarn, sRep);
+		sToken = sToken.left(match.capturedStart(0)).toHtmlEscaped() +
+			"<a href=\"" + sFile.toHtmlEscaped() + "&amp;" + sLine + "\">" +
+			match.captured(1).toHtmlEscaped() + ':' + sLine + "</a>" +
+			match.captured(3) + ": " + sText.toHtmlEscaped() +
+			sToken.mid(match.capturedEnd(0)).toHtmlEscaped();
 	}
 	else if ((match = reEntDir.match(sToken)).hasMatch()) {
 		// Recursing into a directory
 		m_slPathStack.push_back(match.captured(1));
 		qCDebug(lcFrontend) << "make: entering" << m_slPathStack.last();
 		sToken = QString("<b>Entering directory</b> ") +
-			m_slPathStack.last();
+			m_slPathStack.last().toHtmlEscaped();
 	}
 	else if (reExtDir.match(sToken).hasMatch() && !m_slPathStack.isEmpty()) {
 		// Leaving a directory (the stack check guards against unbalanced
 		// output; Qt 6 asserts on last()/pop_back() of an empty list)
 		qCDebug(lcFrontend) << "make: leaving" << m_slPathStack.last();
 		sToken = QString("<b>Leaving directory</b> ") +
-			m_slPathStack.last();
+			m_slPathStack.last().toHtmlEscaped();
 		m_slPathStack.pop_back();
+	}
+	else {
+		sToken = sToken.toHtmlEscaped();
 	}
 
 	return RecordReady;

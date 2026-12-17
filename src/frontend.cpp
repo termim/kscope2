@@ -217,7 +217,7 @@ void Frontend::removeRecord()
 
 /**
  * Extracts a delimited token from the given buffer.
- * Leading whitespace is skipped. Whitespace characters that are not part of the
+ * Leading whitespace is skipped, unless m_bKeepIndent is set. Whitespace characters that are not part of the
  * current delimiter set belong to the token. The bytes of an
  * unfinished token are kept until a delimiter arrives, so a token may span any
  * number of output chunks; it is decoded only when complete.
@@ -270,7 +270,7 @@ bool Frontend::tokenize(const char*& pBuf, qsizetype& nSize, QString& sResult,
 			return true;
 		}
 		
-		if (!m_bInToken && bWhiteSpace)
+		if (!m_bInToken && bWhiteSpace && (bDelim || !m_bKeepIndent))
 			continue; // skip whitespace between tokens
 		
 		m_bInToken = true;

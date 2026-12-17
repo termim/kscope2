@@ -156,6 +156,8 @@ private Q_SLOTS:
 
 	void make_data();
 	void make();
+	void makeText_data();
+	void makeText();
 	void makeShellArguments();
 
 	void config_data();
@@ -485,6 +487,77 @@ void TestFrontends::make()
 		QStringLiteral("8") }));
 	QVERIFY(links.contains(QStringList { sRoot + "/src/util/broken.c",
 		QStringLiteral("6") }));
+}
+
+void TestFrontends::makeText_data()
+{
+	QTest::addColumn<QString>("sOutput");
+	QTest::addColumn<QStringList>("slHtml");
+	QTest::addColumn<QString>("sError");
+
+	// $HTML is the path of the build directory as HTML
+	QTest::newRow("link") << "a.c:8:5: error: vector<int>  bad & \"x\""
+		<< QStringList("<a href=\"$HTML/a.c&amp;8\">a.c:8</a>:5: error: "
+			"vector&lt;int&gt;  bad &amp; &quot;x&quot;")
+		<< "error: vector<int>  bad & \"x\"";
+	QTest::newRow("link with a prefix") << "  <p> /usr/a.h:3: note"
+		<< QStringList("  &lt;p&gt; <a href=\"/usr/a.h&amp;3\">/usr/a.h:3</a>"
+			": note") << "note";
+	QTest::newRow("source line") << "    8 |\t  return a<b> && c;"
+		<< QStringList("    8 |\t  return a&lt;b&gt; &amp;&amp; c;") << QString();
+	QTest::newRow("caret") << "      |\t         ^~~~  "
+		<< QStringList("      |\t         ^~~~  ") << QString();
+	QTest::newRow("other text") << "<b>cc</b> &amp; \\1"
+		<< QStringList("&lt;b&gt;cc&lt;/b&gt; &amp;amp; \\1") << QString();
+	QTest::newRow("directories") << "make[1]: Entering directory '/p/src'\n"
+		"a.c:1: x\nmake[1]: Leaving directory '/p/src'\nb.c:2: x"
+		<< QStringList({"<b>Entering directory</b> /p/src",
+			"<a href=\"/p/src/a.c&amp;1\">a.c:1</a>: x",
+			"<b>Leaving directory</b> /p/src",
+			"<a href=\"$HTML/b.c&amp;2\">b.c:2</a>: x"}) << "x";
+	QTest::newRow("leaving the build directory") << "Leaving directory"
+		<< QStringList("<b>Leaving directory</b> $HTML") << QString();
+	QTest::newRow("empty lines") << "\n\n" << QStringList() << QString();
+	QTest::newRow("only white space") << "  \t \n " << QStringList()
+		<< QString();
+}
+
+/**
+ * Each line of output becomes HTML that shows it as it was printed. The errors
+ * are reported as plain text.
+ */
+void TestFrontends::makeText()
+{
+	QFETCH(QString, sOutput);
+	QFETCH(QStringList, slHtml);
+	QFETCH(QString, sError);
+
+	// Special characters of HTML and of replacement texts
+	QTemporaryDir dir;
+	const QString sRoot = dir.path() + QStringLiteral("/R&D \\1");
+	QVERIFY(QDir().mkpath(sRoot));
+	slHtml.replaceInStrings(QStringLiteral("$HTML"), sRoot.toHtmlEscaped());
+	slHtml << QStringLiteral("end");
+
+	for (int nChunk : { 0, 1 }) {
+		TMake mk;
+		QStringList slTokens;
+		QString sReported;
+		connect(&mk, &Frontend::dataReady, &mk, [&](FrontendToken* pToken) {
+			slTokens << pToken->getData();
+		});
+		connect(&mk, qOverload<const QString&, const QString&, const QString&>(
+				&MakeFrontend::error), &mk,
+			[&](const QString&, const QString&, const QString& sText) {
+				sReported = sText;
+			});
+		QVERIFY(mk.run(QStringLiteral("make"), { sTrue }, sRoot));
+		feedChunks(mk, sOutput.toLocal8Bit() + "\nend\n", nChunk);
+		waitDone(mk);
+
+		QCOMPARE(slTokens, slHtml);
+		QCOMPARE(sReported, sError);
+	}
 }
 
 void TestFrontends::makeShellArguments()

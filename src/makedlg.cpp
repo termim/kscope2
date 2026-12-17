@@ -212,8 +212,10 @@ void MakeDlg::slotStop()
 void MakeDlg::slotShowOutput(FrontendToken* pToken)
 {
 	// The front-end has already decoded the text with the locale encoding,
-	// which keeps the unicode quote characters of GCC
-	m_pOutputBrowser->append(pToken->getData());
+	// which keeps the unicode quote characters of GCC, and turned it into HTML.
+	// HTML would merge the spaces that align a caret with the line above it
+	m_pOutputBrowser->append("<span style=\"white-space: pre-wrap\">" +
+		pToken->getData() + "</span>");
 }
 
 /**
@@ -253,9 +255,10 @@ void MakeDlg::slotBrowserClicked(const QString& sURL)
 	QString sFile;
 	QString sLine;
 	
-	// Exract the file name and the line number from the URL
-	sFile = sURL.section('&', 0, 0);
-	sLine = sURL.section('&', 1, 1);
+	// Extract the file name and the line number from the URL. The path may
+	// contain an ampersand, too
+	sFile = sURL.section('&', 0, -2);
+	sLine = sURL.section('&', -1);
 	
 	// Add root path for relative paths
 	if (!sFile.startsWith("/"))

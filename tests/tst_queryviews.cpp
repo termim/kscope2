@@ -888,6 +888,13 @@ void TestQueryViews::makeErrors()
 	QCOMPARE(spyFile.count(), 1);
 	QCOMPARE(spyFile.at(0).at(0).toString(), QStringLiteral("src/main.c"));
 	QCOMPARE(spyFile.at(0).at(1).toUInt(), 12u);
+
+	// The line of a link follows the last ampersand
+	emit dlg.m_pOutputBrowser->anchorClicked(
+		QUrl(QStringLiteral("/tmp/R&D/a.c&8")));
+	QCOMPARE(spyFile.count(), 2);
+	QCOMPARE(spyFile.at(1).at(0).toString(), QStringLiteral("/tmp/R&D/a.c"));
+	QCOMPARE(spyFile.at(1).at(1).toUInt(), 8u);
 }
 
 QTEST_MAIN(TestQueryViews)

@@ -176,6 +176,11 @@ protected:
 	/** The current delimiters used for parsing the output. */
 	ParserDelim m_delim;
 	
+	/** true if white space at the start of a token belongs to the token, such
+		as the indentation of a line; false to skip it. White space that is a
+		current delimiter is always skipped. */
+	bool m_bKeepIndent = false;
+	
 	/** An error string produced if run() fails. */
 	QString m_sError;
 	
