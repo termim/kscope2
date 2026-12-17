@@ -778,6 +778,7 @@ public:
 	int findTab(const QString& sCaption) const;
 	QList<Record> records(const QueryView* pView) const;
 	QString cursor() const;
+	QStringList bookmarks() const;
 	QWidget* editorFocus() const;
 	QString positionText() const;
 	QString tabText() const;
@@ -1189,6 +1190,25 @@ QString Sandbox::cursor() const
 
 	return QStringLiteral("%1:%2:%3").arg(
 		pPage->getFilePath().mid(m_sRoot.size() + 1)).arg(nLine).arg(nCol);
+}
+
+/**
+ * @return	The bookmarks of all editors as "path:line:column", as a project file
+ *			stores them (full path, lines from 0), sorted
+ */
+QStringList Sandbox::bookmarks() const
+{
+	FileLocationList fllMarks;
+	QStringList slMarks;
+
+	editors()->getBookmarks(fllMarks);
+	for (const FileLocation* pLoc : std::as_const(fllMarks)) {
+		slMarks << QStringLiteral("%1:%2:%3").arg(pLoc->m_sPath)
+			.arg(pLoc->m_nLine).arg(pLoc->m_nCol);
+	}
+	qDeleteAll(fllMarks);
+	slMarks.sort();
+	return slMarks;
 }
 
 /**
@@ -5640,16 +5660,7 @@ void TestApplication::sessionRestored()
 	QVERIFY(box.openProject());
 	QCOMPARE(box.editors()->count(), 3);
 	QTRY_COMPARE(box.cursor(), sCursor);
-	fllMarks.clear();
-	box.editors()->getBookmarks(fllMarks);
-	QStringList slRestoredMarks;
-	for (const FileLocation* pLoc : std::as_const(fllMarks)) {
-		slRestoredMarks << QStringLiteral("%1:%2:%3").arg(pLoc->m_sPath)
-			.arg(pLoc->m_nLine).arg(pLoc->m_nCol);
-	}
-	qDeleteAll(fllMarks);
-	slRestoredMarks.sort();
-	QCOMPARE(slRestoredMarks, slMarks);
+	QCOMPARE(box.bookmarks(), slMarks);
 	QObject context;
 	onDialog<BookmarksDlg>(&context, [&box](BookmarksDlg* pDlg) {
 		QList<Record> listMarks = box.records(pDlg->getView());
@@ -5956,9 +5967,9 @@ void TestApplication::temporaryProject()
 }
 
 /**
- * A project written by KScope 1.6.2 opens with its files and cursors. Its saved
- * pages and call trees are not restored, which one message tells, but can be
- * queried again.
+ * A project written by KScope 1.6.2 opens with its files, cursors and
+ * bookmarks. Its saved pages and call trees are not restored, which one message
+ * tells, but can be queried again.
  */
 void TestApplication::projectOf162()
 {
@@ -5969,6 +5980,20 @@ void TestApplication::projectOf162()
 	QString sText, sDetails;
 	QVERIFY(box.create());
 	QVERIFY(box.useSavedProject());
+
+	// The saved project has no bookmarks: add some to the copy, as 1.6.2 wrote
+	// them (see tests/fixtures/project/kde3/session)
+	const QStringList slMarks = {box.path("src/main.c") + ":18:0",
+		box.path("src/util/log.c") + ":6:0"};
+	QString sProj = readFile(box.projDir() + "/cscope.proj");
+	QCOMPARE(sProj.count(QLatin1String("\nBookmarks=\n")), 1);
+	sProj.replace(QLatin1String("\nBookmarks=\n"),
+		"\nBookmarks=" + slMarks.join(',') + '\n');
+	QFile fileProj(box.projDir() + "/cscope.proj");
+	QVERIFY(fileProj.open(QIODevice::WriteOnly));
+	QCOMPARE(fileProj.write(sProj.toUtf8()), sProj.toUtf8().size());
+	fileProj.close();
+
 	QVERIFY(box.openWindow());
 	answerFileQuestion(&context, QMessageBox::Ok, &sText, &sDetails);
 	QVERIFY(box.openProject());
@@ -5990,6 +6015,7 @@ void TestApplication::projectOf162()
 	QVERIFY(box.editors()->findEditorPage(box.path("src/util/log.c"), true)
 		!= nullptr);
 	QTRY_COMPARE(box.cursor(), QStringLiteral("src/util/log.c:7:1"));
+	QCOMPARE(box.bookmarks(), slMarks);
 
 	// An empty query page and an empty history page
 	QCOMPARE(box.queryTabs()->count(), 2);

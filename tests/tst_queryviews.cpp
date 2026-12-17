@@ -23,11 +23,11 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QScopeGuard>
 #include <QScrollBar>
 #include <QSignalSpy>
 #include <QStyledItemDelegate>
 #include <QTemporaryDir>
-#include <QTextStream>
 #include <QTimer>
 #include <QtTest>
 #include <KLocalizedString>

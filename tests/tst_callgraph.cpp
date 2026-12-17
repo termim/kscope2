@@ -29,7 +29,6 @@
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTemporaryDir>
-#include <QTextStream>
 #include <QTimer>
 #include <QToolTip>
 #include <QtTest>
