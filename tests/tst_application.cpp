@@ -382,6 +382,18 @@ bool chooseEntry(QMenu* pMenu, const QString& sText)
 }
 
 /**
+ * KDE adds shortcut markers to the titles ("Q&uery") some time after a window
+ * was shown.
+ * @param	pTabs	A tab widget
+ * @param	nTab	The index of a tab
+ * @return	The title of the tab without a shortcut marker
+ */
+QString tabTitle(const QTabWidget* pTabs, int nTab)
+{
+	return KLocalizedString::removeAcceleratorMarker(pTabs->tabText(nTab));
+}
+
+/**
  * @param	pTabs	A tab widget
  * @return	The texts of its tabs, in their order
  */
@@ -390,7 +402,7 @@ QStringList tabOrder(const QTabWidget* pTabs)
 	QStringList slTexts;
 
 	for (int i = 0; i < pTabs->count(); i++)
-		slTexts << pTabs->tabText(i);
+		slTexts << tabTitle(pTabs, i);
 
 	return slTexts;
 }
@@ -1131,7 +1143,7 @@ KConfigGroup Sandbox::session()
 int Sandbox::findTab(const QString& sCaption) const
 {
 	for (int i = 0; i < queryTabs()->count(); i++) {
-		if (queryTabs()->tabText(i) == sCaption)
+		if (tabTitle(queryTabs(), i) == sCaption)
 			return i;
 	}
 
@@ -1209,7 +1221,7 @@ QString Sandbox::positionText() const
  */
 QString Sandbox::tabText() const
 {
-	return editors()->tabText(editors()->currentIndex());
+	return tabTitle(editors(), editors()->currentIndex());
 }
 
 /**
@@ -1847,7 +1859,7 @@ void TestApplication::queryRecords()
 	QVERIFY(box.openWindow());
 	QVERIFY(box.openProject());
 	QVERIFY(box.query(nType, sText, bCase));
-	QCOMPARE(box.queryTabs()->tabText(box.queryTabs()->currentIndex()),
+	QCOMPARE(tabTitle(box.queryTabs(), box.queryTabs()->currentIndex()),
 		sCaption);
 	QCOMPARE(box.records(box.currentView()), listExpected);
 
@@ -1952,7 +1964,7 @@ void TestApplication::queryDialog()
 	});
 	box.action("cscope_definition")->trigger();
 	QVERIFY(box.waitQuery());
-	QCOMPARE(box.queryTabs()->tabText(box.queryTabs()->currentIndex()),
+	QCOMPARE(tabTitle(box.queryTabs(), box.queryTabs()->currentIndex()),
 		QStringLiteral("Definition of .*.*area.*.*"));
 
 	QStringList slFound;
@@ -2063,7 +2075,7 @@ void TestApplication::queryHistory()
 	askQuery(&context, QStringLiteral("Count_Items"));
 	box.action("cscope_references")->trigger();
 	QVERIFY(box.waitQuery());
-	QCOMPARE(box.queryTabs()->tabText(box.queryTabs()->currentIndex()),
+	QCOMPARE(tabTitle(box.queryTabs(), box.queryTabs()->currentIndex()),
 		QStringLiteral("References to Count_Items"));
 
 	QVERIFY(box.closeProject());
@@ -2186,7 +2198,7 @@ void TestApplication::emptyResults()
 
 	// Depends on the cscope version: no result, or the right line
 	QVERIFY(box.query(CscopeFrontend::Text, QStringLiteral("Grüße")));
-	QCOMPARE(box.queryTabs()->tabText(box.queryTabs()->currentIndex()),
+	QCOMPARE(tabTitle(box.queryTabs(), box.queryTabs()->currentIndex()),
 		QStringLiteral("Search for Grüße"));
 	const QList<Record> listFound = box.records(box.currentView());
 	if (listFound != listNone) {
@@ -2248,16 +2260,16 @@ void TestApplication::queryPages()
 	QTabWidget* pTabs = box.queryTabs();
 	QAction* pLock = box.action("query_toggle_locked");
 	const auto current = [pTabs]() {
-		return pTabs->tabText(pTabs->currentIndex());
+		return tabTitle(pTabs, pTabs->currentIndex());
 	};
 
 	// The same tab
 	QCOMPARE(pTabs->count(), 1);
-	QCOMPARE(pTabs->tabText(0), QStringLiteral("Query"));
+	QCOMPARE(tabTitle(pTabs, 0), QStringLiteral("Query"));
 	QVERIFY(box.query(CscopeFrontend::Reference, QStringLiteral("log_msg")));
 	QVERIFY(box.query(CscopeFrontend::Reference, QStringLiteral("factorial")));
 	QCOMPARE(pTabs->count(), 1);
-	QCOMPARE(pTabs->tabText(0), QStringLiteral("References to factorial"));
+	QCOMPARE(tabTitle(pTabs, 0), QStringLiteral("References to factorial"));
 	QStringList slFound;
 	for (const Record& rec : box.records(box.view(0)))
 		slFound << rec.at(0) + ' ' + rec.at(1) + ':' + rec.at(2);
@@ -5525,7 +5537,7 @@ void TestApplication::backgroundSave()
 	chooseFile(&context, box.path("src/copy.c"));
 	QVERIFY(tabAction(box.editors(), 0, "tab_save_as"));
 	QTRY_COMPARE(spy.count(), 2);
-	QCOMPARE(box.editors()->tabText(0), QStringLiteral("copy.c"));
+	QCOMPARE(tabTitle(box.editors(), 0), QStringLiteral("copy.c"));
 	QCOMPARE(box.m_pWindow->windowTitle(), sTitle);
 	QCOMPARE(box.positionText(), sPosition);
 
@@ -5741,7 +5753,7 @@ void TestApplication::sessionLeftovers()
 	QVERIFY(box.openProject());
 	QCOMPARE(box.editors()->count(), 2);
 	QCOMPARE(box.queryTabs()->count(), 1);
-	QCOMPARE(box.queryTabs()->tabText(0), QStringLiteral("Query"));
+	QCOMPARE(tabTitle(box.queryTabs(), 0), QStringLiteral("Query"));
 	QCOMPARE(box.callTrees().size(), 0);
 }
 
@@ -5933,7 +5945,7 @@ void TestApplication::temporaryProject()
 	QVERIFY(box.m_pWindow->openCscopeOut(sDb));
 	QCOMPARE(box.editors()->count(), 0);
 	QCOMPARE(box.queryTabs()->count(), 1);
-	QCOMPARE(box.queryTabs()->tabText(0), QStringLiteral("Query"));
+	QCOMPARE(tabTitle(box.queryTabs(), 0), QStringLiteral("Query"));
 }
 
 /**
@@ -6015,7 +6027,7 @@ void TestApplication::createHiddenProject()
 		QVERIFY(box.m_pWindow->windowTitle().startsWith(
 			QLatin1String("sample")));
 		QCOMPARE(box.queryTabs()->count(), 1);
-		QCOMPARE(box.queryTabs()->tabText(0), QStringLiteral("Query"));
+		QCOMPARE(tabTitle(box.queryTabs(), 0), QStringLiteral("Query"));
 		QCOMPARE(box.view(0)->topLevelItemCount(), 0);
 		QTRY_COMPARE(box.treeRoots(), QStringList{"root"});
 
@@ -7294,7 +7306,7 @@ void TestApplication::newFileAdded()
 
 	box.action("file_new")->trigger();
 	const int nTab = box.editors()->currentIndex();
-	QCOMPARE(box.editors()->tabText(nTab), QStringLiteral("Untitled 1"));
+	QCOMPARE(tabTitle(box.editors(), nTab), QStringLiteral("Untitled 1"));
 	QCOMPARE(box.editors()->tabToolTip(nTab), QStringLiteral("New unsaved file"));
 	box.action("file_close")->trigger();
 	QCOMPARE(box.editors()->count(), 0);
@@ -7317,7 +7329,7 @@ void TestApplication::newFileAdded()
 	QCOMPARE(box.storedFiles(), slExpected);
 	QVERIFY(box.listedFiles().contains(QStringLiteral("src/util/extra.c")));
 	const int nExtra = box.editors()->currentIndex();
-	QCOMPARE(box.editors()->tabText(nExtra), QStringLiteral("extra.c"));
+	QCOMPARE(tabTitle(box.editors(), nExtra), QStringLiteral("extra.c"));
 	QVERIFY(box.query(CscopeFrontend::Definition, QStringLiteral("extra")));
 	QCOMPARE(box.records(box.currentView()), (QList<Record>{{"extra",
 		"src/util/extra.c", "1", "int extra;"}}));
