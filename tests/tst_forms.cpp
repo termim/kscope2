@@ -3,7 +3,7 @@
  * has no custom widget, checks its key widgets and the connections kept in the
  * forms, and exercises the simple dialogs: NewProjectDlg (with AutoCompletionDlg), SearchResultsDlg,
  * ScanProgressDlg, CscopeMsgDlg, WelcomeDlg, ImageViewerDlg, UpdateDirDlg,
- * LoadErrorDlg and the path field of OpenProjectDlg.
+ * LoadErrorDlg, MissingFilesDlg and the path field of OpenProjectDlg.
  *
  * See docs/forms.md.
  */
@@ -28,6 +28,7 @@
 #include "historycombo.h"
 #include "imageviewerdlg.h"
 #include "loaderrordlg.h"
+#include "missingfilesdlg.h"
 #include "newprojectdlg.h"
 #include "openprojectdlg.h"
 #include "scanprogressdlg.h"
@@ -41,6 +42,7 @@
 #include "ui_graphpreflayout.h"
 #include "ui_imageviewerlayout.h"
 #include "ui_loaderrorlayout.h"
+#include "ui_missingfileslayout.h"
 #include "ui_newprojectlayout.h"
 #include "ui_openprojectlayout.h"
 #include "ui_prefcolorlayout.h"
@@ -144,6 +146,7 @@ private slots:
 	void scanProgress();
 	void cscopeMsg();
 	void cscopeMsgActions();
+	void missingFiles();
 	void welcome();
 	void imageViewerDialog();
 	void updateDirDialog_data();
@@ -185,6 +188,11 @@ void TestForms::setupAll_data()
 		<< form<QDialog, Ui::LoadErrorLayout>() << "LoadErrorLayout"
 		<< QStringList({"m_pTextLabel:QLabel", "m_pFileList:QListWidget",
 			"m_pDetailsButton:QPushButton", "m_pDeleteButton:QPushButton",
+			"m_pCloseButton:QPushButton"});
+	QTest::newRow("missingfiles")
+		<< form<QDialog, Ui::MissingFilesLayout>() << "MissingFilesLayout"
+		<< QStringList({"m_pFilesText:QPlainTextEdit",
+			"m_pRemoveButton:QPushButton", "m_pAddButton:QPushButton",
 			"m_pCloseButton:QPushButton"});
 	QTest::newRow("newproject")
 		<< form<QDialog, Ui::NewProjectLayout>() << "NewProjectLayout"
@@ -720,6 +728,77 @@ void TestForms::cscopeMsgActions()
 
 	dlg.setFileActions(false, false);
 	QVERIFY(shown(false, false));
+}
+
+// The text is drawn from the current lists, and the buttons only emit signals
+void TestForms::missingFiles()
+{
+	MissingFilesDlg dlg(MissingFilesDlg::ProjectCheck);
+	const auto shown = [](const MissingFilesDlg& dlg, bool bRemove, bool bAdd) {
+		return dlg.m_pRemoveButton->isVisibleTo(&dlg) == bRemove &&
+			dlg.m_pAddButton->isVisibleTo(&dlg) == bAdd;
+	};
+	QCOMPARE(dlg.windowTitle(), QString("New or Missing Files Found"));
+
+	// Enter must not change the project
+	QVERIFY(!dlg.m_pRemoveButton->autoDefault());
+	QVERIFY(!dlg.m_pAddButton->autoDefault());
+	QVERIFY(dlg.m_pCloseButton->isDefault());
+	QVERIFY(dlg.m_pFilesText->isReadOnly());
+
+	// A hidden dialogue stays hidden
+	dlg.setFiles("p", "/r", {"/r/a.c", "/other/b.c"}, {"/r/s/n.c"});
+	QVERIFY(!dlg.isVisible());
+	QCOMPARE(dlg.m_pFilesText->toPlainText(), QString("2 files of the project "
+		"\"p\" do not exist in /r:\na.c\n/other/b.c\n\nOne new source file in /r "
+		"is not in the project \"p\":\ns/n.c"));
+	QVERIFY(shown(dlg, true, true));
+
+	dlg.show();
+	QSignalSpy spyRemove(&dlg, &MissingFilesDlg::removeMissingRequested);
+	QSignalSpy spyAdd(&dlg, &MissingFilesDlg::addNewRequested);
+	dlg.m_pRemoveButton->click();
+	QCOMPARE(spyRemove.count(), 1);
+	QCOMPARE(spyAdd.count(), 0);
+	dlg.m_pAddButton->click();
+	QCOMPARE(spyRemove.count(), 1);
+	QCOMPARE(spyAdd.count(), 1);
+	QVERIFY(dlg.isVisible());
+	QVERIFY(shown(dlg, true, true));
+
+	// Only one kind is left: the text is replaced
+	dlg.setFiles("p", "/r", {}, {"/r/m.c", "/r/n.c"});
+	QCOMPARE(dlg.m_pFilesText->toPlainText(), QString("2 new source files in /r "
+		"are not in the project \"p\":\nm.c\nn.c"));
+	QVERIFY(shown(dlg, false, true));
+	dlg.setFiles("p", "/r", {"/r/a.c"});
+	QCOMPARE(dlg.m_pFilesText->toPlainText(), QString("One file of the project "
+		"\"p\" does not exist in /r:\na.c"));
+	QVERIFY(shown(dlg, true, false));
+	QVERIFY(dlg.isVisible());
+
+	// Nothing is left
+	dlg.setFiles("p", "/r", {});
+	QVERIFY(!dlg.isVisible());
+	QVERIFY(dlg.m_pFilesText->toPlainText().isEmpty());
+	QVERIFY(shown(dlg, false, false));
+
+	// Close and Esc
+	dlg.setFiles("p", "/r", {"/r/a.c"});
+	dlg.show();
+	dlg.m_pCloseButton->click();
+	QVERIFY(!dlg.isVisible());
+	dlg.show();
+	QTest::keyClick(&dlg, Qt::Key_Escape);
+	QVERIFY(!dlg.isVisible());
+	QCOMPARE(spyRemove.count(), 1);
+
+	// Cscope does not look for new files
+	MissingFilesDlg dlgCscope(MissingFilesDlg::CscopeRun);
+	QCOMPARE(dlgCscope.windowTitle(), QString("Missing Files Found"));
+	dlgCscope.setFiles("p", "/r", {"/r/a.c"}, {"/r/n.c"});
+	QVERIFY(shown(dlgCscope, true, false));
+	QVERIFY(!dlgCscope.m_pFilesText->toPlainText().contains("n.c"));
 }
 
 void TestForms::welcome()

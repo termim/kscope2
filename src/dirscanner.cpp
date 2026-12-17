@@ -157,6 +157,64 @@ bool DirScanner::isMissing(const QString& sEntry, const QString& sProjDir,
 }
 
 /**
+ * Finds the entries in the file list that stand for files which cscope could not
+ * find. Cscope may print a path in another form than the list has it, so clean
+ * absolute paths are compared. Only the reported files are tested on the disk.
+ * @param	slListed	The entries of the file list
+ * @param	slReported	The paths that cscope has reported (relative ones belong to
+ *						the project directory, where cscope runs)
+ * @param	sProjDir	The project directory
+ * @param	sRoot		The source root of the project
+ * @param	pUnmatched	If not null, receives the reported paths that give no
+ *						missing entry, such as those of unreadable files
+ * @return	The missing entries, as they are written in the list and in its order
+ */
+QStringList DirScanner::missingEntries(const QStringList& slListed,
+	const QStringList& slReported, const QString& sProjDir, const QString& sRoot,
+	QStringList* pUnmatched)
+{
+	const auto reportedPath = [&sProjDir](const QString& sPath) {
+		return QDir::cleanPath(sPath.startsWith('/') ? sPath :
+			sProjDir + '/' + sPath);
+	};
+	QSet<QString> setReported, setMatched, setFound;
+	QStringList slMissing, slUnmatched;
+	
+	for (const QString& sPath : slReported)
+		setReported.insert(reportedPath(sPath));
+	
+	for (const QString& sEntry : slListed) {
+		// The first path is the one that cscope uses
+		const QString sPath = QDir::cleanPath(
+			possiblePaths(sEntry, sProjDir, sRoot).value(0));
+		if (!setReported.contains(sPath) || setFound.contains(sEntry) ||
+			!isMissing(sEntry, sProjDir, sRoot)) {
+			continue;
+		}
+		
+		setMatched.insert(sPath);
+		setFound.insert(sEntry);
+		slMissing.append(sEntry);
+	}
+	
+	for (const QString& sPath : slReported) {
+		if (!setMatched.contains(reportedPath(sPath)))
+			slUnmatched.append(sPath);
+	}
+	
+	// Cscope reports a file again if it is listed twice
+	slUnmatched.removeDuplicates();
+	
+	qCDebug(lcScan) << "files reported by cscope:" << slReported.count()
+		<< "missing entries" << slMissing.count() << "unmatched"
+		<< slUnmatched.count();
+	if (pUnmatched)
+		*pUnmatched = slUnmatched;
+	
+	return slMissing;
+}
+
+/**
  * Begins a scan of files on the directory associated with this object.
  * Note that this function is synchronous: it returns when the scan ends.
  */

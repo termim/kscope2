@@ -65,6 +65,9 @@ public:
 	
 	static bool isMissing(const QString& sEntry, const QString& sProjDir,
 		const QString& sRoot);
+	static QStringList missingEntries(const QStringList& slListed,
+		const QStringList& slReported, const QString& sProjDir,
+		const QString& sRoot, QStringList* pUnmatched = nullptr);
 	
 	/**
 	 * @return	The absolute paths of the files found, in scan order (valid

@@ -89,6 +89,7 @@ private slots:
 	void checkSameFile();
 	void isMissing_data();
 	void isMissing();
+	void missingEntries();
 	void checkNoRoot();
 	void checkCancel();
 	void checkDirectory();
@@ -491,6 +492,52 @@ void TestDirScanner::checkDirectoryGone()
 		{sRoot + "/sub/a.c", sRoot + "/gone.c"}, sRoot + "/sub"), 0);
 	QVERIFY(scanner.getFiles().isEmpty());
 	QCOMPARE(scanner.getMissing(), QStringList{sRoot + "/sub/a.c"});
+}
+
+// Paths as cscope reports them are matched to the entries of the list
+void TestDirScanner::missingEntries()
+{
+	QTemporaryDir tmp, tmpProj;
+	QStringList slUnmatched;
+	QVERIFY(tmp.isValid());
+	QVERIFY(tmpProj.isValid());
+	const QString sRoot = tmp.path();
+	const QString sProj = tmpProj.path();
+	QVERIFY(touch(sRoot + "/here.c"));
+	QVERIFY(touch(sRoot + "/inroot.c"));
+
+	const QString sQuoted = '"' + sRoot + "/with space.c\"";
+	const QString sDots = sRoot + "/sub/../dot.c";
+	const QString sDouble = sRoot + "//dbl.c";
+	const QString sUnquoted = sRoot + "/my dir/gone.c";
+	const QStringList slListed{sRoot + "/abs.c", sRoot + "/here.c", sQuoted,
+		"rel.c", "./cur.c", sDots, sDouble, sRoot + "/abs.c", "../up.c",
+		sRoot + "/silent.c", "inroot.c", sUnquoted};
+
+	// In the order of the list, each entry once. silent.c is missing, but was
+	// not reported
+	QCOMPARE(DirScanner::missingEntries(slListed, {"../up.c", sRoot + "/dbl.c",
+		sRoot + "/dot.c", "cur.c", "rel.c", sRoot + "/with space.c",
+		sRoot + "/abs.c", sRoot + "/abs.c"}, sProj, sRoot, &slUnmatched),
+		(QStringList{sRoot + "/abs.c", sQuoted, "rel.c", "./cur.c", sDots,
+		sDouble, "../up.c"}));
+	QCOMPARE(slUnmatched, QStringList());
+
+	// An existing file, one that is not listed, one that exists only in the
+	// source root, and the two parts of a path with a space
+	const QStringList slOther{sRoot + "/here.c", sRoot + "/unknown.c",
+		"inroot.c", sRoot + "/my", "dir/gone.c"};
+	QCOMPARE(DirScanner::missingEntries(slListed, slOther + slOther, sProj,
+		sRoot, &slUnmatched), QStringList());
+	QCOMPARE(slUnmatched, slOther);
+
+	// Both results together; the second one is optional
+	const QStringList slMixed{sRoot + "/here.c", "rel.c"};
+	QCOMPARE(DirScanner::missingEntries(slListed, slMixed, sProj, sRoot,
+		&slUnmatched), QStringList{"rel.c"});
+	QCOMPARE(slUnmatched, QStringList{sRoot + "/here.c"});
+	QCOMPARE(DirScanner::missingEntries(slListed, slMixed, sProj, sRoot),
+		QStringList{"rel.c"});
 }
 
 QTEST_GUILESS_MAIN(TestDirScanner)
