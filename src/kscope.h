@@ -56,6 +56,7 @@ class MakeDlg;
 class CallTreeManager;
 class KScopeActions;
 class HandbookDlg;
+class LoadErrorDlg;
 
 /**
  * Defines the main window of KScope.
@@ -149,6 +150,10 @@ private:
 	/** A persistent dialog used to display error messages from Cscope. */
 	CscopeMsgDlg* m_pMsgDlg = nullptr;
 	
+	/** Lists the saved pages of the project that could not be loaded; null if
+		it is not open. */
+	QPointer<LoadErrorDlg> m_pLoadErrorDlg;
+
 	/** Compares the file list with the disk after a project was opened; null if
 		no check is running. */
 	DirScanner* m_pFileCheck = nullptr;

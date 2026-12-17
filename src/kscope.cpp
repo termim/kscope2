@@ -1130,9 +1130,12 @@ void KScope::restoreSession()
 	// The next session does not list these files: this is the only message
 	qCWarning(lcApp) << "saved pages not restored:" << slUnreadable.size()
 		<< slUnreadable;
-	LoadErrorDlg* pDlg = new LoadErrorDlg(pProj->getPath(), slUnreadable, this);
-	pDlg->setAttribute(Qt::WA_DeleteOnClose);
-	pDlg->open();
+	m_pLoadErrorDlg = new LoadErrorDlg(pProj->getPath(), slUnreadable, this);
+	m_pLoadErrorDlg->setAttribute(Qt::WA_DeleteOnClose);
+
+	// Not modal: it would block the error dialogue, which may open on top of it
+	// with the missing and new files
+	m_pLoadErrorDlg->show();
 }
 
 /**
@@ -1292,6 +1295,12 @@ bool KScope::slotCloseProject()
 	stopFileCheck();
 	stopDirScan();
 	
+	// So do the saved pages that could not be loaded
+	if (m_pLoadErrorDlg) {
+		qCDebug(lcApp) << "list of saved pages closed with the project";
+		delete m_pLoadErrorDlg;
+	}
+
 	// Disable project-related actions
 	m_pActions->slotEnableProjectActions(false);
 	m_pFileView->setUpdateEnabled(false);

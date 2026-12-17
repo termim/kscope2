@@ -274,26 +274,30 @@ void answerFileQuestion(QObject* pContext, QMessageBox::StandardButton button,
 
 /**
  * Closes the dialogue on saved pages that were not restored.
- * @param	pContext	An object living as long as the calling test function
+ * @param	pWindow		The main window, after the project was opened
  * @param	pText		Receives the text of the dialogue
  * @param	pFiles		Receives the rows of its list
  * @param	pCheckable	Receives the number of rows that can be checked
+ * @return	true if the dialogue was open
  */
-void closeLoadError(QObject* pContext, QString* pText, QStringList* pFiles,
+bool closeLoadError(const KScope* pWindow, QString* pText, QStringList* pFiles,
 	int* pCheckable)
 {
-	onDialog<LoadErrorDlg>(pContext, [=](LoadErrorDlg* pDlg) {
-		*pCheckable = 0;
-		for (int i = 0; i < pDlg->m_pFileList->count(); i++) {
-			const QListWidgetItem* pItem = pDlg->m_pFileList->item(i);
-			*pFiles << pItem->text();
-			if (pItem->data(Qt::CheckStateRole).isValid())
-				(*pCheckable)++;
-		}
+	LoadErrorDlg* pDlg = pWindow->findChild<LoadErrorDlg*>();
+	if (pDlg == nullptr || !pDlg->isVisible())
+		return false;
 
-		*pText = pDlg->m_pTextLabel->text();
-		pDlg->m_pCloseButton->click();
-	});
+	*pCheckable = 0;
+	for (int i = 0; i < pDlg->m_pFileList->count(); i++) {
+		const QListWidgetItem* pItem = pDlg->m_pFileList->item(i);
+		*pFiles << pItem->text();
+		if (pItem->data(Qt::CheckStateRole).isValid())
+			(*pCheckable)++;
+	}
+
+	*pText = pDlg->m_pTextLabel->text();
+	pDlg->m_pCloseButton->click();
+	return true;
 }
 
 /**
@@ -1522,6 +1526,7 @@ private slots:
 	void projectFilesDialog();
 	void projectFilesUpdate();
 	void fileCheckNothing();
+	void fileCheckBadPages();
 	void fileCheckNew();
 	void fileCheckMissing();
 	void fileCheckBoth();
@@ -6002,7 +6007,6 @@ void TestApplication::projectOf162()
 	const QStringList slPages = {"References_to_log_msg1",
 		"Definition_of_log_msg1", "History_1", "run_app1"};
 	Sandbox box;
-	QObject context;
 	QString sText;
 	QStringList slFiles;
 	int nCheckable = 0;
@@ -6023,9 +6027,8 @@ void TestApplication::projectOf162()
 	fileProj.close();
 
 	QVERIFY(box.openWindow());
-	closeLoadError(&context, &sText, &slFiles, &nCheckable);
 	QVERIFY(box.openProject());
-	QTRY_VERIFY(!sText.isEmpty());
+	QVERIFY(closeLoadError(box.m_pWindow, &sText, &slFiles, &nCheckable));
 	QVERIFY2(sText.startsWith(QLatin1String("4 saved query pages or call trees "
 		"could not be restored.")), qPrintable(sText));
 	QStringList slExpected = slPages;
@@ -6080,7 +6083,6 @@ void TestApplication::damagedPageReported()
 {
 	const QString sFile = QStringLiteral("Definition_of_log_msg1");
 	Sandbox box;
-	QObject context;
 	QString sText;
 	QStringList slFiles;
 	int nCheckable = 0;
@@ -6107,9 +6109,8 @@ void TestApplication::damagedPageReported()
 
 	QVERIFY(storePage());
 	QVERIFY(QFile::resize(sPath, 50));
-	closeLoadError(&context, &sText, &slFiles, &nCheckable);
 	QVERIFY(box.openProject());
-	QTRY_VERIFY(!sText.isEmpty());
+	QVERIFY(closeLoadError(box.m_pWindow, &sText, &slFiles, &nCheckable));
 	QVERIFY2(sText.startsWith(QLatin1String("1 saved query page or call tree "
 		"could not be restored.")), qPrintable(sText));
 	QCOMPARE(slFiles, QStringList{sFile});
@@ -6125,16 +6126,15 @@ void TestApplication::damagedPageReported()
 		QStringList{"Definition_of_log_msg2"});
 	const QString sPath2 = box.projDir() + "/Definition_of_log_msg2";
 	QVERIFY(QFile::resize(sPath2, 50));
-	bool bDeleted = false;
-	onDialog<LoadErrorDlg>(&context, [&](LoadErrorDlg* pDlg) {
-		pDlg->m_pDetailsButton->click();
-		pDlg->m_pFileList->item(0)->setCheckState(Qt::Checked);
-		pDlg->m_pDeleteButton->click();
-		bDeleted = pDlg->m_pFileList->count() == 0 && pDlg->isVisible();
-		pDlg->m_pCloseButton->click();
-	});
 	QVERIFY(box.openProject());
-	QTRY_VERIFY(bDeleted);
+	LoadErrorDlg* pDlg = box.m_pWindow->findChild<LoadErrorDlg*>();
+	QVERIFY(pDlg != nullptr);
+	pDlg->m_pDetailsButton->click();
+	pDlg->m_pFileList->item(0)->setCheckState(Qt::Checked);
+	pDlg->m_pDeleteButton->click();
+	QCOMPARE(pDlg->m_pFileList->count(), 0);
+	QVERIFY(pDlg->isVisible());
+	pDlg->m_pCloseButton->click();
 	QVERIFY(!QFile::exists(sPath2));
 	QTRY_COMPARE(messages(), 0);
 	QVERIFY(box.closeProject());
@@ -6158,7 +6158,6 @@ void TestApplication::pageListedTwice()
 {
 	const QString sFile = QStringLiteral("Definition_of_log_msg1");
 	Sandbox box;
-	QObject context;
 	QString sText;
 	QStringList slFiles;
 	int nCheckable = 0;
@@ -6184,9 +6183,8 @@ void TestApplication::pageListedTwice()
 
 	QVERIFY(QFile::resize(box.projDir() + '/' + sFile, 50));
 	QVERIFY(listTwice());
-	closeLoadError(&context, &sText, &slFiles, &nCheckable);
 	QVERIFY(box.openProject());
-	QTRY_VERIFY(!sText.isEmpty());
+	QVERIFY(closeLoadError(box.m_pWindow, &sText, &slFiles, &nCheckable));
 	QVERIFY2(sText.startsWith(QLatin1Char('1')), qPrintable(sText));
 	QCOMPARE(slFiles, QStringList{sFile});
 }
@@ -6722,7 +6720,6 @@ void TestApplication::projectFilesUpdate()
 void TestApplication::fileCheckNothing()
 {
 	Sandbox box;
-	QObject context;
 	QString sText;
 	QStringList slFiles;
 	int nCheckable = 0;
@@ -6736,12 +6733,47 @@ void TestApplication::fileCheckNothing()
 	// The dialogue about the pages of 1.6.2 is another one
 	QVERIFY(box.closeProject());
 	QVERIFY(box.useSavedProject());
-	closeLoadError(&context, &sText, &slFiles, &nCheckable);
 	QVERIFY(box.openProject());
-	QTRY_VERIFY(!sText.isEmpty());
+	QVERIFY(closeLoadError(box.m_pWindow, &sText, &slFiles, &nCheckable));
 	QVERIFY(box.waitChecked());
 	QVERIFY2(!box.messages()->isVisible(), qPrintable(box.messageText()));
 	QCOMPARE(box.fileButtons(), QString());
+}
+
+/**
+ * Pages that cannot be loaded and new files at the same time: both dialogues
+ * and the main window can be used, and the first one closes with the project.
+ */
+void TestApplication::fileCheckBadPages()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(box.useSavedProject());
+	QVERIFY(createFile(box.path("src/new.c")));
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.waitChecked());
+
+	QPointer<LoadErrorDlg> pDlg = box.m_pWindow->findChild<LoadErrorDlg*>();
+	QVERIFY(pDlg != nullptr);
+	QVERIFY(pDlg->isVisible());
+	QVERIFY(box.messages()->isVisible());
+	QCOMPARE(box.fileButtons(), QStringLiteral("add"));
+
+	// Clicks through the window system, which a blocked window does not get
+	const auto click = [](const QWidget* pButton) {
+		QWidget* pWindow = pButton->window();
+		QTest::mouseClick(pWindow->windowHandle(), Qt::LeftButton, {},
+			pButton->mapTo(pWindow, pButton->rect().center()));
+	};
+	click(box.messages()->m_pHideButton);
+	QTRY_VERIFY(!box.messages()->isVisible());
+	QVERIFY(QApplication::activeModalWidget() == nullptr);
+	click(pDlg->m_pDetailsButton);
+	QTRY_VERIFY(pDlg->m_pFileList->isVisible());
+
+	QVERIFY(box.closeProject());
+	QTRY_VERIFY(pDlg == nullptr);
 }
 
 /**

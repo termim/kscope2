@@ -170,9 +170,11 @@ is nothing to change, and calls `Project::updateFileList()` after OK.
   use.
 - **Drops.** Only local files are opened.
 - **Saved pages.** If saved query pages or call trees cannot be loaded,
-  `restoreSession()` opens `LoadErrorDlg` with their names. It does not wait for the
-  dialogue, so the project continues to open. A file that is listed as both and was
-  loaded as one of them is left out, as deleting it would lose a good page.
+  `restoreSession()` opens `LoadErrorDlg` with their names. The dialogue is not modal:
+  `CscopeMsgDlg` may open on top of it with missing and new files or errors of Cscope,
+  and must not be blocked. `slotCloseProject()` deletes the dialogue. A file that is
+  listed as both and was loaded as one of them is left out, as deleting it would lose a
+  good page.
 - **Titles** of separate windows end with the name of the program, which Qt adds on X11.
 
 ## Logging
