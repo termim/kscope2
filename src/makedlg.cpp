@@ -27,6 +27,7 @@
 
 #include <QCloseEvent>
 #include <QCompleter>
+#include <QFontDatabase>
 #include <QLoggingCategory>
 #include <QMessageBox>
 #include <QTextBrowser>
@@ -53,6 +54,13 @@ MakeDlg::MakeDlg(QWidget* pParent) : QWidget(pParent, Qt::Window)
 	connect(m_pStopButton, &QPushButton::clicked, this, &MakeDlg::slotStop);
 	connect(m_pCommandHistory, &HistoryCombo::returnPressed, this,
 		&MakeDlg::slotMake);
+
+	// Show the output like a terminal, so that the carets of compilers are below
+	// the text they point to
+	const QFont font = QFontDatabase::systemFont(QFontDatabase::FixedFont);
+	qCDebug(lcMake) << "output font:" << font.family() << font.pointSize();
+	m_pOutputBrowser->setFont(font);
+	m_pErrorView->setFont(font);
 
 	// Don't show the "Function" column
 	m_pErrorView->setColumnHidden(0, true);

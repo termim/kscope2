@@ -18,6 +18,7 @@
 #include <QClipboard>
 #include <QDir>
 #include <QFile>
+#include <QFontDatabase>
 #include <QHeaderView>
 #include <QScrollBar>
 #include <QSignalSpy>
@@ -170,6 +171,7 @@ private slots:
 	void treeLazyExpand();
 	void treeSave();
 	void makeErrors();
+	void makeFonts();
 };
 
 void TestQueryViews::initTestCase()
@@ -895,6 +897,36 @@ void TestQueryViews::makeErrors()
 	QCOMPARE(spyFile.count(), 2);
 	QCOMPARE(spyFile.at(1).at(0).toString(), QStringLiteral("/tmp/R&D/a.c"));
 	QCOMPARE(spyFile.at(1).at(1).toUInt(), 8u);
+}
+
+/**
+ * The output and the errors have the fixed font of the system, other widgets keep
+ * the font of the application.
+ */
+void TestQueryViews::makeFonts()
+{
+	MakeDlg dlg;
+	const QFont fontFixed = QFontDatabase::systemFont(QFontDatabase::FixedFont);
+
+	for (const QWidget* pWidget : std::initializer_list<const QWidget*>{
+		dlg.m_pOutputBrowser, dlg.m_pErrorView}) {
+		QCOMPARE(pWidget->font().family(), fontFixed.family());
+		QCOMPARE(pWidget->font().pointSizeF(), fontFixed.pointSizeF());
+	}
+
+	// The text of the output uses it, too, and keeps it when it is cleared
+	dlg.m_pOutputBrowser->clear();
+	QCOMPARE(dlg.m_pOutputBrowser->document()->defaultFont().family(),
+		fontFixed.family());
+
+	const QueryView view;
+	for (const QWidget* pWidget : std::initializer_list<const QWidget*>{
+		dlg.m_pCommandHistory, dlg.m_pRootURL, dlg.m_pMakeButton,
+		dlg.m_pStopButton, dlg.m_pCloseButton, &view}) {
+		QCOMPARE(pWidget->font().family(), QApplication::font(pWidget).family());
+		QCOMPARE(pWidget->font().pointSizeF(),
+			QApplication::font(pWidget).pointSizeF());
+	}
 }
 
 QTEST_MAIN(TestQueryViews)

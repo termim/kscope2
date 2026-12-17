@@ -68,6 +68,12 @@ between tokens. Its return value decides what happens to the token:
 - Space, tab and newline are white space. White space before a token is skipped. Inside a
   token it is kept, unless it is a current delimiter. Empty fields and blank lines are
   therefore invisible to the parsers.
+- `MakeFrontend` sets `m_bKeepIndent`, so that white space at the start of a line belongs
+  to the token. Compilers mark a position with a caret in the line below the source line.
+  It drops lines with nothing but white space itself.
+- The tokens of `MakeFrontend` are HTML: the text is escaped, and references to source
+  lines are links. `MakeDlg` shows them with `white-space: pre-wrap`, which keeps spaces.
+  The signal `error()` has plain text.
 - The tokenizer works on bytes and decodes a token only when it is complete, with the
   encoding of the locale. A character that is split between two reads is decoded
   correctly.

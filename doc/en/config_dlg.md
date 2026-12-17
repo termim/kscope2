@@ -73,7 +73,9 @@ The Fonts page allows you to determine the fonts used by any of KScope's windows
 
 To change the colour of a GUI element, double-click over the element's entry in the list (or select this element and click Enter).
 
-> **Note:** As with the colour scheme, the fonts used by the embedded editor are not determined by KScope.
+> **Note:** As with the colour scheme, the fonts used by the embedded editor are not
+> determined by KScope. The Make dialogue shows its output in the fixed-width font of the
+> desktop.
 
 ## The Options Page
 

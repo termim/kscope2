@@ -401,6 +401,8 @@ in each line:
 
 A file or directory name can only contain letters, digits, `_`, `.`, `-` and `/`.
 
+All other text is shown as it was printed, with its indentation. Empty lines are left out.
+
 ### 6.5 `kscope_config`
 
 The script finds the tools and their options. It is installed in `share/kscope/` and

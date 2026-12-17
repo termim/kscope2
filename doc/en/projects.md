@@ -303,6 +303,9 @@ Note, however, that most project management options provided by KScope will not 
 
 While KScope was not designed as an IDE with a complete write-build-debug cycle, it does provide a simple GUI for building projects. The command **Project → Make Project** displays a dialogue, which can be used to invoke any external tool on a given directory. By default, it runs `make` on the project's source root. The output of the command will be displayed in the dialogue's **Output** pane, with any errors or warnings marked-up, similar to links in a browser. Clicking on a link will jump to an editor page showing the source file and line responsible for the message. A list of all abnormal messages also appears in the dialogue's **Errors and Warnings** pane.
 
+Both panes use the fixed-width font that is set in the desktop, so that the marks of a
+compiler are right below the code they point to.
+
 ![The Make Project dialogue](project_make.png)
 
 - **Root Directory**

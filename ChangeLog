@@ -42,6 +42,8 @@
 * Improved: Each editor has its own status bar, line numbers and a mini-map
 * Improved: Completion uses the editor's own list, which filters while typing
 * Improved: Hold Ctrl while dragging a tab to drag its file out of KScope
+* Improved: The Make dialogue uses a fixed-width font for the output and the errors, and
+  keeps the indentation, so that the marks of compilers are below the code they point to
 * Improved: The source root of a new project is the home directory by default, not the root
   of the file system
 * Bug fix: File names with spaces or shell characters are passed safely to the external
@@ -58,6 +60,8 @@
 * Bug fix: "Guess" on the Programmes page fills in usable paths for Cscope and Ctags
 * Bug fix: Source files and cscope.out files can be given as relative paths on the command
   line
+* Bug fix: The output of make shows text in angle brackets, such as vector<int>, also in
+  lines with a link. The links also work if the directory has an ampersand in its name
 * Bug fix: Follow directory changes in the output of make 4
 * Bug fix: Stopping a build reports "Error" instead of "Success"
 * Bug fix: Line numbers in restored query pages are sorted numerically

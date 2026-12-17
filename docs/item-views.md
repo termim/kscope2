@@ -58,6 +58,8 @@ Dialogues with such lists are `QueryViewDlg`, `SymbolDlg`, `BookmarksDlg`, `Make
   whether a file is an image, and whether it is also text. SVG inherits `text/plain`, but
   the types of XPM and XBM do not, although these files are C source code, so they are
   named in the code. `canShow()` asks `QImageReader`, which knows the installed plugins.
+- **Make errors.** `MakeDlg` sets the fixed font of the system for its output and its list
+  of errors. The fonts of the preferences do not apply to them.
 - **Call trees** query a function when its node is opened for the first time.
 
 The helpers are in `src/listprefs.h`.
