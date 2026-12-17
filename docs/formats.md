@@ -175,18 +175,32 @@ Colours are black on white, except for graphs:
 ## 4. Saved query pages
 
 When a project is closed, every locked query page is saved to a file in the project
-directory and its name is added to `Session/QueryFiles`. When the project is opened, the
-pages are loaded and their files deleted. A name that starts with `History` belongs to a
-history page.
+directory and its name is added to `Session/QueryFiles`. The pages are loaded when the
+project is opened. A name that starts with `History` belongs to a history page.
 
-File names:
+The files stay while the project is open. If KScope ends without closing the project, the
+pages of the last time are therefore still there. When the project is closed, a loaded
+page is saved under its old name, and the files of loaded pages that are no longer needed
+are deleted. KScope deletes no other files, and replaces a file only after the new one was
+written completely.
 
-- Query pages: the caption with `_` for each space, and the first free number, for example
-  `Definition_of_main1`
-- History pages: `History_` and a number
+### File names
 
-Other characters of the caption are kept. The page of a query for a text with `/` cannot
-be saved for this reason.
+`SessionFile` (`src/sessionfile.h`) makes the names of new files, also for
+[call trees](#5-saved-call-trees-and-call-graphs):
+
+- The name starts with the caption of a query page, `History_` for a history page, or the
+  name of the function of a call tree.
+- Every character other than an ASCII letter, a digit, `_`, `-` and `.` becomes `_`, and
+  so does a `.` at the start. At most 100 characters are used.
+- The first free number follows, for example `Definition_of_main1`. A history page starts
+  at its own number.
+
+The name does not have to show the whole text, which is stored inside the file. KScope 1.6
+kept other characters in the names; such files are loaded, too. A name with `/` in
+`cscope.proj` is refused, and a name that is listed twice is loaded once.
+
+### Contents
 
 | Type | Query             | Caption                | Short caption |
 |------|-------------------|------------------------|---------------|
@@ -199,9 +213,9 @@ be saved for this reason.
 | 7    | File name         | `Files named `         | `FIL `        |
 | 8    | Including files   | `Files #including `    | `INC `        |
 
-The types are those of cscope. Contents of a file:
+The types are those of cscope. A file has these lines:
 
-1. `VERSION=2`. A file with another version is deleted.
+1. `VERSION=2`. A file with another version is not loaded.
 2. Only for query pages, three lines: the caption, the type and the searched text
 3. Four lines per record: function, file, line number and text. The function of a history
    record is empty.
@@ -221,8 +235,8 @@ int main(int argc, char** argv)
 
 When a project is closed, each open call tree window is saved to a file in the project
 directory and its name is added to `Session/CallTreeFiles`. The name is that of the
-function and a number, for example `main1`. The file is deleted when the user closes the
-window.
+function and a number, for example `main1` (see [File names](#file-names)). A restored
+window keeps its file, which is deleted when the user closes the window.
 
 The file has a header, the tree of called functions, the tree of calling functions and the
 graph, in this order:
@@ -256,8 +270,18 @@ digraph G {
   functions. Another value is ignored.
 - A tree item is followed by its children in braces. Only functions that were opened in
   the tree have children.
-- `kscope_text` is the text of the line, as two hexadecimal digits for each byte
-  (`src/encoder.cpp`).
+- `kscope_text` is the text of the line in UTF-8, as two hexadecimal digits for each byte.
+  Bytes that are not valid UTF-8 are read as Latin-1. KScope 1.6 wrote the characters `(`
+  to `/` for the first digit of bytes from 80 (8 to F); they are still understood.
+- A function name that is not a C identifier is in double quotes, such as `"<global>"` or
+  `"Foo::bar"`. So are the keywords `graph`, `digraph`, `subgraph`, `node`, `edge`,
+  `strict`, `calltree` and `callingtree`, in upper or lower case.
+- In quotes, `\` stands before `"` and `\`. This applies to `kscope_file`, too. Before
+  another character, `\` has no meaning and is kept.
+- The node of several calls that are not shown has a name such as `"00a1"`: 0 and three
+  hexadecimal digits. The line of its edges is 0.
+- `kscope_zoom` has no exponent, which dot does not understand.
+- The functions for texts and names are in `src/encoder.h`.
 - KScope writes the nodes of the graph in the order of their names, each followed by the
   edges that leave it. The order has no meaning when a file is read.
 - KScope reads only the attributes that start with `kscope_`. Colours, font and
@@ -269,30 +293,32 @@ The grammar, from `src/dotparse.ypp`:
 file              : call_tree calling_tree graph
 call_tree         : "calltree" '{' root_node '}'
 calling_tree      : "callingtree" '{' root_node '}'
-root_node         : NAME '{' child_list '}'
-child_list        : /* empty */ | child_node child_list
-child_node        : NAME attributes '{' child_list '}'
+root_node         : func '{' child_list '}'
+child_list        : /* empty */ | child_list child_node
+child_node        : func attributes '{' child_list '}'
+func              : NAME | STRING
 graph             : ("graph" | "digraph") NAME '{' graph_desc_list '}'
-graph_desc_list   : /* empty */ | graph_desc_entry graph_desc_list
+graph_desc_list   : /* empty */ | graph_desc_list graph_desc_entry
 graph_desc_entry  : "node" attributes ';'
                   | "graph" attributes ';'
-                  | NAME attributes ';'
-                  | NAME ("->" | "--") NAME attributes ';'
+                  | func attributes ';'
+                  | func ("->" | "--") func attributes ';'
 attributes        : /* empty */ | '[' attr_list ']'
 attr_list         : /* empty */ | attr | attr ',' attr_list
 attr              : NAME '=' (NAME | STRING | NUMBER)
 ```
 
-`NAME` is a C identifier, `STRING` is in double quotes, and `NUMBER` is a positive number
-without a sign or a leading zero.
+`STRING` is in double quotes, and `NUMBER` can have a sign, a fraction and an exponent.
+`NAME` is a C identifier. Earlier versions wrote all names without quotes, so these are
+read as a `NAME`, too: names in `<` and `>`, names with `::`, and names of multi-call
+nodes.
 
 Known limits:
 
-- A file cannot be read again if the graph has a multi-call node, whose name starts with a
-  digit, or a function name that is not a C identifier, such as `<global>` or a C++ name
-  with `::`. Such windows are not restored.
-- A file path that contains `"` also makes the file unreadable.
-- Only ASCII characters of the line text are restored correctly.
+- A file of an earlier version cannot be read if it has a function named like a keyword,
+  such as `node`, or another name without quotes, such as `operator+`.
+- KScope 1.6 reads files of this version only if all functions have C identifiers as
+  names. It shows wrong characters for source lines that are not ASCII.
 
 Save As writes the `digraph` part alone, without the information about the calls. KScope
 does not read such files.
@@ -372,7 +398,9 @@ dot -Tplain <temporary file>
 ```
 
 The input is an undirected graph with the attributes shown in
-[section 5](#5-saved-call-trees-and-call-graphs). KScope reads these lines of the output:
+[section 5](#5-saved-call-trees-and-call-graphs), and quotes names in the same way. dot
+also quotes names in its output. It breaks a name of more than 128 characters into lines,
+with `\` at the end of each. KScope reads these lines of the output:
 
 | Line                                                 | Used fields                                         |
 |------------------------------------------------------|-----------------------------------------------------|

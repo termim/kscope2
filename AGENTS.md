@@ -54,6 +54,7 @@ kscope/
 | src/frontend.h/.cpp       | `QProcess`-based base class of the tool front-ends                |
 | src/cscopefrontend.h/.cpp | Cscope process control, queries and output parsing                |
 | src/datafiles.h/.cpp      | Finds the `kscope_config` script and the handbook                 |
+| src/sessionfile.h/.cpp    | Names of saved query pages and call trees                         |
 | src/projectmanager.h/.cpp | Project create/open/close                                         |
 | src/project.h/.cpp        | Reads and writes `cscope.proj`                                    |
 | src/dirscanner.h/.cpp     | Source tree scanning on a `QThread`, progress via signals         |

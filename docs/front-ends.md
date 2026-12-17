@@ -52,6 +52,13 @@ If the script cannot be run, `CscopeVerifier` emits `notRun()` instead of `done(
 `KScope` then shows a message with the directories and uses cscope without the check; a
 database build that was waiting for the check starts.
 
+## Session files
+
+`SessionFile` (`src/sessionfile.h`) makes the names of saved query pages and call trees,
+and checks the names in a project file ([File names](formats.md#file-names)). It is in
+this module because both the query pages and the call trees use it, and it needs no user
+interface.
+
 ## Tokens
 
 `Frontend` splits standard output into tokens and passes each to `parseStdout()`, which
@@ -74,6 +81,8 @@ between tokens. Its return value decides what happens to the token:
 - The tokens of `MakeFrontend` are HTML: the text is escaped, and references to source
   lines are links. `MakeDlg` shows them with `white-space: pre-wrap`, which keeps spaces.
   The signal `error()` has plain text.
+- `DotFrontend::joinQuoted()` joins the tokens of a quoted name. Until the closing quote,
+  it sets `m_bKeepEmpty`, so that every white space ends a token and none is lost.
 - The tokenizer works on bytes and decodes a token only when it is complete, with the
   encoding of the locale. A character that is split between two reads is decoded
   correctly.
@@ -103,11 +112,13 @@ backslash as an escape and splits the default arguments (`DEF_CTAGS_COMMAND`) wr
 |---------------------------|------------------------------------------------------------------------|
 | `kscope.frontend`         | Start and end of processes, arguments, program paths, parser decisions |
 | `kscope.frontend.records` | The running number of each record                                      |
+| `kscope.session`          | Names of session files that were changed or refused                    |
 
 ## Tests
 
 `tests/tst_frontends.cpp` feeds recorded tool output to the real parsers, in pieces of one
-byte, of seven bytes and as a whole. It also checks the arguments of each tool, and runs
+byte, of seven bytes and as a whole. `tests/tst_sessionfile.cpp` checks the names of
+session files. The first test also checks the arguments of each tool, and runs
 the real cscope and make on a copy of the sample project. The recorded output is in
 `tests/tooldata/fixtures/`; `tests/fixtures/old-tools/` has that of GNU make 3.81 and
 Exuberant Ctags 5.7, which differs from today's.

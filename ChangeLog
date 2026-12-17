@@ -54,6 +54,14 @@
   the dialogue returns with the entered values
 * New: "New Project" offers to repair or re-create an existing project whose cscope.proj
   file is damaged or incompatible. The old file is kept as cscope.proj.bak
+* Bug fix: Locked query pages are restored for any query text, such as one with a slash,
+  and also after KScope has ended unexpectedly
+* Bug fix: Call trees and graphs are restored with any function name, such as <global> or
+  a C++ name, with multiple-call nodes, at any zoom and with more than 10000 calls. A new
+  window no longer replaces the saved one for the same function
+* Bug fix: Graphs with C++ names are drawn, and graphs no longer vanish after zooming out
+  many times
+* Bug fix: Source lines with other than ASCII characters are kept in saved call graphs
 * Bug fix: All windows and dialogues show the icon of KScope, also if it is not installed
 * Bug fix: The tag list and the editors keep a minimum size, and no longer vanish when the
   divider between them or a docked window is dragged

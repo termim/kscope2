@@ -58,6 +58,11 @@ Dialogues with such lists are `QueryViewDlg`, `SymbolDlg`, `BookmarksDlg`, `Make
   whether a file is an image, and whether it is also text. SVG inherits `text/plain`, but
   the types of XPM and XBM do not, although these files are C source code, so they are
   named in the code. `canShow()` asks `QImageReader`, which knows the installed plugins.
+- **Saved pages.** `QueryWidget::loadPages()` keeps the files of the pages, so that they
+  are not lost in a crash, and remembers their names. `savePages()` saves a loaded page
+  under its old name and deletes the files that are no longer needed. `QueryPage::clear()`
+  forgets the name, as a new query has nothing to do with the old file. If a loaded page
+  cannot be saved, its previous file stays in the session.
 - **Make errors.** `MakeDlg` sets the fixed font of the system for its output and its list
   of errors. The fonts of the preferences do not apply to them.
 - **Call trees** query a function when its node is opened for the first time.
@@ -106,8 +111,8 @@ in the menu of the file tree.
 | `kscope.query.resultsmenu` | Menu shown, chosen action                                                        |
 | `kscope.query.driver`      | Start and end of queries                                                         |
 | `kscope.query.viewdlg`     | Queries of the results dialogue                                                  |
-| `kscope.query.page`        | Pages created, saved and loaded, bad files, history                              |
-| `kscope.query.widget`      | Pages added and closed, page menu                                                |
+| `kscope.query.page`        | Pages created, saved and loaded, names used again, bad files, history            |
+| `kscope.query.widget`      | Pages added, closed and loaded, page menu, files kept or removed                 |
 | `kscope.query.symbol`      | Hint queries                                                                     |
 | `kscope.calltree.tree`     | Nodes queried, trees saved                                                       |
 | `kscope.make`              | Start of make, errors, failures to run                                           |
@@ -121,7 +126,7 @@ in the menu of the file tree.
 | Test          | Source                      | Checks                                                                                                            |
 |---------------|-----------------------------|-------------------------------------------------------------------------------------------------------------------|
 | `queryviews`  | `tests/tst_queryviews.cpp`  | Results, sorting, filter, next and previous, copy, relative paths, saved pages, history, call trees, make errors  |
-| `querywidget` | `tests/tst_querywidget.cpp` | Pages, captions, lock, closing, page menu                                                                         |
+| `querywidget` | `tests/tst_querywidget.cpp` | Pages, captions, lock, closing, page menu, saved pages and their files                                            |
 | `lists`       | `tests/tst_lists.cpp`       | Search order and keys, file list and tree, kinds of images, relative paths, project files, tag list, symbol hints |
 
 Widgets that start cscope themselves run `tests/fixtures/fake-cscope.sh` in these tests.

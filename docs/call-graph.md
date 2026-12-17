@@ -70,9 +70,20 @@ Open windows are saved with the project
 ([format](formats.md#5-saved-call-trees-and-call-graphs)). `CallTreeDlg::load()` reads
 them with a bison and flex parser, `src/dotparse.ypp` and `src/dotscan.lpp`.
 
+- `CallTreeDlg::store()` writes the file. A new window gets a name from
+  `SessionFile::freeName()`, and a restored one uses its file again. `QSaveFile` replaces
+  the file only after everything was written. If this fails, a restored window stays in
+  the session with its previous file.
+- `Encoder::quoteName()` puts names that are not C identifiers in quotes, in the saved
+  files and in the input of dot.
 - `yyinit()` resets the state of the parser and the scanner, so that a bad file does not
   break the next one.
-- Files that are missing, have another version or cannot be parsed are logged and dropped.
+- Files that are missing, have another version or cannot be parsed are logged and dropped
+  from the session. The files themselves stay.
+- `GraphWidget::addNode()` knows multi-call nodes by the form of their names, so that they
+  work again after loading.
+- The lists in the grammar are left recursive. With right recursion, the stack of the
+  parser limits the number of calls to about 10000.
 - The file is deleted when the user closes the window.
 
 Save As writes the graph as a dot file, which KScope does not read again.
@@ -82,8 +93,8 @@ Save As writes the graph as a dot file, which KScope does not read again.
 | Category                  | Messages                                                                |
 |---------------------------|-------------------------------------------------------------------------|
 | `kscope.calltree.graph`   | Nodes, drawing, zoom, rotation, queries; failures of dot and of exports |
-| `kscope.calltree.dlg`     | Load, store, export, view; files that cannot be read                    |
-| `kscope.calltree.manager` | Number of windows, windows saved, files dropped                         |
+| `kscope.calltree.dlg`     | Load, store, export, view; files that cannot be read or written         |
+| `kscope.calltree.manager` | Number of windows, windows saved, files kept or dropped                 |
 | `kscope.app.progress`     | Progress dialogue                                                       |
 
 ## Tests
@@ -91,7 +102,7 @@ Save As writes the graph as a dot file, which KScope does not read again.
 | Test        | Source                    | Checks                                                                                            |
 |-------------|---------------------------|---------------------------------------------------------------------------------------------------|
 | `callgraph` | `tests/tst_callgraph.cpp` | Items, layout from recorded and real dot output, menus, tooltips, zoom, rotation, export, colours |
-| `calltree`  | `tests/tst_calltree.cpp`  | Saving and loading, bad files, views, life time of windows, graph preferences, progress dialogue  |
+| `calltree`  | `tests/tst_calltree.cpp`  | Saving and loading any name and text, old and bad files, views, windows, preferences, progress    |
 
 `tests/fixtures/fake-dot.sh` stands in for dot and prints the file named by
 `KSCOPE_FAKE_DOT_OUT`. `tests/fixtures/calltree/main1` is the example of the format

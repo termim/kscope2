@@ -47,4 +47,4 @@ The user can decide to freeze the contents of the history recorded by the curren
 
 Navigational commands (**Go → Next Position** and **Go → Previous Position**) always apply to the active history page. This is usually the unlocked history page, but may also be a locked one. This happens after the active page is locked, and before a new page is created due to a jump in the code. Other locked pages can still be used by manually selecting location records from these pages. Such a selection will move the editing cursor to the appropriate location, and hence add an entry in the active history page.
 
-As with query pages, locked history pages are saved when a project is closed, and restored when it is opened.
+As with query pages, locked history pages are saved when a project is closed, and restored when it is opened. They also come back after KScope has ended unexpectedly, as they were when the project was last closed.
