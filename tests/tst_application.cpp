@@ -88,6 +88,7 @@
 #include "historycombo.h"
 #include "imagepage.h"
 #include "imageviewerdlg.h"
+#include "loaderrordlg.h"
 #include "makedlg.h"
 #include "newprojectdlg.h"
 #include "openprojectdlg.h"
@@ -268,6 +269,30 @@ void answerFileQuestion(QObject* pContext, QMessageBox::StandardButton button,
 		*pText = pBox->text();
 		*pDetails = pBox->detailedText();
 		pBox->button(button)->click();
+	});
+}
+
+/**
+ * Closes the dialogue on saved pages that were not restored.
+ * @param	pContext	An object living as long as the calling test function
+ * @param	pText		Receives the text of the dialogue
+ * @param	pFiles		Receives the rows of its list
+ * @param	pCheckable	Receives the number of rows that can be checked
+ */
+void closeLoadError(QObject* pContext, QString* pText, QStringList* pFiles,
+	int* pCheckable)
+{
+	onDialog<LoadErrorDlg>(pContext, [=](LoadErrorDlg* pDlg) {
+		*pCheckable = 0;
+		for (int i = 0; i < pDlg->m_pFileList->count(); i++) {
+			const QListWidgetItem* pItem = pDlg->m_pFileList->item(i);
+			*pFiles << pItem->text();
+			if (pItem->data(Qt::CheckStateRole).isValid())
+				(*pCheckable)++;
+		}
+
+		*pText = pDlg->m_pTextLabel->text();
+		pDlg->m_pCloseButton->click();
 	});
 }
 
@@ -1488,6 +1513,7 @@ private slots:
 	void temporaryProject();
 	void projectOf162();
 	void damagedPageReported();
+	void pageListedTwice();
 	void createHiddenProject();
 	void createNamedProject();
 	void createInExistingDir();
@@ -5968,7 +5994,7 @@ void TestApplication::temporaryProject()
 
 /**
  * A project written by KScope 1.6.2 opens with its files, cursors and
- * bookmarks. Its saved pages and call trees are not restored, which one message
+ * bookmarks. Its saved pages and call trees are not restored, which one dialogue
  * tells, but can be queried again.
  */
 void TestApplication::projectOf162()
@@ -5977,7 +6003,9 @@ void TestApplication::projectOf162()
 		"Definition_of_log_msg1", "History_1", "run_app1"};
 	Sandbox box;
 	QObject context;
-	QString sText, sDetails;
+	QString sText;
+	QStringList slFiles;
+	int nCheckable = 0;
 	QVERIFY(box.create());
 	QVERIFY(box.useSavedProject());
 
@@ -5995,16 +6023,16 @@ void TestApplication::projectOf162()
 	fileProj.close();
 
 	QVERIFY(box.openWindow());
-	answerFileQuestion(&context, QMessageBox::Ok, &sText, &sDetails);
+	closeLoadError(&context, &sText, &slFiles, &nCheckable);
 	QVERIFY(box.openProject());
 	QTRY_VERIFY(!sText.isEmpty());
 	QVERIFY2(sText.startsWith(QLatin1String("4 saved query pages or call trees "
 		"could not be restored.")), qPrintable(sText));
-	QStringList slDetails = sDetails.split('\n');
 	QStringList slExpected = slPages;
-	slDetails.sort();
+	slFiles.sort();
 	slExpected.sort();
-	QCOMPARE(slDetails, slExpected);
+	QCOMPARE(slFiles, slExpected);
+	QCOMPARE(nCheckable, 4);
 	QVERIFY(box.m_pWindow->windowTitle().startsWith(
 		QLatin1String("baseline")));
 	QCOMPARE(box.m_pWindow->findChild<FileList*>()->getList()
@@ -6040,24 +6068,27 @@ void TestApplication::projectOf162()
 			QString(sSaved).replace(QLatin1String("$SAMPLE"), box.root()));
 	}
 	QVERIFY(box.openProject());
-	QVERIFY(box.m_pWindow->findChildren<QMessageBox*>().isEmpty());
+	QVERIFY(box.m_pWindow->findChildren<LoadErrorDlg*>().isEmpty());
 }
 
 /**
  * A damaged page is reported when the project is opened. A new project and a
- * page whose file is missing give no message.
+ * page whose file is missing give no message. The dialogue can delete the
+ * damaged file, and the same query can be saved again.
  */
 void TestApplication::damagedPageReported()
 {
 	const QString sFile = QStringLiteral("Definition_of_log_msg1");
 	Sandbox box;
 	QObject context;
-	QString sText, sDetails;
+	QString sText;
+	QStringList slFiles;
+	int nCheckable = 0;
 	QVERIFY(box.create());
 	QVERIFY(box.openWindow());
 	QVERIFY(box.openProject());
 	const auto messages = [&box]() {
-		return box.m_pWindow->findChildren<QMessageBox*>().size();
+		return box.m_pWindow->findChildren<LoadErrorDlg*>().size();
 	};
 	QCOMPARE(messages(), 0);
 
@@ -6076,16 +6107,88 @@ void TestApplication::damagedPageReported()
 
 	QVERIFY(storePage());
 	QVERIFY(QFile::resize(sPath, 50));
-	answerFileQuestion(&context, QMessageBox::Ok, &sText, &sDetails);
+	closeLoadError(&context, &sText, &slFiles, &nCheckable);
 	QVERIFY(box.openProject());
 	QTRY_VERIFY(!sText.isEmpty());
 	QVERIFY2(sText.startsWith(QLatin1String("1 saved query page or call tree "
 		"could not be restored.")), qPrintable(sText));
-	QCOMPARE(sDetails, sFile);
+	QCOMPARE(slFiles, QStringList{sFile});
+	QCOMPARE(nCheckable, 1);
 	QCOMPARE(QFileInfo(sPath).size(), 50);
 
-	// The message is deleted when it is closed
+	// The dialogue is deleted when it is closed
 	QTRY_COMPARE(messages(), 0);
+
+	// The damaged file is still there, so a new page gets another name
+	QVERIFY(storePage());
+	QCOMPARE(box.session().readEntry("QueryFiles", QStringList()),
+		QStringList{"Definition_of_log_msg2"});
+	const QString sPath2 = box.projDir() + "/Definition_of_log_msg2";
+	QVERIFY(QFile::resize(sPath2, 50));
+	bool bDeleted = false;
+	onDialog<LoadErrorDlg>(&context, [&](LoadErrorDlg* pDlg) {
+		pDlg->m_pDetailsButton->click();
+		pDlg->m_pFileList->item(0)->setCheckState(Qt::Checked);
+		pDlg->m_pDeleteButton->click();
+		bDeleted = pDlg->m_pFileList->count() == 0 && pDlg->isVisible();
+		pDlg->m_pCloseButton->click();
+	});
+	QVERIFY(box.openProject());
+	QTRY_VERIFY(bDeleted);
+	QVERIFY(!QFile::exists(sPath2));
+	QTRY_COMPARE(messages(), 0);
+	QVERIFY(box.closeProject());
+	QVERIFY(box.openProject());
+	QCOMPARE(messages(), 0);
+
+	// The name is free again
+	QVERIFY(storePage());
+	QCOMPARE(box.session().readEntry("QueryFiles", QStringList()),
+		QStringList{"Definition_of_log_msg2"});
+	QVERIFY(box.openProject());
+	QCOMPARE(messages(), 0);
+	QVERIFY(box.findTab(QStringLiteral("Definition of log_msg")) >= 0);
+}
+
+/**
+ * A file that is listed as a query page and as a call tree is reported only if
+ * neither could load it, and only once.
+ */
+void TestApplication::pageListedTwice()
+{
+	const QString sFile = QStringLiteral("Definition_of_log_msg1");
+	Sandbox box;
+	QObject context;
+	QString sText;
+	QStringList slFiles;
+	int nCheckable = 0;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.query(CscopeFrontend::Definition, QStringLiteral("log_msg")));
+	box.queries()->slotLockCurrent(true);
+	QVERIFY(box.closeProject());
+
+	const auto listTwice = [&box, &sFile]() {
+		KConfigGroup grp = box.session();
+		grp.writeEntry("QueryFiles", QStringList{sFile, sFile});
+		grp.writeEntry("CallTreeFiles", QStringList{sFile});
+		return syncConfig(*grp.config());
+	};
+	QVERIFY(listTwice());
+	QVERIFY(box.openProject());
+	QVERIFY(box.m_pWindow->findChildren<LoadErrorDlg*>().isEmpty());
+	QVERIFY(box.findTab(QStringLiteral("Definition of log_msg")) >= 0);
+	QVERIFY(box.callTrees().isEmpty());
+	QVERIFY(box.closeProject());
+
+	QVERIFY(QFile::resize(box.projDir() + '/' + sFile, 50));
+	QVERIFY(listTwice());
+	closeLoadError(&context, &sText, &slFiles, &nCheckable);
+	QVERIFY(box.openProject());
+	QTRY_VERIFY(!sText.isEmpty());
+	QVERIFY2(sText.startsWith(QLatin1Char('1')), qPrintable(sText));
+	QCOMPARE(slFiles, QStringList{sFile});
 }
 
 /**
@@ -6621,6 +6724,8 @@ void TestApplication::fileCheckNothing()
 	Sandbox box;
 	QObject context;
 	QString sText;
+	QStringList slFiles;
+	int nCheckable = 0;
 	QVERIFY(box.create());
 	QVERIFY(box.openWindow());
 	QVERIFY(box.openProject());
@@ -6628,10 +6733,10 @@ void TestApplication::fileCheckNothing()
 	QVERIFY(!box.messages()->isVisible());
 	QCOMPARE(box.fileButtons(), QString());
 
-	// The message about the pages of 1.6.2 is another one
+	// The dialogue about the pages of 1.6.2 is another one
 	QVERIFY(box.closeProject());
 	QVERIFY(box.useSavedProject());
-	answerMessageBox(&context, QMessageBox::Ok, &sText);
+	closeLoadError(&context, &sText, &slFiles, &nCheckable);
 	QVERIFY(box.openProject());
 	QTRY_VERIFY(!sText.isEmpty());
 	QVERIFY(box.waitChecked());

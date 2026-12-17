@@ -5,7 +5,8 @@
 * New: The program is built with CMake instead of the autotools (see INSTALL)
 * New: Projects of KScope 1.6 open with their open files and bookmarks. Locked queries,
   history pages and call trees are saved in a new format (JSON), and those of KScope 1.6
-  are not restored. A message names their files, which stay in the project directory
+  are not restored. A message names their files and can delete them; otherwise they stay
+  in the project directory
 * New: The settings of KScope 1.6 are copied on the first start. The window layout,
   toolbars and changed shortcuts are not taken over
 * New: KScope shows its handbook itself, without the KDE help centre

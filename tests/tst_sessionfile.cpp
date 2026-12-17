@@ -58,6 +58,10 @@ private slots:
 	void unreadable();
 	void missingFile();
 	void writeFails();
+	void deleteFile_data();
+	void deleteFile();
+	void deleteForbidden();
+	void deleteFails();
 };
 
 /**
@@ -254,6 +258,10 @@ void TestSessionFile::missingFile()
 	QVERIFY(!SessionFile::isUnreadable(sProject, "../victim"));
 	QVERIFY(!SessionFile::isUnreadable(sProject, ".."));
 	QVERIFY(!SessionFile::isUnreadable(sProject, ""));
+
+	// A directory is no saved page
+	QVERIFY(QDir(sProject).mkdir("dir"));
+	QVERIFY(!SessionFile::isUnreadable(sProject, "dir"));
 }
 
 /**
@@ -282,6 +290,116 @@ void TestSessionFile::writeFails()
 
 	QVERIFY(!bWritten);
 	QCOMPARE(readFile(sPath), QByteArray("previous"));
+}
+
+void TestSessionFile::deleteFile_data()
+{
+	QTest::addColumn<QString>("sName");
+	QTest::addColumn<bool>("bReadOnly");
+	QTest::addColumn<bool>("bAllowed");
+
+	QTest::newRow("page") << "page1" << false << true;
+	QTest::newRow("read-only page") << "page1" << true << true;
+	QTest::newRow("1.6 name") << "Functions_calling_<global>1" << false << true;
+	QTest::newRow("project file") << "cscope.proj" << false << false;
+	QTest::newRow("backup") << "cscope.proj.bak" << false << false;
+	QTest::newRow("file list") << "cscope.files" << false << false;
+	QTest::newRow("database") << "cscope.out" << false << false;
+	QTest::newRow("outside") << "../victim" << false << false;
+}
+
+/**
+ * Pages can be deleted, also if they are read-only. The files of the project
+ * and those in other directories cannot.
+ */
+void TestSessionFile::deleteFile()
+{
+	QFETCH(QString, sName);
+	QFETCH(bool, bReadOnly);
+	QFETCH(bool, bAllowed);
+	QTemporaryDir dir;
+	QString sError("previous");
+
+	QVERIFY(dir.isValid());
+	QVERIFY(QDir(dir.path()).mkdir("project"));
+	const QString sProject = dir.filePath("project");
+	const QString sPath = sProject + '/' + sName;
+	QVERIFY(writeFile(sPath, "x"));
+	if (bReadOnly)
+		QVERIFY(QFile::setPermissions(sPath, QFile::ReadOwner));
+
+	QVERIFY(SessionFile::deleteState(sProject, sName) == (bAllowed ?
+		SessionFile::DeleteState::Allowed : SessionFile::DeleteState::InUse));
+	if (!bAllowed) {
+		QTest::ignoreMessage(QtWarningMsg,
+			QRegularExpression("not deleted, used by the project"));
+	}
+	QCOMPARE(SessionFile::remove(sProject, sName, &sError), bAllowed);
+	QCOMPARE(sError, QString());
+	QCOMPARE(QFile::exists(sPath), !bAllowed);
+}
+
+/**
+ * A file without read permission and a file in a read-only directory are kept.
+ * A file that is already gone counts as deleted in both cases.
+ */
+void TestSessionFile::deleteForbidden()
+{
+	QTemporaryDir dir;
+	QString sError;
+
+	QVERIFY(dir.isValid());
+	const QString sPath = dir.filePath("page1");
+	QVERIFY(writeFile(sPath, "x"));
+	QVERIFY(SessionFile::remove(dir.path(), "gone", &sError));
+	QCOMPARE(sError, QString());
+
+	QVERIFY(QFile::setPermissions(sPath, QFile::WriteOwner));
+	if (QFileInfo(sPath).isReadable())
+		QSKIP("The user can read every file");
+
+	const QRegularExpression reWarning("not deleted, no permission");
+	QVERIFY(SessionFile::isUnreadable(dir.path(), "page1"));
+	QVERIFY(SessionFile::deleteState(dir.path(), "page1") ==
+		SessionFile::DeleteState::NoPermission);
+	QTest::ignoreMessage(QtWarningMsg, reWarning);
+	QVERIFY(!SessionFile::remove(dir.path(), "page1", &sError));
+	QCOMPARE(sError, QString());
+	QVERIFY(QFile::exists(sPath));
+
+	QVERIFY(QFile::setPermissions(sPath, QFile::ReadOwner | QFile::WriteOwner));
+	QVERIFY(QFile::setPermissions(dir.path(),
+		QFile::ReadOwner | QFile::ExeOwner));
+	const SessionFile::DeleteState state = SessionFile::deleteState(dir.path(),
+		"page1");
+	QTest::ignoreMessage(QtWarningMsg, reWarning);
+	const bool bRemoved = SessionFile::remove(dir.path(), "page1", &sError);
+	const bool bGone = SessionFile::remove(dir.path(), "gone", &sError);
+	QVERIFY(QFile::setPermissions(dir.path(),
+		QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
+
+	QVERIFY(state == SessionFile::DeleteState::NoPermission);
+	QVERIFY(!bRemoved);
+	QVERIFY(bGone);
+	QCOMPARE(sError, QString());
+	QVERIFY(QFile::exists(sPath));
+}
+
+/**
+ * The error of the system is returned if it refuses to delete. A directory
+ * cannot be deleted as a file.
+ */
+void TestSessionFile::deleteFails()
+{
+	QTemporaryDir dir;
+	QString sError;
+
+	QVERIFY(dir.isValid());
+	QVERIFY(QDir(dir.path()).mkdir("page1"));
+	QTest::ignoreMessage(QtWarningMsg, QRegularExpression("cannot delete"));
+	QVERIFY(!SessionFile::remove(dir.path(), "page1", &sError));
+	QVERIFY(!sError.isEmpty());
+	QVERIFY(QFileInfo(dir.filePath("page1")).isDir());
 }
 
 QTEST_GUILESS_MAIN(TestSessionFile)

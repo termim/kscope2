@@ -2,8 +2,8 @@
  * tst_forms: Qt Test for the Designer forms. Sets up every form that
  * has no custom widget, checks its key widgets and the connections kept in the
  * forms, and exercises the simple dialogs: NewProjectDlg (with AutoCompletionDlg), SearchResultsDlg,
- * ScanProgressDlg, CscopeMsgDlg, WelcomeDlg, ImageViewerDlg, UpdateDirDlg and the
- * path field of OpenProjectDlg.
+ * ScanProgressDlg, CscopeMsgDlg, WelcomeDlg, ImageViewerDlg, UpdateDirDlg,
+ * LoadErrorDlg and the path field of OpenProjectDlg.
  *
  * See docs/forms.md.
  */
@@ -14,8 +14,12 @@
 #include <QApplication>
 #include <QCompleter>
 #include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QListWidget>
 #include <QRegularExpression>
 #include <QSignalSpy>
+#include <QTemporaryDir>
 #include <QTimer>
 #include <QtTest>
 #include <KLocalizedString>
@@ -23,6 +27,7 @@
 #include "cscopemsgdlg.h"
 #include "historycombo.h"
 #include "imageviewerdlg.h"
+#include "loaderrordlg.h"
 #include "newprojectdlg.h"
 #include "openprojectdlg.h"
 #include "scanprogressdlg.h"
@@ -35,6 +40,7 @@
 #include "ui_cscopemsglayout.h"
 #include "ui_graphpreflayout.h"
 #include "ui_imageviewerlayout.h"
+#include "ui_loaderrorlayout.h"
 #include "ui_newprojectlayout.h"
 #include "ui_openprojectlayout.h"
 #include "ui_prefcolorlayout.h"
@@ -72,6 +78,31 @@ void closeNextModal()
 		if (QWidget* pWidget = QApplication::activeModalWidget())
 			pWidget->close();
 	});
+}
+
+// Creates a file with some contents
+bool createFile(const QString& sPath)
+{
+	QFile file(sPath);
+
+	return file.open(QIODevice::WriteOnly) && file.write("x") == 1;
+}
+
+// Returns the texts of all rows
+QStringList rowTexts(const QListWidget* pList)
+{
+	QStringList slTexts;
+
+	for (int i = 0; i < pList->count(); i++)
+		slTexts << pList->item(i)->text();
+	return slTexts;
+}
+
+// Returns true if a checkbox is drawn for the row
+bool hasCheckBox(const QListWidgetItem* pItem)
+{
+	return pItem->data(Qt::CheckStateRole).isValid() &&
+		(pItem->flags() & Qt::ItemIsUserCheckable);
 }
 
 // Returns the child of pParent named sName if it is of class sClass
@@ -117,6 +148,11 @@ private slots:
 	void imageViewerDialog();
 	void updateDirDialog_data();
 	void updateDirDialog();
+	void loadErrorDetails();
+	void loadErrorText();
+	void loadErrorDelete();
+	void loadErrorBlocked();
+	void loadErrorEnter();
 };
 
 void TestForms::initTestCase()
@@ -145,6 +181,11 @@ void TestForms::setupAll_data()
 		<< form<QDialog, Ui::ImageViewerLayout>() << "ImageViewerLayout"
 		<< QStringList({"m_pProgramURL:UrlRequester",
 			"m_pOKButton:QPushButton"});
+	QTest::newRow("loaderror")
+		<< form<QDialog, Ui::LoadErrorLayout>() << "LoadErrorLayout"
+		<< QStringList({"m_pTextLabel:QLabel", "m_pFileList:QListWidget",
+			"m_pDetailsButton:QPushButton", "m_pDeleteButton:QPushButton",
+			"m_pCloseButton:QPushButton"});
 	QTest::newRow("newproject")
 		<< form<QDialog, Ui::NewProjectLayout>() << "NewProjectLayout"
 		<< QStringList({"m_pTypesList:QListWidget",
@@ -793,6 +834,207 @@ void TestForms::updateDirDialog()
 	dlg.m_pCancelButton->click();
 	QVERIFY(!dlg.isVisible());
 	QCOMPARE(dlg.result(), int(QDialog::Rejected));
+}
+
+/**
+ * The details show the list above the buttons and the button that deletes files.
+ * The dialogue grows and shrinks with them, and the checks are kept.
+ */
+void TestForms::loadErrorDetails()
+{
+	QTemporaryDir dir;
+	const QStringList slFiles{"a1", "b1", "c1", "d1", "e1"};
+	QVERIFY(dir.isValid());
+	for (const QString& sFile : slFiles)
+		QVERIFY(createFile(dir.filePath(sFile)));
+
+	LoadErrorDlg dlg(dir.path(), slFiles);
+	dlg.show();
+	QVERIFY(!dlg.m_pFileList->isVisible());
+	QVERIFY(!dlg.m_pDeleteButton->isVisible());
+	QVERIFY(dlg.m_pCloseButton->hasFocus() ||
+		dlg.focusWidget() == dlg.m_pCloseButton);
+	QCOMPARE(rowTexts(dlg.m_pFileList), slFiles);
+	for (int i = 0; i < slFiles.size(); i++) {
+		QVERIFY(hasCheckBox(dlg.m_pFileList->item(i)));
+		QCOMPARE(dlg.m_pFileList->item(i)->checkState(), Qt::Unchecked);
+	}
+	const int nHeight = dlg.height();
+
+	dlg.m_pDetailsButton->click();
+	QCoreApplication::processEvents();
+	QVERIFY(dlg.m_pFileList->isVisible());
+	QVERIFY(dlg.m_pDeleteButton->isVisible());
+	QVERIFY(!dlg.m_pDeleteButton->isEnabled());
+	QCOMPARE(dlg.m_pDetailsButton->text(), QStringLiteral("Hide Details..."));
+	QVERIFY(dlg.height() > nHeight);
+	QVERIFY(dlg.m_pFileList->viewport()->height() >=
+		4 * dlg.m_pFileList->sizeHintForRow(0));
+	QVERIFY(dlg.m_pTextLabel->geometry().bottom() <
+		dlg.m_pFileList->geometry().top());
+	QVERIFY(dlg.m_pFileList->geometry().bottom() <
+		dlg.m_pDeleteButton->geometry().top());
+
+	// The button follows the checks
+	dlg.m_pFileList->item(1)->setCheckState(Qt::Checked);
+	QVERIFY(dlg.m_pDeleteButton->isEnabled());
+	dlg.m_pFileList->item(1)->setCheckState(Qt::Unchecked);
+	QVERIFY(!dlg.m_pDeleteButton->isEnabled());
+	dlg.m_pFileList->item(1)->setCheckState(Qt::Checked);
+
+	dlg.resize(700, 600);
+	dlg.m_pDetailsButton->click();
+	QCoreApplication::processEvents();
+	QVERIFY(!dlg.m_pFileList->isVisible());
+	QVERIFY(!dlg.m_pDeleteButton->isVisible());
+	QCOMPARE(dlg.m_pDetailsButton->text(), QStringLiteral("Show Details..."));
+	QCOMPARE(dlg.height(), nHeight);
+	QCOMPARE(dlg.m_pFileList->item(1)->checkState(), Qt::Checked);
+
+	dlg.m_pCloseButton->click();
+	QVERIFY(!dlg.isVisible());
+	for (const QString& sFile : slFiles)
+		QVERIFY(QFile::exists(dir.filePath(sFile)));
+}
+
+/**
+ * The title, and the text for one and for several files.
+ */
+void TestForms::loadErrorText()
+{
+	LoadErrorDlg dlgOne("/no/such/project", {"a1"});
+	QCOMPARE(dlgOne.windowTitle(), QStringLiteral("Load Pages Error"));
+	QCOMPARE(dlgOne.m_pTextLabel->text(), QStringLiteral("1 saved query page or "
+		"call tree could not be restored. It was saved by an older version of "
+		"KScope, is damaged, or cannot be read."));
+	QVERIFY(!dlgOne.m_pIconLabel->pixmap().isNull());
+
+	LoadErrorDlg dlgTwo("/no/such/project", {"a1", "b1"});
+	QCOMPARE(dlgTwo.m_pTextLabel->text(), QStringLiteral("2 saved query pages "
+		"or call trees could not be restored. They were saved by an older "
+		"version of KScope, are damaged, or cannot be read."));
+}
+
+/**
+ * Only the checked files are deleted, also one that is already gone. The
+ * dialogue stays open.
+ */
+void TestForms::loadErrorDelete()
+{
+	QTemporaryDir dir;
+	QVERIFY(dir.isValid());
+	const QStringList slFiles{"a1", "b1", "c1"};
+	for (const QString& sFile : slFiles)
+		QVERIFY(createFile(dir.filePath(sFile)));
+
+	LoadErrorDlg dlg(dir.path(), slFiles);
+	const QString sText = dlg.m_pTextLabel->text();
+	dlg.show();
+	dlg.m_pDetailsButton->click();
+	dlg.m_pFileList->item(0)->setCheckState(Qt::Checked);
+	dlg.m_pFileList->item(2)->setCheckState(Qt::Checked);
+	QVERIFY(QFile::remove(dir.filePath("c1")));
+	dlg.m_pDeleteButton->click();
+
+	QCOMPARE(rowTexts(dlg.m_pFileList), QStringList{"b1"});
+	QVERIFY(!QFile::exists(dir.filePath("a1")));
+	QVERIFY(QFile::exists(dir.filePath("b1")));
+	QVERIFY(dlg.isVisible());
+	QVERIFY(!dlg.m_pDeleteButton->isEnabled());
+	QCOMPARE(dlg.m_pTextLabel->text(), sText);
+
+	dlg.m_pFileList->item(0)->setCheckState(Qt::Checked);
+	dlg.m_pDeleteButton->click();
+	QCOMPARE(dlg.m_pFileList->count(), 0);
+	QVERIFY(!QFile::exists(dir.filePath("b1")));
+	QVERIFY(dlg.isVisible());
+	QVERIFY(!dlg.m_pDeleteButton->isEnabled());
+}
+
+/**
+ * A file that cannot be deleted has no checkbox and shows the reason, also if
+ * this turns out only when it should be deleted.
+ */
+void TestForms::loadErrorBlocked()
+{
+	QTemporaryDir dir;
+	QVERIFY(dir.isValid());
+	QVERIFY(createFile(dir.filePath("cscope.proj")));
+	QVERIFY(createFile(dir.filePath("dir1")));
+
+	LoadErrorDlg dlg(dir.path(), {"cscope.proj", "dir1"});
+	dlg.show();
+	dlg.m_pDetailsButton->click();
+	QCOMPARE(dlg.m_pFileList->item(0)->text(),
+		QStringLiteral("cscope.proj (used by the project)"));
+	QVERIFY(!hasCheckBox(dlg.m_pFileList->item(0)));
+
+	// The system does not delete a directory as a file
+	QListWidgetItem* pItem = dlg.m_pFileList->item(1);
+	QVERIFY(hasCheckBox(pItem));
+	pItem->setCheckState(Qt::Checked);
+	QVERIFY(QFile::remove(dir.filePath("dir1")));
+	QVERIFY(QDir(dir.path()).mkdir("dir1"));
+	QTest::ignoreMessage(QtWarningMsg, QRegularExpression("cannot delete"));
+	dlg.m_pDeleteButton->click();
+	QCOMPARE(dlg.m_pFileList->count(), 2);
+	QVERIFY(!hasCheckBox(pItem));
+	QVERIFY2(QRegularExpression("^dir1 \\(.+\\)$").match(pItem->text())
+		.hasMatch(), qPrintable(pItem->text()));
+	QVERIFY(!pItem->text().contains("permissions problem"));
+	QVERIFY(!dlg.m_pDeleteButton->isEnabled());
+
+	// Permissions
+	QVERIFY(createFile(dir.filePath("a1")));
+	QVERIFY(createFile(dir.filePath("b1")));
+	QVERIFY(QFile::setPermissions(dir.filePath("b1"), QFile::WriteOwner));
+	if (QFileInfo(dir.filePath("b1")).isReadable())
+		QSKIP("The user can read every file");
+
+	LoadErrorDlg dlgPerm(dir.path(), {"a1", "b1"});
+	QListWidgetItem* pAllowed = dlgPerm.m_pFileList->item(0);
+	QVERIFY(hasCheckBox(pAllowed));
+	QCOMPARE(dlgPerm.m_pFileList->item(1)->text(),
+		QStringLiteral("b1 (permissions problem)"));
+	QVERIFY(!hasCheckBox(dlgPerm.m_pFileList->item(1)));
+
+	pAllowed->setCheckState(Qt::Checked);
+	const QFile::Permissions perms = QFile::permissions(dir.path());
+	QVERIFY(QFile::setPermissions(dir.path(),
+		QFile::ReadOwner | QFile::ExeOwner));
+	QTest::ignoreMessage(QtWarningMsg,
+		QRegularExpression("not deleted, no permission"));
+	dlgPerm.m_pDeleteButton->click();
+	QVERIFY(QFile::setPermissions(dir.path(), perms));
+	QCOMPARE(pAllowed->text(), QStringLiteral("a1 (permissions problem)"));
+	QVERIFY(!hasCheckBox(pAllowed));
+	QVERIFY(!dlgPerm.m_pDeleteButton->isEnabled());
+	QVERIFY(QFile::exists(dir.filePath("a1")));
+}
+
+/**
+ * Enter closes the dialogue and never deletes a file.
+ */
+void TestForms::loadErrorEnter()
+{
+	QTemporaryDir dir;
+	QVERIFY(dir.isValid());
+	QVERIFY(createFile(dir.filePath("a1")));
+
+	LoadErrorDlg dlg(dir.path(), {"a1"});
+	dlg.show();
+	QTest::keyClick(dlg.focusWidget(), Qt::Key_Return);
+	QVERIFY(!dlg.isVisible());
+
+	dlg.show();
+	dlg.m_pDetailsButton->click();
+	dlg.m_pFileList->setFocus();
+	dlg.m_pFileList->setCurrentRow(0);
+	QTest::keyClick(dlg.m_pFileList, Qt::Key_Space);
+	QCOMPARE(dlg.m_pFileList->item(0)->checkState(), Qt::Checked);
+	QTest::keyClick(dlg.m_pFileList, Qt::Key_Return);
+	QVERIFY(!dlg.isVisible());
+	QVERIFY(QFile::exists(dir.filePath("a1")));
 }
 
 QTEST_MAIN(TestForms)

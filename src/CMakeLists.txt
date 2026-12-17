@@ -13,7 +13,7 @@ set(kscope_app_SRCS
     main.cpp kscope.cpp kscopeactions.cpp kscopepixmaps.cpp tabwidget.cpp
     searchlist.cpp progressdlg.cpp
     historycombo.cpp urlrequester.cpp pathcompleter.cpp welcomedlg.cpp
-    handbookdlg.cpp imageviewerdlg.cpp)
+    handbookdlg.cpp imageviewerdlg.cpp loaderrordlg.cpp)
 set(kscope_config_SRCS
     kscopeconfig.cpp preferencesdlg.cpp prefcolor.cpp preffont.cpp preffrontend.cpp
     prefopt.cpp)
@@ -71,7 +71,8 @@ message(STATUS "kscope: ${_n_unique} sources in ${CMAKE_CURRENT_SOURCE_DIR}")
 # ki18n_wrap_ui makes uic use tr2i18n (gettext).
 set(KSCOPE_UI_FORMS
     autocompletionlayout.ui bookmarkslayout.ui calltreelayout.ui cscopemsglayout.ui
-    fileviewlayout.ui graphpreflayout.ui imageviewerlayout.ui makelayout.ui
+    fileviewlayout.ui graphpreflayout.ui imageviewerlayout.ui loaderrorlayout.ui
+    makelayout.ui
     newprojectlayout.ui openprojectlayout.ui prefcolorlayout.ui preffontlayout.ui preffrontendlayout.ui
     prefoptlayout.ui projectfileslayout.ui queryviewlayout.ui querywidgetlayout.ui
     scanprogresslayout.ui searchresultslayout.ui symbollayout.ui updatedirlayout.ui

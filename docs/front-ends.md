@@ -58,8 +58,10 @@ database build that was waiting for the check starts.
 and checks the names in a project file ([File names](formats.md#file-names)). `read()` and
 `write()` handle the JSON files: they check or add the format and the version, and a file
 is replaced only after everything was written. `isUnreadable()` tells whether a file that
-could not be loaded exists. The code is in this module because both the query pages and
-the call trees use it, and it needs no user interface.
+could not be loaded exists. `deleteState()` decides whether the user may delete such a
+file, and `remove()` deletes it ([rules](formats.md#files-that-cannot-be-loaded)). The
+code is in this module because both the query pages and the call trees use it, and it
+needs no user interface.
 
 ## Tokens
 
@@ -110,11 +112,11 @@ backslash as an escape and splits the default arguments (`DEF_CTAGS_COMMAND`) wr
 
 ## Logging
 
-| Category                  | Messages                                                                                  |
-|---------------------------|-------------------------------------------------------------------------------------------|
-| `kscope.frontend`         | Start and end of processes, arguments, program paths, parser decisions                    |
-| `kscope.frontend.records` | The running number of each record                                                         |
-| `kscope.session`          | Names of session files that were changed or refused, files that cannot be read or written |
+| Category                  | Messages                                                                                                                     |
+|---------------------------|------------------------------------------------------------------------------------------------------------------------------|
+| `kscope.frontend`         | Start and end of processes, arguments, program paths, parser decisions                                                       |
+| `kscope.frontend.records` | The running number of each record                                                                                            |
+| `kscope.session`          | Names of session files that were changed or refused, files that cannot be read or written, files deleted for the user or not |
 
 ## Tests
 

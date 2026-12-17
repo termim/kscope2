@@ -98,7 +98,7 @@ The tests are Qt Tests and scripts in `tests/`. Those that show widgets run on Q
 |------------------|-------------|-----------------------------------------------------------------------------------------|
 | `tool-output`    | `tools`     | The installed cscope, ctags, dot and make give the output recorded in `tests/tooldata/` |
 | `encoder`        | `unit`      | Quoted names in the input and output of dot                                             |
-| `sessionfile`    | `unit`      | Names, reading and writing of saved query pages and call trees                          |
+| `sessionfile`    | `unit`      | Names, reading, writing and deleting of saved query pages and call trees                |
 | `frontends`      | `unit`      | Command lines and parsers of the [front-ends](front-ends.md#tests)                      |
 | `project`        | `unit`      | [Project files](project.md#tests), also those written by KScope 1.6                     |
 | `dirscanner`     | `unit`      | The source tree scanner                                                                 |

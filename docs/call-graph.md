@@ -82,7 +82,8 @@ Open windows are saved with the project as JSON
   `TreeWidget::isQueried()` decides whether its calls are known.
 - Files that are missing, damaged or of an older version are logged and dropped from the
   session. The files themselves stay. `CallTreeManager::loadOpenDialogs()` returns the
-  names of those that exist, and `KScope` shows them in a message.
+  names of those that exist, and `KScope` shows them in a dialogue, where the user can
+  [delete them](formats.md#files-that-cannot-be-loaded).
 - `GraphWidget::addNode()` knows multi-call nodes by the form of their names, so that they
   work again after loading.
 - The file is deleted when the user closes the window.

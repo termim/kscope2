@@ -1,0 +1,119 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<ui version="4.0" stdsetdef="1">
+ <author />
+ <comment />
+ <exportmacro />
+ <class>LoadErrorLayout</class>
+ <widget class="QDialog" name="LoadErrorLayout">
+  <property name="windowTitle">
+   <string>Load Pages Error</string>
+  </property>
+  <layout class="QVBoxLayout">
+   <item>
+    <layout class="QHBoxLayout" stretch="0,1">
+     <item>
+      <widget class="QLabel" name="m_pIconLabel">
+       <property name="alignment">
+        <set>Qt::AlignHCenter|Qt::AlignTop</set>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QLabel" name="m_pTextLabel">
+       <property name="minimumSize">
+        <size>
+         <width>360</width>
+         <height>0</height>
+        </size>
+       </property>
+       <property name="textFormat">
+        <enum>Qt::PlainText</enum>
+       </property>
+       <property name="wordWrap">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <widget class="QListWidget" name="m_pFileList">
+     <property name="visible">
+      <bool>false</bool>
+     </property>
+     <property name="selectionMode">
+      <enum>QAbstractItemView::NoSelection</enum>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <layout class="QHBoxLayout">
+     <item>
+      <widget class="QPushButton" name="m_pDetailsButton">
+       <property name="text">
+        <string>Show Details...</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <spacer name="spacer1">
+       <property name="sizeHint">
+        <size>
+         <width>40</width>
+         <height>21</height>
+        </size>
+       </property>
+       <property name="sizeType">
+        <enum>QSizePolicy::Expanding</enum>
+       </property>
+       <property name="orientation">
+        <enum>Qt::Horizontal</enum>
+       </property>
+      </spacer>
+     </item>
+     <item>
+      <widget class="QPushButton" name="m_pDeleteButton">
+       <property name="visible">
+        <bool>false</bool>
+       </property>
+       <property name="enabled">
+        <bool>false</bool>
+       </property>
+       <property name="text">
+        <string>Delete Selected</string>
+       </property>
+       <property name="autoDefault">
+        <bool>false</bool>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="m_pCloseButton">
+       <property name="text">
+        <string>Close</string>
+       </property>
+       <property name="default">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+  </layout>
+ </widget>
+ <layoutdefault spacing="6" margin="11" />
+ <tabstops>
+  <tabstop>m_pFileList</tabstop>
+  <tabstop>m_pDetailsButton</tabstop>
+  <tabstop>m_pDeleteButton</tabstop>
+  <tabstop>m_pCloseButton</tabstop>
+ </tabstops>
+ <connections>
+  <connection>
+   <sender>m_pCloseButton</sender>
+   <signal>clicked()</signal>
+   <receiver>LoadErrorLayout</receiver>
+   <slot>reject()</slot>
+  </connection>
+ </connections>
+</ui>

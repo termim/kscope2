@@ -53,7 +53,7 @@ kscope/
 | src/frontend.h/.cpp       | `QProcess`-based base class of the tool front-ends                |
 | src/cscopefrontend.h/.cpp | Cscope process control, queries and output parsing                |
 | src/datafiles.h/.cpp      | Finds the `kscope_config` script and the handbook                 |
-| src/sessionfile.h/.cpp    | Names, reading and writing of saved query pages and call trees    |
+| src/sessionfile.h/.cpp    | Names, reading, writing, deleting of saved pages and call trees   |
 | src/projectmanager.h/.cpp | Project create/open/close                                         |
 | src/project.h/.cpp        | Reads and writes `cscope.proj`                                    |
 | src/dirscanner.h/.cpp     | Source tree scanning on a `QThread`, progress via signals         |
@@ -71,6 +71,7 @@ kscope/
 | src/imagepage.h/.cpp      | One image, read only, in an editor tab                            |
 | src/handbookdlg.h/.cpp    | Handbook viewer for Help > KScope Handbook                        |
 | src/imageviewerdlg.h/.cpp | Asks which program should open images                             |
+| src/loaderrordlg.h/.cpp   | Lists saved pages that cannot be loaded and deletes their files   |
 | src/imagefile.h/.cpp      | Tells whether a file is an image, is text or can be shown         |
 | src/CMakeLists.txt        | Module source lists, `kscope_core`, `kscope`, install rules       |
 | tests/CMakeLists.txt      | Registration of all tests                                         |

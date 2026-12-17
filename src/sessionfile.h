@@ -42,9 +42,21 @@ Q_DECLARE_LOGGING_CATEGORY(lcSession)
  */
 namespace SessionFile
 {
+	/** Tells whether the user may delete a file that could not be loaded. */
+	enum class DeleteState {
+		/** The file can be deleted. */
+		Allowed,
+		/** The file cannot be read, or its directory cannot be changed. */
+		NoPermission,
+		/** The file belongs to the project itself, or is outside of it. */
+		InUse
+	};
+
 	QString freeName(const QString& sDir, const QString& sBase, int nFirst = 1);
 	bool isValidName(const QString& sName);
 	bool isUnreadable(const QString& sDir, const QString& sName);
+	DeleteState deleteState(const QString& sDir, const QString& sName);
+	bool remove(const QString& sDir, const QString& sName, QString* pError);
 	bool read(const QString& sPath, const QString& sFormat, QJsonObject& obj);
 	bool write(const QString& sPath, const QString& sFormat, QJsonObject obj);
 }

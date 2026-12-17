@@ -129,13 +129,82 @@ bool SessionFile::isValidName(const QString& sName)
  * Does not log a refused name, as isValidName() has done so before.
  * @param	sDir	The project directory
  * @param	sName	The name of the file that failed to load
- * @return	true if the file exists, so that it must be damaged or of an older
- *			version, false if it is missing or its name is not allowed
+ * @return	true if the file exists, so that it must be damaged, of an older
+ *			version or without read permission, false if it is missing, is no
+ *			file or its name is not allowed
  */
 bool SessionFile::isUnreadable(const QString& sDir, const QString& sName)
 {
 	return isLocalName(sName) &&
-		QFileInfo::exists(sDir + QLatin1Char('/') + sName);
+		QFileInfo(sDir + QLatin1Char('/') + sName).isFile();
+}
+
+/**
+ * Determines whether the user may delete a file that could not be loaded.
+ * The names come from the project file, which may list any file. Those that
+ * start with "cscope." are the project file and its backups, the file list and
+ * the database.
+ * @param	sDir	The project directory
+ * @param	sName	The name of the file
+ * @return	Whether the file can be deleted, or why not. A missing file gives
+ *			NoPermission, as it cannot be read
+ */
+SessionFile::DeleteState SessionFile::deleteState(const QString& sDir,
+	const QString& sName)
+{
+	if (!isLocalName(sName) || sName.startsWith(QLatin1String("cscope.")))
+		return DeleteState::InUse;
+
+	// Deleting a file changes its directory
+	if (!QFileInfo(sDir + QLatin1Char('/') + sName).isReadable() ||
+		!QFileInfo(sDir).isWritable()) {
+		return DeleteState::NoPermission;
+	}
+
+	return DeleteState::Allowed;
+}
+
+/**
+ * Deletes a file that could not be loaded, for good.
+ * @param	sDir	The project directory
+ * @param	sName	The name of the file
+ * @param	pError	Receives the error of the system if deleting fails. It is
+ *					empty if the file may not be deleted (@see deleteState())
+ * @return	true if the file is gone, also if it did not exist, false otherwise
+ */
+bool SessionFile::remove(const QString& sDir, const QString& sName,
+	QString* pError)
+{
+	const QString sPath = sDir + QLatin1Char('/') + sName;
+	const DeleteState state = deleteState(sDir, sName);
+
+	pError->clear();
+
+	if (state == DeleteState::InUse) {
+		qCWarning(lcSession) << "not deleted, used by the project:" << sPath;
+		return false;
+	}
+
+	// Comes before the permissions, as a missing file is not readable
+	if (!QFileInfo::exists(sPath)) {
+		qCDebug(lcSession) << "already deleted:" << sPath;
+		return true;
+	}
+
+	if (state == DeleteState::NoPermission) {
+		qCWarning(lcSession) << "not deleted, no permission:" << sPath;
+		return false;
+	}
+
+	QFile file(sPath);
+	if (!file.remove()) {
+		*pError = file.errorString();
+		qCWarning(lcSession) << "cannot delete" << sPath << *pError;
+		return false;
+	}
+
+	qCDebug(lcSession) << "deleted" << sPath;
+	return true;
 }
 
 /**

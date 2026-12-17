@@ -63,6 +63,7 @@
 #include "filelist.h"
 #include "imagefile.h"
 #include "imageviewerdlg.h"
+#include "loaderrordlg.h"
 #include "querywidget.h"
 #include "editormanager.h"
 #include "cscopefrontend.h"
@@ -1057,7 +1058,8 @@ void KScope::openLastProject()
  * Reopens all files which were open when the project was last closed.
  * In order to reduce the time required by this operation, the GUI of all
  * but the last editor part is not merged with that of the main window.
- * A message names the saved query pages and call trees that cannot be read.
+ * A dialogue names the saved query pages and call trees that cannot be read,
+ * and can delete their files.
  */
 void KScope::restoreSession()
 {
@@ -1103,26 +1105,34 @@ void KScope::restoreSession()
 	m_pEditTabs->setBookmarks(sess.fllBookmarks);	
 	
 	// Load previously stored queries and call trees
-	const QStringList slUnreadable =
-		m_pQueryWidget->loadPages(pProj->getPath(), sess.slQueryFiles) +
-		m_pCallTreeMgr->loadOpenDialogs(pProj->getPath(), sess.slCallTreeFiles);
+	const QStringList slBadPages = m_pQueryWidget->loadPages(pProj->getPath(),
+		sess.slQueryFiles);
+	const QStringList slBadTrees = m_pCallTreeMgr->loadOpenDialogs(
+		pProj->getPath(), sess.slCallTreeFiles);
+	QStringList slUnreadable;
+	for (const QString& sName : slBadPages + slBadTrees) {
+		// A file listed as both was loaded if only one of the two reports it.
+		// The user must not delete it
+		if (sess.slQueryFiles.contains(sName) &&
+			sess.slCallTreeFiles.contains(sName) &&
+			slBadPages.contains(sName) != slBadTrees.contains(sName)) {
+			qCDebug(lcApp) << "not reported, as it was loaded:" << sName;
+			continue;
+		}
+
+		slUnreadable += sName;
+	}
+
+	slUnreadable.removeDuplicates();
 	if (slUnreadable.isEmpty())
 		return;
 	
 	// The next session does not list these files: this is the only message
 	qCWarning(lcApp) << "saved pages not restored:" << slUnreadable.size()
 		<< slUnreadable;
-	QMessageBox* pBox = new QMessageBox(QMessageBox::Information,
-		i18n("KScope"), i18np("%1 saved query page or call tree could not be "
-			"restored. It was saved by an older version of KScope, or is "
-			"damaged. The file is still in the project directory.",
-			"%1 saved query pages or call trees could not be restored. They "
-			"were saved by an older version of KScope, or are damaged. The "
-			"files are still in the project directory.", slUnreadable.size()),
-		QMessageBox::Ok, this);
-	pBox->setAttribute(Qt::WA_DeleteOnClose);
-	pBox->setDetailedText(slUnreadable.join('\n'));
-	pBox->open();
+	LoadErrorDlg* pDlg = new LoadErrorDlg(pProj->getPath(), slUnreadable, this);
+	pDlg->setAttribute(Qt::WA_DeleteOnClose);
+	pDlg->open();
 }
 
 /**

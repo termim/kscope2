@@ -169,17 +169,21 @@ is nothing to change, and calls `Project::updateFileList()` after OK.
   `32-apps-kscope.png` as the icon of the application, which all windows and dialogues
   use.
 - **Drops.** Only local files are opened.
+- **Saved pages.** If saved query pages or call trees cannot be loaded,
+  `restoreSession()` opens `LoadErrorDlg` with their names. It does not wait for the
+  dialogue, so the project continues to open. A file that is listed as both and was
+  loaded as one of them is left out, as deleting it would lose a good page.
 - **Titles** of separate windows end with the name of the program, which Qt adds on X11.
 
 ## Logging
 
-| Category              | Messages                                                                                                                                                                                                                                            |
-|-----------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `kscope.app`          | Menus built, dock layout restored or default, session restored, saved pages that were not restored, files opened as image or in an editor, image program and folders opened, start and result of the check of the file list and of Update Directory |
-| `kscope.app.actions`  | Actions created, state of the action groups                                                                                                                                                                                                         |
-| `kscope.app.pixmaps`  | Pictures and icons loaded, missing icons                                                                                                                                                                                                            |
-| `kscope.app.main`     | Command line, languages, last project                                                                                                                                                                                                               |
-| `kscope.project.open` | Recent projects listed and removed                                                                                                                                                                                                                  |
+| Category              | Messages                                                                                                                                                                                                                                                            |
+|-----------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `kscope.app`          | Menus built, dock layout restored or default, session restored, saved pages that were not restored or not reported, files opened as image or in an editor, image program and folders opened, start and result of the check of the file list and of Update Directory |
+| `kscope.app.actions`  | Actions created, state of the action groups                                                                                                                                                                                                                         |
+| `kscope.app.pixmaps`  | Pictures and icons loaded, missing icons                                                                                                                                                                                                                            |
+| `kscope.app.main`     | Command line, languages, last project                                                                                                                                                                                                                               |
+| `kscope.project.open` | Recent projects listed and removed                                                                                                                                                                                                                                  |
 
 ## Tests
 

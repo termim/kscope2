@@ -1,6 +1,6 @@
 # Forms and dialogs
 
-KScope has 22 Qt Designer forms, `src/*.ui`. Each is used by a class that inherits the
+KScope has 23 Qt Designer forms, `src/*.ui`. Each is used by a class that inherits the
 generated `Ui::` class.
 
 ## Dialog pattern
@@ -26,7 +26,7 @@ XDlg::XDlg(QWidget* pParent) : QDialog(pParent)
 }
 ```
 
-- The base class is that of the form: `QDialog` (14 forms) or `QWidget` (8 forms:
+- The base class is that of the form: `QDialog` (15 forms) or `QWidget` (8 forms:
   `calltree`, `fileview`, `make`, `prefcolor`, `preffont`, `preffrontend`, `prefopt` and
   `querywidget`).
 - The `Ui::` class is inherited publicly, because other classes use some widgets of a
@@ -47,6 +47,11 @@ XDlg::XDlg(QWidget* pParent) : QDialog(pParent)
 - A checkable `QGroupBox` disables its children while it is not checked, also when it is
   shown. `UpdateDirDlg` enables its lists again, so that the user can scroll them before
   deciding.
+- `LoadErrorDlg` lists the saved pages that could not be loaded and deletes the checked
+  files with `SessionFile::remove()`. A file that cannot be deleted has no check state, so
+  that Qt draws no checkbox, and shows the reason. `autoDefault` is off for the button
+  that deletes, so that Enter never does it. `adjustSize()` fits the dialogue when the
+  details are shown or hidden; Qt would not make it smaller again.
 - Lists react to `itemActivated`. This is Enter and a double click, or a single click if
   the desktop is configured so.
 
@@ -136,23 +141,24 @@ entry is chosen.
 
 ## Logging
 
-| Category                     | Messages                                                      |
-|------------------------------|---------------------------------------------------------------|
-| `kscope.app.urlrequester`    | Mode and filter, file dialogue, completion                    |
-| `kscope.app.historycombo`    | Entries added, history set                                    |
-| `kscope.app.welcome`         | Clicked links of the Welcome message                          |
-| `kscope.query.cscopemsg`     | Size of each message, buttons shown for missing and new files |
-| `kscope.query.searchresults` | Accepted settings of the Search Results dialogue              |
-| `kscope.project`             | The New Project and Scan Progress dialogues                   |
-| `kscope.project.open`        | Recent projects, `cscope.proj` replaced by its directory      |
+| Category                     | Messages                                                                    |
+|------------------------------|-----------------------------------------------------------------------------|
+| `kscope.app.urlrequester`    | Mode and filter, file dialogue, completion                                  |
+| `kscope.app.historycombo`    | Entries added, history set                                                  |
+| `kscope.app.welcome`         | Clicked links of the Welcome message                                        |
+| `kscope.app.loaderror`       | Saved pages that can be deleted or not, numbers of deleted and failed files |
+| `kscope.query.cscopemsg`     | Size of each message, buttons shown for missing and new files               |
+| `kscope.query.searchresults` | Accepted settings of the Search Results dialogue                            |
+| `kscope.project`             | The New Project and Scan Progress dialogues                                 |
+| `kscope.project.open`        | Recent projects, `cscope.proj` replaced by its directory                    |
 
 ## Tests
 
-| Test           | Source                      | Checks                                                                                                                                                                                |
-|----------------|-----------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `forms-format` | `tests/check-forms.sh`      | Allowed classes, unique names, no messages from `uic`, `tr2i18n()` in the headers                                                                                                     |
-| `formwidgets`  | `tests/tst_formwidgets.cpp` | `expandPath()`, the completion and the history rules above                                                                                                                            |
-| `forms`        | `tests/tst_forms.cpp`       | The forms and their connections, `NewProjectDlg`, `SearchResultsDlg`, `ScanProgressDlg`, `CscopeMsgDlg`, `WelcomeDlg`, `ImageViewerDlg`, `UpdateDirDlg`, the path of `OpenProjectDlg` |
+| Test           | Source                      | Checks                                                                                                                                                                                                |
+|----------------|-----------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `forms-format` | `tests/check-forms.sh`      | Allowed classes, unique names, no messages from `uic`, `tr2i18n()` in the headers                                                                                                                     |
+| `formwidgets`  | `tests/tst_formwidgets.cpp` | `expandPath()`, the completion and the history rules above                                                                                                                                            |
+| `forms`        | `tests/tst_forms.cpp`       | The forms and their connections, `NewProjectDlg`, `SearchResultsDlg`, `ScanProgressDlg`, `CscopeMsgDlg`, `WelcomeDlg`, `ImageViewerDlg`, `UpdateDirDlg`, `LoadErrorDlg`, the path of `OpenProjectDlg` |
 
 ## See also
 

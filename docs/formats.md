@@ -190,8 +190,9 @@ project is opened. A name that starts with `History` belongs to a history page.
 The files stay while the project is open. If KScope ends without closing the project, the
 pages of the last time are therefore still there. When the project is closed, a loaded
 page is saved under its old name, and the files of loaded pages that are no longer needed
-are deleted. KScope deletes no other files, and replaces a file only after the new one was
-written completely.
+are deleted. KScope deletes other files only if the user asks for it
+([Files that cannot be loaded](#files-that-cannot-be-loaded)), and replaces a file only
+after the new one was written completely.
 
 ### File names
 
@@ -220,10 +221,24 @@ Saved query pages and call trees are JSON files in UTF-8, read and written by
 - A record has the keys `function`, `file`, `line` (a number) and `text`. The item "No
   results" of a query has only `function`.
 
-Files that exist but cannot be loaded, because they are damaged or were written by an
-older version, stay in the project directory. When the project is opened, one message
-gives their names. The next session does not list them, so the message appears once. A
-file that is missing gives no message.
+### Files that cannot be loaded
+
+Files that exist but cannot be loaded, because they are damaged, were written by an older
+version or cannot be read, stay in the project directory unless the user deletes them.
+When the project is opened, one dialogue gives their names and can delete them. The next
+session does not list them, so the dialogue appears once. A file that is missing gives no
+message, and neither does a file that is listed as a page and as a call tree if one of
+the two could be loaded.
+
+`SessionFile::deleteState()` decides which files can be deleted:
+
+| File                                              | Can be deleted            |
+|---------------------------------------------------|---------------------------|
+| Damaged, of another version, also if read-only    | Yes                       |
+| Not readable, or in a directory that is read-only | No, "permissions problem" |
+| Name starts with `cscope.` (files of the project) | No, "used by the project" |
+
+`SessionFile::remove()` checks this again. The files are deleted for good.
 
 ### Contents
 
