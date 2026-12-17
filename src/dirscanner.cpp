@@ -390,6 +390,9 @@ int DirScanner::scanDir(QDir& dir)
 	slDirFiles = dir.entryList(m_slNameFilters, filters,
 		QDir::Name | QDir::IgnoreCase);
 	for (const QString& sName : slDirFiles) {
+		if (m_bCancel)
+			return -1;
+
 		sFile = dir.absolutePath() + "/" + sName;
 
 		// Make sure an entry for this file does not exist

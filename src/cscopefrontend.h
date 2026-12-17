@@ -80,6 +80,7 @@ public:
 	 */
 	static void setSupArgs(uint nArgs) { s_nSupArgs = nArgs; }
 	static void setProgramPath(const QString&);
+	static QString notFoundMessage(const QString& sPath);
 	
 public slots:
 	void slotCancel();
@@ -89,6 +90,15 @@ signals:
 	 * Emitted when Cscope starts building the inverted index.
 	 */
 	void buildInvIndex();
+
+	/**
+	 * Emitted when Cscope cannot open a file of the project. Other messages are
+	 * reported by error().
+	 * @param	sPath	The path as Cscope prints it, which can differ from the
+	 *					entry in the file list. Relative paths belong to the project
+	 *					directory
+	 */
+	void fileNotFound(const QString& sPath);
 
 protected:
 	virtual ParseResult parseStdout(QString&, ParserDelim);

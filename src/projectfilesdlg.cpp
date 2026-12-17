@@ -192,6 +192,7 @@ void ProjectFilesDlg::slotScanProgress(int nFiles)
 		m_pScanDlg = new ScanProgressDlg(this);
 		connect(m_pScanDlg, &ScanProgressDlg::cancelled, this,
 			&ProjectFilesDlg::slotCancelDirScan);
+		m_pScanDlg->show();
 	}
 
 	// Set progress indication

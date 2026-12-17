@@ -27,26 +27,6 @@
    <item>
     <layout class="QHBoxLayout">
      <item>
-      <widget class="QPushButton" name="m_pRemoveButton">
-       <property name="text">
-        <string>Remove Missing Files</string>
-       </property>
-       <property name="autoDefault">
-        <bool>false</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QPushButton" name="m_pAddButton">
-       <property name="text">
-        <string>Add New Files</string>
-       </property>
-       <property name="autoDefault">
-        <bool>false</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
       <spacer name="spacer1">
        <property name="sizeHint">
         <size>
@@ -63,16 +43,12 @@
       </spacer>
      </item>
      <item>
-      <widget class="QPushButton" name="m_pClearButton">
+      <widget class="QPushButton" name="m_pCloseButton">
        <property name="text">
-        <string>Clear</string>
+        <string>Close</string>
        </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QPushButton" name="m_pHideButton">
-       <property name="text">
-        <string>Hide</string>
+       <property name="default">
+        <bool>true</bool>
        </property>
       </widget>
      </item>
@@ -81,4 +57,12 @@
   </layout>
  </widget>
  <layoutdefault spacing="6" margin="11" />
+ <connections>
+  <connection>
+   <sender>m_pCloseButton</sender>
+   <signal>clicked()</signal>
+   <receiver>CscopeMsgLayout</receiver>
+   <slot>reject()</slot>
+  </connection>
+ </connections>
 </ui>

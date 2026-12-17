@@ -145,7 +145,6 @@ private slots:
 	void searchResultsPersist();
 	void scanProgress();
 	void cscopeMsg();
-	void cscopeMsgActions();
 	void missingFiles();
 	void welcome();
 	void imageViewerDialog();
@@ -176,7 +175,7 @@ void TestForms::setupAll_data()
 	QTest::newRow("cscopemsg")
 		<< form<QDialog, Ui::CscopeMsgLayout>() << "CscopeMsgLayout"
 		<< QStringList({"m_pMsgText:QPlainTextEdit",
-			"m_pRemoveButton:QPushButton", "m_pAddButton:QPushButton"});
+			"m_pCloseButton:QPushButton"});
 	QTest::newRow("graphpref")
 		<< form<QDialog, Ui::GraphPrefLayout>() << "GraphPrefLayout"
 		<< QStringList({"m_pMaxDegSpin:QSpinBox"});
@@ -678,56 +677,19 @@ void TestForms::cscopeMsg()
 	QVERIFY(dlg.isVisible());
 	QCOMPARE(dlg.m_pMsgText->toPlainText(), QString("one\ntwo"));
 
-	dlg.m_pClearButton->click();
+	// Close keeps the messages until the next build
+	dlg.m_pCloseButton->click();
+	QVERIFY(!dlg.isVisible());
+	dlg.addText("three");
+	QVERIFY(dlg.isVisible());
+	QCOMPARE(dlg.m_pMsgText->toPlainText(), QString("one\ntwo\nthree"));
+
+	dlg.clear();
+	QVERIFY(!dlg.isVisible());
 	QVERIFY(dlg.m_pMsgText->toPlainText().isEmpty());
 
-	dlg.m_pHideButton->click();
-	QVERIFY(!dlg.isVisible());
-}
-
-// The buttons for missing and new files only appear on request, and only emit
-// signals
-void TestForms::cscopeMsgActions()
-{
-	CscopeMsgDlg dlg;
-	const auto shown = [&dlg](bool bRemove, bool bAdd) {
-		return dlg.m_pRemoveButton->isVisibleTo(&dlg) == bRemove &&
-			dlg.m_pAddButton->isVisibleTo(&dlg) == bAdd;
-	};
-
-	// Enter must not change the project
-	QVERIFY(!dlg.m_pRemoveButton->autoDefault());
-	QVERIFY(!dlg.m_pAddButton->autoDefault());
-
-	// A hidden dialogue stays hidden
-	dlg.setFileActions(true, true);
-	QVERIFY(!dlg.isVisible());
-	dlg.setFileActions(false, false);
-
-	dlg.addText("one");
-	QVERIFY(dlg.isVisible());
-	QVERIFY(shown(false, false));
-	dlg.setFileActions(true, false);
-	QVERIFY(shown(true, false));
-	dlg.setFileActions(false, true);
-	QVERIFY(shown(false, true));
-	dlg.setFileActions(true, true);
-	QVERIFY(shown(true, true));
-
-	QSignalSpy spyRemove(&dlg, &CscopeMsgDlg::removeMissingRequested);
-	QSignalSpy spyAdd(&dlg, &CscopeMsgDlg::addNewRequested);
-	dlg.m_pRemoveButton->click();
-	QCOMPARE(spyRemove.count(), 1);
-	QCOMPARE(spyAdd.count(), 0);
-	dlg.m_pAddButton->click();
-	QCOMPARE(spyRemove.count(), 1);
-	QCOMPARE(spyAdd.count(), 1);
-	QVERIFY(shown(true, true));
-	QVERIFY(dlg.isVisible());
-	QCOMPARE(dlg.m_pMsgText->toPlainText(), QString("one"));
-
-	dlg.setFileActions(false, false);
-	QVERIFY(shown(false, false));
+	// The window must not take the focus while the user types
+	QVERIFY(dlg.testAttribute(Qt::WA_ShowWithoutActivating));
 }
 
 // The text is drawn from the current lists, and the buttons only emit signals

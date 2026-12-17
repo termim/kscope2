@@ -40,7 +40,10 @@ const QString sSourceDir = QStringLiteral(KSCOPE_SOURCE_DIR);
 const QString sTrue = QStringLiteral("/bin/true");
 
 // Exposes the protected feeding entry points of each front-end.
-struct TCscope : CscopeFrontend { using Frontend::feedStdout; };
+struct TCscope : CscopeFrontend {
+	using Frontend::feedStdout;
+	using Frontend::feedStderr;
+};
 struct TCtags : CtagsFrontend { using Frontend::feedStdout; };
 struct TDot : DotFrontend { using Frontend::feedStdout; };
 struct TMake : MakeFrontend { using Frontend::feedStdout; };
@@ -145,6 +148,7 @@ private Q_SLOTS:
 	void cscopeQuery();
 	void cscopeBuildProgress();
 	void cscopeArguments();
+	void cscopeErrors();
 
 	void ctags_data();
 	void ctags();
@@ -269,6 +273,58 @@ void TestFrontends::cscopeArguments()
 	slExpected << QStringLiteral("-D");
 	QCOMPARE(csPatched.arguments(), slExpected);
 	waitDone(csPatched);
+}
+
+// Missing files are reported by a signal of their own
+void TestFrontends::cscopeErrors()
+{
+	CscopeFrontend::setProgramPath(sTrue);
+	CscopeFrontend::init(QDir::tempPath(), 0);
+	TCscope cs;
+	QStringList slFiles, slErrors;
+	connect(&cs, &CscopeFrontend::fileNotFound, &cs,
+		[&slFiles](const QString &s) { slFiles += s; });
+	connect(&cs, &Frontend::error, &cs,
+		[&slErrors](const QString &s) { slErrors += s; });
+	const auto feed = [&](const QList<QByteArray> &chunks) {
+		slFiles.clear();
+		slErrors.clear();
+		cs.rebuild();
+		for (const QByteArray &ba : chunks)
+			cs.feedStderr(ba);
+		waitDone(cs);
+	};
+
+	// Several files in one chunk, one of them with a space
+	QCOMPARE(CscopeFrontend::notFoundMessage("/r/a.c"),
+		QStringLiteral("cscope: cannot find file /r/a.c"));
+	feed({ CscopeFrontend::notFoundMessage("/r/a.c").toUtf8() + '\n' +
+		CscopeFrontend::notFoundMessage("../my b.c").toUtf8() + '\n' });
+	QCOMPARE(slFiles, (QStringList { "/r/a.c", "../my b.c" }));
+	QCOMPARE(slErrors, QStringList());
+
+	// A line split over two chunks
+	feed({ "cscope: cannot find", " file /r/a.c\n" });
+	QCOMPARE(slFiles, QStringList { "/r/a.c" });
+	QCOMPARE(slErrors, QStringList());
+
+	// Mixed with other messages
+	feed({ "cscope: -q option mismatch between command line and old symbol "
+		"database\ncscope: cannot find file /r/a.c\ncscope: no source files "
+		"found\n" });
+	QCOMPARE(slFiles, QStringList { "/r/a.c" });
+	QCOMPARE(slErrors, QStringList { "cscope: -q option mismatch between command "
+		"line and old symbol database\ncscope: no source files found" });
+
+	// Nothing but blank lines
+	feed({ "\n\n" });
+	QCOMPARE(slErrors, QStringList());
+
+	// An unfinished line does not reach the next build
+	feed({ "cscope: cannot fi" });
+	feed({ "cscope: cannot find file /r/b.c\n" });
+	QCOMPARE(slFiles, QStringList { "/r/b.c" });
+	QCOMPARE(slErrors, QStringList());
 }
 
 // --- ctags --------------------------------------------------------------------

@@ -50,13 +50,13 @@ class CscopeFrontend;
 class EditorPage;
 class ProgressDlg;
 class CscopeMsgDlg;
+class MissingFilesDlg;
 class DirScanner;
 class ScanProgressDlg;
 class MakeDlg;
 class CallTreeManager;
 class KScopeActions;
 class HandbookDlg;
-class LoadErrorDlg;
 
 /**
  * Defines the main window of KScope.
@@ -150,22 +150,18 @@ private:
 	/** A persistent dialog used to display error messages from Cscope. */
 	CscopeMsgDlg* m_pMsgDlg = nullptr;
 	
-	/** Lists the saved pages of the project that could not be loaded; null if
-		it is not open. */
-	QPointer<LoadErrorDlg> m_pLoadErrorDlg;
-
-	/** Compares the file list with the disk after a project was opened; null if
-		no check is running. */
-	DirScanner* m_pFileCheck = nullptr;
+	/** Shows missing files of the project that a Cscope run has reported. */
+	MissingFilesDlg* m_pMissingDlg = nullptr;
 	
-	/** Identifies the current check: results of older ones are ignored. */
-	int m_nFileCheck = 0;
+	/** Paths that the current Cscope run could not find, as Cscope prints them. */
+	QStringList m_slNotFound;
 	
-	/** Files of the project that do not exist, as they are listed. */
+	/** The files in m_pMissingDlg, as they are written in the file list. */
 	QStringList m_slMissing;
 	
-	/** Source files that are not in the project. */
-	QStringList m_slNew;
+	/** true while a project is opened and its saved session is not restored yet:
+		closing the project must not replace this session. */
+	bool m_bSessionPending = false;
 	
 	/** Compares the file list with one directory for Update Directory; null if
 		it is not running. */
@@ -249,10 +245,12 @@ private:
 	void clearBookmarksMenu();
 	bool showHandbook(QWidget*);
 	void runPostponedRebuild();
-	void startFileCheck();
-	void stopFileCheck();
-	void fileCheckDone();
-	void updateFileCheck();
+	void checkFileList();
+	bool removeMissing(QStringList& slMissing, QWidget* pParent);
+	bool addNew(QStringList& slNew, QWidget* pParent);
+	void showCscopeMissing();
+	void updateMissingDlg();
+	void clearCscopeResults();
 	static void dropObsolete(const QStringList&, QStringList&, QStringList&);
 	void dirScanProgress(int);
 	void dirScanDone(const QString&);
@@ -321,8 +319,6 @@ private slots:
 	void slotDropEvent(QDropEvent*);
 	void slotCscopeVerified(bool, uint);
 	void slotCscopeNotVerified();
-	void slotRemoveMissing();
-	void slotAddNew();
 };
 
 #endif

@@ -64,6 +64,7 @@
 #include "imagefile.h"
 #include "imageviewerdlg.h"
 #include "loaderrordlg.h"
+#include "missingfilesdlg.h"
 #include "querywidget.h"
 #include "editormanager.h"
 #include "cscopefrontend.h"
@@ -166,10 +167,17 @@ KScope::KScope(QWidget* pParent) : KXmlGuiWindow(pParent)
 	m_pFileView = new FileView(this);
 	m_pFileList = m_pFileView->getFileList();
 	m_pMsgDlg = new CscopeMsgDlg(this);
-	connect(m_pMsgDlg, &CscopeMsgDlg::removeMissingRequested, this,
-		&KScope::slotRemoveMissing);
-	connect(m_pMsgDlg, &CscopeMsgDlg::addNewRequested, this,
-		&KScope::slotAddNew);
+	
+	// Opens after each build that reports missing files, also while the user
+	// types: the keys must not go to its buttons
+	m_pMissingDlg = new MissingFilesDlg(MissingFilesDlg::CscopeRun, this);
+	m_pMissingDlg->setAttribute(Qt::WA_ShowWithoutActivating);
+	connect(m_pMissingDlg, &MissingFilesDlg::removeMissingRequested, this,
+		[this]() {
+			if (removeMissing(m_slMissing, m_pMissingDlg))
+				slotProjectFilesChanged();
+			updateMissingDlg();
+		});
 	
 	// Dock the query window at the bottom and the file view on the right of
 	// the editors. The object names identify the docks in saveState().
@@ -362,7 +370,6 @@ void KScope::releaseSharedIcons()
  */
 KScope::~KScope()
 {
-	stopFileCheck();
 	stopDirScan();
 	delete m_pCallTreeMgr;
 	delete m_pEditMgr;
@@ -625,9 +632,10 @@ void KScope::slotProjectProps()
 	// The missing and new files were found with the old settings
 	if (pProj->getSourceRoot() != sOldRoot ||
 		pProj->getFileTypes() != sOldTypes) {
-		stopFileCheck();
 		stopDirScan();
 	}
+	if (pProj->getSourceRoot() != sOldRoot)
+		clearCscopeResults();
 	
 	// Reset the CscopeFrontend class and the builder object
 	initCscope();
@@ -797,6 +805,9 @@ void KScope::slotRebuildDB()
 		m_pProgressDlg->setValue(0);
 	}
 	
+	// The windows show the results of the last run only
+	m_slNotFound.clear();
+	m_pMsgDlg->clear();
 	m_pCscopeBuild->rebuild();
 }
 
@@ -835,7 +846,15 @@ void KScope::slotProjectFilesChanged()
 	m_pFileList->clear();
 	m_pProjMgr->curProject()->loadFileList(m_pFileList);
 	m_pFileList->setUpdatesEnabled(true);
-	updateFileCheck();
+	
+	// Files that are not listed any more are not missing
+	if (!m_slMissing.isEmpty()) {
+		FileListCollector files;
+		QStringList slNew;
+		if (m_pProjMgr->curProject()->loadFileList(&files))
+			dropObsolete(files.m_slFiles, m_slMissing, slNew);
+		updateMissingDlg();
+	}
 	
 	// Rebuild the symbol database
 	if (isAutoRebuildEnabled())
@@ -897,6 +916,9 @@ void KScope::slotQuery(uint nType, bool bPrompt)
 /**
  * Opens a project.
  * If another project is currently active, it is closed first.
+ * Works in steps, each of which starts after the one before has ended: compares
+ * the file list with the disk, restores the session, and rebuilds the database.
+ * The dialogues of the first two steps block the main window.
  * @param	sDir	The directory of the project to open.
  */
 void KScope::openProject(const QString& sDir)
@@ -957,26 +979,44 @@ void KScope::openProject(const QString& sDir)
 		return;
 	}
 	
-	// Fill the file list with all files in the project. 
+	// 1. Compare the file list with the disk
+	qCDebug(lcApp) << "opening, step 1: check of the file list";
+	m_bSessionPending = true;
+	checkFileList();
+	
+	// The end of a desktop session closes the project even if a dialogue is open
+	if (m_pProjMgr->curProject() != pProj) {
+		qCDebug(lcApp) << "opening stopped: project closed";
+		return;
+	}
+	
+	// 2. Fill the file list with all files in the project, and restore the last
+	// session
+	qCDebug(lcApp) << "opening, step 2: session";
 	m_pFileList->setUpdatesEnabled(false);
 	pProj->loadFileList(m_pFileList);
 	m_pFileList->setUpdatesEnabled(true);
-	
-	// Restore the last session
 	restoreSession();
-	
-	// Look for missing and new files in the background
-	startFileCheck();
-	
-	// Rebuild the cross-reference database
-	if (isAutoRebuildEnabled()) {
-		// If Cscope installation was not yet verified, postpone the build
-		// process
-		if (m_bCscopeVerified)
-		slotRebuildDB();
-		else
-			m_bRebuildDB = true;
+	if (m_pProjMgr->curProject() != pProj) {
+		qCDebug(lcApp) << "opening stopped: project closed";
+		return;
 	}
+	
+	// 3. Rebuild the cross-reference database
+	if (!isAutoRebuildEnabled()) {
+		qCDebug(lcApp) << "opening, step 3: automatic rebuilding is off";
+		return;
+	}
+	
+	// If Cscope installation was not yet verified, postpone the build process
+	if (!m_bCscopeVerified) {
+		qCDebug(lcApp) << "opening, step 3: build waits for the verification";
+		m_bRebuildDB = true;
+		return;
+	}
+	
+	qCDebug(lcApp) << "opening, step 3: build";
+	slotRebuildDB();
 }
 
 /**
@@ -1123,6 +1163,9 @@ void KScope::restoreSession()
 		slUnreadable += sName;
 	}
 
+	// From now on, closing the project stores its session again
+	m_bSessionPending = false;
+
 	slUnreadable.removeDuplicates();
 	if (slUnreadable.isEmpty())
 		return;
@@ -1130,12 +1173,8 @@ void KScope::restoreSession()
 	// The next session does not list these files: this is the only message
 	qCWarning(lcApp) << "saved pages not restored:" << slUnreadable.size()
 		<< slUnreadable;
-	m_pLoadErrorDlg = new LoadErrorDlg(pProj->getPath(), slUnreadable, this);
-	m_pLoadErrorDlg->setAttribute(Qt::WA_DeleteOnClose);
-
-	// Not modal: it would block the error dialogue, which may open on top of it
-	// with the missing and new files
-	m_pLoadErrorDlg->show();
+	LoadErrorDlg dlg(pProj->getPath(), slUnreadable, this);
+	dlg.exec();
 }
 
 /**
@@ -1253,6 +1292,10 @@ void KScope::initCscope()
 	connect(m_pCscopeBuild, &CscopeFrontend::aborted, this,
 		&KScope::slotBuildAborted);
 
+	// Collect missing files until the end of the build
+	connect(m_pCscopeBuild, &CscopeFrontend::fileNotFound, this,
+		[this](const QString& sPath) { m_slNotFound.append(sPath); });
+
 	// Show errors in a modeless dialogue
 	connect(m_pCscopeBuild, &CscopeFrontend::error, this,
 		&KScope::slotCscopeError);
@@ -1292,14 +1335,20 @@ bool KScope::slotCloseProject()
 	}
 	
 	// The files that were found belong to this project
-	stopFileCheck();
 	stopDirScan();
 	
-	// So do the saved pages that could not be loaded
-	if (m_pLoadErrorDlg) {
-		qCDebug(lcApp) << "list of saved pages closed with the project";
-		delete m_pLoadErrorDlg;
-	}
+	// So does a build that has not started yet
+	m_timerRebuild.stop();
+	m_bRebuildDB = false;
+	
+	// A session that was not restored yet stays as it is: the windows are empty
+	const bool bStoreSession = !pProj->isTemporary() && !m_bSessionPending;
+	if (m_bSessionPending)
+		qCDebug(lcApp) << "session not stored, as it was not restored yet";
+	m_bSessionPending = false;
+	
+	// The windows with the results of cscope belong to this project, too
+	clearCscopeResults();
 
 	// Disable project-related actions
 	m_pActions->slotEnableProjectActions(false);
@@ -1318,7 +1367,7 @@ bool KScope::slotCloseProject()
 	}
 	
 	// Save session information for persistent projects
-	if (!pProj->isTemporary()) {
+	if (bStoreSession) {
 		m_pQueryWidget->savePages(pProj->getPath(), sess.slQueryFiles);
 		m_pCallTreeMgr->saveOpenDialogs(pProj->getPath(), sess.slCallTreeFiles);
 	}
@@ -1328,7 +1377,7 @@ bool KScope::slotCloseProject()
 	m_pCallTreeMgr->closeAll();
 	
 	// Store session information for persistent projects
-	if (!pProj->isTemporary())
+	if (bStoreSession)
 		((Project*)pProj)->storeSession(sess);
 	
 	// Close the project in the project manager, and terminate the Cscope
@@ -2257,12 +2306,79 @@ void KScope::slotBuildFinished(uint)
 	if (m_pProgressDlg) {
 		delete m_pProgressDlg;
 		m_pProgressDlg = nullptr;
+		showCscopeMissing();
 		return;
 	}
 	
 	// Show a message in the status bar
 	statusBar()->showMessage(i18n("Rebuilding the cross reference database..."
 		"Done!"), 3000);
+	showCscopeMissing();
+}
+
+/**
+ * Shows the files that the last Cscope run could not find. Files of the project
+ * that do not exist are listed in a window that can remove them. All others, such
+ * as files that cannot be read, are shown in the words of Cscope.
+ */
+void KScope::showCscopeMissing()
+{
+	ProjectBase* pProj = m_pProjMgr->curProject();
+	FileListCollector files;
+	QStringList slUnmatched;
+	
+	// The end of a build that was killed to start it again: the list belongs to
+	// the new one
+	if (!pProj || m_pCscopeBuild->isRunning())
+		return;
+	
+	m_slMissing.clear();
+	if (!m_slNotFound.isEmpty()) {
+		// The list of a temporary project cannot be changed
+		if (!pProj->isTemporary())
+			pProj->loadFileList(&files);
+		m_slMissing = DirScanner::missingEntries(files.m_slFiles, m_slNotFound,
+			pProj->getPath(), pProj->getSourceRoot(), &slUnmatched);
+	}
+	
+	qCDebug(lcApp) << "cscope run: files not found" << m_slNotFound.count()
+		<< "missing" << m_slMissing.count() << "unmatched"
+		<< slUnmatched.count();
+	
+	if (!slUnmatched.isEmpty()) {
+		QStringList slLines;
+		for (const QString& sPath : std::as_const(slUnmatched))
+			slLines << CscopeFrontend::notFoundMessage(sPath);
+		m_pMsgDlg->addText(slLines.join('\n'));
+	}
+	
+	// Closes the window if there are no files
+	updateMissingDlg();
+	if (!m_slMissing.isEmpty())
+		m_pMissingDlg->show();
+}
+
+/**
+ * Draws the window with the missing files of the last Cscope run again. Closes it
+ * if no files are left, but does not show it.
+ */
+void KScope::updateMissingDlg()
+{
+	ProjectBase* pProj = m_pProjMgr->curProject();
+	
+	m_pMissingDlg->setFiles(m_pProjMgr->getProjName(),
+		pProj ? pProj->getSourceRoot() : QString(), m_slMissing);
+}
+
+/**
+ * Drops the results of the last Cscope run, and closes the windows that show them.
+ */
+void KScope::clearCscopeResults()
+{
+	m_slNotFound.clear();
+	m_slMissing.clear();
+	updateMissingDlg();
+	m_pMsgDlg->clear();
 }
 
 /**
@@ -2459,18 +2575,21 @@ void KScope::slotFileOpened(EditorPage* pPage, const QString& sFilePath)
 }
 
 /**
- * Starts to compare the file list of the project with the disk.
- * The comparison runs in a thread, so that opening a project does not wait for
- * it. New files are not searched if the source root contains the home
- * directory, as this could take very long.
+ * Compares the file list of the project with the disk, and shows the missing and
+ * the new files in a modal dialogue.
+ * Returns when the comparison has ended and the dialogue is closed. The comparison
+ * runs in a thread; if it takes longer, a window with a Cancel button is shown.
+ * New files are not searched if the source root contains the home directory, as
+ * this could take very long.
  */
-void KScope::startFileCheck()
+void KScope::checkFileList()
 {
+	/** The time before the progress window appears, in milliseconds. */
+	const int PROGRESS_DELAY = 250;
+	
 	ProjectBase* pProj;
 	FileListCollector files;
 	QString sFilter;
-	
-	stopFileCheck();
 	
 	pProj = m_pProjMgr->curProject();
 	if (!pProj || pProj->isTemporary() || !pProj->loadFileList(&files))
@@ -2479,86 +2598,69 @@ void KScope::startFileCheck()
 	// A path that is listed twice should be reported once
 	files.m_slFiles.removeDuplicates();
 	
-	if (ProjectBase::containsHome(pProj->getSourceRoot()))
+	const QString sName = m_pProjMgr->getProjName();
+	const QString sRoot = pProj->getSourceRoot();
+	if (ProjectBase::containsHome(sRoot))
 		qCDebug(lcApp) << "file check: new files not searched";
 	else
 		sFilter = pProj->getFileTypes();
 	
-	qCDebug(lcApp) << "file check started: root" << pProj->getSourceRoot()
-		<< "types" << sFilter << "listed" << files.m_slFiles.count();
+	qCDebug(lcApp) << "file check started: root" << sRoot << "types" << sFilter
+		<< "listed" << files.m_slFiles.count();
 	
-	// A new scanner for each check: a queued signal of an old one must not
-	// read the results of this one while it runs
-	m_pFileCheck = new DirScanner(this);
-	connect(m_pFileCheck, &DirScanner::scanDone, this,
-		[this, nId = m_nFileCheck]() {
-			if (nId == m_nFileCheck)
-				fileCheckDone();
-		}, Qt::QueuedConnection);
-	m_pFileCheck->check(pProj->getPath(), pProj->getSourceRoot(), sFilter,
-		files.m_slFiles);
-}
-
-/**
- * Stops a running comparison of the file list, and drops its results.
- */
-void KScope::stopFileCheck()
-{
-	if (m_pFileCheck)
-		qCDebug(lcApp) << "file check stopped";
+	// The scanner is deleted first, as its thread sends signals to the window.
+	// A check reports only new files as progress, so no number is shown
+	ScanProgressDlg dlgProgress(this);
+	DirScanner scanner;
+	dlgProgress.m_pText->setText(i18n("Looking for missing and new files..."));
+	connect(&dlgProgress, &ScanProgressDlg::cancelled, &scanner,
+		&DirScanner::cancel, Qt::DirectConnection);
+	connect(&dlgProgress, &QDialog::rejected, &scanner, &DirScanner::cancel,
+		Qt::DirectConnection);
+	connect(&scanner, &DirScanner::scanDone, &dlgProgress, &QDialog::accept,
+		Qt::QueuedConnection);
+	scanner.check(pProj->getPath(), sRoot, sFilter, files.m_slFiles);
 	
-	// The destructor cancels the thread and waits for it
-	m_nFileCheck++;
-	delete m_pFileCheck;
-	m_pFileCheck = nullptr;
-	m_slMissing.clear();
-	m_slNew.clear();
-	m_pMsgDlg->setFileActions(false, false);
-}
-
-/**
- * Shows the missing and new files after the file list was compared with the
- * disk. The headings name the source root, and the paths are relative to it.
- */
-void KScope::fileCheckDone()
-{
-	const QString sName = m_pProjMgr->getProjName();
-	const QString sRoot = m_pProjMgr->curProject()->getSourceRoot();
-	QStringList slText;
+	// Small projects need no window
+	if (!scanner.wait(PROGRESS_DELAY)) {
+		qCDebug(lcApp) << "file check: progress shown";
+		dlgProgress.exec();
+		scanner.wait();
+	}
 	
-	// Lists the files below a heading (those outside the root stay absolute)
-	const auto addFiles = [&slText, &sRoot](const QString& sHeading,
-		const QStringList& slFiles) {
-		QString sText = sHeading;
-		for (const QString& sFile : slFiles)
-			sText += '\n' + ProjectBase::relativePath(sFile, sRoot);
-		slText << sText;
+	if (m_pProjMgr->curProject() != pProj)
+		return;
+	
+	if (scanner.wasCancelled()) {
+		qCDebug(lcApp) << "file check cancelled";
+		return;
+	}
+	
+	QStringList slMissing = scanner.getMissing();
+	QStringList slNew = scanner.getFiles();
+	qCDebug(lcApp) << "file check done: missing" << slMissing.count()
+		<< "new" << slNew.count();
+	if (slMissing.isEmpty() && slNew.isEmpty())
+		return;
+	
+	// The buttons change only the file list, as the build follows later. The
+	// dialogue closes when no files are left
+	MissingFilesDlg dlg(MissingFilesDlg::ProjectCheck, this);
+	const auto showFiles = [&]() {
+		dlg.setFiles(sName, sRoot, slMissing, slNew);
 	};
-	
-	// The signal is the last action of the thread: wait for it to exit
-	m_pFileCheck->wait();
-	m_slMissing = m_pFileCheck->getMissing();
-	m_slNew = m_pFileCheck->getFiles();
-	m_pFileCheck->deleteLater();
-	m_pFileCheck = nullptr;
-	
-	// The list may have changed in the meantime
-	updateFileCheck();
-	qCDebug(lcApp) << "file check done: missing" << m_slMissing.count()
-		<< "new" << m_slNew.count();
-	
-	if (!m_slMissing.isEmpty()) {
-		addFiles(i18np("One file of the project \"%2\" does not exist in %3:",
-			"%1 files of the project \"%2\" do not exist in %3:",
-			m_slMissing.count(), sName, sRoot), m_slMissing);
-	}
-	if (!m_slNew.isEmpty()) {
-		addFiles(i18np("One new source file in %3 is not in the project \"%2\":",
-			"%1 new source files in %3 are not in the project \"%2\":",
-			m_slNew.count(), sName, sRoot), m_slNew);
-	}
-	if (!slText.isEmpty())
-		m_pMsgDlg->addText(slText.join(QLatin1String("\n\n")));
+	connect(&dlg, &MissingFilesDlg::removeMissingRequested, this, [&]() {
+		removeMissing(slMissing, &dlg);
+		showFiles();
+	});
+	connect(&dlg, &MissingFilesDlg::addNewRequested, this, [&]() {
+		addNew(slNew, &dlg);
+		showFiles();
+	});
+	showFiles();
+	dlg.exec();
+	qCDebug(lcApp) << "file check closed: missing" << slMissing.count() << "new"
+		<< slNew.count();
 }
 
 /**
@@ -2582,106 +2684,97 @@ void KScope::dropObsolete(const QStringList& slListed, QStringList& slMissing,
 }
 
 /**
- * Drops found files that the current file list has made obsolete: missing files
- * that are not listed any more, and new files that are listed now. Shows the
- * buttons in the error dialogue for the others.
+ * Removes missing files from the project, after a question. Does not rebuild the
+ * database.
+ * @param	slMissing	The missing files, as they are listed. Those that exist again
+ *						and those that were removed are dropped; after a failure, the
+ *						user can try again
+ * @param	pParent		The parent widget of the messages
+ * @return	true if files were removed, false otherwise
  */
-void KScope::updateFileCheck()
-{
-	ProjectBase* pProj;
-	FileListCollector files;
-	
-	if (m_slMissing.isEmpty() && m_slNew.isEmpty()) {
-		m_pMsgDlg->setFileActions(false, false);
-		return;
-	}
-	
-	pProj = m_pProjMgr->curProject();
-	if (pProj && pProj->loadFileList(&files))
-		dropObsolete(files.m_slFiles, m_slMissing, m_slNew);
-	
-	m_pMsgDlg->setFileActions(!m_slMissing.isEmpty(), !m_slNew.isEmpty());
-}
-
-/**
- * Removes the missing files from the project, after a question.
- * This slot is connected to the removeMissingRequested() signal of the error
- * dialogue.
- */
-void KScope::slotRemoveMissing()
+bool KScope::removeMissing(QStringList& slMissing, QWidget* pParent)
 {
 	ProjectBase* pProj;
 	FileListCollector files;
 	QString sText;
 	
 	pProj = m_pProjMgr->curProject();
-	if (!pProj || pProj->isTemporary() || m_slMissing.isEmpty())
-		return;
+	if (!pProj || pProj->isTemporary() || slMissing.isEmpty())
+		return false;
 	
 	// Files may be back since the check, for example after mounting a disk
-	m_slMissing.removeIf([pProj](const QString& sFile) {
+	slMissing.removeIf([pProj](const QString& sFile) {
 		return !DirScanner::isMissing(sFile, pProj->getPath(),
 			pProj->getSourceRoot());
 	});
-	updateFileCheck();
-	if (m_slMissing.isEmpty()) {
+	if (slMissing.isEmpty()) {
+		qCDebug(lcApp) << "missing files exist again";
 		statusBar()->showMessage(i18n("The missing files exist again"), 3000);
-		return;
+		return false;
 	}
+	
+	// A build that ends while the question is open can replace the list. Only
+	// the files of the question may be removed
+	const QStringList slRemove = slMissing;
 	
 	sText = i18np("Would you like to remove the missing file from the project?",
 		"Would you like to remove %1 missing files from the project?",
-		m_slMissing.count());
+		slRemove.count());
 	pProj->loadFileList(&files);
 	files.m_slFiles.removeDuplicates();
-	if (m_slMissing.count() == files.m_slFiles.count()) {
+	if (slRemove.count() == files.m_slFiles.count()) {
 		sText += '\n' + i18n("None of the files of the project was found. Please "
 			"check first that the disk with the files is available.");
 	}
 	
 	// The project may be closed while the question is open
-	const int nId = m_nFileCheck;
-	if (QMessageBox::question(m_pMsgDlg, i18n("KScope"), sText,
+	if (QMessageBox::question(pParent, i18n("KScope"), sText,
 		QMessageBox::Yes | QMessageBox::No, QMessageBox::No) !=
-		QMessageBox::Yes || nId != m_nFileCheck) {
-		return;
+		QMessageBox::Yes || m_pProjMgr->curProject() != pProj) {
+		return false;
 	}
 	
-	const qsizetype nFiles = m_slMissing.count();
-	if (!static_cast<Project*>(pProj)->updateFileList(m_slMissing, {})) {
+	if (!static_cast<Project*>(pProj)->updateFileList(slRemove, {})) {
 		qCWarning(lcApp) << "cannot remove missing files";
-		QMessageBox::critical(m_pMsgDlg, i18n("KScope"),
+		QMessageBox::critical(pParent, i18n("KScope"),
 			i18n("Failed to write the file list."));
-		return;
+		return false;
 	}
 	
-	qCDebug(lcApp) << "missing files removed:" << nFiles;
-	slotProjectFilesChanged();
+	const QSet<QString> setRemoved(slRemove.begin(), slRemove.end());
+	slMissing.removeIf([&setRemoved](const QString& sFile) {
+		return setRemoved.contains(sFile);
+	});
+	qCDebug(lcApp) << "missing files removed:" << slRemove.count();
+	return true;
 }
 
 /**
- * Adds the new files to the project.
- * Asks no question, as the error dialogue shows the files. This slot is
- * connected to the addNewRequested() signal of this dialogue.
+ * Adds new files to the project. Asks no question, as a dialogue shows the files.
+ * Does not rebuild the database.
+ * @param	slNew	The paths of the files. Empty afterwards; after a failure, the
+ *					user can try again
+ * @param	pParent	The parent widget of the messages
+ * @return	true if files were added, false otherwise
  */
-void KScope::slotAddNew()
+bool KScope::addNew(QStringList& slNew, QWidget* pParent)
 {
 	ProjectBase* pProj;
 	
 	pProj = m_pProjMgr->curProject();
-	if (!pProj || pProj->isTemporary() || m_slNew.isEmpty())
-		return;
+	if (!pProj || pProj->isTemporary() || slNew.isEmpty())
+		return false;
 	
-	const qsizetype nFiles = m_slNew.count();
-	if (!static_cast<Project*>(pProj)->updateFileList({}, m_slNew)) {
+	if (!static_cast<Project*>(pProj)->updateFileList({}, slNew)) {
 		qCWarning(lcApp) << "cannot add new files";
-		QMessageBox::critical(m_pMsgDlg, i18n("KScope"),
+		QMessageBox::critical(pParent, i18n("KScope"),
 			i18n("Failed to write the file list."));
-		return;
+		return false;
 	}
 	
-	qCDebug(lcApp) << "new files added:" << nFiles;
-	slotProjectFilesChanged();
+	qCDebug(lcApp) << "new files added:" << slNew.count();
+	slNew.clear();
+	return true;
 }
 
 /**
@@ -2715,7 +2808,6 @@ void KScope::slotFileSaved(const QString& sPath, bool bIsNew)
 			
 			// Add the path to the file list widget
 			m_pFileList->addItem(sPath);
-			updateFileCheck();
 			
 			// Rebuild immediately
 			slotRebuildDB();
@@ -2827,6 +2919,7 @@ void KScope::dirScanProgress(int nFiles)
 		// Closing the window or pressing Escape
 		connect(m_pDirScanDlg, &QDialog::rejected, m_pDirScan,
 			&DirScanner::cancel, Qt::DirectConnection);
+		m_pDirScanDlg->show();
 	}
 	
 	m_pDirScanDlg->addFiles(nFiles);

@@ -83,7 +83,7 @@ public:
 	const QStringList& getMissing() const { return m_slMissing; }
 	
 	/**
-	 * Asks the scan to stop at the next directory boundary.
+	 * Asks the scan to stop at the next file or directory.
 	 */
 	void cancel() { m_bCancel = true; }
 	

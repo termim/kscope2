@@ -32,10 +32,8 @@
 #include "ui_cscopemsglayout.h"
 
 /**
- * Displays messages sent by Cscope to its standard error stream.
- * Also shows missing and new files of the project: the application adds the
- * text, and shows the buttons to remove or add these files. The buttons only
- * emit signals.
+ * Displays messages sent by Cscope to its standard error stream, except for
+ * those about missing files of the project (see MissingFilesDlg).
  * @author	Elad Lahav
  */
 class CscopeMsgDlg : public QDialog, public Ui::CscopeMsgLayout
@@ -47,14 +45,7 @@ public:
 	~CscopeMsgDlg();
 	
 	void addText(const QString&);
-	void setFileActions(bool bMissing, bool bNew);
-
-signals:
-	/** The user wants to remove the missing files from the project. */
-	void removeMissingRequested();
-
-	/** The user wants to add the new files to the project. */
-	void addNewRequested();
+	void clear();
 };
 
 #endif

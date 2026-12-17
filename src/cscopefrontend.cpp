@@ -35,6 +35,7 @@
 #define INV_STR			"Possible references retrieved %d of %d"
 #define REGEXP_STR		"Symbols matched %d of %d"
 #define SEARCHEND_STR	"%d lines"
+#define NOTFOUND_STR	"cscope: cannot find file "
 
 QString CscopeFrontend::s_sProjPath;
 uint CscopeFrontend::s_nProjArgs;
@@ -146,6 +147,9 @@ void CscopeFrontend::rebuild()
 		kill();
 		return;
 	}
+	
+	// A killed process may have left an unfinished line
+	m_sErrMsg.clear();
 	
 	// Run the database building process
 	slArgs.append("-b");
@@ -338,7 +342,20 @@ Frontend::ParseResult CscopeFrontend::parseStdout(QString& sToken,
 }
 
 /**
+ * Gives the message of Cscope about a file that it cannot open, as parseStderr()
+ * recognises it.
+ * @param	sPath	The path of the file
+ * @return	The message, without a line break
+ */
+QString CscopeFrontend::notFoundMessage(const QString& sPath)
+{
+	return QLatin1String(NOTFOUND_STR) + sPath;
+}
+
+/**
  * Handles Cscope messages sent to the standard error stream.
+ * Files that were not found are reported by fileNotFound(), one at a time, and all
+ * other lines together by error().
  * @param	sText	The error message text
  */
 void CscopeFrontend::parseStderr(const QString& sText)
@@ -348,11 +365,32 @@ void CscopeFrontend::parseStderr(const QString& sText)
 	if (!sText.endsWith("\n"))
 		return;
 	
-	// Display the error message
-	emit error(m_sErrMsg);
+	// Reset the text accumulator
+	QStringList slLines = m_sErrMsg.chopped(1).split('\n');
+	m_sErrMsg.clear();
+	
+	// The path is the rest of the line, as it may contain spaces
+	const QLatin1String sPrefix(NOTFOUND_STR);
+	QStringList slNotFound;
+	slLines.removeIf([&](const QString& sLine) {
+		if (!sLine.startsWith(sPrefix))
+			return false;
 		
-	// Line displayed, reset the text accumulator
-	m_sErrMsg = "";
+		slNotFound.append(sLine.mid(sPrefix.size()));
+		return true;
+	});
+	
+	if (!slNotFound.isEmpty()) {
+		qCDebug(lcFrontend) << "files not found by cscope:"
+			<< slNotFound.count();
+	}
+	for (const QString& sPath : std::as_const(slNotFound))
+		emit fileNotFound(sPath);
+	
+	// Display the other messages
+	const QString sMsg = slLines.join('\n');
+	if (!sMsg.trimmed().isEmpty())
+		emit error(sMsg);
 }
 
 /**

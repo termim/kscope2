@@ -31,6 +31,7 @@
 
 /**
  * Class constructor.
+ * Does not show the dialogue: it can be used with show() or exec().
  * @param	pParent	The parent widget
  */
 ScanProgressDlg::ScanProgressDlg(QWidget* pParent) : QDialog(pParent),
@@ -38,7 +39,6 @@ ScanProgressDlg::ScanProgressDlg(QWidget* pParent) : QDialog(pParent),
 	m_nCurFiles(0)
 {
 	setupUi(this);
-	show();
 
 	// Emit the cancelled() signal when the "Cancel" button is clicked
 	connect(m_pCancelButton, &QPushButton::clicked, this, [this]() {
