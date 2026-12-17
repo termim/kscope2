@@ -284,7 +284,8 @@ bool CallTreeDlg::load(const QString& sProjPath, const QString& sFileName)
 	m_sFileName = sFileName;
 	m_sFilePath = sPath;
 	
-	qCDebug(lcCallTree) << "loaded" << sPath << "view" << m_nDefView;
+	qCDebug(lcCallTree) << "loaded" << sPath << "view" << m_nDefView
+		<< "nodes" << m_pGraphWidget->getNodes().size();
 	
 	// Draw the graph
 	m_pGraphWidget->draw();
