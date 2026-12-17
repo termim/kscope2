@@ -34,6 +34,7 @@
 #include <QTabBar>
 #include <KLocalizedString>
 #include "querywidget.h"
+#include "sessionfile.h"
 
 Q_LOGGING_CATEGORY(lcQueryWidget, "kscope.query.widget", QtInfoMsg)
 
@@ -161,12 +162,15 @@ void QueryWidget::applyPrefs()
  * the program ends without it.
  * @param	sProjPath		The full path of the project directory
  * @param	slFiles	The list of query file names to load
+ * @return	The names of files that exist but are damaged or of an older version.
+ *			These files stay on disk
  */
-void QueryWidget::loadPages(const QString& sProjPath,
+QStringList QueryWidget::loadPages(const QString& sProjPath,
 	const QStringList& slFiles)
 {
 	QStringList::ConstIterator itr;
 	QueryPageBase* pPage;
+	QStringList slUnreadable;
 	
 	m_slLoadedFiles.clear();
 	
@@ -199,10 +203,14 @@ void QueryWidget::loadPages(const QString& sProjPath,
 			setPageLocked(pPage, true);
 			m_slLoadedFiles.append(*itr);
 		}
+		else if (SessionFile::isUnreadable(sProjPath, *itr)) {
+			slUnreadable.append(*itr);
+		}
 	}
 	
 	qCDebug(lcQueryWidget) << "pages loaded:" << m_slLoadedFiles.size() << "of"
-		<< slFiles.size();
+		<< slFiles.size() << "unreadable:" << slUnreadable.size();
+	return slUnreadable;
 }
 
 /**

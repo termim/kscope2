@@ -20,6 +20,9 @@
 #include <QFile>
 #include <QFontDatabase>
 #include <QHeaderView>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QScrollBar>
 #include <QSignalSpy>
 #include <QStyledItemDelegate>
@@ -101,6 +104,19 @@ QStringList rowTexts(const QTreeWidgetItem* pItem)
 	return sl;
 }
 
+// A saved page or call tree.
+QJsonObject readJson(const QString& sPath)
+{
+	return QJsonDocument::fromJson(readFile(sPath)).object();
+}
+
+bool writeFile(const QString& sPath, const QByteArray& baData)
+{
+	QFile file(sPath);
+	return file.open(QIODevice::WriteOnly) &&
+		file.write(baData) == baData.size();
+}
+
 // The text that a view paints in the File column of an item.
 QString shownFile(const QueryView& view, const QTreeWidgetItem* pItem)
 {
@@ -165,10 +181,14 @@ private slots:
 	void relativePathsInAllViews();
 	void pageSaveLoad_data();
 	void pageSaveLoad();
+	void pageNoResults();
+	void pageRefused_data();
+	void pageRefused();
 	void prefsApplied();
 	void historyOrderAndNavigation();
 	void historyTruncateAndDuplicate();
 	void historyNotSortable();
+	void historySaveLoad();
 	void treeLazyExpand();
 	void treeSave();
 	void makeErrors();
@@ -561,36 +581,50 @@ void TestQueryViews::relativePathsInAllViews()
 void TestQueryViews::pageSaveLoad_data()
 {
 	QTest::addColumn<QString>("sRoot");
+	QTest::addColumn<bool>("bCase");
 
 	// The root changes nothing in the file
-	QTest::newRow("no root") << QString();
-	QTest::newRow("root") << QStringLiteral("$SAMPLE");
+	QTest::newRow("no root") << QString() << true;
+	QTest::newRow("root") << QStringLiteral("$SAMPLE") << true;
+	QTest::newRow("ignore case") << QString() << false;
 }
 
 void TestQueryViews::pageSaveLoad()
 {
 	QFETCH(QString, sRoot);
+	QFETCH(bool, bCase);
 	QueryView::setSourceRoot(sRoot);
 
 	QTemporaryDir dir;
 	QVERIFY(dir.isValid());
 	const QString sProjPath = dir.path();
+	const QString sLog = dir.filePath(QStringLiteral("queries.log"));
 	QString sFileName;
 
 	CscopeFrontend::setProgramPath(sFakeCscope);
 	qputenv("KSCOPE_FAKE_CSCOPE_OUT",
 		fixturePath(QStringLiteral("query-L0-log_msg.out")).toLocal8Bit());
+	const auto restore = qScopeGuard([]() {
+		qunsetenv("KSCOPE_FAKE_CSCOPE_LOG");
+		CscopeFrontend::setProgramPath(sTrue);
+	});
 
 	QList<QStringList> rows;
+	QJsonArray records;
 	{
 		QueryPage page;
-		page.query(CscopeFrontend::Definition, QStringLiteral("log_msg"), true);
+		page.query(CscopeFrontend::Definition, QStringLiteral("log_msg"), bCase);
 		QueryView* pView = page.findChild<QueryView*>();
 		QVERIFY(pView);
 		QTRY_COMPARE(pView->topLevelItemCount(), 8);
 		QTRY_VERIFY(!page.isRunning());
-		for (int i = 0; i < 8; i++)
+		for (int i = 0; i < 8; i++) {
 			rows += rowTexts(pView->topLevelItem(i));
+			records += QJsonObject{{"function", rows.at(i).at(0)},
+				{"file", rows.at(i).at(1)},
+				{"line", rows.at(i).at(2).toInt()},
+				{"text", rows.at(i).at(3)}};
+		}
 
 		// Hidden rows are saved too
 		for (int i = 0; i < 3; i++)
@@ -600,55 +634,130 @@ void TestQueryViews::pageSaveLoad()
 		QVERIFY(page.shouldSave());
 		QVERIFY(page.save(sProjPath, sFileName));
 	}
-	CscopeFrontend::setProgramPath(sTrue);
 	QCOMPARE(sFileName, QStringLiteral("Definition_of_log_msg1"));
 
-	// formats.md section 4: version, header, then 4 lines per record
-	QStringList slExpected { "VERSION=2", "Definition of log_msg", "1",
-		"log_msg" };
-	for (const QStringList& slRow : rows)
-		slExpected += slRow;
-	const QString sSaved = QString::fromUtf8(readFile(sProjPath + "/" + sFileName));
-	QCOMPARE(sSaved, slExpected.join('\n') + '\n');
+	// formats.md section 4
+	const QByteArray baSaved = readFile(sProjPath + "/" + sFileName);
+	QCOMPARE(readJson(sProjPath + "/" + sFileName), (QJsonObject{
+		{"format", "kscope-query"}, {"version", 1}, {"type", 1},
+		{"text", "log_msg"}, {"caseSensitive", bCase}, {"records", records}}));
 
 	// Load restores the rows and keeps the file. The new page sorts by
 	// Function (sort column 0 by default)
-	{
-		QueryPage page;
-		QVERIFY(page.load(sProjPath, sFileName));
-		QueryView* pView = page.findChild<QueryView*>();
-		QCOMPARE(pView->topLevelItemCount(), 8);
-		QList<QStringList> loaded;
-		for (int i = 0; i < 8; i++)
-			loaded += rowTexts(pView->topLevelItem(i));
-		for (int i = 1; i < loaded.size(); i++) {
-			QVERIFY(QString::localeAwareCompare(loaded.at(i - 1).at(0),
-				loaded.at(i).at(0)) <= 0);
-		}
-		auto lessRow = [](const QStringList& a, const QStringList& b) {
-			return a.join('\n') < b.join('\n');
-		};
-		std::sort(loaded.begin(), loaded.end(), lessRow);
-		std::sort(rows.begin(), rows.end(), lessRow);
-		QCOMPARE(loaded, rows);
-		QCOMPARE(page.getCaption(), QStringLiteral("Definition of log_msg"));
-		QCOMPARE(page.fileName(), sFileName);
-		QCOMPARE(QString::fromUtf8(readFile(sProjPath + "/" + sFileName)), sSaved);
+	QueryPage page;
+	QVERIFY(page.load(sProjPath, sFileName));
+	QueryView* pView = page.findChild<QueryView*>();
+	QCOMPARE(pView->topLevelItemCount(), 8);
+	QList<QStringList> loaded;
+	for (int i = 0; i < 8; i++)
+		loaded += rowTexts(pView->topLevelItem(i));
+	for (int i = 1; i < loaded.size(); i++) {
+		QVERIFY(QString::localeAwareCompare(loaded.at(i - 1).at(0),
+			loaded.at(i).at(0)) <= 0);
 	}
+	auto lessRow = [](const QStringList& a, const QStringList& b) {
+		return a.join('\n') < b.join('\n');
+	};
+	std::sort(loaded.begin(), loaded.end(), lessRow);
+	std::sort(rows.begin(), rows.end(), lessRow);
+	QCOMPARE(loaded, rows);
+	QCOMPARE(page.getCaption(), QStringLiteral("Definition of log_msg"));
+	QCOMPARE(page.fileName(), sFileName);
+	QCOMPARE(readFile(sProjPath + "/" + sFileName), baSaved);
 
-	// A file of another version is rejected and kept
+	// Refresh runs the same query
+	qputenv("KSCOPE_FAKE_CSCOPE_LOG", sLog.toLocal8Bit());
+	page.refresh();
+	QTRY_COMPARE(pView->topLevelItemCount(), 8);
+	QTRY_VERIFY(!page.isRunning());
+	const QList<QByteArray> listArgs = readFile(sLog).trimmed().split(' ');
+	QCOMPARE(listArgs.contains("-C"), !bCase);
+}
+
+/**
+ * The item of a query without results has no file and no line.
+ */
+void TestQueryViews::pageNoResults()
+{
+	QTemporaryDir dir;
+	QString sFileName;
+	const QStringList slRow = {"No results", "", "", ""};
+
+	QVERIFY(dir.isValid());
 	{
-		QFile file(sProjPath + "/old1");
-		QVERIFY(file.open(QIODevice::WriteOnly));
-		file.write("VERSION=1\nDefinition of x\n1\nx\n");
-		file.close();
 		QueryPage page;
-		QTest::ignoreMessage(QtWarningMsg,
-			QRegularExpression(QStringLiteral("load: version mismatch")));
-		QVERIFY(!page.load(sProjPath, QStringLiteral("old1")));
-		QVERIFY(page.fileName().isEmpty());
-		QVERIFY(QFile::exists(sProjPath + "/old1"));
+		page.query(CscopeFrontend::Definition, QStringLiteral("x"), true);
+		QTRY_VERIFY(!page.isRunning());
+		QueryView* pView = page.findChild<QueryView*>();
+		pView->clear();
+		pView->queryFinished(0);
+		QCOMPARE(rowTexts(pView->topLevelItem(0)), slRow);
+		QVERIFY(page.save(dir.path(), sFileName));
 	}
+	QCOMPARE(readJson(dir.filePath(sFileName))["records"].toArray(),
+		(QJsonArray{QJsonObject{{"function", "No results"}}}));
+
+	QueryPage page;
+	QVERIFY(page.load(dir.path(), sFileName));
+	QueryView* pView = page.findChild<QueryView*>();
+	QCOMPARE(pView->topLevelItemCount(), 1);
+	QCOMPARE(rowTexts(pView->topLevelItem(0)), slRow);
+}
+
+void TestQueryViews::pageRefused_data()
+{
+	QTest::addColumn<QByteArray>("baFields");
+	QTest::addColumn<QString>("sWarning");
+
+	QTest::newRow("records are no list")
+		<< QByteArray("\"type\":1,\"text\":\"x\",\"records\":\"a\"")
+		<< "load: bad records";
+	QTest::newRow("record is no object")
+		<< QByteArray("\"type\":1,\"text\":\"x\",\"records\":[{},1]")
+		<< "load: bad records";
+	QTest::newRow("no type") << QByteArray("\"text\":\"x\"")
+		<< "load: bad query";
+	QTest::newRow("type 5") << QByteArray("\"type\":5,\"text\":\"x\"")
+		<< "load: bad query";
+	QTest::newRow("type 9") << QByteArray("\"type\":9,\"text\":\"x\"")
+		<< "load: bad query";
+	QTest::newRow("type -1") << QByteArray("\"type\":-1,\"text\":\"x\"")
+		<< "load: bad query";
+	QTest::newRow("no text") << QByteArray("\"type\":1") << "load: bad query";
+}
+
+/**
+ * A page that cannot be loaded changes nothing, and its file stays.
+ */
+void TestQueryViews::pageRefused()
+{
+	QFETCH(QByteArray, baFields);
+	QFETCH(QString, sWarning);
+	const QByteArray baHeader("{\"format\":\"kscope-query\",\"version\":1,");
+	const QByteArray baBad = baHeader + baFields + '}';
+	QTemporaryDir dir;
+
+	QVERIFY(dir.isValid());
+	QVERIFY(writeFile(dir.filePath("good1"), baHeader +
+		"\"type\":4,\"text\":\"y\",\"records\":[{\"function\":\"f\"}]}"));
+	QVERIFY(writeFile(dir.filePath("bad1"), baBad));
+
+	QueryPage page;
+	QVERIFY(page.load(dir.path(), QStringLiteral("good1")));
+	QTest::ignoreMessage(QtWarningMsg, QRegularExpression(sWarning));
+	QVERIFY(!page.load(dir.path(), QStringLiteral("bad1")));
+	QCOMPARE(page.getCaption(), QStringLiteral("Search for y"));
+	QCOMPARE(page.fileName(), QStringLiteral("good1"));
+	QCOMPARE(page.findChild<QueryView*>()->topLevelItemCount(), 1);
+	QCOMPARE(readFile(dir.filePath("bad1")), baBad);
+
+	// Without records, the page is empty
+	QVERIFY(writeFile(dir.filePath("empty1"), baHeader +
+		"\"type\":1,\"text\":\"x\"}"));
+	QueryPage pageEmpty;
+	QVERIFY(pageEmpty.load(dir.path(), QStringLiteral("empty1")));
+	QCOMPARE(pageEmpty.getCaption(), QStringLiteral("Definition of x"));
+	QCOMPARE(pageEmpty.findChild<QueryView*>()->topLevelItemCount(), 0);
 }
 
 void TestQueryViews::prefsApplied()
@@ -739,6 +848,45 @@ void TestQueryViews::historyNotSortable()
 	clickHeader(view, 2);
 	QVERIFY(!view.isSortingEnabled());
 	QCOMPARE(columnTexts(view, 1), (QStringList { "b.c", "c.c", "a.c" }));
+}
+
+/**
+ * A saved history comes back in the same order, every time.
+ */
+void TestQueryViews::historySaveLoad()
+{
+	QTemporaryDir dir;
+	QString sFileName;
+
+	QVERIFY(dir.isValid());
+	{
+		HistoryPage page;
+		page.addRecord(QStringLiteral("a.c"), 1, QStringLiteral("x"));
+		page.addRecord(QStringLiteral("b.c"), 2, QStringLiteral("\ty"));
+		page.addRecord(QStringLiteral("c.c"), 3, QString());
+		QVERIFY(page.save(dir.path(), sFileName));
+	}
+	const QJsonObject objSaved = readJson(dir.filePath(sFileName));
+	QCOMPARE(objSaved, (QJsonObject{{"format", "kscope-history"},
+		{"version", 1}, {"records", QJsonArray{
+			QJsonObject{{"file", "c.c"}, {"line", 3}},
+			QJsonObject{{"file", "b.c"}, {"line", 2}, {"text", "\ty"}},
+			QJsonObject{{"file", "a.c"}, {"line", 1}, {"text", "x"}}}}}));
+
+	for (int i = 0; i < 2; i++) {
+		HistoryPage page;
+		QVERIFY(page.load(dir.path(), sFileName));
+		HistoryView* pView = page.findChild<HistoryView*>();
+		QCOMPARE(columnTexts(*pView, 1), (QStringList{"c.c", "b.c", "a.c"}));
+		QCOMPARE(pView->currentItem(), pView->topLevelItem(0));
+		QCOMPARE(rowTexts(pView->topLevelItem(1)),
+			(QStringList{"", "b.c", "2", "\ty"}));
+		QVERIFY(page.save(dir.path(), sFileName));
+		QCOMPARE(readJson(dir.filePath(sFileName)), objSaved);
+
+		page.selectPrev();
+		QCOMPARE(pView->currentItem()->text(1), QStringLiteral("b.c"));
+	}
 }
 
 void TestQueryViews::treeLazyExpand()

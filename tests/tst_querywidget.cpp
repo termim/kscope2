@@ -168,7 +168,8 @@ bool writeFile(const QString& sPath, const QByteArray& ba)
 }
 
 /** A saved page without records. */
-const QByteArray s_baPage("VERSION=2\nSearch for victim\n4\nvictim\n");
+const QByteArray s_baPage("{\"format\":\"kscope-query\",\"version\":1,"
+	"\"type\":4,\"text\":\"victim\"}");
 
 } // namespace
 
@@ -457,8 +458,9 @@ void TestQueryWidget::menuWithoutPage()
 }
 
 /**
- * Query and history pages saved by KScope 1.6.2 (tests/fixtures/saved-1.6)
- * come back locked and sorted by function, and are saved again under the same names without any loss.
+ * Query and history pages saved by KScope 1.6.2 (tests/fixtures/saved-1.6) are
+ * reported as unreadable. They stay on disk, also when a page with the same
+ * caption is saved.
  */
 void TestQueryWidget::pagesOf162()
 {
@@ -466,54 +468,37 @@ void TestQueryWidget::pagesOf162()
 		"/tests/fixtures/saved-1.6/");
 	const QStringList slFiles = {"References_to_log_msg1",
 		"Definition_of_log_msg1", "History_1"};
-	const QStringList slCaptions = {"References to log_msg",
-		"Definition of log_msg", "History 1"};
-	const int nRecords[] = {8, 1, 1};
 	QTemporaryDir dir;
 	QueryWidget widget;
 	QStringList slStored;
 
-	// Saving replaces the files
 	QVERIFY(dir.isValid());
-	for (const QString& sFile : slFiles)
+	for (const QString& sFile : slFiles) {
 		QVERIFY(QFile::copy(sSaved + sFile, dir.filePath(sFile)));
+		QTest::ignoreMessage(QtWarningMsg,
+			QRegularExpression("not a JSON object.*" + sFile));
+	}
 
-	widget.loadPages(dir.path(), slFiles);
-	QCOMPARE(widget.m_pQueryTabs->count(), 3);
-	for (int i = 0; i < 3; i++) {
+	QCOMPARE(widget.loadPages(dir.path(), slFiles), slFiles);
+	for (int i = 0; i < widget.m_pQueryTabs->count(); i++) {
 		auto* pPage = qobject_cast<QueryPageBase*>(
 			widget.m_pQueryTabs->widget(i));
 		QVERIFY(pPage != nullptr);
-		QCOMPARE(pPage->getCaption(), slCaptions.at(i));
-		QVERIFY(pPage->isLocked());
-		QCOMPARE(pPage->findChild<QTreeWidget*>()->topLevelItemCount(),
-			nRecords[i]);
-		QVERIFY(QFile::exists(dir.filePath(slFiles.at(i))));
+		QVERIFY(!pPage->isLocked());
+		QCOMPARE(recordsOf(widget, i).size(), 0);
 	}
 
-	QStringList slRecords;
-	auto* pView = widget.m_pQueryTabs->widget(0)->findChild<QTreeWidget*>();
-	for (int i = 0; i < pView->topLevelItemCount(); i++) {
-		slRecords << pView->topLevelItem(i)->text(0) + ':' +
-			pView->topLevelItem(i)->text(2);
-	}
-	QCOMPARE(slRecords, (QStringList{"<global>:5", "log_msg:7",
-		"process_items:11", "process_items:14", "process_items:15",
-		"run_app:28", "run_app:29", "run_app:30"}));
-
-	auto sortedLines = [](QFile& file) {
-		QList<QByteArray> list = file.readAll().split('\n');
-		std::sort(list.begin(), list.end());
-		return list;
-	};
+	widget.m_pQueryTabs->setCurrentIndex(0);
+	widget.initQuery(CscopeFrontend::Definition, "log_msg", true);
+	widget.slotLockCurrent(true);
 	widget.savePages(dir.path(), slStored);
-	QCOMPARE(slStored, slFiles);
+	QCOMPARE(slStored, QStringList{"Definition_of_log_msg2"});
 	for (const QString& sFile : slFiles) {
 		QFile fileSaved(sSaved + sFile);
-		QFile fileStored(dir.filePath(sFile));
+		QFile fileKept(dir.filePath(sFile));
 		QVERIFY(fileSaved.open(QIODevice::ReadOnly));
-		QVERIFY(fileStored.open(QIODevice::ReadOnly));
-		QCOMPARE(sortedLines(fileStored), sortedLines(fileSaved));
+		QVERIFY(fileKept.open(QIODevice::ReadOnly));
+		QCOMPARE(fileKept.readAll(), fileSaved.readAll());
 	}
 }
 
@@ -638,7 +623,7 @@ void TestQueryWidget::nameListedTwice()
 
 	QVERIFY(dir.isValid());
 	QVERIFY(writeFile(dir.filePath("page1"), s_baPage));
-	widget.loadPages(dir.path(), {"page1", "page1"});
+	QCOMPARE(widget.loadPages(dir.path(), {"page1", "page1"}), QStringList());
 	QCOMPARE(captionsOf(widget), QStringList{"Search for victim"});
 	widget.savePages(dir.path(), slFiles);
 	QCOMPARE(slFiles, QStringList{"page1"});
@@ -658,21 +643,31 @@ void TestQueryWidget::foreignFilesKept()
 	QVERIFY(QDir(dir.path()).mkdir("project"));
 	const QString sProject = dir.filePath("project");
 	QVERIFY(writeFile(dir.filePath("victim"), s_baPage));
-	QVERIFY(writeFile(sProject + "/old", "VERSION=1\nDefinition of x\n1\nx\n"));
-	QVERIFY(writeFile(sProject + "/cut", "VERSION=2\nDefinition of x\n"));
+	QVERIFY(writeFile(sProject + "/old", "VERSION=2\nDefinition of x\n1\nx\n"));
+	QVERIFY(writeFile(sProject + "/cut", s_baPage.left(50)));
+	QVERIFY(writeFile(sProject + "/other",
+		"{\"format\":\"kscope-history\",\"version\":1}"));
 
 	QTest::ignoreMessage(QtWarningMsg,
 		QRegularExpression(QStringLiteral("file name refused")));
+	for (int i = 0; i < 2; i++) {
+		QTest::ignoreMessage(QtWarningMsg,
+			QRegularExpression(QStringLiteral("not a JSON object")));
+	}
 	QTest::ignoreMessage(QtWarningMsg,
-		QRegularExpression(QStringLiteral("load: version mismatch")));
+		QRegularExpression(QStringLiteral("wrong format")));
 	QTest::ignoreMessage(QtWarningMsg,
-		QRegularExpression(QStringLiteral("load: bad header")));
-	widget.loadPages(sProject, {"../victim", "old", "cut"});
+		QRegularExpression(QStringLiteral("cannot open")));
+
+	// Only files that exist are reported
+	QCOMPARE(widget.loadPages(sProject, {"../victim", "old", "cut", "other",
+		"missing"}), (QStringList{"old", "cut", "other"}));
 	widget.savePages(sProject, slFiles);
 	QCOMPARE(slFiles, QStringList());
 	QVERIFY(QFile::exists(dir.filePath("victim")));
 	QVERIFY(QFile::exists(sProject + "/old"));
 	QVERIFY(QFile::exists(sProject + "/cut"));
+	QVERIFY(QFile::exists(sProject + "/other"));
 }
 
 /**
@@ -699,7 +694,7 @@ void TestQueryWidget::failedSaveKeepsFile()
 
 	for (int i = 0; i < 2; i++) {
 		QTest::ignoreMessage(QtWarningMsg,
-			QRegularExpression(QStringLiteral("save: cannot")));
+			QRegularExpression(QStringLiteral("cannot open")));
 	}
 	widget.savePages(dir.path(), slFiles);
 	QVERIFY(QFile::setPermissions(dir.path(), perms));

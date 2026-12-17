@@ -92,16 +92,23 @@ void HistoryPage::addRecord(const QString& sFile, uint nLine,
 }
 
 /**
- * Creates a new history item.
- * This version is used when history records are read from a file.
- * @param	sFile	The file name
- * @param	sLine	The line number
- * @param	sText	The contents of the line
+ * @return	The format of the files that hold history pages
  */
-void HistoryPage::addRecord(const QString&, const QString& sFile,
-	const QString& sLine, const QString& sText)
+QString HistoryPage::getFormat() const
 {
-	m_pView->addRecord("", sFile, sLine, sText, nullptr);
+	return QStringLiteral("kscope-history");
+}
+
+/**
+ * Adds the records of a stored page.
+ * The view inserts each record at the top, so the oldest one, which is the last
+ * in the file, comes first.
+ * @param	arrRecords	The records, newest first
+ */
+void HistoryPage::addRecords(const QJsonArray& arrRecords)
+{
+	for (int i = arrRecords.size() - 1; i >= 0; i--)
+		m_pView->addJsonRecord(arrRecords.at(i).toObject());
 }
 
 /**

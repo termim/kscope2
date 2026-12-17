@@ -59,7 +59,7 @@ public:
 	void addQueryPage();
 	void initQuery(uint, const QString&, bool);
 	void applyPrefs();
-	void loadPages(const QString&, const QStringList&);
+	QStringList loadPages(const QString&, const QStringList&);
 	void savePages(const QString&, QStringList&);
 	void addHistoryRecord(const QString&, uint, const QString&);
 	void selectActiveHistory();

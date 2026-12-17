@@ -41,11 +41,17 @@
 
 Q_LOGGING_CATEGORY(lcQueryView, "kscope.query.view", QtInfoMsg)
 
+/** Column holding the function names. */
+#define FUNC_COL 0
+
 /** Column holding the file paths. */
 #define FILE_COL 1
 
 /** Column holding the line numbers. */
 #define LINE_COL 2
+
+/** Column holding the texts of the lines. */
+#define TEXT_COL 3
 
 namespace {
 
@@ -294,6 +300,45 @@ QTreeWidgetItem* QueryView::addRecord(const QString& sFunc,
 		addTopLevelItem(pItem);
 
 	return pItem;
+}
+
+/**
+ * Creates a new list item from a record of a saved page or call tree.
+ * @param	obj		The record (see toJsonRecord()); a missing value is empty
+ * @param	pParent	The parent item, or nullptr for a top-level item
+ * @return	The new item
+ */
+QTreeWidgetItem* QueryView::addJsonRecord(const QJsonObject& obj,
+	QTreeWidgetItem* pParent)
+{
+	const QJsonValue valLine = obj[QLatin1String("line")];
+
+	return addRecord(obj[QLatin1String("function")].toString(),
+		obj[QLatin1String("file")].toString(),
+		valLine.isDouble() ? QString::number(valLine.toInt()) : QString(),
+		obj[QLatin1String("text")].toString(), pParent);
+}
+
+/**
+ * Converts an item to a record of a saved page or call tree.
+ * Empty columns, such as those of the "No results" item, are left out.
+ * @param	pItem	The item
+ * @return	The record
+ */
+QJsonObject QueryView::toJsonRecord(const QTreeWidgetItem* pItem)
+{
+	QJsonObject obj;
+
+	if (!pItem->text(FUNC_COL).isEmpty())
+		obj[QLatin1String("function")] = pItem->text(FUNC_COL);
+	if (!pItem->text(FILE_COL).isEmpty())
+		obj[QLatin1String("file")] = pItem->text(FILE_COL);
+	if (!pItem->text(LINE_COL).isEmpty())
+		obj[QLatin1String("line")] = pItem->text(LINE_COL).toInt();
+	if (!pItem->text(TEXT_COL).isEmpty())
+		obj[QLatin1String("text")] = pItem->text(TEXT_COL);
+
+	return obj;
 }
 
 /**

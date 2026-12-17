@@ -28,6 +28,7 @@
 #ifndef QUERYVIEW_H
 #define QUERYVIEW_H
 
+#include <QJsonObject>
 #include <QLoggingCategory>
 #include <QTreeWidget>
 
@@ -85,6 +86,9 @@ public:
 
 	virtual QTreeWidgetItem* addRecord(const QString&, const QString&,
 		const QString&, const QString&, QTreeWidgetItem* pParent = nullptr);
+	QTreeWidgetItem* addJsonRecord(const QJsonObject& obj,
+		QTreeWidgetItem* pParent = nullptr);
+	static QJsonObject toJsonRecord(const QTreeWidgetItem* pItem);
 	virtual void select(QTreeWidgetItem*);
 	virtual void selectNext();
 	virtual void selectPrev();

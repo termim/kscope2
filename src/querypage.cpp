@@ -25,7 +25,6 @@
  *
  ***************************************************************************/
 
-#include <QTextStream>
 #include "querypage.h"
 #include "queryview.h"
 #include "queryviewdriver.h"
@@ -130,18 +129,11 @@ QString QueryPage::getCaption(bool bBrief) const
 }
 
 /**
- * Creates a new query result item from a record read from a file.
- * The fields are passed in column order (Function, File, Line, Text), as
- * QueryPageBase::save() writes them.
- * @param	sCol0	The text of column 0 (function)
- * @param	sCol1	The text of column 1 (file)
- * @param	sCol2	The text of column 2 (line number)
- * @param	sCol3	The text of column 3 (line contents)
+ * @return	The format of the files that hold query pages
  */
-void QueryPage::addRecord(const QString& sCol0, const QString& sCol1,
-	const QString& sCol2, const QString& sCol3)
+QString QueryPage::getFormat() const
 {
-	m_pView->addRecord(sCol0, sCol1, sCol2, sCol3);
+	return QStringLiteral("kscope-query");
 }
 
 /**
@@ -159,40 +151,37 @@ QString QueryPage::getFileName(const QString& sProjPath) const
 }
 
 /**
- * Reads query parameters from a file.
- * This method is used as part of the loading process. The page changes only if
- * the whole header is good.
- * @param	str	A text stream set to the correct place in the file
- * @return	true if successful, false otherwise
+ * Reads the query of a stored page.
+ * The page changes only if the query is good.
+ * @param	obj	The contents of the page file
+ * @return	true if successful, false if the type of the query is unknown or its
+ *			text is empty
  */
-bool QueryPage::readHeader(QTextStream& str)
+bool QueryPage::readProperties(const QJsonObject& obj)
 {
-	QString sName, sText;
-	uint nType;
-	bool bOk;
+	const int nType = obj[QLatin1String("type")].toInt(-1);
+	const QString sText = obj[QLatin1String("text")].toString();
 	
-	// Read the query's name, type and text
-	sName = str.readLine();
-	nType = str.readLine().toUInt(&bOk);
-	sText = str.readLine();
-	if (sName.isEmpty() || !bOk || nType >= CscopeFrontend::None ||
+	// The numbers are those of CscopeFrontend::QueryType, which has no 5
+	if (nType < 0 || nType >= CscopeFrontend::None || nType == 5 ||
 		sText.isEmpty()) {
 		return false;
 	}
 	
-	m_sName = sName;
 	m_nType = nType;
 	m_sText = sText;
+	m_bCase = obj[QLatin1String("caseSensitive")].toBool(true);
+	m_sName = getCaption();
 	return true;
 }
 
 /**
- * Writes query parameters to a file.
- * This mehtod is used as part of the storing process.
- * @param	str	A text stream set to the correct place in the file
+ * Stores the query of the page.
+ * @param	obj	The object to add the query to
  */
-void QueryPage::writeHeader(QTextStream& str)
+void QueryPage::writeProperties(QJsonObject& obj) const
 {
-	str << m_sName << "\n" << m_nType << "\n" << m_sText << "\n";
+	obj[QLatin1String("type")] = int(m_nType);
+	obj[QLatin1String("text")] = m_sText;
+	obj[QLatin1String("caseSensitive")] = m_bCase;
 }
-

@@ -167,13 +167,13 @@ bool SessionFile::read(const QString& sPath, const QString& sFormat,
 	}
 
 	objFile = doc.object();
-	if (objFile[QLatin1String("format")].toString() != sFormat) {
+	if (objFile.value(QLatin1String("format")).toString() != sFormat) {
 		qCWarning(lcSession) << "wrong format in" << sPath << "expected"
 			<< sFormat;
 		return false;
 	}
 
-	if (objFile[QLatin1String("version")].toInt() != FILE_VERSION) {
+	if (objFile.value(QLatin1String("version")).toInt() != FILE_VERSION) {
 		qCWarning(lcSession) << "wrong version in" << sPath << "expected"
 			<< FILE_VERSION;
 		return false;

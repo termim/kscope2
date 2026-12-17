@@ -47,19 +47,19 @@ public:
 	virtual QString getCaption(bool bBrief = false) const;
 
 protected:
-	virtual void addRecord(const QString&, const QString&, const QString&,
-		const QString&);
+	virtual QString getFormat() const;
+	virtual void addRecords(const QJsonArray&);
 	virtual QString getFileName(const QString&) const;
 	
 	/**
-	 * @return	Always true, since History files do not contain a header
+	 * @return	Always true, since history pages have no properties
 	 */
-	virtual bool readHeader(QTextStream&) { return true; }
+	virtual bool readProperties(const QJsonObject&) { return true; }
 	
 	/**
-	 * This method does nothing, since History files do not contain a header.
+	 * This method does nothing, since history pages have no properties.
 	 */	
-	virtual void writeHeader(QTextStream&) {}
+	virtual void writeProperties(QJsonObject&) const {}
 
 private:
 	/** A unique ID used to create a tab caption for this page. */

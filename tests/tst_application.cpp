@@ -28,6 +28,9 @@
 #include <QCompleter>
 #include <QDesktopServices>
 #include <QImage>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
@@ -5426,11 +5429,12 @@ void TestApplication::lockedPageRestored()
 	QVERIFY(box.closeProject());
 	QCOMPARE(box.queryTabs()->count(), 0);
 
-	const QStringList slLines = readFile(box.projDir() + '/' + sFile)
-		.split('\n');
-	QCOMPARE(slLines.mid(0, 4), (QStringList{"VERSION=2", sCaption, "0",
-		"log_msg"}));
-	QCOMPARE(slLines.size(), 4 + 8 * 4 + 1);
+	const QJsonObject obj = QJsonDocument::fromJson(
+		readFile(box.projDir() + '/' + sFile).toUtf8()).object();
+	QCOMPARE(obj["format"].toString(), QStringLiteral("kscope-query"));
+	QCOMPARE(obj["type"].toInt(-1), 0);
+	QCOMPARE(obj["text"].toString(), QStringLiteral("log_msg"));
+	QCOMPARE(obj["records"].toArray().size(), 8);
 	QCOMPARE(box.session().readEntry("QueryFiles", QStringList()),
 		QStringList{sFile});
 
@@ -5949,8 +5953,8 @@ void TestApplication::temporaryProject()
 }
 
 /**
- * A project written by KScope 1.6.2 opens with its session: files, cursors,
- * locked pages and the call graph dialogue.
+ * A project written by KScope 1.6.2 opens with its files, cursors and the call
+ * graph dialogue. Its saved pages are not restored, but can be queried again.
  */
 void TestApplication::projectOf162()
 {
@@ -5970,25 +5974,17 @@ void TestApplication::projectOf162()
 		!= nullptr);
 	QTRY_COMPARE(box.cursor(), QStringLiteral("src/util/log.c:7:1"));
 
-	QCOMPARE(box.queryTabs()->count(), 3);
-	for (int i = 0; i < 3; i++) {
-		QVERIFY(qobject_cast<QueryPageBase*>(box.queryTabs()->widget(i))
-			->isLocked());
-	}
-	const int nRefs = box.findTab(QStringLiteral("References to log_msg"));
-	QVERIFY(nRefs >= 0);
-	QList<Record> listSaved = box.records(box.view(nRefs));
-	QCOMPARE(listSaved.size(), 8);
-	QVERIFY(box.findTab(QStringLiteral("Definition of log_msg")) >= 0);
+	// An empty query page and an empty history page
+	QCOMPARE(box.queryTabs()->count(), 2);
+	QCOMPARE(tabTitle(box.queryTabs(), 0), QStringLiteral("Query"));
 	QVERIFY(box.findTab(QStringLiteral("History 1")) >= 0);
-
-	// The same query gives the saved records (a restored page is
-	// sorted by function)
+	for (int i = 0; i < 2; i++) {
+		QVERIFY(!qobject_cast<QueryPageBase*>(box.queryTabs()->widget(i))
+			->isLocked());
+		QCOMPARE(box.view(i)->topLevelItemCount(), 0);
+	}
 	QVERIFY(box.query(CscopeFrontend::Reference, QStringLiteral("log_msg")));
-	QList<Record> listQueried = box.records(box.currentView());
-	std::sort(listQueried.begin(), listQueried.end());
-	std::sort(listSaved.begin(), listSaved.end());
-	QCOMPARE(listQueried, listSaved);
+	QCOMPARE(box.records(box.currentView()).size(), 8);
 
 	QList<CallTreeDlg*> listGraphs;
 	for (QWidget* pWidget : QApplication::topLevelWidgets()) {

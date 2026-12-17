@@ -25,18 +25,20 @@
  *
  ***************************************************************************/
 
-#include <QFile>
 #include <QHBoxLayout>
-#include <QSaveFile>
-#include <QTextStream>
 #include <QTreeWidgetItemIterator>
 #include "querypagebase.h"
 #include "queryview.h"
 #include "sessionfile.h"
+#include <algorithm>
 
 Q_LOGGING_CATEGORY(lcQueryPage, "kscope.query.page", QtInfoMsg)
 
-#define FILE_VERSION	"VERSION=2"
+namespace
+{
+/** The key of the records in a page file. */
+const QLatin1String RECORDS_KEY("records");
+}
 
 /**
  * Class constructor.
@@ -113,7 +115,8 @@ void QueryPageBase::setView(QueryView* pView)
 }
 
 /**
- * Restores a locked query from the given query file.
+ * Restores a locked page from the given file.
+ * The page does not change if the file cannot be loaded.
  * The file stays, so that the page is not lost if the program ends without
  * saving it again (@see QueryWidget::savePages()).
  * @param	sProjPath	The full path of the project directory
@@ -122,74 +125,47 @@ void QueryPageBase::setView(QueryView* pView)
  */
 bool QueryPageBase::load(const QString& sProjPath, const QString& sFileName)
 {
-	QString sTemp, sFile, sFunc, sLine, sText;
-	int nState, nRecords;
+	QJsonObject obj;
 
 	// The name comes from the project file
 	if (!SessionFile::isValidName(sFileName))
 		return false;
 
-	// Try to open the query file for reading
-	QFile file(sProjPath + "/" + sFileName);
-	if (!file.open(QIODevice::ReadOnly)) {
-		qCWarning(lcQueryPage) << "load: cannot open" << file.fileName()
-			<< file.errorString();
+	const QString sPath = sProjPath + "/" + sFileName;
+	if (!SessionFile::read(sPath, getFormat(), obj))
 		return false;
-	}
-	
-	QTextStream str(&file);
-	
-	// Make sure the file's version is correct
-	sTemp = str.readLine();
-	if (sTemp != FILE_VERSION) {
-		qCWarning(lcQueryPage) << "load: version mismatch in"
-			<< file.fileName();
+
+	// Check the records first, so that a bad file does not change the page
+	const QJsonValue valRecords = obj.value(RECORDS_KEY);
+	const QJsonArray arrRecords = valRecords.toArray();
+	const bool bObjects = std::all_of(arrRecords.begin(), arrRecords.end(),
+		[](const QJsonValue& val) { return val.isObject(); });
+	if (!bObjects || !(valRecords.isArray() || valRecords.isUndefined())) {
+		qCWarning(lcQueryPage) << "load: bad records in" << sPath;
 		return false;
 	}
 
-	// Try to read the file header
-	if (!readHeader(str)) {
-		qCWarning(lcQueryPage) << "load: bad header in" << file.fileName();
+	if (!readProperties(obj)) {
+		qCWarning(lcQueryPage) << "load: bad query in" << sPath;
 		return false;
 	}
 
-	// Read query records
-	sTemp = str.readLine();
-	nState = 0;
-	nRecords = 0;
-	while (!sTemp.isNull()) {
-		switch (nState) {
-		// File path
-		case 0:
-			sFile = sTemp;
-			break;
-			
-		// Function name
-		case 1:
-			sFunc = sTemp;
-			break;
-			
-		// Line number
-		case 2:
-			sLine = sTemp;
-			break;
-			
-		// Text string
-		case 3:
-			sText = sTemp;
-			addRecord(sFile, sFunc, sLine, sText);
-			nRecords++;
-			break;
-		}
-		
-		nState = (nState + 1) % 4;
-		sTemp = str.readLine();
-	}
-	
+	addRecords(arrRecords);
 	m_sFileName = sFileName;
-	qCDebug(lcQueryPage) << "loaded" << sFileName << "records:" << nRecords;
+	qCDebug(lcQueryPage) << "loaded" << sFileName << "records:"
+		<< arrRecords.size();
 
 	return true;
+}
+
+/**
+ * Adds the records of a stored page to the embedded view.
+ * @param	arrRecords	The records, in the order in which they were displayed
+ */
+void QueryPageBase::addRecords(const QJsonArray& arrRecords)
+{
+	for (const QJsonValue& val : arrRecords)
+		m_pView->addJsonRecord(val.toObject());
 }
 
 /**
@@ -204,7 +180,8 @@ bool QueryPageBase::load(const QString& sProjPath, const QString& sFileName)
  */
 bool QueryPageBase::save(const QString& sProjPath, QString& sFileName)
 {
-	int nRecords;
+	QJsonObject obj;
+	QJsonArray arrRecords;
 
 	// Get the file name to use
 	sFileName = m_sFileName;
@@ -216,41 +193,18 @@ bool QueryPageBase::save(const QString& sProjPath, QString& sFileName)
 	if (sFileName.isEmpty())
 		return false;
 
-	// Open the query file for writing
-	QSaveFile file(sProjPath + "/" + sFileName);
-	if (!file.open(QIODevice::WriteOnly)) {
-		qCWarning(lcQueryPage) << "save: cannot open" << file.fileName()
-			<< file.errorString();
-		return false;
-	}
-
-	QTextStream str(&file);
-	
-	// Write the version string
-	str << FILE_VERSION << "\n";
-	
-	writeHeader(str);
-		
 	// Write all records, hidden ones included, in display order
-	nRecords = 0;
-	for (QTreeWidgetItemIterator itr(m_pView); *itr; ++itr) {
-		str << (*itr)->text(0) << "\n"
-			<< (*itr)->text(1) << "\n"
-			<< (*itr)->text(2) << "\n"
-			<< (*itr)->text(3) << "\n";
-		nRecords++;
-	}
-
-	// Replace the previous file only if everything was written
-	str.flush();
-	if (str.status() != QTextStream::Ok || !file.commit()) {
-		qCWarning(lcQueryPage) << "save: cannot write" << file.fileName()
-			<< file.errorString();
+	writeProperties(obj);
+	for (QTreeWidgetItemIterator itr(m_pView); *itr; ++itr)
+		arrRecords.append(QueryView::toJsonRecord(*itr));
+	
+	obj[RECORDS_KEY] = arrRecords;
+	if (!SessionFile::write(sProjPath + "/" + sFileName, getFormat(), obj))
 		return false;
-	}
 
 	m_sFileName = sFileName;
-	qCDebug(lcQueryPage) << "saved" << sFileName << "records:" << nRecords;
+	qCDebug(lcQueryPage) << "saved" << sFileName << "records:"
+		<< arrRecords.size();
 	return true;
 }
 

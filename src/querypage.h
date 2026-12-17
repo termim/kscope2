@@ -55,11 +55,10 @@ public:
 	virtual QString getCaption(bool bBrief = false) const;
 
 protected:
-	virtual void addRecord(const QString&, const QString&, const QString&,
-		const QString&);
+	virtual QString getFormat() const;
 	virtual QString getFileName(const QString&) const;
-	virtual bool readHeader(QTextStream&);
-	virtual void writeHeader(QTextStream&);
+	virtual bool readProperties(const QJsonObject&);
+	virtual void writeProperties(QJsonObject&) const;
 
 private:
 	/** The type of query whose results are listed on this page. */

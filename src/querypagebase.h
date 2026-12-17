@@ -28,11 +28,12 @@
 #ifndef QUERYPAGEBASE_H
 #define QUERYPAGEBASE_H
 
+#include <QJsonArray>
+#include <QJsonObject>
 #include <QLoggingCategory>
 #include <QWidget>
 #include "listprefs.h"
 
-class QTextStream;
 class QueryView;
 
 Q_DECLARE_LOGGING_CATEGORY(lcQueryPage)
@@ -128,15 +129,11 @@ protected:
 	void setView(QueryView* pView);
 
 	/**
-	 * Creates a new list item and adds it to the embedded view.
-	 * This method is used to add records read from a stored file.
-	 * @param	sFile	The "File" field of the record
-	 * @param	sFunc	The "Function" field of the record
-	 * @param	sLine	The "Line" field of the record
-	 * @param	sText	The "Text" field of the record
+	 * @return	The format of the files that hold pages of this type
 	 */
-	virtual void addRecord(const QString& sFile, const QString& sFunc, 
-		const QString& sLine, const QString& sText) = 0;
+	virtual QString getFormat() const = 0;
+	
+	virtual void addRecords(const QJsonArray& arrRecords);
 	
 	/**
 	 * Finds a name for a new file to store this page.
@@ -148,20 +145,18 @@ protected:
 	virtual QString getFileName(const QString& sProjPath) const = 0;
 	
 	/**
-	 * Tries to read the file header of a stored page.
-	 * The contents of the header differ among inheriting classes.
-	 * @param	str	A text stream initialised to the open page file
-	 * @return	true if the header was read successfully and contains the
-	 *			expected information, false otherwise
+	 * Reads the properties of a stored page, other than its records.
+	 * The page must not change if this function fails.
+	 * @param	obj	The contents of the page file
+	 * @return	true if the object has all required properties, false otherwise
 	 */
-	virtual bool readHeader(QTextStream& str) = 0;
+	virtual bool readProperties(const QJsonObject& obj) = 0;
 	
 	/**
-	 * Writes a header to a page's file.
-	 * The contents of the header differ among inheriting classes.
-	 * @param	str	A text stream initialised to the open page file
+	 * Stores the properties of the page, other than its records.
+	 * @param	obj	The object to add the properties to
 	 */
-	virtual void writeHeader(QTextStream& str) = 0;
+	virtual void writeProperties(QJsonObject& obj) const = 0;
 
 private:
 	static ListPrefs& defaultPrefs();
