@@ -130,7 +130,9 @@ KScopeConfig::ConfParams KScopeConfig::s_cpDef = {
 	"TB",  // Call graph orientation
 	10, // Maximum calls per graph node
 	0, // Default graph view
-	DesktopDefault // Toolbar buttons
+	DesktopDefault, // Toolbar buttons
+	true, // List directories first in the file tree
+	false // Show hidden files in the file tree
 };
 
 /**
@@ -338,6 +340,10 @@ void KScopeConfig::load()
 		s_cpDef.nDefGraphView);
 	m_cp.toolBarStyle = (ToolBarStyle)readEnum(grp, "ToolBarStyle",
 		s_cpDef.toolBarStyle, IconsAndText);
+	m_cp.bTreeDirsFirst = Kde3Config::readBool(grp, "TreeDirsFirst",
+		s_cpDef.bTreeDirsFirst);
+	m_cp.bTreeShowHidden = Kde3Config::readBool(grp, "TreeShowHidden",
+		s_cpDef.bTreeShowHidden);
 	
 	// Main window layout; the dock keys of KScope 1.6 in this group are
 	// not used and stay untouched
@@ -411,6 +417,8 @@ void KScopeConfig::store()
 	grp.writeEntry("GraphMaxNodeDegree", m_cp.nGraphMaxNodeDegree);
 	grp.writeEntry("DefGraphView", m_cp.nDefGraphView);
 	grp.writeEntry("ToolBarStyle", (uint)m_cp.toolBarStyle);
+	grp.writeEntry("TreeDirsFirst", m_cp.bTreeDirsFirst);
+	grp.writeEntry("TreeShowHidden", m_cp.bTreeShowHidden);
 	
 	// Do not report it's the first time on the next run
 	grp = conf()->group(QStringLiteral("General"));
@@ -993,6 +1001,40 @@ KScopeConfig::ToolBarStyle KScopeConfig::getToolBarStyle() const
 void KScopeConfig::setToolBarStyle(KScopeConfig::ToolBarStyle style)
 {
 	m_cp.toolBarStyle = style;
+}
+
+/**
+ * @return	true if the file tree lists directories before files, false if it
+ *			mixes them
+ */
+bool KScopeConfig::getTreeDirsFirst() const
+{
+	return m_cp.bTreeDirsFirst;
+}
+
+/**
+ * @param	bDirsFirst	true to list directories before files in the file tree,
+ *						false to mix them
+ */
+void KScopeConfig::setTreeDirsFirst(bool bDirsFirst)
+{
+	m_cp.bTreeDirsFirst = bDirsFirst;
+}
+
+/**
+ * @return	true if the file tree shows hidden files, false otherwise
+ */
+bool KScopeConfig::getTreeShowHidden() const
+{
+	return m_cp.bTreeShowHidden;
+}
+
+/**
+ * @param	bShow	true to show hidden files in the file tree, false otherwise
+ */
+void KScopeConfig::setTreeShowHidden(bool bShow)
+{
+	m_cp.bTreeShowHidden = bShow;
 }
 
 /**

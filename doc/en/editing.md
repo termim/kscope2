@@ -23,10 +23,18 @@ box selects the first list entry whose file name begins with the entered text.
 
 Files can also be opened through the file tree, which shares its location with the
 project's file list (using a tabbed-window.) The file tree displays all files in the
-system, starting with a specific root directory. Directories are listed before files, and
-entries show the icons of the desktop's icon theme. A root directory for the file tree is
-set on a per-project basis by using the **Set Root...** button. The file tree also sports
-a **Find File...** button for launching the file search Cscope query.
+system, starting with a specific root directory. Directories are listed before files by
+default, hidden files are left out, and entries show the icons of the desktop's icon
+theme. A root directory for the file tree is set on a per-project basis by using the
+**Set Root...** button. The file tree also sports a **Find File...** button for launching
+the file search Cscope query.
+
+Click the file tree with the right mouse button to open a menu with two options. They
+apply to all projects, and KScope remembers them:
+
+- **List Folders First** lists directories before files. Without the check mark, they are
+  mixed and sorted by name.
+- **Show Hidden Files** also shows files and directories whose names start with a dot.
 
 If the tree cannot show the root directory, a message above it tells the reason, for
 example that the directory does not exist or that you have no permission to read it.

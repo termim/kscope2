@@ -1217,6 +1217,7 @@ private slots:
 	void editorShortcuts();
 	void fileListOpensFiles();
 	void fileTreeOpensFiles();
+	void fileTreeOptionsRemembered();
 	void tagLists();
 	void tagListSettings();
 	void manualCompletion();
@@ -1317,6 +1318,8 @@ void TestApplication::init()
 		QFontDatabase::systemFont(QFontDatabase::GeneralFont));
 	Config().setWorkspaceState(QByteArray());
 	Config().setToolBarStyle(KScopeConfig::DesktopDefault);
+	Config().setTreeDirsFirst(true);
+	Config().setTreeShowHidden(false);
 	Config().store();
 
 	// KDE Frameworks store the look of each toolbar
@@ -3019,6 +3022,33 @@ void TestApplication::fileTreeOpensFiles()
 
 	doubleClick(pTree, index);
 	QTRY_COMPARE(box.cursor(), QStringLiteral("src/util/log.c:1:1"));
+}
+
+/**
+ * The options in the menu of the file tree apply to the next window, too.
+ */
+void TestApplication::fileTreeOptionsRemembered()
+{
+	const auto option = [](const Sandbox& box, const char* szName) {
+		return box.m_pWindow->findChild<QAction*>(QLatin1String(szName));
+	};
+
+	{
+		Sandbox box;
+		QVERIFY(box.create());
+		QVERIFY(box.openWindow());
+		QVERIFY(option(box, "tree_dirs_first")->isChecked());
+		QVERIFY(!option(box, "tree_show_hidden")->isChecked());
+		option(box, "tree_dirs_first")->trigger();
+		option(box, "tree_show_hidden")->trigger();
+		QVERIFY(box.m_pWindow->close());
+	}
+
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(!option(box, "tree_dirs_first")->isChecked());
+	QVERIFY(option(box, "tree_show_hidden")->isChecked());
 }
 
 /**

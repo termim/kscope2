@@ -81,6 +81,7 @@ private slots:
 	void invalidEnums_data();
 	void invalidEnums();
 	void toolBarStyle();
+	void treeOptions();
 	void migration();
 	void noMigrationWhenNewExists();
 	void noMigrationWithExplicitPath();
@@ -286,6 +287,8 @@ void TestKScopeConfig::defaultsOnEmptyFile()
 		QCOMPARE(conf.getSysProfile(), KScopeConfig::Fast);
 		QCOMPARE(conf.getEditorPopup(), KScopeConfig::Embedded);
 		QCOMPARE(conf.getToolBarStyle(), KScopeConfig::DesktopDefault);
+		QCOMPARE(conf.getTreeDirsFirst(), true);
+		QCOMPARE(conf.getTreeShowHidden(), false);
 		QCOMPARE(conf.getGraphOrientation(), QStringLiteral("TB"));
 		QCOMPARE(conf.getGraphMaxNodeDegree(), 10);
 		QCOMPARE(conf.getDefGraphView(), 0);
@@ -425,6 +428,31 @@ void TestKScopeConfig::toolBarStyle()
 		confRead.loadDefault();
 		QCOMPARE(confRead.getToolBarStyle(), KScopeConfig::DesktopDefault);
 	}
+}
+
+/**
+ * The options of the file tree are stored, and the defaults reset them.
+ */
+void TestKScopeConfig::treeOptions()
+{
+	QTemporaryDir dir;
+	const QString sFile = dir.filePath(QStringLiteral("kscoperc"));
+
+	KScopeConfig conf;
+	conf.setFilePath(sFile);
+	conf.load();
+	conf.setTreeDirsFirst(false);
+	conf.setTreeShowHidden(true);
+	conf.store();
+
+	KScopeConfig confRead;
+	confRead.setFilePath(sFile);
+	confRead.load();
+	QCOMPARE(confRead.getTreeDirsFirst(), false);
+	QCOMPARE(confRead.getTreeShowHidden(), true);
+	confRead.loadDefault();
+	QCOMPARE(confRead.getTreeDirsFirst(), true);
+	QCOMPARE(confRead.getTreeShowHidden(), false);
 }
 
 void TestKScopeConfig::migration()

@@ -148,6 +148,10 @@ public:
 	void setDefGraphView(int);
 	ToolBarStyle getToolBarStyle() const;
 	void setToolBarStyle(ToolBarStyle);
+	bool getTreeDirsFirst() const;
+	void setTreeDirsFirst(bool);
+	bool getTreeShowHidden() const;
+	void setTreeShowHidden(bool);
 	
 private:
 	/** The configuration file, opened on first use (@see conf()). */
@@ -234,6 +238,12 @@ private:
 		
 		/** The look of the toolbar buttons in the main window. */
 		ToolBarStyle toolBarStyle;
+		
+		/** Whether the file tree lists directories before files. */
+		bool bTreeDirsFirst;
+		
+		/** Whether the file tree shows hidden files. */
+		bool bTreeShowHidden;
 	};
 
 	/** The current configuration parameters */

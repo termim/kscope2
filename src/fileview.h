@@ -33,11 +33,13 @@
 #include <QWidget>
 #include "ui_fileviewlayout.h"
 
+class QAction;
 class QFileSystemModel;
+class QMenu;
 
 /**
- * Restricts a file system model to one directory tree, without hidden files, and
- * sorts directories before files.
+ * Restricts a file system model to one directory tree. By default it leaves out
+ * hidden files and sorts directories before files.
  * The root directory itself is the single top-level node, so the view's
  * root index must be the root's parent. The root may be hidden or be below a
  * hidden directory, so the source model must include hidden files.
@@ -50,6 +52,8 @@ public:
 	explicit FileTreeProxy(QObject* pParent = nullptr);
 
 	void setRoot(const QString& sRoot);
+	void setDirsFirst(bool bDirsFirst);
+	void setShowHidden(bool bShow);
 
 protected:
 	bool filterAcceptsRow(int nRow, const QModelIndex& srcParent) const override;
@@ -59,6 +63,14 @@ protected:
 private:
 	/** The clean path of the root directory, empty for no tree. */
 	QString m_sRoot;
+
+	/** Whether directories come before files. */
+	bool m_bDirsFirst = true;
+
+	/** Whether hidden files are shown. The root itself always is. */
+	bool m_bShowHidden = false;
+
+	template<class Function> void changeFilter(Function fnChange);
 };
 
 /**
@@ -83,6 +95,8 @@ public:
 
 	void setTabIcons(const QIcon& iconList, const QIcon& iconTree);
 	void setRoot(const QString&);
+	void setDirsFirst(bool bDirsFirst);
+	void setShowHidden(bool bShow);
 	void clear();
 
 signals:
@@ -94,6 +108,20 @@ signals:
 	 */
 	void fileRequested(const QString& sPath, uint nLine);
 
+	/**
+	 * Emitted when the user changes the order of the file tree in its menu.
+	 * @param	bDirsFirst	true if directories are listed before files, false
+	 *						if they are mixed
+	 */
+	void dirsFirstChanged(bool bDirsFirst);
+
+	/**
+	 * Emitted when the user shows or hides hidden files in the menu of the
+	 * file tree.
+	 * @param	bShown	true if hidden files are shown, false otherwise
+	 */
+	void hiddenShownChanged(bool bShown);
+
 private:
 	/** The file system model shown in the tree. */
 	QFileSystemModel* m_pModel;
@@ -104,10 +132,21 @@ private:
 	/** The current root of the file tree. */
 	QString m_sRoot;
 
+	/** The context menu of the file tree. */
+	QMenu* m_pTreeMenu = nullptr;
+
+	/** The check mark for listing directories first. */
+	QAction* m_pDirsFirstAction = nullptr;
+
+	/** The check mark for showing hidden files. */
+	QAction* m_pShowHiddenAction = nullptr;
+
 	QString treeProblem() const;
+	void createTreeMenu();
 
 private slots:
 	void slotTreeItemSelected(const QModelIndex&);
+	void slotTreeMenu(const QPoint&);
 	void slotCheckTree();
 };
 

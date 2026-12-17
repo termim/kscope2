@@ -43,6 +43,8 @@ Dialogues with such lists are `QueryViewDlg`, `SymbolDlg`, `BookmarksDlg`, `Make
   The model includes hidden files, and the proxy leaves them out. If the model did, it
   would drop a hidden root directory (such as `.cscope`) as soon as the directory changes.
   The proxy also sorts directories before files; the order of the model has no effect.
+  The context menu `tree_menu` changes both: `setShowHidden()` filters again, and
+  `setDirsFirst()` sorts again and keeps open nodes open.
   If the tree cannot show the root, `FileView::treeProblem()` finds the reason, which is
   shown above the tree and logged.
 - **Call trees** query a function when its node is opened for the first time.
@@ -52,8 +54,9 @@ The helpers are in `src/listprefs.h`.
 ## Settings
 
 The lists do not read the configuration. `KScope::applyViewSettings()` passes the settings
-to static setters (that of `FileView` is not static) at start-up and after the preferences
-change; see [Settings flow](configuration.md#settings-flow).
+to static setters at start-up and after the preferences change; see
+[Settings flow](configuration.md#settings-flow). The setters of `FileView` are not static;
+`KScope::applyTreeSettings()` passes the options of the tree.
 
 | Setter                                               | Sets                                              |
 |------------------------------------------------------|---------------------------------------------------|
@@ -64,6 +67,8 @@ change; see [Settings flow](configuration.md#settings-flow).
 | `CtagsList::setDefaultSortOrder(int, Qt::SortOrder)` | Sort column and order of new tag lists            |
 | `CtagsList::setTypeIcons(QList<QIcon>)`              | Icons of the tag types, by `CtagsList::TypeIcon`  |
 | `FileView::setTabIcons(QIcon, QIcon)`                | Icons of the File List and File Tree tabs         |
+| `FileView::setDirsFirst(bool)`                       | Directories before files in the file tree         |
+| `FileView::setShowHidden(bool)`                      | Hidden files in the file tree                     |
 | `QueryWidget::setTabIcons(QIcon, QIcon)`             | Icons of unlocked and locked query pages          |
 | `QueryWidget::setBriefCaptions(bool)`                | Short captions of query pages                     |
 | `SymbolDlg::setFastProfile(bool)`                    | Whether the hint list starts by itself            |
@@ -73,7 +78,9 @@ passes it to `FileView::setRoot()` and the static `QueryView::setSourceRoot()` w
 project is opened, its properties change, or it is closed (then the root is empty).
 
 When the user clicks a header of the tag list, `CtagsList::sortOrderChanged()` reports the
-new order. `EditorPage` forwards the signal and `KScope` stores the order.
+new order. `EditorPage` forwards the signal and `KScope` stores the order. In the same
+way, `FileView::dirsFirstChanged()` and `hiddenShownChanged()` report the options chosen
+in the menu of the file tree.
 
 ## Logging
 
@@ -91,7 +98,7 @@ new order. `EditorPage` forwards the signal and `KScope` stores the order.
 | `kscope.make`              | Start of make, errors, failures to run                    |
 | `kscope.editor.bookmarks`  | Selected bookmark                                         |
 | `kscope.editor.ctags`      | Tags loaded, sort order, search for the current line      |
-| `kscope.project.filelist`  | Settings, sorting, root directory, requested files        |
+| `kscope.project.filelist`  | Settings, sorting, root directory, tree menu and options  |
 | `kscope.project`           | The Project Files dialogue                                |
 
 ## Tests

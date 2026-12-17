@@ -12,12 +12,14 @@
  * See docs/item-views.md.
  */
 
+#include <QAction>
 #include <QDir>
 #include <QFile>
 #include <QFileSystemModel>
 #include <QSortFilterProxyModel>
 #include <QHeaderView>
 #include <QLabel>
+#include <QMenu>
 #include <QPainter>
 #include <QScopeGuard>
 #include <QSignalSpy>
@@ -108,6 +110,33 @@ QList<QIcon> makeIcons(int nCount)
 	return icons;
 }
 
+/**
+ * Creates an empty file.
+ * @param	dir		An existing directory
+ * @param	szName	The name of the file, relative to the directory
+ * @return	true if successful
+ */
+bool addFile(const QDir& dir, const char* szName)
+{
+	QFile file(dir.filePath(QLatin1String(szName)));
+	return file.open(QIODevice::WriteOnly);
+}
+
+/**
+ * @param	pTree	The file tree
+ * @return	The names directly below its root directory, in display order
+ */
+QStringList treeNames(const QTreeView* pTree)
+{
+	const QAbstractItemModel* pModel = pTree->model();
+	const QModelIndex idxRoot = pModel->index(0, 0, pTree->rootIndex());
+	QStringList slNames;
+
+	for (int i = 0; i < pModel->rowCount(idxRoot); i++)
+		slNames += pModel->index(i, 0, idxRoot).data().toString();
+	return slNames;
+}
+
 } // namespace
 
 class TestLists : public QObject
@@ -126,6 +155,8 @@ private slots:
 	void fileTreeHiddenRoot();
 	void fileTreeProblems();
 	void fileTreeOrder();
+	void fileTreeOptions();
+	void fileTreeOptionsMenu();
 	void projectFilesRemove();
 	void projectFilesFilter();
 	void ctagsListFromFixture();
@@ -467,12 +498,8 @@ void TestLists::fileTreeOrder()
 {
 	QTemporaryDir dir;
 	const QDir dirTop(QDir(dir.path()).canonicalPath());
-	auto addFile = [&dirTop](const char* szName) {
-		QFile file(dirTop.filePath(QLatin1String(szName)));
-		return file.open(QIODevice::WriteOnly);
-	};
-	QVERIFY(addFile("a.c"));
-	QVERIFY(addFile("n.c"));
+	QVERIFY(addFile(dirTop, "a.c"));
+	QVERIFY(addFile(dirTop, "n.c"));
 	QVERIFY(dirTop.mkdir(QStringLiteral("zdir")));
 	QVERIFY(dirTop.mkdir(QStringLiteral("mdir")));
 	// A link to a directory counts as a directory
@@ -481,25 +508,121 @@ void TestLists::fileTreeOrder()
 
 	FileView view;
 	QTreeView* pTree = view.m_pFileTree;
-	auto names = [pTree]() {
-		const QAbstractItemModel* pModel = pTree->model();
-		const QModelIndex idxRoot = pModel->index(0, 0, pTree->rootIndex());
-		QStringList sl;
-		for (int i = 0; i < pModel->rowCount(idxRoot); i++)
-			sl += pModel->index(i, 0, idxRoot).data().toString();
-		return sl;
-	};
-
 	view.show();
 	QVERIFY(QTest::qWaitForWindowExposed(&view));
 	view.m_pTabWidget->setCurrentWidget(view.m_pFileTreePage);
 	view.setRoot(dirTop.path());
-	QTRY_COMPARE(names(), (QStringList{"mdir", "xlink", "zdir", "a.c", "n.c"}));
+	QTRY_COMPARE(treeNames(pTree), (QStringList{"mdir", "xlink", "zdir", "a.c",
+		"n.c"}));
 
 	QVERIFY(dirTop.mkdir(QStringLiteral("ydir")));
-	QVERIFY(addFile("b.c"));
-	QTRY_COMPARE(names(), (QStringList{"mdir", "xlink", "ydir", "zdir", "a.c",
-		"b.c", "n.c"}));
+	QVERIFY(addFile(dirTop, "b.c"));
+	QTRY_COMPARE(treeNames(pTree), (QStringList{"mdir", "xlink", "ydir", "zdir",
+		"a.c", "b.c", "n.c"}));
+}
+
+/**
+ * Directories are listed first or mixed with the files, and hidden files are
+ * shown or not. Open directories stay open when this changes.
+ */
+void TestLists::fileTreeOptions()
+{
+	QTemporaryDir dir;
+	const QDir dirTop(QDir(dir.path()).canonicalPath());
+	QVERIFY(dirTop.mkdir(QStringLiteral("bdir")));
+	QVERIFY(dirTop.mkdir(QStringLiteral(".hdir")));
+	for (const char* szName : {"a.c", "c.c", ".h.c", "bdir/x.c"})
+		QVERIFY(addFile(dirTop, szName));
+
+	FileView view;
+	QTreeView* pTree = view.m_pFileTree;
+	view.show();
+	QVERIFY(QTest::qWaitForWindowExposed(&view));
+	view.m_pTabWidget->setCurrentWidget(view.m_pFileTreePage);
+	view.setRoot(dirTop.path());
+	QTRY_COMPARE(treeNames(pTree), (QStringList{"bdir", "a.c", "c.c"}));
+
+	const QAbstractItemModel* pModel = pTree->model();
+	const QPersistentModelIndex idxDir = pModel->index(0, 0,
+		pModel->index(0, 0, pTree->rootIndex()));
+	QCOMPARE(idxDir.data().toString(), QStringLiteral("bdir"));
+	pTree->expand(idxDir);
+	QTRY_COMPARE(pModel->rowCount(idxDir), 1);
+
+	view.setDirsFirst(false);
+	QTRY_COMPARE(treeNames(pTree), (QStringList{"a.c", "bdir", "c.c"}));
+	QVERIFY(pTree->isExpanded(idxDir));
+
+	view.setShowHidden(true);
+	QTRY_COMPARE(treeNames(pTree), (QStringList{".h.c", ".hdir", "a.c", "bdir",
+		"c.c"}));
+	QVERIFY(pTree->isExpanded(idxDir));
+
+	view.setDirsFirst(true);
+	QTRY_COMPARE(treeNames(pTree), (QStringList{".hdir", "bdir", ".h.c", "a.c",
+		"c.c"}));
+	QVERIFY(pTree->isExpanded(idxDir));
+
+	view.setShowHidden(false);
+	QTRY_COMPARE(treeNames(pTree), (QStringList{"bdir", "a.c", "c.c"}));
+	QVERIFY(pTree->isExpanded(idxDir));
+}
+
+/**
+ * The menu of the tree changes the options, also where it shows no file.
+ */
+void TestLists::fileTreeOptionsMenu()
+{
+	QTemporaryDir dir;
+	const QDir dirTop(QDir(dir.path()).canonicalPath());
+	QVERIFY(dirTop.mkdir(QStringLiteral("bdir")));
+	for (const char* szName : {"a.c", ".h.c"})
+		QVERIFY(addFile(dirTop, szName));
+
+	FileView view;
+	QTreeView* pTree = view.m_pFileTree;
+	view.resize(300, 400);
+	view.show();
+	QVERIFY(QTest::qWaitForWindowExposed(&view));
+	view.m_pTabWidget->setCurrentWidget(view.m_pFileTreePage);
+	view.setRoot(dirTop.path());
+	QTRY_COMPARE(treeNames(pTree), (QStringList{"bdir", "a.c"}));
+
+	// Below the last row
+	const QPoint pt(5, pTree->viewport()->height() - 2);
+	QVERIFY(!pTree->indexAt(pt).isValid());
+	emit pTree->customContextMenuRequested(pt);
+	auto* pMenu = view.findChild<QMenu*>(QStringLiteral("tree_menu"));
+	QVERIFY(pMenu);
+	QVERIFY(pMenu->isVisible());
+	pMenu->close();
+	auto* pDirsFirst = pMenu->findChild<QAction*>(
+		QStringLiteral("tree_dirs_first"));
+	auto* pShowHidden = pMenu->findChild<QAction*>(
+		QStringLiteral("tree_show_hidden"));
+	QVERIFY(pDirsFirst);
+	QVERIFY(pShowHidden);
+	QVERIFY(pDirsFirst->isChecked());
+	QVERIFY(!pShowHidden->isChecked());
+
+	QSignalSpy spyDirs(&view, &FileView::dirsFirstChanged);
+	QSignalSpy spyHidden(&view, &FileView::hiddenShownChanged);
+	pDirsFirst->trigger();
+	QCOMPARE(spyDirs.count(), 1);
+	QCOMPARE(spyDirs.at(0).at(0).toBool(), false);
+	QTRY_COMPARE(treeNames(pTree), (QStringList{"a.c", "bdir"}));
+	pShowHidden->trigger();
+	QCOMPARE(spyHidden.count(), 1);
+	QCOMPARE(spyHidden.at(0).at(0).toBool(), true);
+	QTRY_COMPARE(treeNames(pTree), (QStringList{".h.c", "a.c", "bdir"}));
+
+	// The setters change the check marks, but report nothing
+	view.setDirsFirst(true);
+	view.setShowHidden(false);
+	QVERIFY(pDirsFirst->isChecked());
+	QVERIFY(!pShowHidden->isChecked());
+	QCOMPARE(spyDirs.count(), 1);
+	QCOMPARE(spyHidden.count(), 1);
 }
 
 /**

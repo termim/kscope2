@@ -100,6 +100,7 @@ private:
 	void applyBackendSettings();
 	void applyViewSettings();
 	void applyToolBarStyle();
+	void applyTreeSettings();
 	
 	/** A project manager used to load projects and read their properties. */
 	ProjectManager* m_pProjMgr = nullptr;

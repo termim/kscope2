@@ -32,7 +32,7 @@ msginit -i po/kscope.pot -l <lang> -o po/<lang>/kscope.po
 
 - Strings in the code use `i18n()`, those in forms `tr2i18n()`. `src/CMakeLists.txt`
   defines the catalogue name with `TRANSLATION_DOMAIN`, so the tests use it, too.
-- The Chinese catalogue has 333 translated, 25 fuzzy and 31 untranslated messages.
+- The Chinese catalogue has 335 translated, 31 fuzzy and 44 untranslated messages.
 - To try a catalogue without installing it, use the build directory:
   `XDG_DATA_DIRS=build:/usr/share LANGUAGE=zh_CN build/src/kscope`
 

@@ -25,9 +25,11 @@
  *
  ***************************************************************************/
 
+#include <QAction>
 #include <QDir>
 #include <QFileInfo>
 #include <QFileSystemModel>
+#include <QMenu>
 #include <QTabWidget>
 #include <KLocalizedString>
 #include "fileview.h"
@@ -42,27 +44,63 @@ FileTreeProxy::FileTreeProxy(QObject* pParent) : QSortFilterProxyModel(pParent)
 }
 
 /**
- * Sets the directory whose tree is shown.
- * @param	sRoot	The full path of the root directory, empty for no tree
+ * Changes members that filterAcceptsRow() uses, and filters the rows again.
+ * @param	fnChange	Changes the members
  */
-void FileTreeProxy::setRoot(const QString& sRoot)
+template<class Function>
+void FileTreeProxy::changeFilter(Function fnChange)
 {
 	// Qt 6.13 deprecates invalidateFilter(); its replacement needs Qt 6.10
 #if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
 	beginFilterChange();
-#endif
-	m_sRoot = sRoot.isEmpty() ? QString() : QDir::cleanPath(sRoot);
-
-#if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
+	fnChange();
 	endFilterChange(QSortFilterProxyModel::Direction::Rows);
 #else
+	fnChange();
 	invalidateFilter();
 #endif
 }
 
 /**
+ * Sets the directory whose tree is shown.
+ * @param	sRoot	The full path of the root directory, empty for no tree
+ */
+void FileTreeProxy::setRoot(const QString& sRoot)
+{
+	changeFilter([this, &sRoot]() {
+		m_sRoot = sRoot.isEmpty() ? QString() : QDir::cleanPath(sRoot);
+	});
+}
+
+/**
+ * Changes the order of directories and files. Open directories stay open.
+ * @param	bDirsFirst	true to list directories before files, false to mix
+ *						them
+ */
+void FileTreeProxy::setDirsFirst(bool bDirsFirst)
+{
+	if (bDirsFirst == m_bDirsFirst)
+		return;
+
+	m_bDirsFirst = bDirsFirst;
+	invalidate();
+}
+
+/**
+ * Shows or hides hidden files below the root directory.
+ * @param	bShow	true to show hidden files, false to hide them
+ */
+void FileTreeProxy::setShowHidden(bool bShow)
+{
+	if (bShow == m_bShowHidden)
+		return;
+
+	changeFilter([this, bShow]() { m_bShowHidden = bShow; });
+}
+
+/**
  * Accepts the root directory, the directories that lead to it, and everything
- * below it except hidden files.
+ * below it. Hidden files below the root are accepted only if they are shown.
  * @param	nRow		The row in the source model
  * @param	srcParent	The parent index in the source model
  * @return	true to show the row, false to hide it
@@ -84,7 +122,8 @@ bool FileTreeProxy::filterAcceptsRow(int nRow, const QModelIndex& srcParent)
 	const QModelIndex src = pModel->index(nRow, 0, srcParent);
 	if (sParent == m_sRoot ||
 		sParent.startsWith(m_sRoot.endsWith(cSep) ? m_sRoot : m_sRoot + cSep)) {
-		return !pModel->fileName(src).startsWith(QLatin1Char('.'));
+		return m_bShowHidden ||
+			!pModel->fileName(src).startsWith(QLatin1Char('.'));
 	}
 
 	// The root, or a directory above it
@@ -94,7 +133,7 @@ bool FileTreeProxy::filterAcceptsRow(int nRow, const QModelIndex& srcParent)
 }
 
 /**
- * Sorts directories before files, and each of them by name.
+ * Sorts by name, with directories before files unless they are mixed.
  * The order of the source model has no effect, as a proxy sorts by itself.
  * @param	srcLeft		An index in the source model
  * @param	srcRight	The index to compare with
@@ -106,7 +145,7 @@ bool FileTreeProxy::lessThan(const QModelIndex& srcLeft,
 	const auto* pModel = static_cast<QFileSystemModel*>(sourceModel());
 	const bool bLeftDir = pModel->isDir(srcLeft);
 
-	if (bLeftDir != pModel->isDir(srcRight))
+	if (m_bDirsFirst && bLeftDir != pModel->isDir(srcRight))
 		return bLeftDir;
 
 	return QSortFilterProxyModel::lessThan(srcLeft, srcRight);
@@ -121,7 +160,7 @@ FileView::FileView(QWidget* pParent) : QWidget(pParent),
 {
 	setupUi(this);
 
-	// Show the file system below the root. The proxy leaves out hidden files:
+	// Show the file system below the root. The proxy handles hidden files:
 	// with this filter, the model would also drop a hidden root directory as
 	// soon as it changes.
 	m_pModel = new QFileSystemModel(this);
@@ -132,13 +171,19 @@ FileView::FileView(QWidget* pParent) : QWidget(pParent),
 	m_pProxy->setSourceModel(m_pModel);
 	m_pFileTree->setModel(m_pProxy);
 
-	// A single column for the file tree, directories first
+	// A single column for the file tree
 	m_pFileTree->setColumnHidden(1, true);
 	m_pFileTree->setColumnHidden(2, true);
 	m_pFileTree->setColumnHidden(3, true);
 	m_pFileTree->setHeaderHidden(true);
 	m_pFileTree->setSortingEnabled(true);
 	m_pFileTree->sortByColumn(0, Qt::AscendingOrder);
+
+	// Show a menu for a right-click anywhere in the tree
+	createTreeMenu();
+	m_pFileTree->setContextMenuPolicy(Qt::CustomContextMenu);
+	connect(m_pFileTree, &QWidget::customContextMenuRequested, this,
+		&FileView::slotTreeMenu);
 
 	// Send the fileRequested() signal whenever a file is selected in either
 	// the list or the tree
@@ -210,6 +255,76 @@ void FileView::setRoot(const QString& sRoot)
 		true);
 	qCDebug(lcFileList) << "tree root set:" << sClean << "parent" << sParent;
 	slotCheckTree();
+}
+
+/**
+ * Sets the order of the file tree. Emits no signal.
+ * @param	bDirsFirst	true to list directories before files, false to mix
+ *						them
+ */
+void FileView::setDirsFirst(bool bDirsFirst)
+{
+	m_pProxy->setDirsFirst(bDirsFirst);
+	m_pDirsFirstAction->setChecked(bDirsFirst);
+}
+
+/**
+ * Shows or hides hidden files in the file tree. Emits no signal.
+ * @param	bShow	true to show hidden files, false to hide them
+ */
+void FileView::setShowHidden(bool bShow)
+{
+	m_pProxy->setShowHidden(bShow);
+	m_pShowHiddenAction->setChecked(bShow);
+}
+
+/**
+ * Creates the context menu of the file tree.
+ */
+void FileView::createTreeMenu()
+{
+	m_pTreeMenu = new QMenu(this);
+	m_pTreeMenu->setObjectName("tree_menu");
+
+	// The signal triggered() is not emitted by setChecked(), so the setters
+	// report nothing
+	const auto addOption = [this](const QString& sText, const char* szName,
+		auto slot) {
+		QAction* pAction = m_pTreeMenu->addAction(sText);
+		pAction->setObjectName(QLatin1String(szName));
+		pAction->setCheckable(true);
+		connect(pAction, &QAction::triggered, this, slot);
+		return pAction;
+	};
+
+	m_pDirsFirstAction = addOption(i18n("List Folders &First"),
+		"tree_dirs_first", [this](bool bChecked) {
+		qCDebug(lcFileList) << "tree lists directories first:" << bChecked;
+		m_pProxy->setDirsFirst(bChecked);
+		emit dirsFirstChanged(bChecked);
+	});
+	m_pDirsFirstAction->setChecked(true);
+	m_pShowHiddenAction = addOption(i18n("Show &Hidden Files"),
+		"tree_show_hidden", [this](bool bChecked) {
+		qCDebug(lcFileList) << "tree shows hidden files:" << bChecked;
+		m_pProxy->setShowHidden(bChecked);
+		emit hiddenShownChanged(bChecked);
+	});
+}
+
+/**
+ * Shows the context menu of the file tree.
+ * This slot is connected to the customContextMenuRequested() signal of the
+ * tree view.
+ * @param	ptLocal	The clicked point, in coordinates of the viewport
+ */
+void FileView::slotTreeMenu(const QPoint& ptLocal)
+{
+	const QModelIndex src = m_pProxy->mapToSource(
+		m_pFileTree->indexAt(ptLocal));
+
+	qCDebug(lcFileList) << "tree menu for" << m_pModel->filePath(src);
+	m_pTreeMenu->popup(m_pFileTree->viewport()->mapToGlobal(ptLocal));
 }
 
 /**

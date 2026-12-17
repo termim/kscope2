@@ -22,6 +22,8 @@
 * New: When a project opens, KScope looks for missing and new source files in the
   background, and offers to remove or add them. "Update" in the Project Files dialogue
   does the same at any time
+* New: The file tree has a menu. It lists folders first or mixed with the files, and shows
+  or hides hidden files
 * Improved: Output of the external tools is read in the character set of the locale, such
   as UTF-8
 * Improved: Accurate progress for building the database and for queries

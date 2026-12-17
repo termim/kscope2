@@ -220,6 +220,7 @@ KScope::KScope(QWidget* pParent) : KXmlGuiWindow(pParent)
 	CtagsList::setTypeIcons(listIcons);
 	m_pFileView->setTabIcons(QIcon(GET_PIXMAP(TabFileList)),
 		QIcon(GET_PIXMAP(TabFileTree)));
+	applyTreeSettings();
 	CallTreeDlg::setIcons({QIcon(GET_PIXMAP(CallGraph)),
 		QIcon(GET_PIXMAP(CalledTree)), QIcon(GET_PIXMAP(CallingTree)),
 		QIcon(GET_PIXMAP(ButtonSaveAs)), QIcon(GET_PIXMAP(ButtonZoomIn)),
@@ -230,6 +231,12 @@ KScope::KScope(QWidget* pParent) : KXmlGuiWindow(pParent)
 	// file tree
 	connect(m_pFileView, &FileView::fileRequested, this,
 		&KScope::slotShowEditor);
+
+	// Store the options chosen in the menu of the file tree
+	connect(m_pFileView, &FileView::dirsFirstChanged, this,
+		[](bool bDirsFirst) { Config().setTreeDirsFirst(bDirsFirst); });
+	connect(m_pFileView, &FileView::hiddenShownChanged, this,
+		[](bool bShown) { Config().setTreeShowHidden(bShown); });
 
 	// Delete an editor page object after it is removed
 	connect(m_pEditTabs, &EditorTabs::editorRemoved, this,
@@ -2143,6 +2150,16 @@ void KScope::applyViewSettings()
 }
 
 /**
+ * Passes the options of the file tree to the file view, which does not read the
+ * configuration itself.
+ */
+void KScope::applyTreeSettings()
+{
+	m_pFileView->setDirsFirst(Config().getTreeDirsFirst());
+	m_pFileView->setShowHidden(Config().getTreeShowHidden());
+}
+
+/**
  * Changes the buttons of all toolbars, if the setting has changed since the
  * last time. Otherwise the toolbars are left alone: the user can give a single
  * toolbar another look by right-clicking it.
@@ -2199,6 +2216,7 @@ void KScope::slotApplyPref()
 	m_pActions->enableExtEditor(Config().useExtEditor());
 
 	applyToolBarStyle();
+	applyTreeSettings();
 }
 
 /**
