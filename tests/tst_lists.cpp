@@ -12,6 +12,7 @@
  * See docs/item-views.md.
  */
 
+#include <QAbstractFileIconProvider>
 #include <QAction>
 #include <QDir>
 #include <QFile>
@@ -113,6 +114,31 @@ QList<QIcon> makeIcons(int nCount)
 	return icons;
 }
 
+// Gives every file the same icon, and records the files it is asked for.
+class FakeIcons : public QAbstractFileIconProvider
+{
+public:
+	explicit FakeIcons(const QIcon& icon) : m_icon(icon) {}
+
+	using QAbstractFileIconProvider::icon;
+	QIcon icon(const QFileInfo& fi) const override
+	{
+		m_slPaths += fi.filePath();
+		return m_icon;
+	}
+
+	mutable QStringList m_slPaths;
+
+private:
+	QIcon m_icon;
+};
+
+// The icon in the first column of a file list.
+QIcon typeIcon(const QTreeWidgetItem* pItem)
+{
+	return pItem->data(0, Qt::DecorationRole).value<QIcon>();
+}
+
 /**
  * Creates an empty file.
  * @param	dir		An existing directory
@@ -152,6 +178,9 @@ private slots:
 	void fileListRootAndSort();
 	void fileListPaths();
 	void fileListRootChange();
+	void fileListIcons();
+	void fileListIconsPainted();
+	void fileListSortByType();
 	void fileListPrefs();
 	void fileTreeRoot();
 	void fileTreeHiddenRoot_data();
@@ -249,7 +278,8 @@ void TestLists::fileListRootAndSort()
 		QCOMPARE(columnTexts(*list.getList(), 1), (QStringList { "a.c", "b.c" }));
 		QCOMPARE(columnTexts(*list.getList(), 2), (QStringList { "a.c",
 			"src/b.c" }));
-		QCOMPARE(columnTexts(*list.getList(), 0), (QStringList { "c", "c" }));
+		// The type is an icon
+		QCOMPARE(columnTexts(*list.getList(), 0), (QStringList { "", "" }));
 		QVERIFY(list.findFile(QStringLiteral("/p/a.c")));
 		QVERIFY(!list.findFile(QStringLiteral("/p/z.c")));
 
@@ -369,6 +399,115 @@ void TestLists::fileListRootChange()
 	list.setRoot(QStringLiteral("/p/src"));
 	QCOMPARE(columnTexts(*list.getList(), 2), slSrc);
 	QVERIFY(!list.getList()->isSortingEnabled());
+}
+
+/**
+ * The icon of a file is looked up once, and only when it is needed. The path is
+ * absolute, also for files that are listed relative to the root.
+ */
+void TestLists::fileListIcons()
+{
+	const QStringList slFiles { "/p/a.c", "src/raw.c" };
+
+	// The second provider has no icons, like a system without an icon theme
+	for (const QIcon& icon : { makeIcons(1).first(), QIcon() }) {
+		const FakeIcons icons(icon);
+		FileList list;
+		QTreeWidget* pList = list.getList();
+		list.setIconProvider(&icons);
+		list.setRoot(QStringLiteral("/p"));
+		for (const QString& sFile : slFiles)
+			list.addItem(sFile);
+		QCOMPARE(icons.m_slPaths, QStringList());
+
+		// Sorted by name: a.c, raw.c
+		for (int i = 0; i < 2; i++) {
+			QCOMPARE(typeIcon(pList->topLevelItem(0)).cacheKey(),
+				icon.cacheKey());
+			QCOMPARE(icons.m_slPaths, QStringList("/p/a.c"));
+		}
+		typeIcon(pList->topLevelItem(1));
+		QCOMPARE(icons.m_slPaths, (QStringList { "/p/a.c", "/p/src/raw.c" }));
+
+		// With a new root, a relative path is another file
+		icons.m_slPaths.clear();
+		list.setRoot(QStringLiteral("/q"));
+		typeIcon(pList->topLevelItem(1));
+		QCOMPARE(icons.m_slPaths, QStringList("/q/src/raw.c"));
+
+		// Other columns have no icon
+		QVERIFY(!pList->topLevelItem(0)->data(1, Qt::DecorationRole).isValid());
+
+		// No provider, no icons
+		list.setIconProvider(nullptr);
+		QVERIFY(typeIcon(pList->topLevelItem(0)).isNull());
+	}
+
+	// The list asks the same object as the tree next to it
+	FileView view;
+	auto* pProxy = qobject_cast<QSortFilterProxyModel*>(
+		view.m_pFileTree->model());
+	QVERIFY(pProxy);
+	auto* pFsModel = qobject_cast<QFileSystemModel*>(pProxy->sourceModel());
+	QVERIFY(pFsModel);
+	QVERIFY(view.getFileList()->iconProvider());
+	QCOMPARE(view.getFileList()->iconProvider(), pFsModel->iconProvider());
+}
+
+/**
+ * A shown list is painted again after a new root, even if no text changed.
+ */
+void TestLists::fileListIconsPainted()
+{
+	FileList::setAutoSortFiles(false);
+	auto guard = qScopeGuard([]() { FileList::setAutoSortFiles(true); });
+	const FakeIcons icons(makeIcons(1).first());
+	FileList list;
+	list.setIconProvider(&icons);
+	list.setRoot(QStringLiteral("/p"));
+	list.addItem(QStringLiteral("src/raw.c"));
+	list.show();
+	QVERIFY(QTest::qWaitForWindowExposed(&list));
+	QTRY_COMPARE(icons.m_slPaths, QStringList("/p/src/raw.c"));
+
+	// Let the first painting and the adjustment of the columns finish
+	QTest::qWait(50);
+	icons.m_slPaths.clear();
+	list.setRoot(QStringLiteral("/q"));
+	QCOMPARE(list.getList()->topLevelItem(0)->text(2),
+		QStringLiteral("src/raw.c"));
+	QTRY_COMPARE(icons.m_slPaths, QStringList("/q/src/raw.c"));
+}
+
+/**
+ * The column of the icons is sorted by the extensions, which it does not show.
+ */
+void TestLists::fileListSortByType()
+{
+	const QStringList slFiles { "/p/b.h", "/p/a.c", "/p/noext", "/p/c.cpp" };
+	const QStringList slUp { "noext", "a.c", "c.cpp", "b.h" };
+	const QStringList slDown { "b.h", "c.cpp", "a.c", "noext" };
+
+	auto guard = qScopeGuard([]() { FileList::setAutoSortFiles(true); });
+	for (bool bAutoSort : { true, false }) {
+		FileList::setAutoSortFiles(bAutoSort);
+		FileList list;
+		QTreeWidget* pList = list.getList();
+		for (const QString& sFile : slFiles)
+			list.addItem(sFile);
+		list.show();
+		QVERIFY(QTest::qWaitForWindowExposed(&list));
+
+		clickHeader(*pList, 0);
+		QCOMPARE(columnTexts(*pList, 1), slUp);
+		clickHeader(*pList, 0);
+		QCOMPARE(columnTexts(*pList, 1), slDown);
+
+		// A file that is added later gets its place
+		list.addItem(QStringLiteral("/p/d.cc"));
+		QCOMPARE(columnTexts(*pList, 1), (QStringList { "b.h", "c.cpp", "d.cc",
+			"a.c", "noext" }));
+	}
 }
 
 void TestLists::fileListPrefs()

@@ -35,6 +35,8 @@
 * Improved: Accurate progress for building the database and for queries
 * Improved: New colours and fonts apply to open call graphs, too
 * Improved: The file tree lists directories first
+* Improved: The file list shows the icons of the file tree instead of the extensions. A
+  click on the header of the icons still sorts the files by extension
 * Improved: The file list, query results, call trees and other lists of source lines show
   paths relative to the source root of the project. Tool-tips and "Copy File" give the
   full path, and filters match the path as shown

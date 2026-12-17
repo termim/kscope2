@@ -33,6 +33,8 @@
 #include "projectmanager.h"
 #include "listprefs.h"
 
+class QAbstractFileIconProvider;
+
 Q_DECLARE_LOGGING_CATEGORY(lcFileList)
 
 /**
@@ -40,6 +42,8 @@ Q_DECLARE_LOGGING_CATEGORY(lcFileList)
  * The file list is composed of a list view, and a search box, into which the
  * user can enter a file name. The name is matched against the contents of
  * the list, and matching items are selected.
+ * The first column shows an icon for the type of each file, and is sorted by the
+ * extension of the file name.
  * Colours, font and the auto-sort flag are set by KScope through the static
  * setters, since the project module does not read the configuration.
  * @author Elad Lahav
@@ -62,6 +66,15 @@ public:
 	void applyPrefs();
 	void setRoot(const QString&);
 	bool getTip(QTreeWidgetItem*, QString&) override;
+	void setIconProvider(const QAbstractFileIconProvider* pProvider);
+
+	/**
+	 * @return	The object that finds the icons of the files, nullptr if none is
+	 *			set
+	 */
+	const QAbstractFileIconProvider* iconProvider() const {
+		return m_pIconProvider;
+	}
 
 signals:
 	/**
@@ -76,9 +89,15 @@ protected:
 	void processItemSelected(QTreeWidgetItem*) override;
 
 private:
+	class FileItem;
+
 	/** A common root path for all items in the list. */
 	QString m_sRoot;
 
+	/** Finds the icons of the files (not owned). Without it, none are shown. */
+	const QAbstractFileIconProvider* m_pIconProvider = nullptr;
+
+	void forgetIcons();
 	static ListPrefs& defaultPrefs();
 	static bool& autoSortFlag();
 };

@@ -25,17 +25,107 @@
  *
  ***************************************************************************/
 
+#include <QAbstractFileIconProvider>
+#include <QFileInfo>
+#include <QIcon>
 #include <QLineEdit>
 #include <KLocalizedString>
 #include "filelist.h"
 
 Q_LOGGING_CATEGORY(lcFileList, "kscope.project.filelist", QtInfoMsg)
 
+/** Column showing the icon of the file type. */
+#define TYPE_COL 0
+
+/** Item data of the type column: the extension of the file name. */
+#define TYPE_ROLE Qt::UserRole
+
 /** Column showing the file path. */
 #define PATH_COL 2
 
 /** Item data of the path column: the path as listed in the project. */
 #define PATH_ROLE Qt::UserRole
+
+/**
+ * An entry of the file list.
+ * The icon is looked up when the view asks for it, and then kept: this may read
+ * the file, which takes too long to do for all files of a large project.
+ */
+class FileList::FileItem : public QTreeWidgetItem
+{
+public:
+	/**
+	 * Class constructor.
+	 * @param	pFileList	The list that the item will be added to
+	 * @param	slTexts		The texts of the columns
+	 */
+	FileItem(const FileList* pFileList, const QStringList& slTexts) :
+		QTreeWidgetItem(slTexts),
+		m_pFileList(pFileList)
+	{
+	}
+
+	/**
+	 * @param	nCol	The column
+	 * @param	nRole	The kind of data
+	 * @return	The icon of the file for the type column, or the stored data
+	 */
+	QVariant data(int nCol, int nRole) const override
+	{
+		if (nCol != TYPE_COL || nRole != Qt::DecorationRole)
+			return QTreeWidgetItem::data(nCol, nRole);
+
+		if (!m_bIconKnown) {
+			m_icon = findIcon();
+			m_bIconKnown = true;
+		}
+
+		return m_icon;
+	}
+
+	/**
+	 * Compares extensions if the list is sorted by the type column, and texts
+	 * otherwise.
+	 * @param	other	The item to compare with
+	 * @return	true if this item comes first in ascending order
+	 */
+	bool operator<(const QTreeWidgetItem& other) const override
+	{
+		if (!treeWidget() || treeWidget()->sortColumn() != TYPE_COL)
+			return QTreeWidgetItem::operator<(other);
+
+		return data(TYPE_COL, TYPE_ROLE).toString().localeAwareCompare(
+			other.data(TYPE_COL, TYPE_ROLE).toString()) < 0;
+	}
+
+	/**
+	 * Looks up the icon again when it is needed next.
+	 */
+	void forgetIcon() { m_bIconKnown = false; }
+
+private:
+	/** The list that contains the item. */
+	const FileList* m_pFileList;
+
+	/** The icon of the file, null if there is none. */
+	mutable QIcon m_icon;
+
+	/** Whether the icon was looked up. */
+	mutable bool m_bIconKnown = false;
+
+	/**
+	 * @return	The icon of the file, null if there is none
+	 */
+	QIcon findIcon() const
+	{
+		if (!m_pFileList->m_pIconProvider)
+			return QIcon();
+
+		return m_pFileList->m_pIconProvider->icon(QFileInfo(
+			ProjectBase::absolutePath(data(PATH_COL, PATH_ROLE).toString(),
+			m_pFileList->m_sRoot)));
+	}
+};
 
 /**
  * Class constructor.
@@ -128,7 +218,8 @@ bool FileList::autoSortFiles()
  * class. When a FileList object is given as a parameter to
  * ProjectManager::fillList(), this method is called for each file included
  * in the project. A new list item is created, containing the file's name and
- * its path relative to the root, and is added to the list.
+ * its path relative to the root, and is added to the list. Its icon is looked up
+ * later, see FileItem.
  * @param	sFilePath	The full path of a source file
  */
 void FileList::addItem(const QString& sFilePath)
@@ -146,9 +237,11 @@ void FileList::addItem(const QString& sFilePath)
 	if (nTypePos > -1)
 		sFileType = sFileName.mid(nTypePos + 1);
 
-	// Create the list item, and keep the original path for opening the file
-	pItem = new QTreeWidgetItem(QStringList() << sFileType << sFileName
+	// Create the list item. Keep the extension for sorting, and the original
+	// path for opening the file
+	pItem = new FileItem(this, QStringList() << QString() << sFileName
 		<< ProjectBase::relativePath(sFilePath, m_sRoot));
+	pItem->setData(TYPE_COL, TYPE_ROLE, sFileType);
 	pItem->setData(PATH_COL, PATH_ROLE, sFilePath);
 	m_pList->addTopLevelItem(pItem);
 }
@@ -232,6 +325,34 @@ void FileList::setRoot(const QString& sRoot)
 	qCDebug(lcFileList) << "root set:" << sRoot << "items:"
 		<< m_pList->topLevelItemCount();
 	m_sRoot = sRoot;
+
+	// Relative paths now mean other files
+	forgetIcons();
+}
+
+/**
+ * Sets the object that finds the icons of the files.
+ * @param	pProvider	The icon provider, which must exist as long as the list
+ *						shows files; nullptr for no icons
+ */
+void FileList::setIconProvider(const QAbstractFileIconProvider* pProvider)
+{
+	qCDebug(lcFileList) << "icon provider set:" << (pProvider != nullptr);
+	m_pIconProvider = pProvider;
+	forgetIcons();
+}
+
+/**
+ * Looks up the icons of all files again when they are needed next.
+ */
+void FileList::forgetIcons()
+{
+	// All items are created by addItem()
+	for (int i = 0; i < m_pList->topLevelItemCount(); i++)
+		static_cast<FileItem*>(m_pList->topLevelItem(i))->forgetIcon();
+
+	// The view does not notice this by itself, since no item data was set
+	m_pList->viewport()->update();
 }
 
 /**

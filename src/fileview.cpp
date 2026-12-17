@@ -172,6 +172,9 @@ FileView::FileView(QWidget* pParent) : QWidget(pParent),
 	m_pProxy->setSourceModel(m_pModel);
 	m_pFileTree->setModel(m_pProxy);
 
+	// The file list shows the same icons as the tree
+	m_pFileList->setIconProvider(m_pModel->iconProvider());
+
 	// A single column for the file tree
 	m_pFileTree->setColumnHidden(1, true);
 	m_pFileTree->setColumnHidden(2, true);

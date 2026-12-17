@@ -34,6 +34,15 @@ Dialogues with such lists are `QueryViewDlg`, `SymbolDlg`, `BookmarksDlg`, `Make
   shortened: `FileList` keeps the path as item data, and a `QueryView` shortens it in a
   delegate, so `text(1)`, saved files and requests to open a file have the stored path.
   Tool-tips and Copy File give the absolute path. The filter matches the path as shown.
+- **Icons of the file list.** The first column shows the same icons as the file tree:
+  `FileView` gives the list the icon provider of the tree's `QFileSystemModel`. The list
+  does not take the icons from the tree itself, which reads only opened directories. An
+  item looks up its icon when the view first asks for it, and keeps it. Finding the type
+  may read the file, so doing this for all files would slow down opening a large project.
+  Fitting the columns asks for about the first 1000 icons, and painting for those of the
+  visible rows. `setRoot()` forgets the icons, as relative paths then mean other files.
+  Without an icon theme the column is empty. It is sorted by the extension, which is kept
+  as item data.
 - **Searching.** `SearchList::findItem()` ignores the case, starts at the current item and
   wraps around. An exact match wins over a match at the start, and that over a match
   inside the text. Up and Down in the edit field move between the rows that start with the

@@ -14,12 +14,14 @@ In any matter related to operating or configuring the editor, please refer to th
 Files are usually opened for editing as part of a project. However, KScope enables the user to edit an occasional file that is not related to the project, through the **File → Open...** menu command. Note, however, that query results on files outside a project are meaningless.
 
 Once a project has been opened, the list of all project files appears in the file list, to
-the right of the editing area. Each file entry in the list shows the file's type, its
-name, and its path. Paths of files under the project's source root are shown relative to
-it; hold the mouse over an entry to see the full path. Files are opened by either
-double-clicking their entry in the list, or by selecting the entry, and hitting the Enter
-key. The edit-box above the list can be used to quickly search for a file. Typing in this
-box selects the first list entry whose file name begins with the entered text.
+the right of the editing area. Each file entry in the list shows an icon for the file's
+type, as in the file tree, its name, and its path. Click the header above the icons to
+sort the files by the extension of their names. Paths of files under the project's source
+root are shown relative to it; hold the mouse over an entry to see the full path. Files
+are opened by either double-clicking their entry in the list, or by selecting the entry,
+and hitting the Enter key. The edit-box above the list can be used to quickly search for a
+file. Typing in this box selects the first list entry whose file name begins with the
+entered text.
 
 Files can also be opened through the file tree, which shares its location with the
 project's file list (using a tabbed-window.) The file tree displays all files in the
