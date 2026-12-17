@@ -127,6 +127,22 @@ text has paths relative to the source root, which the headings name; `m_slMissin
 - `slotRemoveMissing()` tests the files again before it asks, because a disk may have been
   mounted since the check.
 
+## Update Directory
+
+`slotUpdateDirectory()` compares the file list with one directory of the file tree, also
+by `DirScanner::check()`. `dirScanDone()` then shows `UpdateDirDlg`, or a message if there
+is nothing to change, and calls `Project::updateFileList()` after OK.
+
+- It has its own scanner and its own number, `m_nDirScan`. With those of the check above,
+  it would stop that check and drop the files that it found.
+- `ScanProgressDlg` does not block the window, so the list can change or the project can
+  close during the search. `dirScanDone()` compares the results with the current list.
+- `stopDirScan()` deletes the scanner and the progress window. It is called in the same
+  places as `stopFileCheck()`, but not by it, as `startFileCheck()` calls that, too.
+- The number is compared again after the dialogue, and missing files are tested again, as
+  they may be back.
+- The menu entry is disabled without a project and for temporary projects.
+
 ## Other notes
 
 - **External editor.** The command runs with `/bin/sh -c`. `%F` is replaced by the quoted
@@ -154,20 +170,20 @@ text has paths relative to the source root, which the headings name; `m_slMissin
 
 ## Logging
 
-| Category              | Messages                                                                                                                                                                                |
-|-----------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `kscope.app`          | Menus built, dock layout restored or default, session restored, files opened as image or in an editor, image program and folders opened, start and result of the check of the file list |
-| `kscope.app.actions`  | Actions created, state of the action groups                                                                                                                                             |
-| `kscope.app.pixmaps`  | Pictures and icons loaded, missing icons                                                                                                                                                |
-| `kscope.app.main`     | Command line, languages, last project                                                                                                                                                   |
-| `kscope.project.open` | Recent projects listed and removed                                                                                                                                                      |
+| Category              | Messages                                                                                                                                                                                                        |
+|-----------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `kscope.app`          | Menus built, dock layout restored or default, session restored, files opened as image or in an editor, image program and folders opened, start and result of the check of the file list and of Update Directory |
+| `kscope.app.actions`  | Actions created, state of the action groups                                                                                                                                                                     |
+| `kscope.app.pixmaps`  | Pictures and icons loaded, missing icons                                                                                                                                                                        |
+| `kscope.app.main`     | Command line, languages, last project                                                                                                                                                                           |
+| `kscope.project.open` | Recent projects listed and removed                                                                                                                                                                              |
 
 ## Tests
 
-| Test          | Source                      | Checks                                                                                                                                                                        |
-|---------------|-----------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `mainwindow`  | `tests/tst_mainwindow.cpp`  | Menus, actions, shortcuts, docks, saved layout, command line, drops, icons, external editor, handbook                                                                         |
-| `application` | `tests/tst_application.cpp` | The whole program on the sample project with the real cscope, ctags, dot and make: queries, call graphs, editor, images, make, sessions, projects, the check of the file list |
+| Test          | Source                      | Checks                                                                                                                                                                                                   |
+|---------------|-----------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `mainwindow`  | `tests/tst_mainwindow.cpp`  | Menus, actions, shortcuts, docks, saved layout, command line, drops, icons, external editor, handbook                                                                                                    |
+| `application` | `tests/tst_application.cpp` | The whole program on the sample project with the real cscope, ctags, dot and make: queries, call graphs, editor, images, make, sessions, projects, the check of the file list, the menu of the file tree |
 
 Both start with an own `kscoperc` and own `XDG_*` directories, and delete the saved window
 state after each test. Otherwise a layout from an earlier test would hide docks in the

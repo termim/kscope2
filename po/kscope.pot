@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kscope 2.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/termim/kscope2/issues\n"
-"POT-Creation-Date: 2026-12-16 19:34-0500\n"
+"POT-Creation-Date: 2026-12-16 19:45-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -47,7 +47,8 @@ msgstr ""
 #. i18n: file: src/projectfileslayout.ui:145
 #. i18n: file: src/searchresultslayout.ui:156
 #. i18n: file: src/symbollayout.ui:188
-#: rc.cpp:10 rc.cpp:90 rc.cpp:348 rc.cpp:394 rc.cpp:428
+#. i18n: file: src/updatedirlayout.ui:89
+#: rc.cpp:10 rc.cpp:90 rc.cpp:348 rc.cpp:394 rc.cpp:428 rc.cpp:442
 #: src/newprojectdlg.cpp:86
 #, kde-format
 msgid "OK"
@@ -59,7 +60,8 @@ msgstr ""
 #. i18n: file: src/scanprogresslayout.ui:69
 #. i18n: file: src/searchresultslayout.ui:163
 #. i18n: file: src/symbollayout.ui:202
-#: rc.cpp:12 rc.cpp:92 rc.cpp:350 rc.cpp:366 rc.cpp:396 rc.cpp:432
+#. i18n: file: src/updatedirlayout.ui:99
+#: rc.cpp:12 rc.cpp:92 rc.cpp:350 rc.cpp:366 rc.cpp:396 rc.cpp:432 rc.cpp:444
 #, kde-format
 msgid "Cancel"
 msgstr ""
@@ -72,7 +74,7 @@ msgstr ""
 
 #. i18n: file: src/bookmarkslayout.ui:54
 #. i18n: file: src/welcomelayout.ui:79
-#: rc.cpp:16 rc.cpp:444
+#: rc.cpp:16 rc.cpp:450
 #, kde-format
 msgid "Close"
 msgstr ""
@@ -1225,14 +1227,20 @@ msgstr ""
 msgid "Sym&bols Containing..."
 msgstr ""
 
-#. i18n: file: src/welcomelayout.ui:17
+#. i18n: file: src/updatedirlayout.ui:17
 #: rc.cpp:440
+#, kde-format
+msgid "Update Directory"
+msgstr ""
+
+#. i18n: file: src/welcomelayout.ui:17
+#: rc.cpp:446
 #, kde-format
 msgid "Welcome"
 msgstr ""
 
 #. i18n: file: src/welcomelayout.ui:23
-#: rc.cpp:442
+#: rc.cpp:448
 #, kde-format
 msgid ""
 "<h1>Welcome to <font color=\"#c00000\">KScope</font>!</h1>\n"
@@ -1269,97 +1277,97 @@ msgid ""
 msgstr ""
 
 #. i18n: file: src/kscopeui.rc:4
-#: rc.cpp:446
+#: rc.cpp:452
 #, kde-format
 msgid "&File"
 msgstr ""
 
 #. i18n: file: src/kscopeui.rc:7
-#: rc.cpp:448
+#: rc.cpp:454
 #, kde-format
 msgid "&Edit"
 msgstr ""
 
 #. i18n: file: src/kscopeui.rc:14
-#: rc.cpp:450
+#: rc.cpp:456
 #, kde-format
 msgid "&View"
 msgstr ""
 
 #. i18n: file: src/kscopeui.rc:21
-#: rc.cpp:452
+#: rc.cpp:458
 #, kde-format
 msgid "&Project"
 msgstr ""
 
 #. i18n: file: src/kscopeui.rc:33
-#: rc.cpp:454
+#: rc.cpp:460
 #, kde-format
 msgid "&Cscope"
 msgstr ""
 
 #. i18n: file: src/kscopeui.rc:48
-#: rc.cpp:456
+#: rc.cpp:462
 #, kde-format
 msgid "&Go"
 msgstr ""
 
 #. i18n: file: src/kscopeui.rc:58
-#: rc.cpp:458
+#: rc.cpp:464
 #, kde-format
 msgid "&Bookmarks"
 msgstr ""
 
 #. i18n: file: src/kscopeui.rc:62
-#: rc.cpp:460
+#: rc.cpp:466
 #, kde-format
 msgid "&Window"
 msgstr ""
 
 #. i18n: file: src/kscopeui.rc:68
-#: rc.cpp:462
+#: rc.cpp:468
 #, kde-format
 msgid "&Settings"
 msgstr ""
 
 #. i18n: file: src/kscopeui.rc:71
-#: rc.cpp:464
+#: rc.cpp:470
 #, kde-format
 msgid "&Help"
 msgstr ""
 
 #. i18n: file: src/kscopeui.rc:76
-#: rc.cpp:466
+#: rc.cpp:472
 #, kde-format
 msgid "&Query"
 msgstr ""
 
 #. i18n: file: src/kscopeui.rc:85
-#: rc.cpp:468
+#: rc.cpp:474
 #, kde-format
 msgid "Cscope"
 msgstr ""
 
 #. i18n: file: src/kscopeui.rc:120
-#: rc.cpp:470
+#: rc.cpp:476
 #, kde-format
 msgid "Project"
 msgstr ""
 
 #. i18n: file: src/kscopeui.rc:124
-#: rc.cpp:472
+#: rc.cpp:478
 #, kde-format
 msgid "Navigation"
 msgstr ""
 
 #. i18n: file: src/kscopeui.rc:130
-#: rc.cpp:474
+#: rc.cpp:480
 #, kde-format
 msgid "Query"
 msgstr ""
 
 #. i18n: file: src/kscopeui.rc:139
-#: rc.cpp:476
+#: rc.cpp:482
 #, kde-format
 msgid "Workspace"
 msgstr ""
@@ -1518,69 +1526,74 @@ msgstr ""
 msgid "Copy &Path"
 msgstr ""
 
-#: src/fileview.cpp:309
+#: src/fileview.cpp:320
+#, kde-format
+msgid "&Update Directory"
+msgstr ""
+
+#: src/fileview.cpp:323
 #, kde-format
 msgid "Show &Image"
 msgstr ""
 
-#: src/fileview.cpp:311
+#: src/fileview.cpp:325
 #, kde-format
 msgid "Edit Image &Source"
 msgstr ""
 
-#: src/fileview.cpp:313
+#: src/fileview.cpp:327
 #, kde-format
 msgid "Open in External &Program"
 msgstr ""
 
-#: src/fileview.cpp:315
+#: src/fileview.cpp:329
 #, kde-format
 msgid "Open in E&xternal Editor"
 msgstr ""
 
-#: src/fileview.cpp:317
+#: src/fileview.cpp:331
 #, kde-format
 msgid "Open &Containing Folder"
 msgstr ""
 
-#: src/fileview.cpp:334
+#: src/fileview.cpp:348
 #, kde-format
 msgid "List Folders &First"
 msgstr ""
 
-#: src/fileview.cpp:341
+#: src/fileview.cpp:355
 #, kde-format
 msgid "Show &Hidden Files"
 msgstr ""
 
-#: src/fileview.cpp:392
+#: src/fileview.cpp:407
 #, kde-format
 msgid "No project is open."
 msgstr ""
 
-#: src/fileview.cpp:403
+#: src/fileview.cpp:418
 #, kde-format
 msgid ""
 "The root directory of the project cannot be reached: there is no permission "
 "to open %1."
 msgstr ""
 
-#: src/fileview.cpp:407
+#: src/fileview.cpp:422
 #, kde-format
 msgid "The root directory of the project does not exist: %1"
 msgstr ""
 
-#: src/fileview.cpp:412
+#: src/fileview.cpp:427
 #, kde-format
 msgid "The root of the project is not a directory: %1"
 msgstr ""
 
-#: src/fileview.cpp:416
+#: src/fileview.cpp:431
 #, kde-format
 msgid "There is no permission to read the root directory of the project: %1"
 msgstr ""
 
-#: src/fileview.cpp:421
+#: src/fileview.cpp:436
 #, kde-format
 msgid ""
 "The root directory of the project exists, but the file tree did not receive "
@@ -1642,14 +1655,15 @@ msgstr ""
 msgid "Open Call"
 msgstr ""
 
-#: src/graphwidget.cpp:373 src/graphwidget.cpp:961 src/kscope.cpp:476
-#: src/kscope.cpp:516 src/kscope.cpp:562 src/kscope.cpp:595 src/kscope.cpp:784
-#: src/kscope.cpp:910 src/kscope.cpp:989 src/kscope.cpp:1481
-#: src/kscope.cpp:1506 src/kscope.cpp:1753 src/kscope.cpp:1984
-#: src/kscope.cpp:2017 src/kscope.cpp:2034 src/kscope.cpp:2230
-#: src/kscope.cpp:2581 src/kscope.cpp:2590 src/kscope.cpp:2615
-#: src/kscope.cpp:2643 src/kscope.cpp:2649 src/main.cpp:54
-#: src/newprojectdlg.cpp:222 src/newprojectdlg.cpp:227
+#: src/graphwidget.cpp:373 src/graphwidget.cpp:961 src/kscope.cpp:481
+#: src/kscope.cpp:521 src/kscope.cpp:567 src/kscope.cpp:600 src/kscope.cpp:790
+#: src/kscope.cpp:916 src/kscope.cpp:996 src/kscope.cpp:1490
+#: src/kscope.cpp:1515 src/kscope.cpp:1762 src/kscope.cpp:1993
+#: src/kscope.cpp:2026 src/kscope.cpp:2043 src/kscope.cpp:2239
+#: src/kscope.cpp:2590 src/kscope.cpp:2599 src/kscope.cpp:2624
+#: src/kscope.cpp:2652 src/kscope.cpp:2658 src/kscope.cpp:2812
+#: src/kscope.cpp:2847 src/main.cpp:54 src/newprojectdlg.cpp:222
+#: src/newprojectdlg.cpp:227
 #, kde-format
 msgid "KScope"
 msgstr ""
@@ -1668,7 +1682,7 @@ msgid ""
 "can be adjusted by clicking the dialogue's \"Preferences\" button"
 msgstr ""
 
-#: src/handbookdlg.cpp:71 src/kscope.cpp:1440
+#: src/handbookdlg.cpp:71 src/kscope.cpp:1449
 #, kde-format
 msgid "KScope Handbook"
 msgstr ""
@@ -1698,55 +1712,55 @@ msgstr ""
 msgid "History "
 msgstr ""
 
-#: src/kscope.cpp:173
+#: src/kscope.cpp:175
 #, kde-format
 msgid "Query Window"
 msgstr ""
 
-#: src/kscope.cpp:177
+#: src/kscope.cpp:179
 #, kde-format
 msgid "File List Window"
 msgstr ""
 
-#: src/kscope.cpp:379 src/kscope.cpp:2051
+#: src/kscope.cpp:384 src/kscope.cpp:2060
 #, kde-format
 msgid " Line: N/A Col: N/A "
 msgstr ""
 
-#: src/kscope.cpp:477
+#: src/kscope.cpp:482
 #, kde-format
 msgid ""
 "The current project needs to be closed before a new one is created.\n"
 "Would you like to close it now?"
 msgstr ""
 
-#: src/kscope.cpp:562
+#: src/kscope.cpp:567
 #, kde-format
 msgid "The Add/Remove Files dialogue is not available for temporary projects."
 msgstr ""
 
-#: src/kscope.cpp:595
+#: src/kscope.cpp:600
 #, kde-format
 msgid ""
 "The Project Properties dialogue is not available for temporary projects."
 msgstr ""
 
-#: src/kscope.cpp:645
+#: src/kscope.cpp:651
 #, kde-format
 msgid "Open Cscope.out"
 msgstr ""
 
-#: src/kscope.cpp:784
+#: src/kscope.cpp:790
 #, kde-format
 msgid "Please wait while KScope builds the database"
 msgstr ""
 
-#: src/kscope.cpp:1175
+#: src/kscope.cpp:1182
 #, kde-format
 msgid "Verifying Cscope installation..."
 msgstr ""
 
-#: src/kscope.cpp:1441
+#: src/kscope.cpp:1450
 #, kde-format
 msgid ""
 "The KScope handbook is not installed.\n"
@@ -1754,19 +1768,19 @@ msgid ""
 "%1"
 msgstr ""
 
-#: src/kscope.cpp:1473
+#: src/kscope.cpp:1482
 #, kde-format
 msgid "Verifying Cscope installation...Done"
 msgstr ""
 
-#: src/kscope.cpp:1481
+#: src/kscope.cpp:1490
 #, kde-format
 msgid ""
 "Cscope may not be properly installed on this system.\n"
 "Please check the Cscope path specified in KScope's configuration dialogue."
 msgstr ""
 
-#: src/kscope.cpp:1507
+#: src/kscope.cpp:1516
 #, kde-format
 msgid ""
 "KScope cannot run the kscope_config script, so it did not check Cscope.\n"
@@ -1775,54 +1789,54 @@ msgid ""
 "%1"
 msgstr ""
 
-#: src/kscope.cpp:1754
+#: src/kscope.cpp:1763
 #, kde-format
 msgid ""
 "Files cannot be opened: no text editor component is available.\n"
 "Please check the KTextEditor (Kate) installation."
 msgstr ""
 
-#: src/kscope.cpp:1985
+#: src/kscope.cpp:1994
 #, kde-format
 msgid "The image cannot be shown: %1"
 msgstr ""
 
-#: src/kscope.cpp:2018
+#: src/kscope.cpp:2027
 #, kde-format
 msgid "Cannot start the program %1."
 msgstr ""
 
-#: src/kscope.cpp:2035
+#: src/kscope.cpp:2044
 #, kde-format
 msgid "Cannot open the folder %1."
 msgstr ""
 
-#: src/kscope.cpp:2115
+#: src/kscope.cpp:2124
 #, kde-format
 msgid "Open Files"
 msgstr ""
 
-#: src/kscope.cpp:2176
+#: src/kscope.cpp:2185
 #, kde-format
 msgid "Rebuilding the cross reference database..."
 msgstr ""
 
-#: src/kscope.cpp:2189
+#: src/kscope.cpp:2198
 #, kde-format
 msgid "Please wait while KScope builds the inverted index"
 msgstr ""
 
-#: src/kscope.cpp:2195
+#: src/kscope.cpp:2204
 #, kde-format
 msgid "Rebuilding inverted index..."
 msgstr ""
 
-#: src/kscope.cpp:2213
+#: src/kscope.cpp:2222
 #, kde-format
 msgid "Rebuilding the cross reference database...Done!"
 msgstr ""
 
-#: src/kscope.cpp:2230
+#: src/kscope.cpp:2239
 #, kde-format
 msgid ""
 "The database could not be built.\n"
@@ -1831,52 +1845,58 @@ msgid ""
 "\"Settings\" dialogue."
 msgstr ""
 
-#: src/kscope.cpp:2239
+#: src/kscope.cpp:2248
 #, kde-format
 msgid "Rebuilding the cross reference database...Failed"
 msgstr ""
 
-#: src/kscope.cpp:2500
+#: src/kscope.cpp:2509
 #, kde-format
 msgid "One file of the project \"%2\" does not exist in %3:"
 msgid_plural "%1 files of the project \"%2\" do not exist in %3:"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/kscope.cpp:2505
+#: src/kscope.cpp:2514
 #, kde-format
 msgid "One new source file in %3 is not in the project \"%2\":"
 msgid_plural "%1 new source files in %3 are not in the project \"%2\":"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/kscope.cpp:2565
+#: src/kscope.cpp:2574 src/kscope.cpp:2832
 #, kde-format
 msgid "The missing files exist again"
 msgstr ""
 
-#: src/kscope.cpp:2569
+#: src/kscope.cpp:2578
 #, kde-format
 msgid "Would you like to remove the missing file from the project?"
 msgid_plural "Would you like to remove %1 missing files from the project?"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/kscope.cpp:2575
+#: src/kscope.cpp:2584
 #, kde-format
 msgid ""
 "None of the files of the project was found. Please check first that the disk "
 "with the files is available."
 msgstr ""
 
-#: src/kscope.cpp:2591 src/kscope.cpp:2616 src/kscope.cpp:2649
+#: src/kscope.cpp:2600 src/kscope.cpp:2625 src/kscope.cpp:2658
+#: src/kscope.cpp:2848
 #, kde-format
 msgid "Failed to write the file list."
 msgstr ""
 
-#: src/kscope.cpp:2644
+#: src/kscope.cpp:2653
 #, kde-format
 msgid "Whould you like to add this file to the active project?"
+msgstr ""
+
+#: src/kscope.cpp:2813
+#, kde-format
+msgid "No new or missing files"
 msgstr ""
 
 #: src/kscopeactions.cpp:84
@@ -2499,6 +2519,25 @@ msgstr ""
 #, kde-format
 msgid "Shows a list of all open tabs"
 msgstr ""
+
+#: src/updatedirdlg.cpp:47
+#, kde-format
+msgid "New and missing files in %1:"
+msgstr ""
+
+#: src/updatedirdlg.cpp:49
+#, kde-format
+msgid "Add one new file to the project"
+msgid_plural "Add %1 new files to the project"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/updatedirdlg.cpp:51
+#, kde-format
+msgid "Remove one missing file from the project"
+msgid_plural "Remove %1 missing files from the project"
+msgstr[0] ""
+msgstr[1] ""
 
 #: src/urlrequester.cpp:62
 #, kde-format

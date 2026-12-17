@@ -637,7 +637,8 @@ void TestLists::fileTreeOptionsMenu()
 void TestLists::fileTreeMenu_data()
 {
 	QTest::addColumn<QString>("sItem");
-	QTest::addColumn<bool>("bExtEditor");
+	// Whether the external editor and Update Directory can be used
+	QTest::addColumn<bool>("bEnabled");
 	// Object names without "tree_", with "-" in front of disabled entries
 	QTest::addColumn<QStringList>("slExpected");
 
@@ -657,7 +658,9 @@ void TestLists::fileTreeMenu_data()
 	QTest::newRow("unknown image") << "a.xcf" << true
 		<< QStringList{"-show_image", "-edit_source", "image_viewer",
 			"open_folder"};
-	QTest::newRow("directory") << "dir" << true << QStringList();
+	QTest::newRow("directory") << "dir" << true << QStringList{"update_dir"};
+	QTest::newRow("directory, no project") << "dir" << false
+		<< QStringList{"-update_dir"};
 	QTest::newRow("empty area") << QString() << true << QStringList();
 }
 
@@ -668,7 +671,7 @@ void TestLists::fileTreeMenu_data()
 void TestLists::fileTreeMenu()
 {
 	QFETCH(QString, sItem);
-	QFETCH(bool, bExtEditor);
+	QFETCH(bool, bEnabled);
 	QFETCH(QStringList, slExpected);
 	QTemporaryDir dir;
 	const QDir dirTop(QDir(dir.path()).canonicalPath());
@@ -689,7 +692,8 @@ void TestLists::fileTreeMenu()
 	view.show();
 	QVERIFY(QTest::qWaitForWindowExposed(&view));
 	view.m_pTabWidget->setCurrentWidget(view.m_pFileTreePage);
-	view.setExtEditorEnabled(bExtEditor);
+	view.setExtEditorEnabled(bEnabled);
+	view.setUpdateEnabled(bEnabled);
 	view.setRoot(dirTop.path());
 	QTRY_COMPARE(treeNames(pTree).size(), 5);
 
@@ -725,6 +729,7 @@ void TestLists::fileTreeMenu()
 
 	// Each command emits its own signal
 	const QHash<QString, void (FileView::*)(const QString&)> hashSignals = {
+		{"update_dir", &FileView::updateDirRequested},
 		{"show_image", &FileView::imageRequested},
 		{"edit_source", &FileView::sourceRequested},
 		{"image_viewer", &FileView::imageProgramRequested},

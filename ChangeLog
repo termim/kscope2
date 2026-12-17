@@ -23,8 +23,10 @@
   background, and offers to remove or add them. "Update" in the Project Files dialogue
   does the same at any time
 * New: The file tree has a menu. It opens files in the external editor, images in a tab,
-  in the editor or in another program, and the folder of a file in the file browser. It
-  lists folders first or mixed with the files, and shows or hides hidden files
+  in the editor or in another program, and the folder of a file in the file browser.
+  "Update Directory" adds the new files of a directory to the project and removes missing
+  ones. The tree lists folders first or mixed with the files, and shows or hides hidden
+  files
 * New: Images that are opened in the file tree or with File > Open are shown, read only,
   in a tab beside the editors
 * Improved: Output of the external tools is read in the character set of the locale, such

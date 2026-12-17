@@ -51,6 +51,7 @@ class EditorPage;
 class ProgressDlg;
 class CscopeMsgDlg;
 class DirScanner;
+class ScanProgressDlg;
 class MakeDlg;
 class CallTreeManager;
 class KScopeActions;
@@ -161,6 +162,17 @@ private:
 	/** Source files that are not in the project. */
 	QStringList m_slNew;
 	
+	/** Compares the file list with one directory for Update Directory; null if
+		it is not running. */
+	DirScanner* m_pDirScan = nullptr;
+	
+	/** Shows the progress of m_pDirScan; null if it is not running. */
+	ScanProgressDlg* m_pDirScanDlg = nullptr;
+	
+	/** Changes when m_pDirScan is stopped: results and dialogues of an older
+		project are ignored. */
+	int m_nDirScan = 0;
+	
 	/** The path of the file currently being edited. */
 	QString m_sCurFilePath;
 	
@@ -236,6 +248,9 @@ private:
 	void stopFileCheck();
 	void fileCheckDone();
 	void updateFileCheck();
+	void dirScanProgress(int);
+	void dirScanDone(const QString&);
+	void stopDirScan();
 	
 	friend class KScopeActions;
 	
@@ -286,6 +301,7 @@ private slots:
 	void slotShowImage(const QString&);
 	void slotOpenImageProgram(const QString&);
 	void slotOpenFolder(const QString&);
+	void slotUpdateDirectory(const QString&);
 	void slotFileOpened(EditorPage*, const QString&);
 	void slotFileSaved(const QString&, bool);
 	void slotCscopeError(const QString&);

@@ -98,6 +98,7 @@ public:
 	void setDirsFirst(bool bDirsFirst);
 	void setShowHidden(bool bShow);
 	void setExtEditorEnabled(bool bEnable);
+	void setUpdateEnabled(bool bEnable);
 	void clear();
 
 signals:
@@ -115,6 +116,13 @@ signals:
 	 * @param	sPath	The full path of the selected file
 	 */
 	void treeFileRequested(const QString& sPath);
+
+	/**
+	 * Emitted when the menu of the file tree should compare the file list of the
+	 * project with a directory.
+	 * @param	sDir	The full path of the directory
+	 */
+	void updateDirRequested(const QString& sDir);
 
 	/**
 	 * Emitted when the menu of the file tree should show an image.
@@ -180,6 +188,9 @@ private:
 	/** The path of the item for which the menu was opened, empty if there is
 		none. */
 	QString m_sMenuPath;
+
+	/** Menu command: compare the file list with a directory. */
+	QAction* m_pUpdateDirAction = nullptr;
 
 	/** Menu command: show an image. */
 	QAction* m_pShowImageAction = nullptr;

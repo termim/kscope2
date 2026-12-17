@@ -12,6 +12,7 @@ temporary project. The files are described in
 | `ProjectManager`  | Creates, opens and closes the current project                                               |
 | `DirScanner`      | Finds source files in a directory tree                                                      |
 | `ProjectFilesDlg` | The Project Files dialogue                                                                  |
+| `UpdateDirDlg`    | Shows the new and missing files of a directory, and asks what to do                         |
 
 ## Errors and settings
 
@@ -35,7 +36,7 @@ settings do not mix in. Values are read with the rules of KDE 3 through `Kde3Con
 | `progress(int nFiles)`                           | After each directory: the number of files added from it                                     |
 | `scanDone(int nFiles)`                           | The last action of the thread: the number of files, or -1 or a partial count after a cancel |
 | `getFiles()`                                     | The absolute paths found, in scan order; valid after `scanDone()`                           |
-| `check(projDir, root, nameFilter, listed)`       | Compares a file list with the disk; emits the same signals                                  |
+| `check(projDir, root, nameFilter, listed, dir)`  | Compares a file list, or only its files in `dir`, with the disk; emits the same signals     |
 | `getMissing()`                                   | Entries of the list whose files do not exist, in its order; empty after `start()`           |
 | `isMissing(entry, projDir, root)`                | Static: tests one entry                                                                     |
 | `cancel()`, `wasCancelled()`                     | Stop at the next directory; can be called from any thread                                   |
@@ -49,8 +50,9 @@ settings do not mix in. Values are read with the rules of KDE 3 through `Kde3Con
 - A directory that was already visited through a symbolic link is skipped.
 - The destructor cancels the scan and waits for the thread.
 
-`check()` uses the same thread for the Update button of the Project Files dialogue, and
-for the [check when a project opens](main-window.md#check-of-the-file-list):
+`check()` uses the same thread for the Update button of the Project Files dialogue, for
+the [check when a project opens](main-window.md#check-of-the-file-list) and for
+[Update Directory](main-window.md#update-directory):
 
 - `getFiles()` gives the files under the source root that are not listed. `scanDone()`
   gives their number, or always -1 after a cancel.
@@ -62,6 +64,10 @@ for the [check when a project opens](main-window.md#check-of-the-file-list):
   empty or does not exist.
 - A file that is listed under another name, for example through a symbolic link, is not
   new.
+- With `dir`, only files in this directory and its sub-directories are reported, missing
+  ones by the cleaned path of the entry. All entries are still tested, because a file in
+  `dir` can be listed under another name. A hidden `dir` is scanned, but not its hidden
+  sub-directories. If `dir` does not exist, all its listed files are missing.
 - An entry is missing only if it exists neither relative to the project directory, as
   cscope reads it, nor relative to the source root, as KScope reads it. Entries that are
   not valid UTF-8 are never missing, because their real path is unknown.
@@ -73,17 +79,17 @@ asks for it and can cancel.
 
 ## Logging
 
-| Category              | Messages                                                                                            |
-|-----------------------|-----------------------------------------------------------------------------------------------------|
-| `kscope.project`      | Open, close and create, number of options and session entries, write failures                       |
-| `kscope.project.scan` | Each directory, the result of a scan, the missing files of a check, a start while a scan is running |
+| Category              | Messages                                                                                                                              |
+|-----------------------|---------------------------------------------------------------------------------------------------------------------------------------|
+| `kscope.project`      | Open, close and create, number of options and session entries, write failures                                                         |
+| `kscope.project.scan` | The directory of a check, each directory scanned, the result of a scan, the missing files of a check, a start while a scan is running |
 
 ## Tests
 
-| Test         | Source                     | Checks                                                                                                                                                                                                                  |
-|--------------|----------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `project`    | `tests/tst_project.cpp`    | Reading and writing project files, errors, creating projects, options, file list, changing single entries, source roots that contain the home directory, temporary projects, the sample project from scan to saved list |
-| `dirscanner` | `tests/tst_dirscanner.cpp` | Flat and recursive scans, existing files, filters, symbolic link loops, cancel, destruction; comparing a file list with the disk: missing and new files, file types, hidden directories, links, entry forms, cancel     |
+| Test         | Source                     | Checks                                                                                                                                                                                                                                          |
+|--------------|----------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `project`    | `tests/tst_project.cpp`    | Reading and writing project files, errors, creating projects, options, file list, changing single entries, source roots that contain the home directory, temporary projects, the sample project from scan to saved list                         |
+| `dirscanner` | `tests/tst_dirscanner.cpp` | Flat and recursive scans, existing files, filters, symbolic link loops, cancel, destruction; comparing a file list with the disk: missing and new files, file types, hidden directories, links, entry forms, cancel, the check of one directory |
 
 `tests/fixtures/project/` holds ten cases that check the compatibility with KScope 1.6.
 For each there is:

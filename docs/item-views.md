@@ -48,10 +48,10 @@ Dialogues with such lists are `QueryViewDlg`, `SymbolDlg`, `BookmarksDlg`, `Make
   If the tree cannot show the root, `FileView::treeProblem()` finds the reason, which is
   shown above the tree and logged.
 - **Menu of the file tree.** `FileView::slotTreeMenu()` shows the commands that fit to the
-  clicked item: none for a directory, others for an image than for another file. Each
-  command only emits a signal with the path; `KScope` does the work. The signals are
-  `imageRequested()`, `sourceRequested()`, `imageProgramRequested()`,
-  `extEditorRequested()` and `folderRequested()`.
+  clicked item, which can be a directory, an image or another file. Each command only
+  emits a signal with the path; `KScope` does the work. The signals are
+  `updateDirRequested()`, `imageRequested()`, `sourceRequested()`,
+  `imageProgramRequested()`, `extEditorRequested()` and `folderRequested()`.
 - **Opening files.** `FileView::fileRequested()` reports a file chosen in the list, and
   `treeFileRequested()` one chosen in the tree. `KScope` shows images only for the latter.
 - **Images.** The functions of `ImageFile` (`src/imagefile.h`) find out by the MIME type
@@ -69,21 +69,22 @@ to static setters at start-up and after the preferences change; see
 [Settings flow](configuration.md#settings-flow). The setters of `FileView` are not static;
 `KScope::applyTreeSettings()` passes the options of the tree.
 
-| Setter                                               | Sets                                                      |
-|------------------------------------------------------|-----------------------------------------------------------|
-| `QueryPageBase::setDefaultPrefs(ListPrefs)`          | Colours and font of query and history pages               |
-| `FileList::setDefaultPrefs(ListPrefs)`               | Colours and font of the file list                         |
-| `FileList::setAutoSortFiles(bool)`                   | Sort by File, or keep the order of `cscope.files`         |
-| `CtagsList::setDefaultPrefs(ListPrefs)`              | Colours and font of the tag list                          |
-| `CtagsList::setDefaultSortOrder(int, Qt::SortOrder)` | Sort column and order of new tag lists                    |
-| `CtagsList::setTypeIcons(QList<QIcon>)`              | Icons of the tag types, by `CtagsList::TypeIcon`          |
-| `FileView::setTabIcons(QIcon, QIcon)`                | Icons of the File List and File Tree tabs                 |
-| `FileView::setDirsFirst(bool)`                       | Directories before files in the file tree                 |
-| `FileView::setShowHidden(bool)`                      | Hidden files in the file tree                             |
-| `FileView::setExtEditorEnabled(bool)`                | Whether the menu of the tree can open the external editor |
-| `QueryWidget::setTabIcons(QIcon, QIcon)`             | Icons of unlocked and locked query pages                  |
-| `QueryWidget::setBriefCaptions(bool)`                | Short captions of query pages                             |
-| `SymbolDlg::setFastProfile(bool)`                    | Whether the hint list starts by itself                    |
+| Setter                                               | Sets                                                                           |
+|------------------------------------------------------|--------------------------------------------------------------------------------|
+| `QueryPageBase::setDefaultPrefs(ListPrefs)`          | Colours and font of query and history pages                                    |
+| `FileList::setDefaultPrefs(ListPrefs)`               | Colours and font of the file list                                              |
+| `FileList::setAutoSortFiles(bool)`                   | Sort by File, or keep the order of `cscope.files`                              |
+| `CtagsList::setDefaultPrefs(ListPrefs)`              | Colours and font of the tag list                                               |
+| `CtagsList::setDefaultSortOrder(int, Qt::SortOrder)` | Sort column and order of new tag lists                                         |
+| `CtagsList::setTypeIcons(QList<QIcon>)`              | Icons of the tag types, by `CtagsList::TypeIcon`                               |
+| `FileView::setTabIcons(QIcon, QIcon)`                | Icons of the File List and File Tree tabs                                      |
+| `FileView::setDirsFirst(bool)`                       | Directories before files in the file tree                                      |
+| `FileView::setShowHidden(bool)`                      | Hidden files in the file tree                                                  |
+| `FileView::setExtEditorEnabled(bool)`                | Whether the menu of the tree can open the external editor                      |
+| `FileView::setUpdateEnabled(bool)`                   | Whether the menu of the tree can update the file list; false without a project |
+| `QueryWidget::setTabIcons(QIcon, QIcon)`             | Icons of unlocked and locked query pages                                       |
+| `QueryWidget::setBriefCaptions(bool)`                | Short captions of query pages                                                  |
+| `SymbolDlg::setFastProfile(bool)`                    | Whether the hint list starts by itself                                         |
 
 The source root is not a setting but belongs to the project. `KScope::setSourceRoot()`
 passes it to `FileView::setRoot()` and the static `QueryView::setSourceRoot()` when a

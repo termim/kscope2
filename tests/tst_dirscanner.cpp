@@ -47,12 +47,14 @@ int runScan(DirScanner& scanner, const QString& sDir, const QString& sFilter,
 	return spyDone.at(0).at(0).toInt();
 }
 
-// Compares a file list with the disk and returns the scanDone() count
+// Compares a file list with the disk, or only with the directory sDir, and returns
+// the scanDone() count
 int runCheck(DirScanner& scanner, const QString& sProjDir, const QString& sRoot,
-	const QString& sFilter, const QStringList& slListed)
+	const QString& sFilter, const QStringList& slListed,
+	const QString& sDir = QString())
 {
 	QSignalSpy spyDone(&scanner, &DirScanner::scanDone);
-	scanner.check(sProjDir, sRoot, sFilter, slListed);
+	scanner.check(sProjDir, sRoot, sFilter, slListed, sDir);
 	if (!spyDone.wait(10000))
 		return -100;
 	scanner.wait();
@@ -89,6 +91,11 @@ private slots:
 	void isMissing();
 	void checkNoRoot();
 	void checkCancel();
+	void checkDirectory();
+	void checkDirectoryEntries();
+	void checkDirectoryLink();
+	void checkDirectoryHidden();
+	void checkDirectoryGone();
 };
 
 void TestDirScanner::flat()
@@ -386,6 +393,104 @@ void TestDirScanner::checkCancel()
 		{}), -1);
 	QVERIFY(scanner.wasCancelled());
 	QVERIFY(scanner.getFiles().count() < 50);
+}
+
+// A check of one directory reports only the files in it and its sub-directories
+void TestDirScanner::checkDirectory()
+{
+	QTemporaryDir tmp;
+	DirScanner scanner;
+	QVERIFY(tmp.isValid());
+	const QString sRoot = tmp.path();
+	for (const char* szFile : {"new.c", "sub/new.c", "sub/old.c",
+		"sub/deep/new2.c", "subway/new.c"}) {
+		QVERIFY(touch(sRoot + "/" + QLatin1String(szFile)));
+	}
+	const QStringList slListed{sRoot + "/sub/old.c", sRoot + "/sub/gone.c",
+		sRoot + "/subway/gone.c", sRoot + "/gone.c"};
+
+	// A slash at the end makes no difference
+	for (const QString& sDir : {sRoot + "/sub", sRoot + "/sub/"}) {
+		QCOMPARE(runCheck(scanner, sRoot, sRoot, QStringLiteral("*.c"), slListed,
+			sDir), 2);
+		QCOMPARE(relative(sRoot, scanner.getFiles()), (QStringList{
+			QStringLiteral("sub/new.c"), QStringLiteral("sub/deep/new2.c")}));
+		QCOMPARE(scanner.getMissing(), QStringList{sRoot + "/sub/gone.c"});
+	}
+
+	// The next check without a directory is complete again
+	QCOMPARE(runCheck(scanner, sRoot, sRoot, QStringLiteral("*.c"), slListed), 4);
+	QCOMPARE(scanner.getMissing().count(), 3);
+}
+
+// All forms of entries are recognised as files of the directory
+void TestDirScanner::checkDirectoryEntries()
+{
+	QTemporaryDir tmp, tmpProj;
+	DirScanner scanner;
+	QVERIFY(tmp.isValid());
+	QVERIFY(tmpProj.isValid());
+	const QString sRoot = tmp.path();
+	QVERIFY(QDir(sRoot).mkpath(QStringLiteral("sub")));
+	const QStringList slSub{QStringLiteral("sub/rel.c"),
+		'"' + sRoot + "/sub/with space.c\"", sRoot + "/x/../sub/dots.c"};
+
+	QCOMPARE(runCheck(scanner, tmpProj.path(), sRoot, QStringLiteral("*.c"),
+		slSub + QStringList{QStringLiteral("other/rel.c")}, sRoot + "/sub"), 0);
+	QCOMPARE(scanner.getMissing(), slSub);
+
+	// Every absolute path is below the top directory. Without file types,
+	// the disk is not scanned
+	QCOMPARE(runCheck(scanner, tmpProj.path(), sRoot, QString(), slSub,
+		QStringLiteral("/")), 0);
+	QCOMPARE(scanner.getMissing(), slSub);
+}
+
+// A file that is listed under a name outside the directory is not new
+void TestDirScanner::checkDirectoryLink()
+{
+	QTemporaryDir tmp;
+	DirScanner scanner;
+	QVERIFY(tmp.isValid());
+	const QString sRoot = tmp.path();
+	QVERIFY(touch(sRoot + "/sub/a.c"));
+	QVERIFY(touch(sRoot + "/sub/b.c"));
+	QVERIFY(QFile::link(sRoot + "/sub", sRoot + "/link"));
+
+	QCOMPARE(runCheck(scanner, sRoot, sRoot, QStringLiteral("*.c"),
+		{sRoot + "/link/a.c"}, sRoot + "/sub"), 1);
+	QCOMPARE(scanner.getFiles(), QStringList{sRoot + "/sub/b.c"});
+	QVERIFY(scanner.getMissing().isEmpty());
+}
+
+// A hidden directory is scanned if it is the chosen one
+void TestDirScanner::checkDirectoryHidden()
+{
+	QTemporaryDir tmp;
+	DirScanner scanner;
+	QVERIFY(tmp.isValid());
+	const QString sRoot = tmp.path();
+	QVERIFY(touch(sRoot + "/.hid/a.c"));
+	QVERIFY(touch(sRoot + "/.hid/.x/b.c"));
+
+	QCOMPARE(runCheck(scanner, sRoot, sRoot, QStringLiteral("*.c"), {},
+		sRoot + "/.hid"), 1);
+	QCOMPARE(scanner.getFiles(), QStringList{sRoot + "/.hid/a.c"});
+}
+
+// All listed files of a deleted directory are missing
+void TestDirScanner::checkDirectoryGone()
+{
+	QTemporaryDir tmp;
+	DirScanner scanner;
+	QVERIFY(tmp.isValid());
+	const QString sRoot = tmp.path();
+	QVERIFY(touch(sRoot + "/new.c"));
+
+	QCOMPARE(runCheck(scanner, sRoot, sRoot, QStringLiteral("*.c"),
+		{sRoot + "/sub/a.c", sRoot + "/gone.c"}, sRoot + "/sub"), 0);
+	QVERIFY(scanner.getFiles().isEmpty());
+	QCOMPARE(scanner.getMissing(), QStringList{sRoot + "/sub/a.c"});
 }
 
 QTEST_GUILESS_MAIN(TestDirScanner)

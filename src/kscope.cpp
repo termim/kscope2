@@ -77,6 +77,8 @@
 #include "kscopepixmaps.h"
 #include "progressdlg.h"
 #include "projectfilesdlg.h"
+#include "scanprogressdlg.h"
+#include "updatedirdlg.h"
 #include "cscopemsgdlg.h"
 #include "symboldlg.h"
 #include "symbolcompletion.h"
@@ -248,6 +250,8 @@ KScope::KScope(QWidget* pParent) : KXmlGuiWindow(pParent)
 		[this](const QString& sFile) { startExtEditor(sFile, 1); });
 	connect(m_pFileView, &FileView::folderRequested, this,
 		&KScope::slotOpenFolder);
+	connect(m_pFileView, &FileView::updateDirRequested, this,
+		&KScope::slotUpdateDirectory);
 
 	// Store the options chosen in the menu of the file tree
 	connect(m_pFileView, &FileView::dirsFirstChanged, this,
@@ -358,6 +362,7 @@ void KScope::releaseSharedIcons()
 KScope::~KScope()
 {
 	stopFileCheck();
+	stopDirScan();
 	delete m_pCallTreeMgr;
 	delete m_pEditMgr;
 	delete m_pCscopeBuild;
@@ -616,6 +621,7 @@ void KScope::slotProjectProps()
 	if (pProj->getSourceRoot() != sOldRoot ||
 		pProj->getFileTypes() != sOldTypes) {
 		stopFileCheck();
+		stopDirScan();
 	}
 	
 	// Reset the CscopeFrontend class and the builder object
@@ -937,6 +943,7 @@ void KScope::openProject(const QString& sDir)
 	
 	// Enable project-related actions
 	m_pActions->slotEnableProjectActions(true);
+	m_pFileView->setUpdateEnabled(true);
 	
 	// If this is a new project (i.e., no source files are yet included), 
 	// display the project files dialogue
@@ -1250,9 +1257,11 @@ bool KScope::slotCloseProject()
 	
 	// The files that were found belong to this project
 	stopFileCheck();
+	stopDirScan();
 	
 	// Disable project-related actions
 	m_pActions->slotEnableProjectActions(false);
+	m_pFileView->setUpdateEnabled(false);
 	
 	// Destroy the make dialogue
 	if (m_pMakeDlg != nullptr) {
@@ -2703,4 +2712,158 @@ void KScope::slotDropEvent(QDropEvent* pEvent)
 		else
 			qCDebug(lcApp) << "ignoring non-local drop" << url;
 	}
+}
+
+/**
+ * Compares the file list of the project with a directory and its
+ * sub-directories, on a thread of its own.
+ * This slot is connected to the updateDirRequested() signal of the file tree. It
+ * does nothing while another directory is compared.
+ * @param	sDir	The full path of the directory
+ */
+void KScope::slotUpdateDirectory(const QString& sDir)
+{
+	ProjectBase* pProj;
+	FileListCollector files;
+	
+	pProj = m_pProjMgr->curProject();
+	if (!pProj || pProj->isTemporary() || m_pDirScan != nullptr ||
+		!pProj->loadFileList(&files)) {
+		return;
+	}
+	
+	// A path that is listed twice should be reported once
+	files.m_slFiles.removeDuplicates();
+	
+	qCDebug(lcApp) << "update of directory started:" << sDir << "listed"
+		<< files.m_slFiles.count();
+	
+	// Queued signals of a scanner that was stopped are ignored
+	m_pDirScan = new DirScanner(this);
+	connect(m_pDirScan, &DirScanner::progress, this,
+		[this, nId = m_nDirScan](int nFiles) {
+			if (nId == m_nDirScan)
+				dirScanProgress(nFiles);
+		}, Qt::QueuedConnection);
+	connect(m_pDirScan, &DirScanner::scanDone, this,
+		[this, sDir, nId = m_nDirScan]() {
+			if (nId == m_nDirScan)
+				dirScanDone(sDir);
+		}, Qt::QueuedConnection);
+	m_pDirScan->check(pProj->getPath(), pProj->getSourceRoot(),
+		pProj->getFileTypes(), files.m_slFiles, sDir);
+}
+
+/**
+ * Shows the progress of the search for Update Directory.
+ * @param	nFiles	The number of files found in the last scanned directory
+ */
+void KScope::dirScanProgress(int nFiles)
+{
+	if (m_pDirScanDlg == nullptr) {
+		m_pDirScanDlg = new ScanProgressDlg(this);
+		connect(m_pDirScanDlg, &ScanProgressDlg::cancelled, m_pDirScan,
+			&DirScanner::cancel, Qt::DirectConnection);
+	}
+	
+	m_pDirScanDlg->addFiles(nFiles);
+}
+
+/**
+ * Shows the new and the missing files of a directory, and changes the project as
+ * the user decides.
+ * @param	sDir	The full path of the directory
+ */
+void KScope::dirScanDone(const QString& sDir)
+{
+	ProjectBase* pProj = m_pProjMgr->curProject();
+	FileListCollector files;
+	
+	// The signal is the last action of the thread: wait for it to exit
+	m_pDirScan->wait();
+	const bool bCancelled = m_pDirScan->wasCancelled();
+	QStringList slMissing = m_pDirScan->getMissing();
+	QStringList slNew = m_pDirScan->getFiles();
+	delete m_pDirScanDlg;
+	m_pDirScanDlg = nullptr;
+	m_pDirScan->deleteLater();
+	m_pDirScan = nullptr;
+	
+	if (bCancelled) {
+		qCDebug(lcApp) << "update of directory cancelled";
+		return;
+	}
+	
+	// The list may have changed in the meantime
+	if (pProj->loadFileList(&files)) {
+		const QSet<QString> setListed(files.m_slFiles.begin(),
+			files.m_slFiles.end());
+		slMissing.removeIf([&setListed](const QString& sFile) {
+			return !setListed.contains(sFile);
+		});
+		slNew.removeIf([&setListed](const QString& sFile) {
+			return setListed.contains(sFile);
+		});
+	}
+	
+	qCDebug(lcApp) << "directory compared: missing" << slMissing.count()
+		<< "new" << slNew.count();
+	if (slMissing.isEmpty() && slNew.isEmpty()) {
+		QMessageBox::information(this, i18n("KScope"),
+			i18n("No new or missing files"));
+		return;
+	}
+	
+	// The project may be closed while the dialogue is open
+	const int nId = m_nDirScan;
+	UpdateDirDlg dlg(sDir, pProj->getSourceRoot(), slNew, slMissing, this);
+	if (dlg.exec() != QDialog::Accepted || nId != m_nDirScan)
+		return;
+	
+	if (!dlg.addNew())
+		slNew.clear();
+	if (dlg.removeMissing()) {
+		// Files may be back since the search, for example after mounting a disk
+		slMissing.removeIf([pProj](const QString& sFile) {
+			return !DirScanner::isMissing(sFile, pProj->getPath(),
+				pProj->getSourceRoot());
+		});
+		if (slMissing.isEmpty()) {
+			statusBar()->showMessage(i18n("The missing files exist again"),
+				3000);
+		}
+	}
+	else {
+		slMissing.clear();
+	}
+	
+	qCDebug(lcApp) << "update of directory: remove" << slMissing.count()
+		<< "add" << slNew.count();
+	if (slMissing.isEmpty() && slNew.isEmpty())
+		return;
+	
+	if (!static_cast<Project*>(pProj)->updateFileList(slMissing, slNew)) {
+		qCWarning(lcApp) << "cannot update the file list from" << sDir;
+		QMessageBox::critical(this, i18n("KScope"),
+			i18n("Failed to write the file list."));
+		return;
+	}
+	
+	slotProjectFilesChanged();
+}
+
+/**
+ * Stops a running search for Update Directory, and drops its results.
+ */
+void KScope::stopDirScan()
+{
+	if (m_pDirScan)
+		qCDebug(lcApp) << "update of directory stopped";
+	
+	// The destructor of the scanner cancels the thread and waits for it
+	m_nDirScan++;
+	delete m_pDirScan;
+	m_pDirScan = nullptr;
+	delete m_pDirScanDlg;
+	m_pDirScanDlg = nullptr;
 }

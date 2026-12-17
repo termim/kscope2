@@ -60,7 +60,8 @@ public:
 	void start(const QString& sDir, const QString& sNameFilter,
 		bool bRecursive, const QSet<QString>& setExisting);
 	void check(const QString& sProjDir, const QString& sRoot,
-		const QString& sNameFilter, const QStringList& slListed);
+		const QString& sNameFilter, const QStringList& slListed,
+		const QString& sDir = QString());
 	
 	static bool isMissing(const QString& sEntry, const QString& sProjDir,
 		const QString& sRoot);
@@ -131,6 +132,10 @@ private:
 	/** The source root, for relative entries of the list (check only) */
 	QString m_sRoot;
 	
+	/** The only directory to compare, as a clean path, or empty for the whole
+		list (check only) */
+	QString m_sCheckDir;
+	
 	/** The entries of the file list (check only) */
 	QStringList m_slListed;
 	
@@ -146,8 +151,11 @@ private:
 	/** true to descend into sub-directories */
 	bool m_bRecursive = false;
 	
+	static QStringList possiblePaths(const QString& sEntry,
+		const QString& sProjDir, const QString& sRoot);
 	static QString listedPath(const QString& sEntry, const QString& sProjDir,
 		const QString& sRoot);
+	bool isBelow(const QString& sEntry) const;
 	void checkListed();
 	int scanDir(QDir&);
 };

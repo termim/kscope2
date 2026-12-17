@@ -1,6 +1,6 @@
 # Forms and dialogs
 
-KScope has 21 Qt Designer forms, `src/*.ui`. Each is used by a class that inherits the
+KScope has 22 Qt Designer forms, `src/*.ui`. Each is used by a class that inherits the
 generated `Ui::` class.
 
 ## Dialog pattern
@@ -26,7 +26,7 @@ XDlg::XDlg(QWidget* pParent) : QDialog(pParent)
 }
 ```
 
-- The base class is that of the form: `QDialog` (13 forms) or `QWidget` (8 forms:
+- The base class is that of the form: `QDialog` (14 forms) or `QWidget` (8 forms:
   `calltree`, `fileview`, `make`, `prefcolor`, `preffont`, `preffrontend`, `prefopt` and
   `querywidget`).
 - The `Ui::` class is inherited publicly, because other classes use some widgets of a
@@ -44,6 +44,9 @@ XDlg::XDlg(QWidget* pParent) : QDialog(pParent)
   the two buttons for them, which only emit `removeMissingRequested()` and
   `addNewRequested()`; `KScope` changes the project
   ([details](main-window.md#check-of-the-file-list)).
+- A checkable `QGroupBox` disables its children while it is not checked, also when it is
+  shown. `UpdateDirDlg` enables its lists again, so that the user can scroll them before
+  deciding.
 - Lists react to `itemActivated`. This is Enter and a double click, or a single click if
   the desktop is configured so.
 
@@ -145,11 +148,11 @@ entry is chosen.
 
 ## Tests
 
-| Test           | Source                      | Checks                                                                                                                                                                |
-|----------------|-----------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `forms-format` | `tests/check-forms.sh`      | Allowed classes, unique names, no messages from `uic`, `tr2i18n()` in the headers                                                                                     |
-| `formwidgets`  | `tests/tst_formwidgets.cpp` | `expandPath()`, the completion and the history rules above                                                                                                            |
-| `forms`        | `tests/tst_forms.cpp`       | The forms and their connections, `NewProjectDlg`, `SearchResultsDlg`, `ScanProgressDlg`, `CscopeMsgDlg`, `WelcomeDlg`, `ImageViewerDlg`, the path of `OpenProjectDlg` |
+| Test           | Source                      | Checks                                                                                                                                                                                |
+|----------------|-----------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `forms-format` | `tests/check-forms.sh`      | Allowed classes, unique names, no messages from `uic`, `tr2i18n()` in the headers                                                                                                     |
+| `formwidgets`  | `tests/tst_formwidgets.cpp` | `expandPath()`, the completion and the history rules above                                                                                                                            |
+| `forms`        | `tests/tst_forms.cpp`       | The forms and their connections, `NewProjectDlg`, `SearchResultsDlg`, `ScanProgressDlg`, `CscopeMsgDlg`, `WelcomeDlg`, `ImageViewerDlg`, `UpdateDirDlg`, the path of `OpenProjectDlg` |
 
 ## See also
 

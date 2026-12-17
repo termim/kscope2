@@ -210,6 +210,9 @@ The project's list of source files is maintained by the **Project Files** dialog
   project, where `*.c` and `*.C` are different types. Hidden directories are left out. As
   with the other buttons, the project is only modified when **OK** is clicked.
 
+  To compare only one directory, use **Update Directory** in the menu of the
+  [file tree](editing.md).
+
 - **OK**
 
   Accepts the new list of source files, and updates the project.

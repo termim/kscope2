@@ -2,8 +2,8 @@
  * tst_forms: Qt Test for the Designer forms. Sets up every form that
  * has no custom widget, checks its key widgets and the connections kept in the
  * forms, and exercises the simple dialogs: NewProjectDlg (with AutoCompletionDlg), SearchResultsDlg,
- * ScanProgressDlg, CscopeMsgDlg, WelcomeDlg, ImageViewerDlg and the path field of
- * OpenProjectDlg.
+ * ScanProgressDlg, CscopeMsgDlg, WelcomeDlg, ImageViewerDlg, UpdateDirDlg and the
+ * path field of OpenProjectDlg.
  *
  * See docs/forms.md.
  */
@@ -27,6 +27,7 @@
 #include "openprojectdlg.h"
 #include "scanprogressdlg.h"
 #include "searchresultsdlg.h"
+#include "updatedirdlg.h"
 #include "urlrequester.h"
 #include "welcomedlg.h"
 
@@ -44,6 +45,7 @@
 #include "ui_scanprogresslayout.h"
 #include "ui_searchresultslayout.h"
 #include "ui_symbollayout.h"
+#include "ui_updatedirlayout.h"
 #include "ui_welcomelayout.h"
 
 using FormFactory = std::function<QWidget*()>;
@@ -113,6 +115,8 @@ private slots:
 	void cscopeMsgActions();
 	void welcome();
 	void imageViewerDialog();
+	void updateDirDialog_data();
+	void updateDirDialog();
 };
 
 void TestForms::initTestCase()
@@ -181,6 +185,10 @@ void TestForms::setupAll_data()
 		<< form<QDialog, Ui::SymbolLayout>() << "SymbolLayout"
 		<< QStringList({"m_pSymbolHC:HistoryCombo", "m_pHintList:QTreeWidget",
 			"m_pHintGroup:QGroupBox"});
+	QTest::newRow("updatedir")
+		<< form<QDialog, Ui::UpdateDirLayout>() << "UpdateDirLayout"
+		<< QStringList({"m_pNewList:QListWidget", "m_pMissingList:QListWidget",
+			"m_pOKButton:QPushButton"});
 	QTest::newRow("welcome")
 		<< form<QDialog, Ui::WelcomeLayout>() << "WelcomeLayout"
 		<< QStringList({"m_pBrowser:QTextBrowser",
@@ -707,6 +715,84 @@ void TestForms::imageViewerDialog()
 	dlgOld.m_pCancelButton->click();
 	QCOMPARE(dlgOld.result(), int(QDialog::Rejected));
 	QVERIFY(!dlgOld.isVisible());
+}
+
+void TestForms::updateDirDialog_data()
+{
+	QTest::addColumn<QStringList>("slNew");
+	QTest::addColumn<QStringList>("slMissing");
+	QTest::addColumn<QString>("sNewTitle");
+	QTest::addColumn<QString>("sMissingTitle");
+
+	const QStringList slNew{"/r/s/b.c", "/r/s/a.c"};
+	const QStringList slMissing{"/r/s/gone.c"};
+	const QString sAdd2 = "Add 2 new files to the project";
+	const QString sRemove1 = "Remove one missing file from the project";
+	QTest::newRow("both") << slNew << slMissing << sAdd2 << sRemove1;
+	QTest::newRow("new") << slNew << QStringList() << sAdd2 << QString();
+	QTest::newRow("missing") << QStringList() << slMissing << QString()
+		<< sRemove1;
+	QTest::newRow("other numbers") << QStringList{"/r/s/a.c"}
+		<< QStringList{"/r/s/x.c", "/other/y.c"}
+		<< "Add one new file to the project"
+		<< "Remove 2 missing files from the project";
+}
+
+/**
+ * The dialogue shows the groups that have files. At first, only new files are
+ * chosen, as a missing file may be on a disk that is not mounted.
+ */
+void TestForms::updateDirDialog()
+{
+	QFETCH(QStringList, slNew);
+	QFETCH(QStringList, slMissing);
+	QFETCH(QString, sNewTitle);
+	QFETCH(QString, sMissingTitle);
+	const bool bNew = !slNew.isEmpty();
+	const bool bMissing = !slMissing.isEmpty();
+	const auto texts = [](const QListWidget* pList) {
+		QStringList slTexts;
+		for (int i = 0; i < pList->count(); i++)
+			slTexts << pList->item(i)->text();
+		return slTexts;
+	};
+
+	UpdateDirDlg dlg("/r/s", "/r", slNew, slMissing);
+	QVERIFY(dlg.m_pDirLabel->text().contains("/r/s"));
+	QCOMPARE(dlg.m_pNewGroup->isVisibleTo(&dlg), bNew);
+	QCOMPARE(dlg.m_pMissingGroup->isVisibleTo(&dlg), bMissing);
+	if (bNew)
+		QCOMPARE(dlg.m_pNewGroup->title(), sNewTitle);
+	if (bMissing)
+		QCOMPARE(dlg.m_pMissingGroup->title(), sMissingTitle);
+	QCOMPARE(texts(dlg.m_pNewList), QStringList(slNew).replaceInStrings("/r/",
+		""));
+	QCOMPARE(texts(dlg.m_pMissingList), QStringList(slMissing)
+		.replaceInStrings("/r/", ""));
+
+	QCOMPARE(dlg.addNew(), bNew);
+	QVERIFY(!dlg.removeMissing());
+	QCOMPARE(dlg.m_pOKButton->isEnabled(), bNew);
+
+	// A long list can be scrolled before its group is checked
+	dlg.show();
+	QVERIFY(dlg.m_pNewList->isEnabled());
+	QVERIFY(dlg.m_pMissingList->isEnabled());
+
+	dlg.m_pMissingGroup->setChecked(true);
+	QCOMPARE(dlg.removeMissing(), bMissing);
+	QVERIFY(dlg.m_pOKButton->isEnabled());
+	dlg.m_pNewGroup->setChecked(false);
+	QVERIFY(!dlg.addNew());
+	QCOMPARE(dlg.m_pOKButton->isEnabled(), bMissing);
+	dlg.m_pMissingGroup->setChecked(false);
+	QVERIFY(!dlg.m_pOKButton->isEnabled());
+	QVERIFY(dlg.m_pNewList->isEnabled());
+	QVERIFY(dlg.m_pMissingList->isEnabled());
+
+	dlg.m_pCancelButton->click();
+	QVERIFY(!dlg.isVisible());
+	QCOMPARE(dlg.result(), int(QDialog::Rejected));
 }
 
 QTEST_MAIN(TestForms)

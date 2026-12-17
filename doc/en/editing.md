@@ -43,6 +43,18 @@ Click a file in the tree with the right mouse button to open a menu with command
 
 The first command is there for all files but images, the next three for images only.
 
+Click a directory with the right mouse button and choose **Update Directory** to compare
+the project with this directory and its subdirectories:
+
+- A dialogue shows the source files that are not in the project, and the files of the
+  project that do not exist any more. Click **OK** to change the project, or **Cancel** to
+  leave it as it is. Missing files are kept unless you check their group.
+- If there is nothing to change, KScope says **No new or missing files**.
+
+New files are found by the file types of the project. Files in hidden subdirectories are
+not found, unless you update the hidden directory itself. The command is not available for
+temporary projects.
+
 The menu also has two options. They apply to all projects, and KScope remembers them:
 
 - **List Folders First** lists directories before files. Without the check mark, they are

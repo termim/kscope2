@@ -100,9 +100,11 @@
 #include "queryview.h"
 #include "queryviewdlg.h"
 #include "querywidget.h"
+#include "scanprogressdlg.h"
 #include "searchresultsdlg.h"
 #include "symboldlg.h"
 #include "treewidget.h"
+#include "updatedirdlg.h"
 #include "urlrequester.h"
 #include "welcomedlg.h"
 
@@ -1375,6 +1377,14 @@ private slots:
 	void treeImageProgramFails();
 	void treeImageProgramCancelled();
 	void treeOpenFolder();
+	void updateDirectory();
+	void updateDirectoryDefault();
+	void updateDirectoryCancelled();
+	void updateDirectoryNothing();
+	void updateDirectoryClosed();
+	void updateDirectoryFails();
+	void updateDirectoryReturned();
+	void updateDirectoryTemporary();
 	void tagLists();
 	void tagListSettings();
 	void manualCompletion();
@@ -3530,6 +3540,237 @@ void TestApplication::treeOpenFolder()
 	QVERIFY(box.treeAction("src/util/log.c", "tree_open_folder"));
 	QCOMPARE(receiver.m_listUrls,
 		QList<QUrl>{QUrl::fromLocalFile(box.path("src/util"))});
+}
+
+/**
+ * Update Directory shows the new and the missing files of one folder, and changes
+ * the project after OK.
+ */
+void TestApplication::updateDirectory()
+{
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.waitChecked());
+	QVERIFY(createFile(box.path("src/util/new.c")));
+	QVERIFY(createFile(box.path("include/new.h")));
+	QVERIFY(QFile::remove(box.path("src/util/log.c")));
+	QVERIFY(QFile::remove(box.path("src/shapes.c")));
+
+	bool bDone = false;
+	onDialog<UpdateDirDlg>(&context, [&](UpdateDirDlg* pDlg) {
+		QCOMPARE(pDlg->m_pNewList->count(), 1);
+		QCOMPARE(pDlg->m_pNewList->item(0)->text(), "src/util/new.c");
+		QCOMPARE(pDlg->m_pMissingList->count(), 1);
+		QCOMPARE(pDlg->m_pMissingList->item(0)->text(), "src/util/log.c");
+		pDlg->m_pMissingGroup->setChecked(true);
+		box.m_pWindow->statusBar()->clearMessage();
+		bDone = true;
+		pDlg->m_pOKButton->click();
+	});
+	QVERIFY(box.treeAction("src/util", "tree_update_dir"));
+	QTRY_VERIFY(bDone);
+	QVERIFY(box.waitBuilt());
+
+	QStringList slExpected = box.paths(s_slSources);
+	slExpected.removeOne(box.path("src/util/log.c"));
+	slExpected << box.path("src/util/new.c");
+	slExpected.sort();
+	QCOMPARE(box.storedFiles(), slExpected);
+	QVERIFY(box.listedFiles().contains("src/util/new.c"));
+	QVERIFY(!box.listedFiles().contains("src/util/log.c"));
+	QVERIFY(box.listedFiles().contains("src/shapes.c"));
+}
+
+/**
+ * At first only the new files are chosen, so OK keeps the missing ones.
+ */
+void TestApplication::updateDirectoryDefault()
+{
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.waitChecked());
+	const QString sNew = box.path("src/util/new.c");
+	QVERIFY(createFile(sNew));
+	QVERIFY(QFile::remove(box.path("src/util/log.c")));
+
+	onDialog<UpdateDirDlg>(&context, [](UpdateDirDlg* pDlg) {
+		pDlg->m_pOKButton->click();
+	});
+	QVERIFY(box.treeAction("src/util", "tree_update_dir"));
+	QStringList slExpected = box.paths(s_slSources) << sNew;
+	slExpected.sort();
+	QTRY_COMPARE(box.storedFiles(), slExpected);
+}
+
+/**
+ * Cancel changes nothing.
+ */
+void TestApplication::updateDirectoryCancelled()
+{
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.waitChecked());
+	const QString sList = box.projDir() + QStringLiteral("/cscope.files");
+	const QString sBefore = readFile(sList);
+	QVERIFY(createFile(box.path("src/util/new.c")));
+	QVERIFY(QFile::remove(box.path("src/util/log.c")));
+
+	bool bDone = false;
+	onDialog<UpdateDirDlg>(&context, [&bDone](UpdateDirDlg* pDlg) {
+		pDlg->m_pMissingGroup->setChecked(true);
+		bDone = true;
+		pDlg->m_pCancelButton->click();
+	});
+	QVERIFY(box.treeAction("src/util", "tree_update_dir"));
+	QTRY_VERIFY(bDone);
+	QTest::qWait(50);
+	QCOMPARE(readFile(sList), sBefore);
+}
+
+/**
+ * Without new and missing files there is only a message, whatever happened in
+ * other folders.
+ */
+void TestApplication::updateDirectoryNothing()
+{
+	Sandbox box;
+	QObject context;
+	QString sText;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.waitChecked());
+	const QStringList slBefore = box.storedFiles();
+	QVERIFY(createFile(box.path("src/new.c")));
+	QVERIFY(QFile::remove(box.path("src/shapes.c")));
+
+	answerMessageBox(&context, QMessageBox::Ok, &sText);
+	QVERIFY(box.treeAction("include", "tree_update_dir"));
+	QTRY_COMPARE(sText, QStringLiteral("No new or missing files"));
+	QCOMPARE(box.storedFiles(), slBefore);
+}
+
+/**
+ * Closing the project stops the search, and no result reaches the next project.
+ */
+void TestApplication::updateDirectoryClosed()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.waitChecked());
+	for (int i = 0; i < 300; i++)
+		QVERIFY(createFile(box.path(QStringLiteral("src/d%1/x.c").arg(i))));
+
+	// No events are processed before the project is closed
+	QVERIFY(box.treeAction("src", "tree_update_dir"));
+	QVERIFY(box.m_pWindow->findChild<DirScanner*>(QString(),
+		Qt::FindDirectChildrenOnly) != nullptr);
+	QVERIFY(box.closeProject());
+	QVERIFY(box.m_pWindow->findChild<DirScanner*>(QString(),
+		Qt::FindDirectChildrenOnly) == nullptr);
+
+	box.m_pWindow->openProject(box.projDir());
+	QVERIFY(box.waitChecked());
+	QTest::qWait(300);
+	QVERIFY(QApplication::activeModalWidget() == nullptr);
+	QVERIFY(box.m_pWindow->findChild<ScanProgressDlg*>() == nullptr);
+	QCOMPARE(box.storedFiles(), box.paths(s_slSources));
+
+	// Deleting the window stops the search, too
+	QVERIFY(box.treeAction("src", "tree_update_dir"));
+	delete box.m_pWindow;
+	box.m_pWindow = nullptr;
+	QTest::qWait(100);
+}
+
+/**
+ * A message tells that the list cannot be written.
+ */
+void TestApplication::updateDirectoryFails()
+{
+	Sandbox box;
+	QObject context;
+	QString sText;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.waitChecked());
+	QVERIFY(createFile(box.path("src/util/new.c")));
+
+	// A directory, so that it fails for root
+	const QString sList = box.projDir() + QStringLiteral("/cscope.files");
+	onDialog<UpdateDirDlg>(&context, [&](UpdateDirDlg* pDlg) {
+		QVERIFY(QFile::remove(sList));
+		QVERIFY(QDir().mkdir(sList));
+		answerMessageBox(&context, QMessageBox::Ok, &sText);
+		pDlg->m_pOKButton->click();
+	});
+	QVERIFY(box.treeAction("src/util", "tree_update_dir"));
+	QTRY_COMPARE(sText, QStringLiteral("Failed to write the file list."));
+}
+
+/**
+ * A missing file that is back before OK stays in the project.
+ */
+void TestApplication::updateDirectoryReturned()
+{
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.waitChecked());
+	const QString sList = box.projDir() + QStringLiteral("/cscope.files");
+	const QString sBefore = readFile(sList);
+	const QString sLog = box.path("src/util/log.c");
+	QVERIFY(QFile::remove(sLog));
+
+	onDialog<UpdateDirDlg>(&context, [sLog](UpdateDirDlg* pDlg) {
+		QVERIFY(createFile(sLog));
+		pDlg->m_pMissingGroup->setChecked(true);
+		pDlg->m_pOKButton->click();
+	});
+	QVERIFY(box.treeAction("src/util", "tree_update_dir"));
+	QTRY_COMPARE(box.m_pWindow->statusBar()->currentMessage(),
+		QStringLiteral("The missing files exist again"));
+	QCOMPARE(readFile(sList), sBefore);
+}
+
+/**
+ * The file list of a temporary project cannot be changed.
+ */
+void TestApplication::updateDirectoryTemporary()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.waitChecked());
+	const auto* pAction = box.m_pWindow->findChild<QAction*>(
+		QStringLiteral("tree_update_dir"));
+	QVERIFY(pAction != nullptr);
+	QVERIFY(pAction->isEnabled());
+
+	QVERIFY(box.closeProject());
+	QVERIFY(!pAction->isEnabled());
+	QVERIFY(box.m_pWindow->openCscopeOut(box.projDir() +
+		QStringLiteral("/cscope.out")));
+	QVERIFY(!pAction->isEnabled());
+	QVERIFY(box.closeProject());
+	box.m_pWindow->openProject(box.projDir());
+	QVERIFY(pAction->isEnabled());
+	QVERIFY(box.waitChecked());
 }
 
 /**

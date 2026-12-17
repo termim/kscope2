@@ -57,6 +57,7 @@ kscope/
 | src/projectmanager.h/.cpp | Project create/open/close                                         |
 | src/project.h/.cpp        | Reads and writes `cscope.proj`                                    |
 | src/dirscanner.h/.cpp     | Source tree scanning on a `QThread`, progress via signals         |
+| src/updatedirdlg.h/.cpp   | Shows new and missing files of a directory (Update Directory)     |
 | src/kscopeconfig.h/.cpp   | Global configuration (`Config()` accessor)                        |
 | src/kde3config.h/.cpp     | KDE 3 value rules for `cscope.proj` and `kscoperc`                |
 | src/preferencesdlg.h/.cpp | Preferences dialogue with four pages                              |

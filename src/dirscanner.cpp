@@ -102,9 +102,12 @@ void DirScanner::start(const QString& sDir, const QString& sNameFilter,
  * @param	sNameFilter	Space- or semicolon-separated file-name patterns (if
  *						empty, only missing files are searched)
  * @param	slListed	The entries of the file list
+ * @param	sDir		The absolute path of a directory, to find only files in it and
+ *						its sub-directories, or empty for the whole list and the
+ *						source root
  */
 void DirScanner::check(const QString& sProjDir, const QString& sRoot,
-	const QString& sNameFilter, const QStringList& slListed)
+	const QString& sNameFilter, const QStringList& slListed, const QString& sDir)
 {
 	if (isRunning()) {
 		qCWarning(lcScan) << "scan already running, ignoring check of"
@@ -113,7 +116,8 @@ void DirScanner::check(const QString& sProjDir, const QString& sRoot,
 	}
 	
 	// Initialise the search parameters
-	m_dir = QDir(sRoot);
+	m_sCheckDir = sDir.isEmpty() ? QString() : QDir::cleanPath(sDir);
+	m_dir = QDir(m_sCheckDir.isEmpty() ? sRoot : m_sCheckDir);
 	m_sProjDir = sProjDir;
 	m_sRoot = sRoot;
 	m_slListed = slListed;
@@ -127,8 +131,8 @@ void DirScanner::check(const QString& sProjDir, const QString& sRoot,
 	m_slFiles.clear();
 	m_slMissing.clear();
 
-	qCDebug(lcScan) << "check" << sRoot << m_slNameFilters << "listed"
-		<< slListed.count();
+	qCDebug(lcScan) << "check" << sRoot << "directory" << m_sCheckDir
+		<< m_slNameFilters << "listed" << slListed.count();
 	
 	// Invoke the thread
 	QThread::start();
@@ -179,17 +183,17 @@ void DirScanner::run()
 }
 
 /**
- * Finds the file of an entry in the file list.
+ * Lists the paths that an entry in the file list can stand for.
  * Like cscope, accepts a path in double quotes, with a backslash before quotes
  * and backslashes in it. A relative path is looked up in the project directory,
  * as cscope does, and then in the source root, as KScope does.
  * @param	sEntry		The entry, as it is written in the list
  * @param	sProjDir	The project directory
  * @param	sRoot		The source root of the project
- * @return	The path of the existing file, or an empty string if there is none
+ * @return	The paths, in the order of the search
  */
-QString DirScanner::listedPath(const QString& sEntry, const QString& sProjDir,
-	const QString& sRoot)
+QStringList DirScanner::possiblePaths(const QString& sEntry,
+	const QString& sProjDir, const QString& sRoot)
 {
 	QString sPath = sEntry;
 	
@@ -206,26 +210,69 @@ QString DirScanner::listedPath(const QString& sEntry, const QString& sProjDir,
 	}
 	
 	if (sPath.isEmpty())
-		return QString();
+		return QStringList();
 	
 	if (sPath.startsWith('/'))
-		return QFileInfo::exists(sPath) ? sPath : QString();
+		return QStringList{sPath};
 	
+	QStringList slPaths;
 	for (const QString& sDir : {sProjDir, sRoot}) {
-		if (sDir.isEmpty())
-			continue;
-		const QString sFull = sDir + '/' + sPath;
-		if (QFileInfo::exists(sFull))
-			return sFull;
+		if (!sDir.isEmpty())
+			slPaths.append(sDir + '/' + sPath);
+	}
+	
+	return slPaths;
+}
+
+/**
+ * Finds the file of an entry in the file list.
+ * @param	sEntry		The entry, as it is written in the list
+ * @param	sProjDir	The project directory
+ * @param	sRoot		The source root of the project
+ * @return	The path of the existing file, or an empty string if there is none
+ */
+QString DirScanner::listedPath(const QString& sEntry, const QString& sProjDir,
+	const QString& sRoot)
+{
+	const QStringList slPaths = possiblePaths(sEntry, sProjDir, sRoot);
+	for (const QString& sPath : slPaths) {
+		if (QFileInfo::exists(sPath))
+			return sPath;
 	}
 	
 	return QString();
 }
 
 /**
+ * Determines whether an entry in the file list belongs to the directory of the
+ * check. The file does not need to exist.
+ * @param	sEntry	The entry, as it is written in the list
+ * @return	true if the entry stands for a path below the directory, or if the
+ *			whole list is checked, false otherwise
+ */
+bool DirScanner::isBelow(const QString& sEntry) const
+{
+	if (m_sCheckDir.isEmpty())
+		return true;
+	
+	// The path of the top directory already ends with a slash
+	const QString sPrefix = m_sCheckDir.endsWith('/') ? m_sCheckDir :
+		m_sCheckDir + '/';
+	const QStringList slPaths = possiblePaths(sEntry, m_sProjDir, m_sRoot);
+	for (const QString& sPath : slPaths) {
+		if (QDir::cleanPath(sPath).startsWith(sPrefix))
+			return true;
+	}
+	
+	return false;
+}
+
+/**
  * Tests each entry of the file list on the disk.
- * Missing files are added to m_slMissing. The names of the others are added to
- * m_setExisting, so that scanDir() does not report them as new files.
+ * Missing files are added to m_slMissing, if they belong to the directory of the
+ * check. The names of the others are added to m_setExisting, so that scanDir()
+ * does not report them as new files. These are needed from all directories, since
+ * a file can be listed under another name.
  */
 void DirScanner::checkListed()
 {
@@ -238,8 +285,10 @@ void DirScanner::checkListed()
 			return;
 		
 		if (isMissing(sEntry, m_sProjDir, m_sRoot)) {
-			qCDebug(lcScan) << "missing" << sEntry;
-			m_slMissing.append(sEntry);
+			if (isBelow(sEntry)) {
+				qCDebug(lcScan) << "missing" << sEntry;
+				m_slMissing.append(sEntry);
+			}
 			continue;
 		}
 		

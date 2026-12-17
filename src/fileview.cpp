@@ -288,8 +288,19 @@ void FileView::setExtEditorEnabled(bool bEnable)
 }
 
 /**
+ * Enables or disables the menu command that updates the file list from a
+ * directory.
+ * @param	bEnable	true if a project is open whose file list can be changed,
+ *					false otherwise
+ */
+void FileView::setUpdateEnabled(bool bEnable)
+{
+	m_pUpdateDirAction->setEnabled(bEnable);
+}
+
+/**
  * Creates the context menu of the file tree.
- * The commands for files work on m_sMenuPath.
+ * The commands for files and directories work on m_sMenuPath.
  */
 void FileView::createTreeMenu()
 {
@@ -306,6 +317,9 @@ void FileView::createTreeMenu()
 		return pAction;
 	};
 
+	m_pUpdateDirAction = addCommand(i18n("&Update Directory"),
+		"tree_update_dir", &FileView::updateDirRequested);
+	m_pUpdateDirAction->setEnabled(false);
 	m_pShowImageAction = addCommand(i18n("Show &Image"),
 		"tree_show_image", &FileView::imageRequested);
 	m_pEditSourceAction = addCommand(i18n("Edit Image &Source"),
@@ -371,6 +385,7 @@ void FileView::slotTreeMenu(const QPoint& ptLocal)
 		m_pShowImageAction->setEnabled(ImageFile::canShow(m_sMenuPath));
 		m_pEditSourceAction->setEnabled(ImageFile::isSourceText(m_sMenuPath));
 	}
+	m_pUpdateDirAction->setVisible(src.isValid() && !bFile);
 	m_pExtEditorAction->setVisible(bFile && !bImage);
 	m_pOpenFolderAction->setVisible(bFile);
 

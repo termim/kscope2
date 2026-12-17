@@ -23,7 +23,7 @@ set(kscope_frontends_SRCS
 set(kscope_project_SRCS
     projectbase.cpp project.cpp projectmanager.cpp dirscanner.cpp filelist.cpp
     fileview.cpp newprojectdlg.cpp openprojectdlg.cpp projectfilesdlg.cpp
-    scanprogressdlg.cpp imagefile.cpp)
+    scanprogressdlg.cpp imagefile.cpp updatedirdlg.cpp)
 set(kscope_query_SRCS
     queryviewdriver.cpp queryview.cpp querypagebase.cpp querypage.cpp historypage.cpp
     historyview.cpp querywidget.cpp queryresultsmenu.cpp queryviewdlg.cpp
@@ -80,7 +80,8 @@ set(KSCOPE_UI_FORMS
     fileviewlayout.ui graphpreflayout.ui imageviewerlayout.ui makelayout.ui
     newprojectlayout.ui openprojectlayout.ui prefcolorlayout.ui preffontlayout.ui preffrontendlayout.ui
     prefoptlayout.ui projectfileslayout.ui queryviewlayout.ui querywidgetlayout.ui
-    scanprogresslayout.ui searchresultslayout.ui symbollayout.ui welcomelayout.ui)
+    scanprogresslayout.ui searchresultslayout.ui symbollayout.ui updatedirlayout.ui
+    welcomelayout.ui)
 ki18n_wrap_ui(kscope_UI_HDRS ${KSCOPE_UI_FORMS})
 # Qt resources: the XMLGUI file (found by KXmlGui at :/kxmlgui5/kscope/) and the
 # application's own pictures (:/kscope/pics/), so the GUI works uninstalled.
