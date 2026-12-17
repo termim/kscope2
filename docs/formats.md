@@ -81,25 +81,33 @@ TabWidth=0
 
 ### Value rules
 
-KF6 KConfig reads and writes some values differently from KDE 3, which KScope 1.6 used.
-`Kde3Config` (`src/kde3config.h`) therefore applies the rules of KDE 3 to the raw strings,
-in `cscope.proj` and in `kscoperc`:
+`cscope.proj` and `kscoperc` are read and written with the typed functions of KF6 KConfig,
+which also understand the files of KScope 1.6. These are the results, also for values that
+only an editor can write:
 
-| Value in the file                     | Result                                                                                                                                                                                                |
-|---------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Key present but empty                 | An empty value, not the default                                                                                                                                                                       |
-| List `a,b`                            | Items are separated by `,`. Inside an item, `,` and `\` are escaped with `\`, which KConfig writes as `\\`                                                                                            |
-| List `,a` / `q1,` / `c1,,c2`          | `["", a]` / `[q1]` / `[c1, "", c2]`                                                                                                                                                                   |
-| Bool                                  | `true`, `on`, `yes` or a number other than 0 is true, anything else false. The words must be in lower case                                                                                            |
-| Int                                   | `true`, `on` and `yes` give 1; other text gives the default                                                                                                                                           |
-| Unsigned                              | A negative number or any text gives the default                                                                                                                                                       |
-| Int list `150,650`                    | An item that is not a number gives 0                                                                                                                                                                  |
-| `$HOME/x`                             | Not expanded                                                                                                                                                                                          |
-| Colour `16,32,48` or `#102030`        | Written as `R,G,B`. A value without two commas gives the default, a number out of range an invalid colour                                                                                             |
-| Font `Sans Serif,9,-1,5,75,0,0,0,0,0` | The ten fields of Qt 3: family, point size, pixel size, style hint, weight (50 normal, 75 bold), italic, underline, strike-out, fixed pitch, raw mode. Other values are read by `QFont::fromString()` |
+| Value in the file                     | Result                                                                                                                                                 |
+|---------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|
+| String or list, key present but empty | An empty value, not the default                                                                                                                        |
+| List `a,b`                            | Items are separated by `,`. Inside an item, `,` and `\` are escaped with `\`, which KConfig writes as `\\`                                             |
+| Bool                                  | `false`, `no`, `off` and `0` are false, in upper or lower case. Anything else is true, also an empty value                                             |
+| Int, unsigned                         | Text gives the default, and so does a negative number for an unsigned value                                                                            |
+| Int list `150,650`                    | An item that is not a number gives 0                                                                                                                   |
+| `$HOME/x`                             | Not expanded                                                                                                                                           |
+| Colour `16,32,48`, `#102030` or `red` | Written as `R,G,B`                                                                                                                                     |
+| Font `Sans Serif,9,-1,5,75,0,0,0,0,0` | The form of `QFont::toString()`. Files of KScope 1.6 have the ten fields of Qt 3, with other numbers for the weight (75 is bold), which Qt understands |
 
-Font weights are converted to the scale of Qt 3 when they are written. Groups and keys of
-`cscope.proj` are sorted.
+KScope adds these rules:
+
+- `FileTypes` is not a KConfig list: its items are separated by spaces. It is read as a
+  string and split; empty parts are dropped.
+- Empty entries are dropped from the lists of the session (`,/a.c:1:2`, `q1,`) and from
+  `Recent`.
+- A colour that cannot be used, such as `invalid`, `#zzzzzz`, `300,0,0` or an empty value,
+  gives the default.
+- A damaged font has no check of its own: Qt uses what it understands, or the font of the
+  application.
+
+Groups and keys of `cscope.proj` are sorted.
 
 ### Temporary projects
 

@@ -33,10 +33,13 @@ file. `KScopeConfig::store()` writes the file when the main window is closed.
 
 ## Values
 
-The values are read and written by the `Kde3Config` functions (`src/kde3config.h`), so
-that files of KScope 1.6 keep their meaning; see [Value rules](formats.md#value-rules). A
-number that stands for no option, such as `CtagSortOrder=17`, gives the default and a
-warning.
+The values are read and written with the typed functions of KConfig; see
+[Value rules](formats.md#value-rules). Two kinds of values are checked: a number that
+stands for no option, such as `CtagSortOrder=17`, and a colour that cannot be used. Both
+give the default and a warning.
+
+`syncConfig()` in `src/configutil.h` writes a file to disk. It hides that the function of
+KConfig for this has another name since version 6.33. `Project` uses it, too.
 
 ## Preferences dialogue
 
@@ -60,16 +63,17 @@ warning.
 
 ## Tests
 
-| Test           | Source                       | Checks                                                                                                                   |
-|----------------|------------------------------|--------------------------------------------------------------------------------------------------------------------------|
-| `kscopeconfig` | `tests/tst_kscopeconfig.cpp` | Value rules, files of KScope 1.6, defaults, recent projects, fonts, invalid numbers, copying the old file, window layout |
-| `preferences`  | `tests/tst_preferences.cpp`  | Start page, Apply, path checks, colour and font lists, Defaults, options                                                 |
+| Test           | Source                       | Checks                                                                                                                     |
+|----------------|------------------------------|----------------------------------------------------------------------------------------------------------------------------|
+| `kscopeconfig` | `tests/tst_kscopeconfig.cpp` | Native values, files of KScope 1.6, defaults, recent projects, fonts, invalid numbers, copying the old file, window layout |
+| `preferences`  | `tests/tst_preferences.cpp`  | Start page, Apply, path checks, colour and font lists, Defaults, options                                                   |
 
 `tests/fixtures/kscoperc/` has four cases in the same layout as the
 [project fixtures](project.md#tests): `cases/<case>.in` describes the settings,
 `kde3/<case>/kscoperc` is the file that KScope 1.6.2 wrote for them, and `kde3/<case>.out`
 the values that it read back. The last two cannot be generated again without KScope 1.6.2,
-so do not change them.
+so do not change them. `native/<case>.out` replaces `kde3/<case>.out` for a case with odd
+values, which KF6 KConfig reads in another way than KDE 3 did.
 
 The tests use Qt's test paths and an empty `KDEHOME`, and never touch `~/.config` or
 `~/.kde`.

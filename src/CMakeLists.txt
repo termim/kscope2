@@ -15,8 +15,8 @@ set(kscope_app_SRCS
     historycombo.cpp urlrequester.cpp pathcompleter.cpp welcomedlg.cpp
     handbookdlg.cpp imageviewerdlg.cpp)
 set(kscope_config_SRCS
-    kscopeconfig.cpp kde3config.cpp preferencesdlg.cpp prefcolor.cpp preffont.cpp
-    preffrontend.cpp prefopt.cpp)
+    kscopeconfig.cpp preferencesdlg.cpp prefcolor.cpp preffont.cpp preffrontend.cpp
+    prefopt.cpp)
 set(kscope_frontends_SRCS
     frontend.cpp cscopefrontend.cpp ctagsfrontend.cpp dotfrontend.cpp makefrontend.cpp
     configfrontend.cpp encoder.cpp datafiles.cpp sessionfile.cpp)
@@ -102,10 +102,12 @@ target_include_directories(kscope_core PUBLIC
 # in the tests (which do not call setApplicationDomain()).
 target_compile_definitions(kscope_core PUBLIC HAVE_CONFIG_H TRANSLATION_DOMAIN="kscope")
 # Direct dependencies: no others without a good reason (docs/building.md).
+# ConfigGui: KConfig needs it to read and write colours and fonts.
 target_link_libraries(kscope_core PUBLIC
     Qt6::Widgets
     KF6::TextEditor
     KF6::ConfigCore
+    KF6::ConfigGui
     KF6::I18n
     KF6::XmlGui
     KF6::CoreAddons)
@@ -121,6 +123,7 @@ target_link_libraries(kscope PRIVATE
     Qt6::Widgets
     KF6::TextEditor
     KF6::ConfigCore
+    KF6::ConfigGui
     KF6::I18n
     KF6::XmlGui
     KF6::CoreAddons)

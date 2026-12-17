@@ -31,9 +31,8 @@
 #include <KConfig>
 #include <KConfigGroup>
 #include <KLocalizedString>
-#include <kconfig_version.h>
 #include "project.h"
-#include "kde3config.h"
+#include "configutil.h"
 #include "cscopefrontend.h"
 
 #define PROJECT_CONFIG_VER 2
@@ -42,10 +41,9 @@ namespace
 {
 
 /*
- * cscope.proj is written and read with the value semantics of KDE 3 KConfig
- * (kdelibs 3.5), which KScope 1.6 used: the Kde3Config helpers (kde3config.h)
- * reproduce its list, bool and number parsing on top of the plain string
- * entries of KF6 KConfig, so that the files of KScope 1.6 keep their meaning.
+ * cscope.proj is read and written with the typed functions of KF6 KConfig,
+ * which understand the files of KScope 1.6. Only FileTypes needs care: its
+ * items are separated by spaces, so it is not a KConfig list.
  */
 
 /**
@@ -56,6 +54,20 @@ namespace
 KConfigGroup versionGroup(KConfig* pConf)
 {
 	return KConfigGroup(pConf, QString());
+}
+
+/**
+ * Reads a list of the session, without empty entries.
+ * @param	grp		The group to read from
+ * @param	pKey	The entry key
+ * @return	The list (empty if the key is missing or empty)
+ */
+QStringList readSessionList(const KConfigGroup& grp, const char* pKey)
+{
+	QStringList sl = grp.readEntry(pKey, QStringList());
+	
+	sl.removeAll(QString());
+	return sl;
 }
 
 } // namespace
@@ -128,7 +140,7 @@ bool Project::open(const QString& sPath, QString* pError)
 	m_pConf = new KConfig(sPath + "/cscope.proj", KConfig::SimpleConfig);
 
 	// Verify the configuration file's version is compatible
-	if (Kde3Config::readUInt(versionGroup(m_pConf), "Version", 0) !=
+	if (versionGroup(m_pConf).readEntry("Version", 0u) !=
 		PROJECT_CONFIG_VER) {
 		qCWarning(lcProject) << "incompatible project version:" << sPath;
 		if (pError) {
@@ -166,7 +178,7 @@ bool Project::open(const QString& sPath, QString* pError)
 void Project::close()
 {
 	if (m_pConf) {
-		if (!Kde3Config::syncConfig(m_pConf))
+		if (!syncConfig(m_pConf))
 			qCWarning(lcProject) << "failed to write" << m_pConf->name();
 		delete m_pConf;
 		m_pConf = nullptr;
@@ -195,14 +207,14 @@ void Project::getOptions(Options& opt) const
 	// Get project properties
 	KConfigGroup grp(m_pConf, QStringLiteral("Project"));
 	opt.sSrcRootPath = grp.readEntry("RootPath", QStringLiteral("/"));
-	opt.slFileTypes = Kde3Config::readList(grp, "FileTypes",
-		QLatin1Char(' '));
-	opt.bKernel = Kde3Config::readBool(grp, "Kernel", DEF_IS_KERNEL);
-	opt.bInvIndex = Kde3Config::readBool(grp, "InvIndex", DEF_INV_INDEX);
-	opt.bNoCompress = Kde3Config::readBool(grp, "NoCompress", DEF_NO_COMPRESS);
-	opt.bSlowPathDef = Kde3Config::readBool(grp, "SlowPathDef", DEF_SLOW_PATH);
-	opt.nAutoRebuildTime = Kde3Config::readInt(grp, "AutoRebuildTime", 0);
-	opt.nTabWidth = Kde3Config::readUInt(grp, "TabWidth", 0);
+	opt.slFileTypes = grp.readEntry("FileTypes", QString()).split(
+		QLatin1Char(' '), Qt::SkipEmptyParts);
+	opt.bKernel = grp.readEntry("Kernel", DEF_IS_KERNEL);
+	opt.bInvIndex = grp.readEntry("InvIndex", DEF_INV_INDEX);
+	opt.bNoCompress = grp.readEntry("NoCompress", DEF_NO_COMPRESS);
+	opt.bSlowPathDef = grp.readEntry("SlowPathDef", DEF_SLOW_PATH);
+	opt.nAutoRebuildTime = grp.readEntry("AutoRebuildTime", 0);
+	opt.nTabWidth = grp.readEntry("TabWidth", 0u);
 	
 	// A present but empty value reads as empty (no extra ctags arguments);
 	// only a missing key gives the default command
@@ -211,11 +223,11 @@ void Project::getOptions(Options& opt) const
 			
 	// Get auto-completion options
 	KConfigGroup grpAC(m_pConf, QStringLiteral("AutoCompletion"));
-	opt.bACEnabled = Kde3Config::readBool(grpAC, "Enabled", false);
-	opt.nACMinChars = Kde3Config::readUInt(grpAC, "MinChars", DEF_AC_MIN_CHARS);
-	opt.nACDelay = Kde3Config::readUInt(grpAC, "Delay", DEF_AC_DELAY);
-	opt.nACMaxEntries = Kde3Config::readUInt(grpAC, "MaxEntries",
-		DEF_AC_MAX_ENTRIES);
+	opt.bACEnabled = grpAC.readEntry("Enabled", false);
+	opt.nACMinChars = grpAC.readEntry("MinChars", uint(DEF_AC_MIN_CHARS));
+	opt.nACDelay = grpAC.readEntry("Delay", uint(DEF_AC_DELAY));
+	opt.nACMaxEntries = grpAC.readEntry("MaxEntries",
+		uint(DEF_AC_MAX_ENTRIES));
 }
 
 /**
@@ -240,18 +252,18 @@ void Project::loadSession(Session& sess)
 	
 	// Read the list of open file locations
 	flListFromStringList(sess.fllOpenFiles,
-		Kde3Config::readList(grp, "OpenFiles"));
+		readSessionList(grp, "OpenFiles"));
 	
 	// Get the path of the last viewed file
 	sess.sLastFile = grp.readEntry("LastOpenFile", QString());
 	
 	// Read the lists of locked query files and call-tree/graph files
-	sess.slQueryFiles = Kde3Config::readList(grp, "QueryFiles");
-	sess.slCallTreeFiles = Kde3Config::readList(grp, "CallTreeFiles");
+	sess.slQueryFiles = readSessionList(grp, "QueryFiles");
+	sess.slCallTreeFiles = readSessionList(grp, "CallTreeFiles");
 	
 	// Read the list of bookmarks
 	flListFromStringList(sess.fllBookmarks,
-		Kde3Config::readList(grp, "Bookmarks"));
+		readSessionList(grp, "Bookmarks"));
 	
 	// Read make-related information
 	sess.sMakeCmd = grp.readEntry("MakeCommand", QStringLiteral("make"));
@@ -278,18 +290,18 @@ void Project::storeSession(const Session& sess)
 	
 	// Write the list of open file locations
 	stringListFromFlList(slEntry, sess.fllOpenFiles);
-	Kde3Config::writeList(grp, "OpenFiles", slEntry);
+	grp.writeEntry("OpenFiles", slEntry);
 	
 	// Write the path of the last viewed file
 	grp.writeEntry("LastOpenFile", sess.sLastFile);
 	
 	// Write the lists of locked query files and call-tree/graph files
-	Kde3Config::writeList(grp, "QueryFiles", sess.slQueryFiles);
-	Kde3Config::writeList(grp, "CallTreeFiles", sess.slCallTreeFiles);
+	grp.writeEntry("QueryFiles", sess.slQueryFiles);
+	grp.writeEntry("CallTreeFiles", sess.slCallTreeFiles);
 	
 	// Write the list of bookmarks
 	stringListFromFlList(slEntry, sess.fllBookmarks);
-	Kde3Config::writeList(grp, "Bookmarks", slEntry);
+	grp.writeEntry("Bookmarks", slEntry);
 	
 	// Write make-related information
 	// Be careful not to write empty strings, as they may occur if the make
@@ -552,7 +564,7 @@ bool Project::create(const QString& sName, const QString& sPath,
 	
 	// Flush the config file data, so the project is created even if KScope
 	// crashes...
-	if (!Kde3Config::syncConfig(&conf)) {
+	if (!syncConfig(&conf)) {
 		qCWarning(lcProject) << "failed to write" << conf.name();
 		return false;
 	}
@@ -595,7 +607,7 @@ bool Project::repair(const QString& sName, const QString& sPath,
 	}
 	
 	versionGroup(&conf).writeEntry("Version", PROJECT_CONFIG_VER);
-	if (!Kde3Config::syncConfig(&conf)) {
+	if (!syncConfig(&conf)) {
 		qCWarning(lcProject) << "failed to write" << conf.name();
 		return false;
 	}

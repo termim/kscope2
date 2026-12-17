@@ -22,9 +22,8 @@ recent projects, and passes the system profile (fast or slow) to
 `ProjectBase::setFastProfileDefaults()`, on which the defaults of new projects depend.
 
 `cscope.proj` is opened with `KConfig::SimpleConfig`, so system-wide and global KDE
-settings do not mix in. Values are read with the rules of KDE 3 through `Kde3Config`
-(`src/kde3config.h`), because files written by KScope 1.6 must keep their meaning; see
-[Value rules](formats.md#value-rules).
+settings do not mix in. Values are read and written with the typed functions of KConfig,
+which understand the files of KScope 1.6; see [Value rules](formats.md#value-rules).
 
 ## DirScanner
 
@@ -98,6 +97,8 @@ For each there is:
   the keys
 - `kde3/<case>/cscope.proj`: the file that the KDE 3 code of KScope 1.6.2 wrote for it
 - `kde3/<case>.out`: the values that the same code read back
+- `native/<case>.out`: for a case with odd values, the values that KF6 KConfig reads. The
+  test uses it instead of the file in `kde3/`
 
 The test reads each file and compares the values, then writes the case and compares the
 files byte by byte. The files in `kde3/` cannot be generated again without KScope 1.6.2,

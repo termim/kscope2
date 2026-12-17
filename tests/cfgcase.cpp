@@ -10,7 +10,7 @@
 #include <KConfig>
 #include <KConfigGroup>
 #include "cfgcase.h"
-#include "kde3config.h"
+#include "configutil.h"
 #include "kscopeconfig.h"
 
 namespace
@@ -299,12 +299,30 @@ bool writeRaw(const QString& sFile, const QStringList& slRaw, QString* pError)
 			sEntry.mid(nEq + 1));
 	}
 
-	if (!Kde3Config::syncConfig(&conf)) {
+	if (!syncConfig(&conf)) {
 		if (pError)
 			*pError = QStringLiteral("cannot write ") + sFile;
 		return false;
 	}
 	return true;
+}
+
+/**
+ * Finds the expected dump of a case.
+ * @param	sFixtures	The directory of the fixtures
+ * @param	sCase		The name of the case
+ * @return	native/<case>.out if it exists, kde3/<case>.out otherwise
+ */
+QString expectedPath(const QString& sFixtures, const QString& sCase)
+{
+	const QString sNative = sFixtures + QStringLiteral("/native/") + sCase +
+		QStringLiteral(".out");
+	
+	if (QFile::exists(sNative))
+		return sNative;
+	
+	return sFixtures + QStringLiteral("/kde3/") + sCase +
+		QStringLiteral(".out");
 }
 
 /**

@@ -1,23 +1,26 @@
 /*
- * tst_kscopeconfig.cpp - KScopeConfig on KF6 KConfig and the KDE 3 value
- * helpers (src/kscopeconfig.cpp, src/kde3config.cpp).
+ * tst_kscopeconfig.cpp - KScopeConfig on KF6 KConfig (src/kscopeconfig.cpp).
  *
- * The KDE 3 dumps under tests/fixtures/kscoperc/kde3/ were written and read by
- * KDE 3 itself and are the authority for how values are read. The tests never touch ~/.config or ~/.kde: Qt test mode
- * paths and KDEHOME in a temporary directory.
+ * The dumps under tests/fixtures/kscoperc/kde3/ were written and read by KDE 3
+ * itself. Where KF6 KConfig reads odd values in another way, the expected dump
+ * is in native/. The tests never touch ~/.config or ~/.kde: Qt test mode paths
+ * and KDEHOME in a temporary directory.
  */
 
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QFont>
+#include <QGuiApplication>
 #include <QRegularExpression>
+#include <QScopeGuard>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
 #include <KConfig>
 #include <KConfigGroup>
 #include "cfgcase.h"
-#include "kde3config.h"
+#include "configutil.h"
 #include "kscopeconfig.h"
 
 namespace
@@ -47,7 +50,7 @@ void writeEntry(const QString& sFile, const QString& sGroup, const char* pKey,
 	KConfig conf(sFile, KConfig::SimpleConfig);
 	KConfigGroup grp = conf.group(sGroup);
 	grp.writeEntry(pKey, sValue);
-	Kde3Config::syncConfig(&conf);
+	syncConfig(&conf);
 }
 
 /** Compares two dumps line by line, for a readable failure. */
@@ -69,7 +72,7 @@ class TestKScopeConfig : public QObject
 private slots:
 	void initTestCase();
 	void cleanup();
-	void kde3Values();
+	void nativeValues();
 	void readKde3Fixture_data();
 	void readKde3Fixture();
 	void portRoundTrip_data();
@@ -107,90 +110,100 @@ void TestKScopeConfig::cleanup()
 	QFile::remove(KScopeConfig::defaultFilePath());
 }
 
-void TestKScopeConfig::kde3Values()
+/**
+ * Values as KF6 KConfig reads them, through KScopeConfig::load().
+ */
+void TestKScopeConfig::nativeValues()
 {
 	QTemporaryDir dir;
-	const QString sFile = dir.filePath(QStringLiteral("values"));
-	const QColor clrDef(1, 2, 3);
+	const QString sFile = dir.filePath(QStringLiteral("kscoperc"));
+	const QString sFonts = QStringLiteral("Fonts");
 	
-	// Colours: the results KDE 3 gave for the same values (oddvalues.out)
+	// Colours; unusable ones give the default of the element
+	const QColor clrDef(0xc0, 0xc0, 0xc0);
 	const QList<QPair<QString, QColor>> colors = {
 		{ QStringLiteral("16,32,48"), QColor(16, 32, 48) },
 		{ QStringLiteral("#102030"), QColor(0x10, 0x20, 0x30) },
+		{ QStringLiteral("red"), QColor(Qt::red) },
 		{ QStringLiteral("invalid"), clrDef },
-		{ QStringLiteral("red"), clrDef },
-		{ QStringLiteral("#zzzzzz"), QColor() },
+		{ QStringLiteral("300,0,0"), clrDef },
+		{ QStringLiteral("#zzzzzz"), clrDef },
 		{ QStringLiteral("1,2"), clrDef },
-		{ QStringLiteral("a,b,c"), QColor(0, 0, 0) },
-		{ QStringLiteral("300,0,0"), QColor() }
+		{ QStringLiteral("a,b,c"), clrDef },
+		{ QString(), clrDef }
 	};
 	for (const auto& c : colors) {
-		writeEntry(sFile, QStringLiteral("Colors"), "Probe", c.first);
-		KConfig conf(sFile, KConfig::SimpleConfig);
-		QColor clr = Kde3Config::readColor(conf.group(QStringLiteral("Colors")),
-			"Probe", clrDef);
-		QVERIFY2(clr.isValid() == c.second.isValid(), qPrintable(c.first));
-		if (clr.isValid())
-			QCOMPARE(clr, c.second);
-	}
-	{
-		KConfig conf(sFile, KConfig::SimpleConfig);
-		KConfigGroup grp = conf.group(QStringLiteral("Colors"));
-		QCOMPARE(Kde3Config::readColor(grp, "Missing", clrDef), clrDef);
-		Kde3Config::writeColor(grp, "Written", QColor(16, 32, 48));
-		QCOMPARE(grp.readEntry("Written", QString()),
-			QStringLiteral("16,32,48"));
+		writeEntry(sFile, QStringLiteral("Colors"), "GraphBack", c.first);
+		KScopeConfig conf;
+		conf.setFilePath(sFile);
+		conf.load();
+		QVERIFY2(conf.getColor(KScopeConfig::GraphBack) == c.second,
+			qPrintable(QStringLiteral("GraphBack=") + c.first));
 	}
 	
-	// Fonts: Qt 3 10-field form, Qt 6 form, garbage
-	QFont fontDef(QStringLiteral("Default Family"));
-	writeEntry(sFile, QStringLiteral("Fonts"), "Qt3",
-		QStringLiteral("Monospace,11,-1,5,75,1,0,0,0,0"));
+	// Fonts: Qt 3 form, Qt 6 form, damaged ones. The application font differs
+	// from the default of KScope, to tell the two apart.
+	const QFont fontOld = QGuiApplication::font();
+	const auto restoreFont = qScopeGuard([&fontOld]() {
+		QGuiApplication::setFont(fontOld);
+	});
+	QGuiApplication::setFont(QFont(QStringLiteral("App Family"), 17));
 	QFont fontQt6(QStringLiteral("Serif"));
 	fontQt6.setPointSize(13);
 	fontQt6.setItalic(true);
-	writeEntry(sFile, QStringLiteral("Fonts"), "Qt6", fontQt6.toString());
-	writeEntry(sFile, QStringLiteral("Fonts"), "Bad",
+	writeEntry(sFile, sFonts, "FileList",
+		QStringLiteral("Monospace,11,-1,5,75,1,0,0,0,0"));
+	writeEntry(sFile, sFonts, "TagList", fontQt6.toString());
+	writeEntry(sFile, sFonts, "QueryList",
 		QStringLiteral("Mono,abc,-1,5,50,0,0,0,0,0"));
-	{
-		KConfig conf(sFile, KConfig::SimpleConfig);
-		KConfigGroup grp = conf.group(QStringLiteral("Fonts"));
-		QFont font = Kde3Config::readFont(grp, "Qt3", fontDef);
-		QCOMPARE(font.family(), QStringLiteral("Monospace"));
-		QCOMPARE(font.pointSize(), 11);
-		QCOMPARE(font.weight(), QFont::Bold);
-		QVERIFY(font.italic());
-		
-		font = Kde3Config::readFont(grp, "Qt6", fontDef);
-		QCOMPARE(font.family(), QStringLiteral("Serif"));
-		QCOMPARE(font.pointSize(), 13);
-		QVERIFY(font.italic());
-		
-		QCOMPARE(Kde3Config::readFont(grp, "Bad", fontDef), fontDef);
-		QCOMPARE(Kde3Config::readFont(grp, "Missing", fontDef), fontDef);
-		
-		QFont fontOut(QStringLiteral("Sans Serif"));
-		fontOut.setPointSize(9);
-		fontOut.setBold(true);
-		fontOut.setItalic(true);
-		Kde3Config::writeFont(grp, "Written", fontOut);
-		QStringList slFields = grp.readEntry("Written", QString())
-			.split(QLatin1Char(','));
-		QCOMPARE(slFields.count(), 10);
-		QCOMPARE(slFields[4], QStringLiteral("75"));
-		font = Kde3Config::readFont(grp, "Written", fontDef);
-		QCOMPARE(font.family(), fontOut.family());
-		QCOMPARE(font.pointSize(), 9);
-		QVERIFY(font.bold());
-		QVERIFY(font.italic());
-	}
+	writeEntry(sFile, sFonts, "Graph", QStringLiteral("a,b,c"));
 	
-	// Integer list: "abc,300" reads as 0,300 in KDE 3 (oddvalues.out)
+	// Lists: a part that is not a number is 0, empty projects are dropped
 	writeEntry(sFile, QStringLiteral("Geometry"), "Editor",
 		QStringLiteral("abc,300"));
-	KConfig conf(sFile, KConfig::SimpleConfig);
-	QCOMPARE(Kde3Config::readIntList(conf.group(QStringLiteral("Geometry")),
-		"Editor"), QList<int>({ 0, 300 }));
+	writeEntry(sFile, QStringLiteral("Projects"), "Recent",
+		QStringLiteral(",/a,,/b,"));
+	
+	KScopeConfig conf;
+	conf.setFilePath(sFile);
+	conf.load();
+	QFont font = conf.getFont(KScopeConfig::FileList);
+	QCOMPARE(font.family(), QStringLiteral("Monospace"));
+	QCOMPARE(font.pointSize(), 11);
+	QCOMPARE(font.weight(), QFont::Bold);
+	QVERIFY(font.italic());
+	font = conf.getFont(KScopeConfig::TagList);
+	QCOMPARE(font.family(), QStringLiteral("Serif"));
+	QCOMPARE(font.pointSize(), 13);
+	QVERIFY(font.italic());
+	QCOMPARE(conf.getFont(KScopeConfig::QueryWindow).family(),
+		QStringLiteral("Mono"));
+	QCOMPARE(conf.getFont(KScopeConfig::Graph).family(),
+		QStringLiteral("App Family"));
+	QCOMPARE(conf.getEditorSizes(), SPLIT_SIZES({ 0, 300 }));
+	QCOMPARE(conf.getRecentProjects(),
+		QStringList({ QStringLiteral("/a"), QStringLiteral("/b") }));
+	
+	// Written and read back
+	QFont fontOut(QStringLiteral("Sans Serif"));
+	fontOut.setPointSize(9);
+	fontOut.setBold(true);
+	fontOut.setItalic(true);
+	conf.setFont(KScopeConfig::Graph, fontOut);
+	conf.setColor(KScopeConfig::GraphBack, QColor(16, 32, 48));
+	conf.store();
+	KScopeConfig confRead;
+	confRead.setFilePath(sFile);
+	confRead.load();
+	font = confRead.getFont(KScopeConfig::Graph);
+	QCOMPARE(font.family(), fontOut.family());
+	QCOMPARE(font.pointSize(), 9);
+	QVERIFY(font.bold());
+	QVERIFY(font.italic());
+	QCOMPARE(confRead.getColor(KScopeConfig::GraphBack), QColor(16, 32, 48));
+	KConfig file(sFile, KConfig::SimpleConfig);
+	QCOMPARE(file.group(QStringLiteral("Colors")).readEntry("GraphBack",
+		QString()), QStringLiteral("16,32,48"));
 }
 
 void TestKScopeConfig::readKde3Fixture_data()
@@ -211,8 +224,8 @@ void TestKScopeConfig::readKde3Fixture()
 	KScopeConfig conf;
 	conf.setFilePath(sFile);
 	conf.load();
-	compareDumps(CfgCase::dump(conf, sFile), readFile(s_sFixtures +
-		QStringLiteral("/kde3/") + sCase + QStringLiteral(".out")));
+	compareDumps(CfgCase::dump(conf, sFile), readFile(
+		CfgCase::expectedPath(s_sFixtures, sCase)));
 }
 
 void TestKScopeConfig::portRoundTrip_data()
@@ -245,8 +258,8 @@ void TestKScopeConfig::portRoundTrip()
 	KScopeConfig conf;
 	conf.setFilePath(sFile);
 	conf.load();
-	compareDumps(CfgCase::dump(conf, sFile), readFile(s_sFixtures +
-		QStringLiteral("/kde3/") + sCase + QStringLiteral(".out")));
+	compareDumps(CfgCase::dump(conf, sFile), readFile(
+		CfgCase::expectedPath(s_sFixtures, sCase)));
 	
 	if (sCase == QLatin1String("defaults")) {
 		KConfig file(sFile, KConfig::SimpleConfig);

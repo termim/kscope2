@@ -34,7 +34,7 @@
 #include <KConfig>
 #include <KConfigGroup>
 #include "kscopeconfig.h"
-#include "kde3config.h"
+#include "configutil.h"
 
 Q_LOGGING_CATEGORY(lcConfig, "kscope.config", QtInfoMsg)
 
@@ -259,7 +259,7 @@ namespace
  */
 uint readEnum(const KConfigGroup& g, const char* pKey, uint nDefault, uint nMax)
 {
-	uint nValue = Kde3Config::readUInt(g, pKey, nDefault);
+	uint nValue = g.readEntry(pKey, nDefault);
 	
 	if (nValue <= nMax)
 		return nValue;
@@ -267,6 +267,28 @@ uint readEnum(const KConfigGroup& g, const char* pKey, uint nDefault, uint nMax)
 	qCWarning(lcConfig) << "invalid value" << nValue << "for" << pKey
 		<< "using the default" << nDefault;
 	return nDefault;
+}
+
+/**
+ * Reads a colour.
+ * KConfig returns an invalid colour for some unusable values, such as
+ * "invalid", an unknown name or an empty one; these give the default, too.
+ * @param	g			The group to read from
+ * @param	pKey		The entry key
+ * @param	clrDefault	The colour of a missing or unusable entry
+ * @return	The colour
+ */
+QColor readColor(const KConfigGroup& g, const char* pKey,
+	const QColor& clrDefault)
+{
+	QColor clr = g.readEntry(pKey, clrDefault);
+	
+	if (clr.isValid())
+		return clr;
+	
+	qCWarning(lcConfig) << "invalid colour for" << pKey
+		<< "using the default" << clrDefault.name();
+	return clrDefault;
 }
 
 } // namespace
@@ -289,45 +311,38 @@ void KScopeConfig::load()
 
 	// Read size and position parameters
 	grp = conf()->group(QStringLiteral("Geometry"));
-	m_cp.bShowTagList = Kde3Config::readBool(grp, "ShowTagList",
-		s_cpDef.bShowTagList);
-	m_cp.siEditor = Kde3Config::readIntList(grp, "Editor");
+	m_cp.bShowTagList = grp.readEntry("ShowTagList", s_cpDef.bShowTagList);
+	m_cp.siEditor = grp.readEntry("Editor", SPLIT_SIZES());
 	if (m_cp.siEditor.isEmpty())
 		m_cp.siEditor << 200 << 800;
 
 	// Read the recent projects list
 	grp = conf()->group(QStringLiteral("Projects"));
-	m_slProjects = Kde3Config::readList(grp, "Recent");
+	m_slProjects = grp.readEntry("Recent", QStringList());
+	m_slProjects.removeAll(QString());
 
 	// Read colour settings
 	grp = conf()->group(QStringLiteral("Colors"));
-	for (i = 0; i <= LAST_COLOR; i++) {
-		m_cp.clrs[i] = Kde3Config::readColor(grp, COLOR_ENTRY(i),
-			s_cpDef.clrs[i]);
-	}
+	for (i = 0; i <= LAST_COLOR; i++)
+		m_cp.clrs[i] = readColor(grp, COLOR_ENTRY(i), s_cpDef.clrs[i]);
 
 	// Read font settings
 	grp = conf()->group(QStringLiteral("Fonts"));
-	for (i = 0; i <= LAST_FONT; i++) {
-		m_cp.fonts[i] = Kde3Config::readFont(grp, FONT_ENTRY(i),
-			s_cpDef.fonts[i]);
-	}
+	for (i = 0; i <= LAST_FONT; i++)
+		m_cp.fonts[i] = grp.readEntry(FONT_ENTRY(i), s_cpDef.fonts[i]);
 	
 	// Other options
 	grp = conf()->group(QStringLiteral("Options"));
 	m_cp.ctagSortOrder = (CtagSort)readEnum(grp, "CtagSortOrder",
 		s_cpDef.ctagSortOrder, TypeDes);
-	m_cp.bReadOnlyMode = Kde3Config::readBool(grp, "ReadOnlyMode",
-		s_cpDef.bReadOnlyMode);
-	m_cp.bLoadLastProj = Kde3Config::readBool(grp, "LoadLastProj",
-		s_cpDef.bLoadLastProj);
-	m_cp.bAutoTagHl = Kde3Config::readBool(grp, "AutoTagHl",
-		s_cpDef.bAutoTagHl);
-	m_cp.bBriefQueryCaptions = Kde3Config::readBool(grp, "BriefQueryCaptions",
+	m_cp.bReadOnlyMode = grp.readEntry("ReadOnlyMode", s_cpDef.bReadOnlyMode);
+	m_cp.bLoadLastProj = grp.readEntry("LoadLastProj", s_cpDef.bLoadLastProj);
+	m_cp.bAutoTagHl = grp.readEntry("AutoTagHl", s_cpDef.bAutoTagHl);
+	m_cp.bBriefQueryCaptions = grp.readEntry("BriefQueryCaptions",
 		s_cpDef.bBriefQueryCaptions);
-	m_cp.bWarnModifiedOnDisk = Kde3Config::readBool(grp, "WarnModifiedOnDisk",
+	m_cp.bWarnModifiedOnDisk = grp.readEntry("WarnModifiedOnDisk",
 		s_cpDef.bWarnModifiedOnDisk);
-	m_cp.bAutoSortFiles = Kde3Config::readBool(grp, "AutoSortFiles",
+	m_cp.bAutoSortFiles = grp.readEntry("AutoSortFiles",
 		s_cpDef.bAutoSortFiles);
 	m_cp.sExtEditor = grp.readEntry("ExternalEditor", s_cpDef.sExtEditor);
 	m_cp.profile = (SysProfile)readEnum(grp, "SystemProfile", s_cpDef.profile,
@@ -335,15 +350,14 @@ void KScopeConfig::load()
 	m_cp.popup = (EditorPopup)readEnum(grp, "EditorPopup", s_cpDef.popup,
 		KScopeOnly);
 	m_cp.sGraphOrient = grp.readEntry("GraphOrientation", s_cpDef.sGraphOrient);
-	m_cp.nGraphMaxNodeDegree = Kde3Config::readInt(grp, "GraphMaxNodeDegree",
+	m_cp.nGraphMaxNodeDegree = grp.readEntry("GraphMaxNodeDegree",
 		s_cpDef.nGraphMaxNodeDegree);
-	m_cp.nDefGraphView = Kde3Config::readInt(grp, "DefGraphView",
-		s_cpDef.nDefGraphView);
+	m_cp.nDefGraphView = grp.readEntry("DefGraphView", s_cpDef.nDefGraphView);
 	m_cp.toolBarStyle = (ToolBarStyle)readEnum(grp, "ToolBarStyle",
 		s_cpDef.toolBarStyle, IconsAndText);
-	m_cp.bTreeDirsFirst = Kde3Config::readBool(grp, "TreeDirsFirst",
+	m_cp.bTreeDirsFirst = grp.readEntry("TreeDirsFirst",
 		s_cpDef.bTreeDirsFirst);
-	m_cp.bTreeShowHidden = Kde3Config::readBool(grp, "TreeShowHidden",
+	m_cp.bTreeShowHidden = grp.readEntry("TreeShowHidden",
 		s_cpDef.bTreeShowHidden);
 	m_cp.sImageViewer = grp.readEntry("ImageViewer", s_cpDef.sImageViewer);
 	
@@ -383,22 +397,22 @@ void KScopeConfig::store()
 	// Write size and position parameters
 	grp = conf()->group(QStringLiteral("Geometry"));
 	grp.writeEntry("ShowTagList", m_cp.bShowTagList);
-	Kde3Config::writeIntList(grp, "Editor", m_cp.siEditor);
+	grp.writeEntry("Editor", m_cp.siEditor);
 
 	// Write the recent projects list
 	grp = conf()->group(QStringLiteral("Projects"));
-	Kde3Config::writeList(grp, "Recent", m_slProjects);
+	grp.writeEntry("Recent", m_slProjects);
 
 	// Write colour settings
 	grp = conf()->group(QStringLiteral("Colors"));
 	for (i = 0; i <= LAST_COLOR; i++)
-		Kde3Config::writeColor(grp, COLOR_ENTRY(i), m_cp.clrs[i]);
+		grp.writeEntry(COLOR_ENTRY(i), m_cp.clrs[i]);
 
 	// Write font settings
 	if (m_bFontsChanged) {
 		grp = conf()->group(QStringLiteral("Fonts"));
 		for (i = 0; i <= LAST_FONT; i++)
-			Kde3Config::writeFont(grp, FONT_ENTRY(i), m_cp.fonts[i]);
+			grp.writeEntry(FONT_ENTRY(i), m_cp.fonts[i]);
 		
 		m_bFontsChanged = false;
 	}
@@ -437,7 +451,7 @@ void KScopeConfig::store()
 			<< "bytes";
 	}
 	
-	if (!Kde3Config::syncConfig(conf())) {
+	if (!syncConfig(conf())) {
 		qCWarning(lcConfig) << "cannot write" << getFilePath();
 		return;
 	}
@@ -452,8 +466,8 @@ void KScopeConfig::store()
  */
 bool KScopeConfig::isFirstTime()
 {
-	return Kde3Config::readBool(conf()->group(QStringLiteral("General")),
-		"FirstTime", true);
+	return conf()->group(QStringLiteral("General")).readEntry("FirstTime",
+		true);
 }
 
 /**
@@ -465,7 +479,7 @@ bool KScopeConfig::isFirstTime()
  */
 bool KScopeConfig::showWelcomeDlg()
 {
-	return Kde3Config::readBool(conf()->group(QStringLiteral("General")),
+	return conf()->group(QStringLiteral("General")).readEntry(
 		SHOW_WELCOME_ENTRY, true);
 }
 

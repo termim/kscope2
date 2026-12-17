@@ -5,7 +5,8 @@
  * The cscope.proj contract is checked against KDE 3 KConfig, which KScope 1.6
  * used: tests/fixtures/project/kde3/ holds files written and dumps read by KDE 3
  * itself. KScope must read the files into the same dumps, and write the same files
- * from the same cases.
+ * from the same cases. For odd values, which only an editor can write, the dumps in
+ * native/ hold what KF6 KConfig reads.
  *
  * See docs/project.md.
  */
@@ -124,6 +125,7 @@ private slots:
 	void readKde3Fixture();
 	void portRoundTrip_data();
 	void portRoundTrip();
+	void sessionRoundTrip();
 	void versionAtTop();
 	void openErrors();
 	void createProject_data();
@@ -200,7 +202,8 @@ void TestProject::readKde3Fixture_data()
 		QTest::newRow(qPrintable(s)) << s;
 }
 
-// KScope reads files written by KDE 3 into the same values as KDE 3 does
+// KScope reads files written by KDE 3 into the same values as KDE 3 does, except
+// for the odd values in native/
 void TestProject::readKde3Fixture()
 {
 	QFETCH(QString, sCase);
@@ -213,7 +216,7 @@ void TestProject::readKde3Fixture()
 	QVERIFY(QFile::copy(sFixtures + "/kde3/" + sCase + "/cscope.proj",
 		sDir + "/cscope.proj"));
 
-	QString sExpected = readFile(sFixtures + "/kde3/" + sCase + ".out");
+	QString sExpected = readFile(expectedDump(sFixtures, sCase));
 	QVERIFY(!sExpected.isEmpty());
 	QCOMPARE(dumpProject(sDir).split('\n'), sExpected.split('\n'));
 }
@@ -224,7 +227,7 @@ void TestProject::portRoundTrip_data()
 }
 
 // KScope writes, from the same case, the same file as KDE 3 (and reads it
-// into the KDE 3 dump)
+// into the expected dump)
 void TestProject::portRoundTrip()
 {
 	QFETCH(QString, sCase);
@@ -241,7 +244,51 @@ void TestProject::portRoundTrip()
 	QCOMPARE(readFile(sDir + "/cscope.proj").split('\n'),
 		readFile(sFixtures + "/kde3/" + sCase + "/cscope.proj").split('\n'));
 	QCOMPARE(dumpProject(sDir).split('\n'),
-		readFile(sFixtures + "/kde3/" + sCase + ".out").split('\n'));
+		readFile(expectedDump(sFixtures, sCase)).split('\n'));
+}
+
+// Separators and backslashes in the lists of a session are kept, empty entries
+// are dropped
+void TestProject::sessionRoundTrip()
+{
+	QTemporaryDir tmp;
+	Project proj;
+	QVERIFY(tmp.isValid());
+	QVERIFY(makeProject(tmp.path(), QStringLiteral("p"), proj));
+
+	const QStringList slPaths = {QStringLiteral("/a,b.c"),
+		QStringLiteral("/c\\d.c"), QStringLiteral("/e\\,f\\\\.c"),
+		QStringLiteral("/g h\\")};
+	const QStringList slNames = {QStringLiteral("q,1"), QStringLiteral("q\\2"),
+		QStringLiteral("q3\\,"), QStringLiteral(",")};
+	{
+		Project::Session sess;
+		for (int i = 0; i < slPaths.count(); i++) {
+			sess.fllOpenFiles.append(new FileLocation(slPaths[i], i + 1, 2));
+			sess.fllBookmarks.append(new FileLocation(slPaths[i], i + 10, 0));
+		}
+		sess.sLastFile = slPaths[1];
+		sess.slQueryFiles = QStringList(QString()) + slNames;
+		sess.slCallTreeFiles = slNames + QStringList(QString());
+		proj.storeSession(sess);
+		proj.close();
+	}
+
+	QVERIFY(proj.open(tmp.path() + "/p"));
+	Project::Session sess;
+	proj.loadSession(sess);
+	QCOMPARE(int(sess.fllOpenFiles.count()), int(slPaths.count()));
+	QCOMPARE(int(sess.fllBookmarks.count()), int(slPaths.count()));
+	for (int i = 0; i < slPaths.count(); i++) {
+		QCOMPARE(sess.fllOpenFiles.at(i)->m_sPath, slPaths[i]);
+		QCOMPARE(int(sess.fllOpenFiles.at(i)->m_nLine), i + 1);
+		QCOMPARE(int(sess.fllOpenFiles.at(i)->m_nCol), 2);
+		QCOMPARE(sess.fllBookmarks.at(i)->m_sPath, slPaths[i]);
+		QCOMPARE(int(sess.fllBookmarks.at(i)->m_nLine), i + 10);
+	}
+	QCOMPARE(sess.sLastFile, slPaths[1]);
+	QCOMPARE(sess.slQueryFiles, slNames);
+	QCOMPARE(sess.slCallTreeFiles, slNames);
 }
 
 void TestProject::versionAtTop()

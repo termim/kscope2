@@ -60,7 +60,7 @@ kscope/
 | src/dirscanner.h/.cpp     | Source tree scanning on a `QThread`, progress via signals         |
 | src/updatedirdlg.h/.cpp   | Shows new and missing files of a directory (Update Directory)     |
 | src/kscopeconfig.h/.cpp   | Global configuration (`Config()` accessor)                        |
-| src/kde3config.h/.cpp     | KDE 3 value rules for `cscope.proj` and `kscoperc`                |
+| src/configutil.h          | `syncConfig()`: writes a KConfig file, for all KConfig versions   |
 | src/preferencesdlg.h/.cpp | Preferences dialogue with four pages                              |
 | src/urlrequester.h/.cpp   | Path field with a file dialogue button                            |
 | src/pathcompleter.h/.cpp  | Completion list of the path fields                                |

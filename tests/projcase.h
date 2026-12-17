@@ -1,7 +1,9 @@
 /*
  * projcase.h - test cases and dumps of KScope project files (cscope.proj).
  *
- * The dumps in tests/fixtures/project/kde3/ were made with KDE 3 in the same format.
+ * The dumps in tests/fixtures/project/kde3/ were made with KDE 3 in the same
+ * format. A dump in native/ replaces the one in kde3/ where KF6 KConfig reads
+ * odd values in another way.
  *
  * Case file (tests/fixtures/project/cases/<case>.in, UTF-8): one
  * "key=value" per line; blank lines and lines starting with '#' are ignored.
@@ -57,6 +59,7 @@ QString escapeValue(const QString& s);
 QString unescapeValue(const QString& s);
 bool parseCase(const QString& sPath, ProjCase& c, QString* pError);
 bool writeCase(const ProjCase& c, const QString& sDir, QString* pError);
+QString expectedDump(const QString& sFixtures, const QString& sCase);
 QString dumpProject(const QString& sDir);
 
 #endif

@@ -7,7 +7,7 @@
 #include <QTextStream>
 #include <KConfig>
 #include <KConfigGroup>
-#include <kconfig_version.h>
+#include "configutil.h"
 #include "projcase.h"
 #include "project.h"
 
@@ -69,15 +69,6 @@ QString unescapeValue(const QString& s)
 			r += c;
 	}
 	return r;
-}
-
-static bool syncConfig(KConfig& conf)
-{
-#if KCONFIG_VERSION >= QT_VERSION_CHECK(6, 33, 0)
-	return conf.syncNow();
-#else
-	return conf.sync();
-#endif
 }
 
 static bool toBool(const QString& s)
@@ -237,7 +228,7 @@ bool writeCase(const ProjCase& c, const QString& sDir, QString* pError)
 			KConfigGroup(&conf, QStringLiteral("Project")).writeEntry("Name",
 				c.sName);
 		}
-		if (!syncConfig(conf))
+		if (!syncConfig(&conf))
 			return setError(pError, QStringLiteral("cannot write ") + sFile);
 	}
 	
@@ -267,11 +258,30 @@ bool writeCase(const ProjCase& c, const QString& sDir, QString* pError)
 			KConfigGroup(&conf, entry.first.left(nSlash)).writeEntry(
 				entry.first.mid(nSlash + 1).toUtf8().constData(), entry.second);
 		}
-		if (!syncConfig(conf))
+		if (!syncConfig(&conf))
 			return setError(pError, QStringLiteral("cannot write ") + sFile);
 	}
 	
 	return true;
+}
+
+/**
+ * Finds the expected dump of a case.
+ * @param	sFixtures	The directory of the fixtures
+ * @param	sCase		The name of the case
+ * @return	The path of native/<case>.out if it exists, of kde3/<case>.out
+ *			otherwise
+ */
+QString expectedDump(const QString& sFixtures, const QString& sCase)
+{
+	const QString sNative = sFixtures + QStringLiteral("/native/") + sCase +
+		QStringLiteral(".out");
+	
+	if (QFile::exists(sNative))
+		return sNative;
+	
+	return sFixtures + QStringLiteral("/kde3/") + sCase +
+		QStringLiteral(".out");
 }
 
 static QString b2s(bool b)

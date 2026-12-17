@@ -55,20 +55,23 @@ see the number of sources per module.
 
 ## Dependencies
 
-KScope links five KDE frameworks directly:
+KScope links these libraries of five KDE frameworks directly:
 
 | Framework         | Used for                                               |
 |-------------------|--------------------------------------------------------|
 | `KF6::TextEditor` | The embedded editor                                    |
 | `KF6::ConfigCore` | `cscope.proj` and `kscoperc`                           |
+| `KF6::ConfigGui`  | Colours and fonts in `kscoperc`                        |
 | `KF6::I18n`       | `i18n()` and the gettext catalogues in `po/`           |
 | `KF6::XmlGui`     | `KXmlGuiWindow`, `kscopeui.rc`, the shortcuts dialogue |
 | `KF6::CoreAddons` | `KAboutData`, which the Help menu of XmlGui needs      |
 
 The rule is: use plain Qt, and a KDE framework only if KTextEditor loads it anyway **and**
-Qt has no equivalent. This keeps KScope easy to package, as the last four frameworks add
-nothing to what the editor brings in. `QSettings` is not an alternative to KConfig: it
-reads the list entries of project files wrongly (`a\,b.c` becomes `ab.c`).
+Qt has no equivalent. This keeps KScope easy to package, as the other four frameworks add
+nothing to what the editor brings in. `QSettings` is not an alternative to KConfig. It
+reads the list entries of project files wrongly (`a\,b.c` becomes `ab.c`). When it saves a
+project, it moves `Version` into a group `[General]`, so that KScope refuses the project,
+and drops the quotes in values such as `make CFLAGS="-O2 -g"`.
 
 Message boxes, file dialogs, processes, tabs and icons therefore use Qt classes
 (`QMessageBox`, `QFileDialog`, `QProcess`, `QTabWidget`, `QIcon::fromTheme()`), not their

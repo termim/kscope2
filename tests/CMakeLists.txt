@@ -212,7 +212,7 @@ set_tests_properties(editortabs PROPERTIES
     LABELS unit
     ENVIRONMENT "${_test_env};QT_QPA_PLATFORM=offscreen")
 
-# KScopeConfig and the KDE 3 value helpers, against the KDE 3 kscoperc fixtures
+# KScopeConfig, against the kscoperc fixtures of KDE 3
 add_executable(tst_kscopeconfig tst_kscopeconfig.cpp cfgcase.cpp)
 set_target_properties(tst_kscopeconfig PROPERTIES AUTOMOC ON)
 target_include_directories(tst_kscopeconfig PRIVATE ${PROJECT_SOURCE_DIR}/src
