@@ -1,6 +1,7 @@
 /*
- * tst_sessionfile: Qt Test for SessionFile (src/sessionfile.cpp), the names of the
- * files that keep query pages and call trees between sessions.
+ * tst_sessionfile: Qt Test for SessionFile (src/sessionfile.cpp), the names and
+ * the JSON format of the files that keep query pages and call trees between
+ * sessions.
  *
  * Copyright (C) 2026 Mikhail Terekhov
  *
@@ -8,14 +9,39 @@
  */
 
 #include <QFile>
+#include <QJsonArray>
+#include <QJsonObject>
 #include <QRegularExpression>
 #include <QTemporaryDir>
 #include <QtTest>
 
 #include "sessionfile.h"
 
+namespace
+{
+const QString s_sFormat = QStringLiteral("kscope-test");
+
 /**
- * Tests the names of session files.
+ * Writes a file in a directory.
+ */
+bool writeFile(const QString& sPath, const QByteArray& baData)
+{
+	QFile file(sPath);
+
+	return file.open(QIODevice::WriteOnly) &&
+		file.write(baData) == baData.size();
+}
+
+QByteArray readFile(const QString& sPath)
+{
+	QFile file(sPath);
+
+	return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+}
+}
+
+/**
+ * Tests the names and the contents of session files.
  */
 class TestSessionFile : public QObject
 {
@@ -27,6 +53,11 @@ private slots:
 	void numbersInUse();
 	void validName_data();
 	void validName();
+	void roundTrip();
+	void unreadable_data();
+	void unreadable();
+	void missingFile();
+	void writeFails();
 };
 
 /**
@@ -126,6 +157,131 @@ void TestSessionFile::validName()
 			QRegularExpression(QStringLiteral("file name refused")));
 	}
 	QCOMPARE(SessionFile::isValidName(sName), bValid);
+}
+
+/**
+ * A written object is read back, with any characters in its texts.
+ */
+void TestSessionFile::roundTrip()
+{
+	QTemporaryDir dir;
+	QJsonObject obj, objRead;
+
+	QVERIFY(dir.isValid());
+	const QString sPath = dir.filePath("page1");
+	obj["text"] = QStringLiteral("a\n\t\"\\ \u00e9\u4e2d <global>");
+	obj["records"] = QJsonArray{QJsonObject{{"line", 42}}};
+	QVERIFY(SessionFile::write(sPath, s_sFormat, obj));
+	QVERIFY(SessionFile::read(sPath, s_sFormat, objRead));
+	QCOMPARE(objRead["format"].toString(), s_sFormat);
+	QCOMPARE(objRead["version"].toInt(), 1);
+	QCOMPARE(objRead["text"], obj["text"]);
+	QCOMPARE(objRead["records"], obj["records"]);
+	QVERIFY(!SessionFile::isUnreadable(dir.path(), "missing"));
+
+	// An existing file is replaced
+	obj["text"] = QStringLiteral("new");
+	QVERIFY(SessionFile::write(sPath, s_sFormat, obj));
+	QVERIFY(SessionFile::read(sPath, s_sFormat, objRead));
+	QCOMPARE(objRead["text"].toString(), QStringLiteral("new"));
+}
+
+/**
+ * Contents that are refused.
+ */
+void TestSessionFile::unreadable_data()
+{
+	QTest::addColumn<QByteArray>("baData");
+	QTest::addColumn<QString>("sWarning");
+
+	QTest::newRow("other format")
+		<< QByteArray("{\"format\":\"kscope-other\",\"version\":1}")
+		<< "wrong format";
+	QTest::newRow("no format") << QByteArray("{\"version\":1}")
+		<< "wrong format";
+	QTest::newRow("higher version")
+		<< QByteArray("{\"format\":\"kscope-test\",\"version\":2}")
+		<< "wrong version";
+	QTest::newRow("no version")
+		<< QByteArray("{\"format\":\"kscope-test\"}") << "wrong version";
+	QTest::newRow("KScope 1.6") << QByteArray("VERSION=2\nmain\n1\nmain\n")
+		<< "not a JSON object";
+	QTest::newRow("cut off")
+		<< QByteArray("{\"format\":\"kscope-test\",\"version\":1,\"te")
+		<< "not a JSON object";
+	QTest::newRow("list") << QByteArray("[1]") << "not a JSON object";
+	QTest::newRow("empty") << QByteArray("") << "not a JSON object";
+}
+
+/**
+ * A file with other contents is refused and stays; the object is unchanged.
+ */
+void TestSessionFile::unreadable()
+{
+	QFETCH(QByteArray, baData);
+	QFETCH(QString, sWarning);
+	QTemporaryDir dir;
+	QJsonObject obj{{"old", true}};
+	const QJsonObject objOld = obj;
+
+	QVERIFY(dir.isValid());
+	QVERIFY(writeFile(dir.filePath("page1"), baData));
+	QTest::ignoreMessage(QtWarningMsg, QRegularExpression(sWarning));
+	QVERIFY(!SessionFile::read(dir.filePath("page1"), s_sFormat, obj));
+	QCOMPARE(obj, objOld);
+	QVERIFY(SessionFile::isUnreadable(dir.path(), "page1"));
+	QCOMPARE(readFile(dir.filePath("page1")), baData);
+}
+
+/**
+ * A missing file and a refused name are not reported as unreadable files.
+ */
+void TestSessionFile::missingFile()
+{
+	QTemporaryDir dir;
+	QJsonObject obj;
+
+	QVERIFY(dir.isValid());
+	QVERIFY(QDir(dir.path()).mkdir("project"));
+	QVERIFY(writeFile(dir.filePath("victim"), "x"));
+	QTest::ignoreMessage(QtWarningMsg, QRegularExpression("cannot open"));
+	QVERIFY(!SessionFile::read(dir.filePath("project/page1"), s_sFormat, obj));
+
+	// Without a warning: a name is reported when the file is loaded
+	QTest::failOnWarning(QRegularExpression(".*"));
+	const QString sProject = dir.filePath("project");
+	QVERIFY(!SessionFile::isUnreadable(sProject, "page1"));
+	QVERIFY(!SessionFile::isUnreadable(sProject, "../victim"));
+	QVERIFY(!SessionFile::isUnreadable(sProject, ".."));
+	QVERIFY(!SessionFile::isUnreadable(sProject, ""));
+}
+
+/**
+ * If a file cannot be written, the previous one is kept.
+ */
+void TestSessionFile::writeFails()
+{
+	QTemporaryDir dir;
+
+	QVERIFY(dir.isValid());
+	const QString sPath = dir.filePath("page1");
+	QVERIFY(writeFile(sPath, "previous"));
+	QVERIFY(QFile::setPermissions(dir.path(),
+		QFile::ReadOwner | QFile::ExeOwner));
+	const bool bWritable = QFileInfo(dir.path()).isWritable();
+	if (!bWritable) {
+		QTest::ignoreMessage(QtWarningMsg,
+			QRegularExpression("cannot (open|write)"));
+	}
+	const bool bWritten = !bWritable &&
+		SessionFile::write(sPath, s_sFormat, QJsonObject());
+	QVERIFY(QFile::setPermissions(dir.path(),
+		QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
+	if (bWritable)
+		QSKIP("The user can write to every directory");
+
+	QVERIFY(!bWritten);
+	QCOMPARE(readFile(sPath), QByteArray("previous"));
 }
 
 QTEST_GUILESS_MAIN(TestSessionFile)

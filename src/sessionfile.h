@@ -28,20 +28,25 @@
 #ifndef SESSIONFILE_H
 #define SESSIONFILE_H
 
+#include <QJsonObject>
 #include <QLoggingCategory>
 #include <QString>
 
 Q_DECLARE_LOGGING_CATEGORY(lcSession)
 
 /**
- * Names of the files that keep query pages and call trees between sessions.
+ * The files that keep query pages and call trees between sessions.
  * The files are stored in the project directory, and their names are listed in
- * the session part of the project file.
+ * the session part of the project file. Each file holds one JSON object, whose
+ * "format" tells what was saved.
  */
 namespace SessionFile
 {
 	QString freeName(const QString& sDir, const QString& sBase, int nFirst = 1);
 	bool isValidName(const QString& sName);
+	bool isUnreadable(const QString& sDir, const QString& sName);
+	bool read(const QString& sPath, const QString& sFormat, QJsonObject& obj);
+	bool write(const QString& sPath, const QString& sFormat, QJsonObject obj);
 }
 
 #endif

@@ -25,7 +25,10 @@
  *
  ***************************************************************************/
 
+#include <QFile>
 #include <QFileInfo>
+#include <QJsonDocument>
+#include <QSaveFile>
 #include "sessionfile.h"
 
 Q_LOGGING_CATEGORY(lcSession, "kscope.session", QtInfoMsg)
@@ -34,6 +37,9 @@ namespace
 {
 /** The longest base of a file name, without the number. */
 const int MAX_BASE_LENGTH = 100;
+
+/** The version of the files. */
+const int FILE_VERSION = 1;
 
 /**
  * Determines whether a character can be used in a file name as it is.
@@ -47,6 +53,18 @@ bool isSafeChar(QChar ch)
 	return (nCode >= 'a' && nCode <= 'z') || (nCode >= 'A' && nCode <= 'Z') ||
 		(nCode >= '0' && nCode <= '9') || nCode == '_' || nCode == '-' ||
 		nCode == '.';
+}
+
+/**
+ * Determines whether a name is that of a file in the project directory.
+ * @param	sName	The name to test
+ * @return	true if the name is allowed, false if it is empty or leads to
+ *			another directory
+ */
+bool isLocalName(const QString& sName)
+{
+	return !sName.isEmpty() && sName != QLatin1String(".") &&
+		sName != QLatin1String("..") && !sName.contains(QLatin1Char('/'));
 }
 }
 
@@ -99,11 +117,104 @@ QString SessionFile::freeName(const QString& sDir, const QString& sBase,
  */
 bool SessionFile::isValidName(const QString& sName)
 {
-	if (!sName.isEmpty() && sName != QLatin1String(".") &&
-		sName != QLatin1String("..") && !sName.contains(QLatin1Char('/'))) {
+	if (isLocalName(sName))
 		return true;
-	}
 
 	qCWarning(lcSession) << "file name refused:" << sName;
 	return false;
+}
+
+/**
+ * Determines why a saved page or call tree could not be loaded.
+ * Does not log a refused name, as isValidName() has done so before.
+ * @param	sDir	The project directory
+ * @param	sName	The name of the file that failed to load
+ * @return	true if the file exists, so that it must be damaged or of an older
+ *			version, false if it is missing or its name is not allowed
+ */
+bool SessionFile::isUnreadable(const QString& sDir, const QString& sName)
+{
+	return isLocalName(sName) &&
+		QFileInfo::exists(sDir + QLatin1Char('/') + sName);
+}
+
+/**
+ * Reads a saved page or call tree.
+ * @param	sPath	The full path of the file
+ * @param	sFormat	The expected format
+ * @param	obj		Receives the contents; not changed on failure
+ * @return	true if successful, false if the file cannot be read or has another
+ *			format or version
+ */
+bool SessionFile::read(const QString& sPath, const QString& sFormat,
+	QJsonObject& obj)
+{
+	QFile file(sPath);
+	QJsonParseError error;
+	QJsonObject objFile;
+
+	if (!file.open(QIODevice::ReadOnly)) {
+		qCWarning(lcSession) << "cannot open" << sPath << file.errorString();
+		return false;
+	}
+
+	const QByteArray baData = file.readAll();
+	const QJsonDocument doc = QJsonDocument::fromJson(baData, &error);
+	if (!doc.isObject()) {
+		qCWarning(lcSession) << "not a JSON object:" << sPath
+			<< error.errorString();
+		return false;
+	}
+
+	objFile = doc.object();
+	if (objFile[QLatin1String("format")].toString() != sFormat) {
+		qCWarning(lcSession) << "wrong format in" << sPath << "expected"
+			<< sFormat;
+		return false;
+	}
+
+	if (objFile[QLatin1String("version")].toInt() != FILE_VERSION) {
+		qCWarning(lcSession) << "wrong version in" << sPath << "expected"
+			<< FILE_VERSION;
+		return false;
+	}
+
+	obj = objFile;
+	qCDebug(lcSession) << "read" << sPath << sFormat << baData.size()
+		<< "bytes";
+	return true;
+}
+
+/**
+ * Writes a page or call tree.
+ * If writing fails, the previous contents of the file are kept.
+ * @param	sPath	The full path of the file
+ * @param	sFormat	The format to store in the file
+ * @param	obj		The contents
+ * @return	true if successful, false otherwise
+ */
+bool SessionFile::write(const QString& sPath, const QString& sFormat,
+	QJsonObject obj)
+{
+	QSaveFile file(sPath);
+	QByteArray baData;
+
+	obj[QLatin1String("format")] = sFormat;
+	obj[QLatin1String("version")] = FILE_VERSION;
+	baData = QJsonDocument(obj).toJson(QJsonDocument::Compact);
+
+	if (!file.open(QIODevice::WriteOnly)) {
+		qCWarning(lcSession) << "cannot open" << sPath << file.errorString();
+		return false;
+	}
+
+	// Replace the previous file only if everything was written
+	if (file.write(baData) != baData.size() || !file.commit()) {
+		qCWarning(lcSession) << "cannot write" << sPath << file.errorString();
+		return false;
+	}
+
+	qCDebug(lcSession) << "written" << sPath << sFormat << baData.size()
+		<< "bytes";
+	return true;
 }
