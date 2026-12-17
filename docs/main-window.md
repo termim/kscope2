@@ -106,26 +106,61 @@ XDG_CONFIG_HOME=$(mktemp -d) KDEHOME=$(mktemp -d) build/src/kscope
 
 ## Check of the file list
 
-`KScope::openProject()` calls `startFileCheck()`, which compares the file list with the
-disk by `DirScanner::check()` (see [Projects and scanning](project.md#dirscanner)). The
-thread runs beside the build of the database, so opening a project does not wait for it.
-`fileCheckDone()` shows missing and new files in `CscopeMsgDlg`, whose buttons call
-`slotRemoveMissing()` and `slotAddNew()`. Both use `Project::updateFileList()`. Only the
-text has paths relative to the source root, which the headings name; `m_slMissing` and
-`m_slNew` keep the entries as they are listed and found.
+`KScope::openProject()` works in three steps, each of which ends before the next starts:
 
+1. `checkFileList()` compares the file list with the disk by `DirScanner::check()` (see
+   [Projects and scanning](project.md#dirscanner)), and shows missing and new files in
+   `MissingFilesDlg`.
+2. The file list is filled, and `restoreSession()` opens the saved files and pages. It
+   shows `LoadErrorDlg` if saved pages cannot be loaded.
+3. `slotRebuildDB()` builds the database. If cscope was not verified yet, the build waits
+   for that (`m_bRebuildDB`).
+
+The dialogues of steps 1 and 2 use `exec()`, so `openProject()` returns only after they
+are closed. Two windows never ask for attention at once, and the session and the first
+build already use the corrected file list.
+
+- The check runs in a thread. `checkFileList()` waits 250 ms for it and opens
+  `ScanProgressDlg` only if it takes longer, so that nothing flashes up for small
+  projects. Cancel drops the results of the check, and step 2 follows.
 - Temporary projects and projects without files are not checked. New files are not
   searched if `ProjectBase::containsHome()` is true for the source root.
-- Each check has its own scanner and a number, `m_nFileCheck`. A queued `scanDone()` of a
-  project that was closed meanwhile has an old number and is ignored; with a shared
-  scanner it would read the results of the next check while that runs.
-- The file list can change during the check and afterwards, through the Project Files
-  dialogue or a saved new file. `updateFileCheck()` therefore compares the results with
-  the current list, and hides a button that has nothing left to do.
-- `stopFileCheck()` drops the results when the project closes, and when the source root or
-  the file types change in the project properties.
-- `slotRemoveMissing()` tests the files again before it asks, because a disk may have been
+- `removeMissing()` and `addNew()` change the list with `Project::updateFileList()` and do
+  not build. Only the text has paths relative to the source root; the lists keep the
+  entries as they are listed and found.
+- `removeMissing()` tests the files again before it asks, because a disk may have been
   mounted since the check.
+- The main window is blocked, but the end of a desktop session can still close it and the
+  project. `openProject()` therefore stops if the project has changed after a step.
+- `m_bSessionPending` is true from the start of step 1 until the session is restored.
+  `slotCloseProject()` does not store the session then: the window is still empty, and the
+  saved session would be lost.
+- Closing a project also stops a build that was planned for it (`m_timerRebuild` and
+  `m_bRebuildDB`).
+
+## Results of a cscope run
+
+Two windows that are not modal show what cscope has written to its standard error stream:
+
+| Window                            | Contents                                                                |
+|-----------------------------------|-------------------------------------------------------------------------|
+| `m_pMissingDlg` (MissingFilesDlg) | Files of the project that do not exist, with a button that removes them |
+| `m_pMsgDlg` (CscopeMsgDlg)        | All other messages                                                      |
+
+- `CscopeFrontend::fileNotFound()` collects paths in `m_slNotFound`. At the end of the
+  build, `showCscopeMissing()` finds their entries in the file list with
+  `DirScanner::missingEntries()`. Paths without such an entry, for example of a file that
+  cannot be read, go to `CscopeMsgDlg` in the words of cscope.
+- The windows show the last build only: `slotRebuildDB()` empties the messages, and
+  `showCscopeMissing()` replaces the files or closes the window. It opens after each build
+  that misses files, also if the user has closed it before.
+- A build that is started again kills the running one, whose `finished()` arrives when the
+  new one already runs. `showCscopeMissing()` ignores it.
+- Both windows have `Qt::WA_ShowWithoutActivating`. They can open after each saved file,
+  and must not take the keyboard focus from the editor.
+- `slotProjectFilesChanged()` drops files that are not listed any more.
+- `clearCscopeResults()` empties and closes both windows when the project closes and when
+  its source root changes.
 
 ## Update Directory
 
@@ -133,14 +168,15 @@ text has paths relative to the source root, which the headings name; `m_slMissin
 by `DirScanner::check()`. `dirScanDone()` then shows `UpdateDirDlg`, or a message if there
 is nothing to change, and calls `Project::updateFileList()` after OK.
 
-- It has its own scanner and its own number, `m_nDirScan`. With those of the check above,
-  it would stop that check and drop the files that it found.
+- Each search has its own scanner and a number, `m_nDirScan`. A queued `scanDone()` of a
+  search that was stopped meanwhile has an old number and is ignored; with a shared
+  scanner it would read the results of the next search while that runs.
 - `ScanProgressDlg` does not block the window, so the list can change or the project can
   close during the search. `dirScanDone()` compares the results with the current list.
-- `stopDirScan()` deletes the scanner and the progress window. It is called in the same
-  places as `stopFileCheck()`, but not by it, as `startFileCheck()` calls that, too. It is
-  also called before the Project Files dialogue opens: that has a copy of the list, and
-  its OK would undo the changes of an update that ends meanwhile.
+- `stopDirScan()` deletes the scanner and the progress window. It is called when the
+  project closes, and when the source root or the file types change in the project
+  properties. It is also called before the Project Files dialogue opens: that has a copy
+  of the list, and its OK would undo the changes of an update that ends meanwhile.
 - Closing the progress window cancels the search, as its Cancel button does.
 - The number is compared again after the dialogue, and missing files are tested again, as
   they may be back.
@@ -170,29 +206,28 @@ is nothing to change, and calls `Project::updateFileList()` after OK.
   use.
 - **Drops.** Only local files are opened.
 - **Saved pages.** If saved query pages or call trees cannot be loaded,
-  `restoreSession()` opens `LoadErrorDlg` with their names. The dialogue is not modal:
-  `CscopeMsgDlg` may open on top of it with missing and new files or errors of Cscope,
-  and must not be blocked. `slotCloseProject()` deletes the dialogue. A file that is
-  listed as both and was loaded as one of them is left out, as deleting it would lose a
-  good page.
+  `restoreSession()` opens `LoadErrorDlg` with their names. The dialogue is modal, and the
+  build of the database starts after it is closed
+  ([details](#check-of-the-file-list)). A file that is listed as both and was loaded as
+  one of them is left out, as deleting it would lose a good page.
 - **Titles** of separate windows end with the name of the program, which Qt adds on X11.
 
 ## Logging
 
-| Category              | Messages                                                                                                                                                                                                                                                            |
-|-----------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `kscope.app`          | Menus built, dock layout restored or default, session restored, saved pages that were not restored or not reported, files opened as image or in an editor, image program and folders opened, start and result of the check of the file list and of Update Directory |
-| `kscope.app.actions`  | Actions created, state of the action groups                                                                                                                                                                                                                         |
-| `kscope.app.pixmaps`  | Pictures and icons loaded, missing icons                                                                                                                                                                                                                            |
-| `kscope.app.main`     | Command line, languages, last project                                                                                                                                                                                                                               |
-| `kscope.project.open` | Recent projects listed and removed                                                                                                                                                                                                                                  |
+| Category              | Messages                                                                                                                                                                                                                                                                                                                              |
+|-----------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `kscope.app`          | Menus built, dock layout restored or default, session restored, saved pages that were not restored or not reported, files opened as image or in an editor, image program and folders opened, steps of opening a project, start and result of the check of the file list and of Update Directory, files that a cscope run did not find |
+| `kscope.app.actions`  | Actions created, state of the action groups                                                                                                                                                                                                                                                                                           |
+| `kscope.app.pixmaps`  | Pictures and icons loaded, missing icons                                                                                                                                                                                                                                                                                              |
+| `kscope.app.main`     | Command line, languages, last project                                                                                                                                                                                                                                                                                                 |
+| `kscope.project.open` | Recent projects listed and removed                                                                                                                                                                                                                                                                                                    |
 
 ## Tests
 
-| Test          | Source                      | Checks                                                                                                                                                                                                   |
-|---------------|-----------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `mainwindow`  | `tests/tst_mainwindow.cpp`  | Menus, actions, shortcuts, docks, saved layout, command line, drops, icons, external editor, handbook                                                                                                    |
-| `application` | `tests/tst_application.cpp` | The whole program on the sample project with the real cscope, ctags, dot and make: queries, call graphs, editor, images, make, sessions, projects, the check of the file list, the menu of the file tree |
+| Test          | Source                      | Checks                                                                                                                                                                                                                                         |
+|---------------|-----------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `mainwindow`  | `tests/tst_mainwindow.cpp`  | Menus, actions, shortcuts, docks, saved layout, command line, drops, icons, external editor, handbook                                                                                                                                          |
+| `application` | `tests/tst_application.cpp` | The whole program on the sample project with the real cscope, ctags, dot and make: queries, call graphs, editor, images, make, sessions, projects, the steps of opening a project, missing files reported by cscope, the menu of the file tree |
 
 Both start with an own `kscoperc` and own `XDG_*` directories, and delete the saved window
 state after each test. Otherwise a layout from an earlier test would hide docks in the

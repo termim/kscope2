@@ -21,9 +21,11 @@
   saves files; and copies the path of the file
 * New: The path fields of the dialogues complete paths while typing. The Open Project
   dialogue also accepts the path of a cscope.proj file
-* New: When a project opens, KScope looks for missing and new source files in the
-  background, and offers to remove or add them. "Update" in the Project Files dialogue
-  does the same at any time
+* New: When a project opens, KScope first looks for missing and new source files, and
+  offers to remove or add them. It then restores the session and builds the database.
+  "Update" in the Project Files dialogue looks for these files at any time
+* New: Missing files that Cscope reports during a build are listed in a window of their
+  own, which can remove them from the project. Other messages of Cscope stay separate
 * New: The file tree has a menu. It opens files in the external editor, images in a tab,
   in the editor or in another program, and the folder of a file in the file browser.
   "Update Directory" adds the new files of a directory to the project and removes missing

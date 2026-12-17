@@ -43,38 +43,40 @@ kscope/
 
 ## Key Entry Points
 
-| File                      | Purpose                                                           |
-|---------------------------|-------------------------------------------------------------------|
-| src/main.cpp              | Application entry: KAboutData, QCommandLineParser, KScope         |
-| src/kscope.h/.cpp         | Main window (`KXmlGuiWindow`, `QDockWidget`s), connects all parts |
-| src/kscopeactions.h/.cpp  | Menu and toolbar `QAction`s in the XMLGUI action collection       |
-| src/kscopepixmaps.h/.cpp  | Embedded pictures (`kscope.qrc`) and theme icons                  |
-| src/querywidget.h/.cpp    | Query window: query pages on tabs, page menu, lock and close      |
-| src/frontend.h/.cpp       | `QProcess`-based base class of the tool front-ends                |
-| src/cscopefrontend.h/.cpp | Cscope process control, queries and output parsing                |
-| src/datafiles.h/.cpp      | Finds the `kscope_config` script and the handbook                 |
-| src/sessionfile.h/.cpp    | Names, reading, writing, deleting of saved pages and call trees   |
-| src/projectmanager.h/.cpp | Project create/open/close                                         |
-| src/project.h/.cpp        | Reads and writes `cscope.proj`                                    |
-| src/dirscanner.h/.cpp     | Source tree scanning on a `QThread`, progress via signals         |
-| src/updatedirdlg.h/.cpp   | Shows new and missing files of a directory (Update Directory)     |
-| src/kscopeconfig.h/.cpp   | Global configuration (`Config()` accessor)                        |
-| src/configutil.h          | `syncConfig()`: writes a KConfig file, for all KConfig versions   |
-| src/preferencesdlg.h/.cpp | Preferences dialogue with four pages                              |
-| src/urlrequester.h/.cpp   | Path field with a file dialogue button                            |
-| src/pathcompleter.h/.cpp  | Completion list of the path fields                                |
-| src/historycombo.h/.cpp   | Combo box with a history                                          |
-| src/listprefs.h           | List colours/font (`ListPrefs`), sorting and column helpers       |
-| src/graphwidget.h/.cpp    | Call-graph view on `QGraphicsView`, layout by dot                 |
-| src/editortabs.h/.cpp     | Editor tab widget, Window menu, bookmarks                         |
-| src/editorpage.h/.cpp     | One KTextEditor document + view with its tag list                 |
-| src/imagepage.h/.cpp      | One image, read only, in an editor tab                            |
-| src/handbookdlg.h/.cpp    | Handbook viewer for Help > KScope Handbook                        |
-| src/imageviewerdlg.h/.cpp | Asks which program should open images                             |
-| src/loaderrordlg.h/.cpp   | Lists saved pages that cannot be loaded and deletes their files   |
-| src/imagefile.h/.cpp      | Tells whether a file is an image, is text or can be shown         |
-| src/CMakeLists.txt        | Module source lists, `kscope_core`, `kscope`, install rules       |
-| tests/CMakeLists.txt      | Registration of all tests                                         |
+| File                       | Purpose                                                                     |
+|----------------------------|-----------------------------------------------------------------------------|
+| src/main.cpp               | Application entry: KAboutData, QCommandLineParser, KScope                   |
+| src/kscope.h/.cpp          | Main window (`KXmlGuiWindow`, `QDockWidget`s), connects all parts           |
+| src/kscopeactions.h/.cpp   | Menu and toolbar `QAction`s in the XMLGUI action collection                 |
+| src/kscopepixmaps.h/.cpp   | Embedded pictures (`kscope.qrc`) and theme icons                            |
+| src/querywidget.h/.cpp     | Query window: query pages on tabs, page menu, lock and close                |
+| src/frontend.h/.cpp        | `QProcess`-based base class of the tool front-ends                          |
+| src/cscopefrontend.h/.cpp  | Cscope process control, queries and output parsing                          |
+| src/datafiles.h/.cpp       | Finds the `kscope_config` script and the handbook                           |
+| src/sessionfile.h/.cpp     | Names, reading, writing, deleting of saved pages and call trees             |
+| src/projectmanager.h/.cpp  | Project create/open/close                                                   |
+| src/project.h/.cpp         | Reads and writes `cscope.proj`                                              |
+| src/dirscanner.h/.cpp      | Source tree scanning on a `QThread`, progress via signals                   |
+| src/updatedirdlg.h/.cpp    | Shows new and missing files of a directory (Update Directory)               |
+| src/missingfilesdlg.h/.cpp | Shows missing and new files of the project, when it opens and after a build |
+| src/cscopemsgdlg.h/.cpp    | Shows all other messages of Cscope                                          |
+| src/kscopeconfig.h/.cpp    | Global configuration (`Config()` accessor)                                  |
+| src/configutil.h           | `syncConfig()`: writes a KConfig file, for all KConfig versions             |
+| src/preferencesdlg.h/.cpp  | Preferences dialogue with four pages                                        |
+| src/urlrequester.h/.cpp    | Path field with a file dialogue button                                      |
+| src/pathcompleter.h/.cpp   | Completion list of the path fields                                          |
+| src/historycombo.h/.cpp    | Combo box with a history                                                    |
+| src/listprefs.h            | List colours/font (`ListPrefs`), sorting and column helpers                 |
+| src/graphwidget.h/.cpp     | Call-graph view on `QGraphicsView`, layout by dot                           |
+| src/editortabs.h/.cpp      | Editor tab widget, Window menu, bookmarks                                   |
+| src/editorpage.h/.cpp      | One KTextEditor document + view with its tag list                           |
+| src/imagepage.h/.cpp       | One image, read only, in an editor tab                                      |
+| src/handbookdlg.h/.cpp     | Handbook viewer for Help > KScope Handbook                                  |
+| src/imageviewerdlg.h/.cpp  | Asks which program should open images                                       |
+| src/loaderrordlg.h/.cpp    | Lists saved pages that cannot be loaded and deletes their files             |
+| src/imagefile.h/.cpp       | Tells whether a file is an image, is text or can be shown                   |
+| src/CMakeLists.txt         | Module source lists, `kscope_core`, `kscope`, install rules                 |
+| tests/CMakeLists.txt       | Registration of all tests                                                   |
 
 ## Documentation
 

@@ -376,6 +376,20 @@ Output of a rebuild: `Building cross-reference...`, then
 `> Building symbol database <n> of <total>` for the progress, and
 `Building inverted index...`. Text on standard error is shown to the user.
 
+For each file that cscope cannot open, it writes this line to standard error, in every
+build:
+
+```text
+cscope: cannot find file <path>
+```
+
+- The message is the same for a file that does not exist and one that cannot be read.
+- The path can differ from the entry in `cscope.files`, as cscope cleans it:
+  `sub/../dot.c` becomes `dot.c`, and `./here.c` becomes `here.c`. A path that starts with
+  `../` stays relative to the project directory.
+- A path with a space that is not in double quotes is split at the space, and each part is
+  reported as a file of its own.
+
 ### 6.2 ctags
 
 ```text

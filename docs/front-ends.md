@@ -34,6 +34,11 @@ quoting**, and run with `/bin/sh -c`. Only two classes use it:
 | `finished(uint)`            | The process ended; the number of records        |
 | `aborted()`                 | The process was killed                          |
 
+`CscopeFrontend` splits the standard error of cscope into lines. Each line
+`cscope: cannot find file <path>` gives the signal `fileNotFound(path)`, and all others
+together give one `error()`. `KScope` shows them in
+[two windows](main-window.md#results-of-a-cscope-run).
+
 The destructor kills a process that is still running and waits up to one second for it. It
 first disconnects its own slots, because `~QProcess` would otherwise report the end of the
 process to an object that no longer exists.
@@ -121,10 +126,10 @@ backslash as an escape and splits the default arguments (`DEF_CTAGS_COMMAND`) wr
 ## Tests
 
 `tests/tst_frontends.cpp` feeds recorded tool output to the real parsers, in pieces of one
-byte, of seven bytes and as a whole. It also checks the arguments of each tool, and runs
-the real cscope and make on a copy of the sample project. The recorded output is in
-`tests/tooldata/fixtures/`; `tests/fixtures/old-tools/` has that of GNU make 3.81 and
-Exuberant Ctags 5.7, which differs from today's.
+byte, of seven bytes and as a whole. It also checks the arguments of each tool and the
+error messages of cscope, and runs the real cscope and make on a copy of the sample
+project. The recorded output is in `tests/tooldata/fixtures/`; `tests/fixtures/old-tools/`
+has that of GNU make 3.81 and Exuberant Ctags 5.7, which differs from today's.
 
 `tests/tst_sessionfile.cpp` checks the names of session files, reading and writing.
 

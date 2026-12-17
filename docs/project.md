@@ -13,6 +13,7 @@ temporary project. The files are described in
 | `DirScanner`      | Finds source files in a directory tree                                                      |
 | `ProjectFilesDlg` | The Project Files dialogue                                                                  |
 | `UpdateDirDlg`    | Shows the new and missing files of a directory, and asks what to do                         |
+| `MissingFilesDlg` | Shows missing and new files of the project when it opens and after a build                  |
 
 ## Errors and settings
 
@@ -29,16 +30,17 @@ which understand the files of KScope 1.6; see [Value rules](formats.md#value-rul
 
 `DirScanner` is a `QThread`, so that the window stays usable during a long scan.
 
-| Function or signal                               | Meaning                                                                                     |
-|--------------------------------------------------|---------------------------------------------------------------------------------------------|
-| `start(dir, nameFilter, recursive, setExisting)` | Starts a scan; files in `setExisting` (absolute paths) are skipped                          |
-| `progress(int nFiles)`                           | After each directory: the number of files added from it                                     |
-| `scanDone(int nFiles)`                           | The last action of the thread: the number of files, or -1 or a partial count after a cancel |
-| `getFiles()`                                     | The absolute paths found, in scan order; valid after `scanDone()`                           |
-| `check(projDir, root, nameFilter, listed, dir)`  | Compares a file list, or only its files in `dir`, with the disk; emits the same signals     |
-| `getMissing()`                                   | Entries of the list whose files do not exist, in its order; empty after `start()`           |
-| `isMissing(entry, projDir, root)`                | Static: tests one entry                                                                     |
-| `cancel()`, `wasCancelled()`                     | Stop at the next directory; can be called from any thread                                   |
+| Function or signal                                            | Meaning                                                                                     |
+|---------------------------------------------------------------|---------------------------------------------------------------------------------------------|
+| `start(dir, nameFilter, recursive, setExisting)`              | Starts a scan; files in `setExisting` (absolute paths) are skipped                          |
+| `progress(int nFiles)`                                        | After each directory: the number of files added from it                                     |
+| `scanDone(int nFiles)`                                        | The last action of the thread: the number of files, or -1 or a partial count after a cancel |
+| `getFiles()`                                                  | The absolute paths found, in scan order; valid after `scanDone()`                           |
+| `check(projDir, root, nameFilter, listed, dir)`               | Compares a file list, or only its files in `dir`, with the disk; emits the same signals     |
+| `getMissing()`                                                | Entries of the list whose files do not exist, in its order; empty after `start()`           |
+| `isMissing(entry, projDir, root)`                             | Static: tests one entry                                                                     |
+| `missingEntries(listed, reported, projDir, root, pUnmatched)` | Static: entries of the list for paths that cscope has reported as not found                 |
+| `cancel()`, `wasCancelled()`                                  | Stop at the next file or directory; can be called from any thread                           |
 
 - Both signals come from the worker thread. Connect them with `Qt::QueuedConnection` to
   objects of the user interface.
@@ -71,6 +73,13 @@ the [check when a project opens](main-window.md#check-of-the-file-list) and for
   cscope reads it, nor relative to the source root, as KScope reads it. Entries that are
   not valid UTF-8 are never missing, because their real path is unknown.
 
+`missingEntries()` serves the [results of a cscope
+run](main-window.md#results-of-a-cscope-run). cscope changes the form of some paths (see
+[cscope](formats.md#61-cscope)), so they cannot be looked up in the list as text. Paths
+whose entry exists, or that have no entry, are returned in `pUnmatched`: cscope also
+"cannot find" a file that it cannot read, and such a file must not be removed from the
+project.
+
 `ProjectBase::containsHome()` is true for `/`, the home directory and every directory
 above it; symbolic links are resolved. The check when a project opens does not search such
 a source root for new files, as this could take very long. Update does, because the user
@@ -85,10 +94,10 @@ asks for it and can cancel.
 
 ## Tests
 
-| Test         | Source                     | Checks                                                                                                                                                                                                                                          |
-|--------------|----------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `project`    | `tests/tst_project.cpp`    | Reading and writing project files, errors, creating projects, options, file list, changing single entries, source roots that contain the home directory, temporary projects, the sample project from scan to saved list                         |
-| `dirscanner` | `tests/tst_dirscanner.cpp` | Flat and recursive scans, existing files, filters, symbolic link loops, cancel, destruction; comparing a file list with the disk: missing and new files, file types, hidden directories, links, entry forms, cancel, the check of one directory |
+| Test         | Source                     | Checks                                                                                                                                                                                                                                                                                     |
+|--------------|----------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `project`    | `tests/tst_project.cpp`    | Reading and writing project files, errors, creating projects, options, file list, changing single entries, source roots that contain the home directory, temporary projects, the sample project from scan to saved list                                                                    |
+| `dirscanner` | `tests/tst_dirscanner.cpp` | Flat and recursive scans, existing files, filters, symbolic link loops, cancel, destruction; comparing a file list with the disk: missing and new files, file types, hidden directories, links, entry forms, cancel, the check of one directory; entries for the paths that cscope reports |
 
 `tests/fixtures/project/` holds ten cases that check the compatibility with KScope 1.6.
 For each there is:

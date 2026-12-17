@@ -254,18 +254,27 @@ Existing projects can be opened using the **Project → Open...** menu command. 
 
 When a project is closed, it saves session information, such as source files being edited and the contents of locked queries. The session is restored when that project is opened again. If KScope ends unexpectedly, the session from the last time the project was closed is restored. Locked queries, history pages and call trees that were saved by an older version of KScope cannot be restored, and neither can damaged files. A message tells how many there are. Click "Show Details..." to see the names of their files. To delete files that you no longer need, check them and click "Delete Selected". They are deleted permanently. All other files stay in the project directory. Files that cannot be deleted have no check-box: they are marked "(permissions problem)" or "(used by the project)".
 
-After the project has been opened, KScope will invoke Cscope, which, in turn, will check whether any files have been modified since the last time the project had been closed. If any files have changed, Cscope will rebuild the cross-reference database.
+KScope opens a project in three steps. Each step starts when the one before has ended:
+
+1. KScope compares the list of files with the disk. If this takes longer, a window shows
+   that KScope is looking for missing and new files. Click **Cancel** to skip the
+   comparison. If files are missing or new, the window described
+   [below](#missing-and-new-files) opens.
+2. KScope restores the session. If saved pages cannot be loaded, the message described
+   above opens.
+3. KScope invokes Cscope, which checks whether any files have been modified since the last
+   time, and rebuilds the cross-reference database if so. This step is left out if
+   automatic rebuilding is turned off for the project.
 
 ### Missing and New Files
 
-When a project opens, KScope also compares its file list with the disk, in the background.
 If files of the project do not exist any more, or if there are source files in the source
-root and its sub-directories that are not in the project, the **Cscope Error Messages**
-window lists them. The headings show the source root, and the paths of the files are
-relative to it; files outside the source root are shown with their full paths. The same
-rules apply as for **Update** in the [Project Files](#adding-and-removing-project-files)
-dialogue. The window then has one or both of these buttons, which you can use as soon as
-the first build of the database has finished:
+root and its sub-directories that are not in the project, the **New or Missing Files
+Found** window lists them when the project opens. The headings show the source root, and
+the paths of the files are relative to it; files outside the source root are shown with
+their full paths. The same rules apply as for **Update** in the
+[Project Files](#adding-and-removing-project-files) dialogue. The project waits until you
+close the window, which has these buttons:
 
 - **Remove Missing Files**
 
@@ -277,6 +286,13 @@ the first build of the database has finished:
 
   Adds the listed new files to the project.
 
+- **Close**
+
+  Closes the window and opens the project. Files that are still listed are not changed.
+
+Only the buttons that have something to do are shown, and the window closes by itself when
+no files are left.
+
 New files are not searched if the source root is `/`, your home directory or a directory
 above it, because this could take very long. Use **Update** in the **Project Files**
 dialogue in this case.
@@ -284,6 +300,20 @@ dialogue in this case.
 Files that you have left out of the project on purpose are reported each time the project
 opens. To avoid this, choose a narrower source root or fewer file types in the
 [project properties](#changing-project-properties).
+
+### Messages of Cscope
+
+Cscope reads all files of the project when it builds the database. Two windows show what
+it reports. They do not block KScope, and always belong to the last build: the next build
+replaces their contents, and closing the project closes them.
+
+- **Missing Files Found** lists files of the project that do not exist. It opens after
+  each build until the files exist again or are removed from the project, which
+  **Remove Missing Files** does after a question.
+- **Cscope Error Messages** shows all other messages. "Cannot find file" in this window
+  means that the file is there, but that Cscope cannot read it: check its permissions.
+  Cscope also cannot read files that have a space in their path, unless the path is in
+  double quotes in `cscope.files`.
 
 ## Changing Project Properties
 
