@@ -48,6 +48,8 @@
 * Improved: Each editor has its own status bar, line numbers and a mini-map
 * Improved: Completion uses the editor's own list, which filters while typing
 * Improved: Hold Ctrl while dragging a tab to drag its file out of KScope
+* Improved: The questions of "Update" in the Project Files dialogue can be made larger,
+  so that a long list of files can be read
 * Improved: The Make dialogue uses a fixed-width font for the output and the errors, and
   keeps the indentation, so that the marks of compilers are below the code they point to
 * Improved: The source root of a new project is the home directory by default, not the root

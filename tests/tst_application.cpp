@@ -90,6 +90,7 @@
 #include "imagepage.h"
 #include "imageviewerdlg.h"
 #include "loaderrordlg.h"
+#include "filequestiondlg.h"
 #include "makedlg.h"
 #include "missingfilesdlg.h"
 #include "newprojectdlg.h"
@@ -258,19 +259,20 @@ void answerMessageBox(QObject* pContext, QMessageBox::StandardButton button,
 }
 
 /**
- * As answerMessageBox(), for a question about a list of files.
+ * As answerMessageBox(), for a question about a list of files (FileQuestionDlg).
  * @param	pContext	An object living as long as the calling test function
- * @param	button		The standard button to click
- * @param	pText		Receives the text of the message box
- * @param	pDetails	Receives its detailed text, the files
+ * @param	button		QMessageBox::Yes or QMessageBox::No
+ * @param	pText		Receives the question
+ * @param	pDetails	Receives the files
  */
 void answerFileQuestion(QObject* pContext, QMessageBox::StandardButton button,
 	QString* pText, QString* pDetails)
 {
-	onDialog<QMessageBox>(pContext, [=](QMessageBox* pBox) {
-		*pText = pBox->text();
-		*pDetails = pBox->detailedText();
-		pBox->button(button)->click();
+	onDialog<FileQuestionDlg>(pContext, [=](FileQuestionDlg* pDlg) {
+		*pText = pDlg->m_pTextLabel->text();
+		*pDetails = pDlg->m_pFilesText->toPlainText();
+		(button == QMessageBox::Yes ? pDlg->m_pYesButton :
+			pDlg->m_pNoButton)->click();
 	});
 }
 
@@ -1570,6 +1572,7 @@ private slots:
 	void createBrokenProject();
 	void projectFilesDialog();
 	void projectFilesUpdate();
+	void projectFilesQuestionSize();
 	void fileCheckNothing();
 	void fileCheckBadPages();
 	void fileCheckNew();
@@ -6693,6 +6696,71 @@ void TestApplication::projectFilesDialog()
 }
 
 /**
+ * Both questions of Update can be made larger, so that a long list of files can be
+ * read. Esc answers No.
+ */
+void TestApplication::projectFilesQuestionSize()
+{
+	Sandbox box;
+	QObject context;
+	QStringList slTexts, slShown;
+	QList<QSize> listBefore, listAfter;
+	QVERIFY(box.create());
+	const QString sBroken = box.path("src/util/broken.c");
+	const QString sNew = box.path("src/new.c");
+	QVERIFY(QFile::remove(sBroken));
+	QVERIFY(createFile(sNew));
+	QVERIFY(box.openWindow());
+	closeFileCheck(&context);
+	QVERIFY(box.openProject());
+
+	onDialog<ProjectFilesDlg>(&context, [&](ProjectFilesDlg* pDlg) {
+		// The questions are the next modal windows, after the search of Update
+		QPointer<QDialog> pLast;
+		QTimer* pTimer = new QTimer(pDlg);
+		pTimer->start(10);
+		connect(pTimer, &QTimer::timeout, pDlg, [&, pDlg, pTimer]() {
+			FileQuestionDlg* pQuestion = qobject_cast<FileQuestionDlg*>(
+				QApplication::activeModalWidget());
+			if (pQuestion == nullptr || pQuestion == pLast)
+				return;
+
+			pLast = pQuestion;
+			slTexts << pQuestion->m_pTextLabel->text();
+			pQuestion->m_pDetailsButton->click();
+			QCoreApplication::processEvents();
+			listBefore << pQuestion->size();
+			pQuestion->resize(listBefore.constLast() + QSize(200, 200));
+			QCoreApplication::processEvents();
+			listAfter << pQuestion->size();
+
+			// The second question does not change the list either
+			if (slTexts.size() == 1) {
+				QTest::keyClick(pQuestion, Qt::Key_Escape);
+				return;
+			}
+			pTimer->stop();
+			pQuestion->reject();
+		});
+		pDlg->m_pUpdateButton->click();
+		QTRY_VERIFY(!pTimer->isActive());
+		slShown = shownFiles(pDlg);
+		pDlg->m_pCancelButton->click();
+	});
+	box.action("project_add_rem_files")->trigger();
+
+	QCOMPARE(slTexts.size(), 2);
+	QVERIFY2(slTexts.at(0).startsWith(QLatin1String("1 file of the project does "
+		"not exist")), qPrintable(slTexts.at(0)));
+	QVERIFY2(slTexts.at(1).startsWith(QLatin1String("One new source file")),
+		qPrintable(slTexts.at(1)));
+	for (int i = 0; i < 2; i++)
+		QCOMPARE(listAfter.at(i), listBefore.at(i) + QSize(200, 200));
+	QVERIFY(slShown.contains(sBroken));
+	QVERIFY(!slShown.contains(sNew));
+}
+
+/**
  * Update in the Project Files dialogue: the questions about missing and new
  * files, with No and Yes, and Cancel and OK of the dialogue.
  */
@@ -6730,12 +6798,14 @@ void TestApplication::projectFilesUpdate()
 	const auto update = [&](ProjectFilesDlg* pDlg,
 		QMessageBox::StandardButton button) {
 		sText2.clear();
-		onDialog<QMessageBox>(&context, [&, button](QMessageBox* pBox) {
-			sText = pBox->text();
-			sDetails = pBox->detailedText();
-			QCOMPARE(pBox->defaultButton(), pBox->button(QMessageBox::No));
+		onDialog<FileQuestionDlg>(&context, [&, button](FileQuestionDlg* pBox) {
+			sText = pBox->m_pTextLabel->text();
+			sDetails = pBox->m_pFilesText->toPlainText();
+			QVERIFY(pBox->m_pNoButton->isDefault());
+			QVERIFY(!pBox->m_pYesButton->isDefault());
 			answerFileQuestion(&context, button, &sText2, &sDetails2);
-			pBox->button(button)->click();
+			(button == QMessageBox::Yes ? pBox->m_pYesButton :
+				pBox->m_pNoButton)->click();
 		});
 		pDlg->m_pUpdateButton->click();
 		QTRY_VERIFY(!sText2.isEmpty());

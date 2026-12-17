@@ -32,6 +32,7 @@
 #include <QTreeWidget>
 #include <KLocalizedString>
 #include "projectfilesdlg.h"
+#include "filequestiondlg.h"
 #include "dirscanner.h"
 #include "scanprogressdlg.h"
 #include "filelist.h"
@@ -316,12 +317,13 @@ void ProjectFilesDlg::updateDone()
 bool ProjectFilesDlg::askFiles(const QString& sText,
 	const QStringList& slFiles, QMessageBox::StandardButton defButton)
 {
-	QMessageBox box(QMessageBox::Question, i18n("Question"), sText,
-		QMessageBox::Yes | QMessageBox::No, this);
+	// A message box cannot be resized, and a long list could not be read
+	FileQuestionDlg dlg(sText, slFiles, defButton == QMessageBox::Yes, this);
+	const bool bYes = dlg.exec() == QDialog::Accepted;
 
-	box.setDefaultButton(defButton);
-	box.setDetailedText(slFiles.join('\n'));
-	return box.exec() == QMessageBox::Yes;
+	qCDebug(lcProject) << "question about" << slFiles.count() << "files"
+		<< "answered:" << (bYes ? "yes" : "no");
+	return bYes;
 }
 
 /**

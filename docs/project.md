@@ -11,6 +11,7 @@ temporary project. The files are described in
 | `Project`         | Reads and writes `cscope.proj`: options and session                                         |
 | `ProjectManager`  | Creates, opens and closes the current project                                               |
 | `DirScanner`      | Finds source files in a directory tree                                                      |
+| `FileQuestionDlg` | Asks whether to remove missing or add new files in the Project Files dialogue               |
 | `ProjectFilesDlg` | The Project Files dialogue                                                                  |
 | `UpdateDirDlg`    | Shows the new and missing files of a directory, and asks what to do                         |
 | `MissingFilesDlg` | Shows missing and new files of the project when it opens and after a build                  |

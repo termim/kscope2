@@ -1,6 +1,6 @@
 # Forms and dialogs
 
-KScope has 24 Qt Designer forms, `src/*.ui`. Each is used by a class that inherits the
+KScope has 25 Qt Designer forms, `src/*.ui`. Each is used by a class that inherits the
 generated `Ui::` class.
 
 ## Dialog pattern
@@ -26,7 +26,7 @@ XDlg::XDlg(QWidget* pParent) : QDialog(pParent)
 }
 ```
 
-- The base class is that of the form: `QDialog` (16 forms) or `QWidget` (8 forms:
+- The base class is that of the form: `QDialog` (17 forms) or `QWidget` (8 forms:
   `calltree`, `fileview`, `make`, `prefcolor`, `preffont`, `preffrontend`, `prefopt` and
   `querywidget`).
 - The `Ui::` class is inherited publicly, because other classes use some widgets of a
@@ -47,6 +47,10 @@ XDlg::XDlg(QWidget* pParent) : QDialog(pParent)
   `KScope` changes the project and calls `setFiles()` again
   ([details](main-window.md#check-of-the-file-list)). Without files, `setFiles()` closes
   the window; it never opens it.
+- `FileQuestionDlg` asks the questions of Update in the Project Files dialogue, with the
+  files behind Show Details. It replaces a `QMessageBox`, which sets a fixed size for
+  itself each time it is shown or its details are toggled, so that a long list could not
+  be read. `exec()` returns `Accepted` for Yes.
 - `CscopeMsgDlg` opens with each message of cscope. `clear()` empties and hides it before
   the next build.
 - `ScanProgressDlg` does not show itself, so that `exec()` can make it modal. The caller
@@ -162,11 +166,11 @@ entry is chosen.
 
 ## Tests
 
-| Test           | Source                      | Checks                                                                                                                                                                                                                   |
-|----------------|-----------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `forms-format` | `tests/check-forms.sh`      | Allowed classes, unique names, no messages from `uic`, `tr2i18n()` in the headers                                                                                                                                        |
-| `formwidgets`  | `tests/tst_formwidgets.cpp` | `expandPath()`, the completion and the history rules above                                                                                                                                                               |
-| `forms`        | `tests/tst_forms.cpp`       | The forms and their connections, `NewProjectDlg`, `SearchResultsDlg`, `ScanProgressDlg`, `CscopeMsgDlg`, `MissingFilesDlg`, `WelcomeDlg`, `ImageViewerDlg`, `UpdateDirDlg`, `LoadErrorDlg`, the path of `OpenProjectDlg` |
+| Test           | Source                      | Checks                                                                                                                                                                                                                                      |
+|----------------|-----------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `forms-format` | `tests/check-forms.sh`      | Allowed classes, unique names, no messages from `uic`, `tr2i18n()` in the headers                                                                                                                                                           |
+| `formwidgets`  | `tests/tst_formwidgets.cpp` | `expandPath()`, the completion and the history rules above                                                                                                                                                                                  |
+| `forms`        | `tests/tst_forms.cpp`       | The forms and their connections, `NewProjectDlg`, `SearchResultsDlg`, `ScanProgressDlg`, `CscopeMsgDlg`, `MissingFilesDlg`, `FileQuestionDlg`, `WelcomeDlg`, `ImageViewerDlg`, `UpdateDirDlg`, `LoadErrorDlg`, the path of `OpenProjectDlg` |
 
 ## See also
 

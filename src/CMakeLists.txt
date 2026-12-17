@@ -23,7 +23,8 @@ set(kscope_frontends_SRCS
 set(kscope_project_SRCS
     projectbase.cpp project.cpp projectmanager.cpp dirscanner.cpp filelist.cpp
     fileview.cpp newprojectdlg.cpp openprojectdlg.cpp projectfilesdlg.cpp
-    scanprogressdlg.cpp imagefile.cpp updatedirdlg.cpp missingfilesdlg.cpp)
+    scanprogressdlg.cpp imagefile.cpp updatedirdlg.cpp missingfilesdlg.cpp
+    filequestiondlg.cpp)
 set(kscope_query_SRCS
     queryviewdriver.cpp queryview.cpp querypagebase.cpp querypage.cpp historypage.cpp
     historyview.cpp querywidget.cpp queryresultsmenu.cpp queryviewdlg.cpp
@@ -71,7 +72,7 @@ message(STATUS "kscope: ${_n_unique} sources in ${CMAKE_CURRENT_SOURCE_DIR}")
 # ki18n_wrap_ui makes uic use tr2i18n (gettext).
 set(KSCOPE_UI_FORMS
     autocompletionlayout.ui bookmarkslayout.ui calltreelayout.ui cscopemsglayout.ui
-    fileviewlayout.ui graphpreflayout.ui imageviewerlayout.ui loaderrorlayout.ui
+    filequestionlayout.ui fileviewlayout.ui graphpreflayout.ui imageviewerlayout.ui loaderrorlayout.ui
     makelayout.ui missingfileslayout.ui
     newprojectlayout.ui openprojectlayout.ui prefcolorlayout.ui preffontlayout.ui preffrontendlayout.ui
     prefoptlayout.ui projectfileslayout.ui queryviewlayout.ui querywidgetlayout.ui

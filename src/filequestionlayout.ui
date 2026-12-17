@@ -1,0 +1,119 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<ui version="4.0" stdsetdef="1">
+ <author />
+ <comment />
+ <exportmacro />
+ <class>FileQuestionLayout</class>
+ <widget class="QDialog" name="FileQuestionLayout">
+  <property name="windowTitle">
+   <string>Question</string>
+  </property>
+  <layout class="QVBoxLayout">
+   <item>
+    <layout class="QHBoxLayout" stretch="0,1">
+     <item>
+      <widget class="QLabel" name="m_pIconLabel">
+       <property name="alignment">
+        <set>Qt::AlignHCenter|Qt::AlignTop</set>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QLabel" name="m_pTextLabel">
+       <property name="minimumSize">
+        <size>
+         <width>360</width>
+         <height>0</height>
+        </size>
+       </property>
+       <property name="textFormat">
+        <enum>Qt::PlainText</enum>
+       </property>
+       <property name="wordWrap">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <widget class="QPlainTextEdit" name="m_pFilesText">
+     <property name="visible">
+      <bool>false</bool>
+     </property>
+     <property name="readOnly">
+      <bool>true</bool>
+     </property>
+     <property name="lineWrapMode">
+      <enum>QPlainTextEdit::NoWrap</enum>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <layout class="QHBoxLayout">
+     <item>
+      <widget class="QPushButton" name="m_pDetailsButton">
+       <property name="text">
+        <string>Show Details...</string>
+       </property>
+       <property name="autoDefault">
+        <bool>false</bool>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <spacer name="spacer1">
+       <property name="sizeHint">
+        <size>
+         <width>40</width>
+         <height>21</height>
+        </size>
+       </property>
+       <property name="sizeType">
+        <enum>QSizePolicy::Expanding</enum>
+       </property>
+       <property name="orientation">
+        <enum>Qt::Horizontal</enum>
+       </property>
+      </spacer>
+     </item>
+     <item>
+      <widget class="QPushButton" name="m_pYesButton">
+       <property name="text">
+        <string>&amp;Yes</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="m_pNoButton">
+       <property name="text">
+        <string>&amp;No</string>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+  </layout>
+ </widget>
+ <layoutdefault spacing="6" margin="11" />
+ <tabstops>
+  <tabstop>m_pFilesText</tabstop>
+  <tabstop>m_pDetailsButton</tabstop>
+  <tabstop>m_pYesButton</tabstop>
+  <tabstop>m_pNoButton</tabstop>
+ </tabstops>
+ <connections>
+  <connection>
+   <sender>m_pYesButton</sender>
+   <signal>clicked()</signal>
+   <receiver>FileQuestionLayout</receiver>
+   <slot>accept()</slot>
+  </connection>
+  <connection>
+   <sender>m_pNoButton</sender>
+   <signal>clicked()</signal>
+   <receiver>FileQuestionLayout</receiver>
+   <slot>reject()</slot>
+  </connection>
+ </connections>
+</ui>

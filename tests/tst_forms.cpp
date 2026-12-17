@@ -3,7 +3,7 @@
  * has no custom widget, checks its key widgets and the connections kept in the
  * forms, and exercises the simple dialogs: NewProjectDlg (with AutoCompletionDlg), SearchResultsDlg,
  * ScanProgressDlg, CscopeMsgDlg, WelcomeDlg, ImageViewerDlg, UpdateDirDlg,
- * LoadErrorDlg, MissingFilesDlg and the path field of OpenProjectDlg.
+ * LoadErrorDlg, MissingFilesDlg, FileQuestionDlg and the path field of OpenProjectDlg.
  *
  * See docs/forms.md.
  */
@@ -25,6 +25,7 @@
 #include <KLocalizedString>
 
 #include "cscopemsgdlg.h"
+#include "filequestiondlg.h"
 #include "historycombo.h"
 #include "imageviewerdlg.h"
 #include "loaderrordlg.h"
@@ -39,6 +40,7 @@
 
 #include "ui_autocompletionlayout.h"
 #include "ui_cscopemsglayout.h"
+#include "ui_filequestionlayout.h"
 #include "ui_graphpreflayout.h"
 #include "ui_imageviewerlayout.h"
 #include "ui_loaderrorlayout.h"
@@ -146,6 +148,7 @@ private slots:
 	void scanProgress();
 	void cscopeMsg();
 	void missingFiles();
+	void fileQuestion();
 	void welcome();
 	void imageViewerDialog();
 	void updateDirDialog_data();
@@ -176,6 +179,11 @@ void TestForms::setupAll_data()
 		<< form<QDialog, Ui::CscopeMsgLayout>() << "CscopeMsgLayout"
 		<< QStringList({"m_pMsgText:QPlainTextEdit",
 			"m_pCloseButton:QPushButton"});
+	QTest::newRow("filequestion")
+		<< form<QDialog, Ui::FileQuestionLayout>() << "FileQuestionLayout"
+		<< QStringList({"m_pTextLabel:QLabel", "m_pFilesText:QPlainTextEdit",
+			"m_pDetailsButton:QPushButton", "m_pYesButton:QPushButton",
+			"m_pNoButton:QPushButton"});
 	QTest::newRow("graphpref")
 		<< form<QDialog, Ui::GraphPrefLayout>() << "GraphPrefLayout"
 		<< QStringList({"m_pMaxDegSpin:QSpinBox"});
@@ -761,6 +769,47 @@ void TestForms::missingFiles()
 	dlgCscope.setFiles("p", "/r", {"/r/a.c"}, {"/r/n.c"});
 	QVERIFY(shown(dlgCscope, true, false));
 	QVERIFY(!dlgCscope.m_pFilesText->toPlainText().contains("n.c"));
+}
+
+// The files are behind Show Details, and the dialogue can be resized
+void TestForms::fileQuestion()
+{
+	for (bool bDefaultYes : { false, true }) {
+		FileQuestionDlg dlg("Add them?", {"/r/a.c", "/r/b.c"}, bDefaultYes);
+		QCOMPARE(dlg.windowTitle(), QString("Question"));
+		QCOMPARE(dlg.m_pTextLabel->text(), QString("Add them?"));
+		QCOMPARE(dlg.m_pFilesText->toPlainText(), QString("/r/a.c\n/r/b.c"));
+		QVERIFY(dlg.m_pFilesText->isReadOnly());
+		QCOMPARE(dlg.m_pYesButton->isDefault(), bDefaultYes);
+		QCOMPARE(dlg.m_pNoButton->isDefault(), !bDefaultYes);
+		QVERIFY(!dlg.m_pDetailsButton->autoDefault());
+		QVERIFY(dlg.isSizeGripEnabled());
+
+		dlg.show();
+		QVERIFY(!dlg.m_pFilesText->isVisible());
+		dlg.m_pDetailsButton->click();
+		QVERIFY(dlg.m_pFilesText->isVisible());
+		QCOMPARE(dlg.m_pDetailsButton->text(), QString("Hide Details..."));
+		const QSize size = dlg.size() + QSize(150, 150);
+		dlg.resize(size);
+		QCOMPARE(dlg.size(), size);
+		dlg.m_pDetailsButton->click();
+		QVERIFY(!dlg.m_pFilesText->isVisible());
+		QCOMPARE(dlg.m_pDetailsButton->text(), QString("Show Details..."));
+
+		// Enter gives the default answer
+		QTest::keyClick(&dlg, Qt::Key_Return);
+		QCOMPARE(dlg.result(), bDefaultYes ? int(QDialog::Accepted) :
+			int(QDialog::Rejected));
+	}
+
+	FileQuestionDlg dlg("Remove them?", {"/r/a.c"}, false);
+	dlg.show();
+	dlg.m_pYesButton->click();
+	QCOMPARE(dlg.result(), int(QDialog::Accepted));
+	dlg.show();
+	dlg.m_pNoButton->click();
+	QCOMPARE(dlg.result(), int(QDialog::Rejected));
 }
 
 void TestForms::welcome()
