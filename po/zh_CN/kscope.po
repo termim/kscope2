@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kscope\n"
 "Report-Msgid-Bugs-To: https://github.com/termim/kscope2/issues\n"
-"POT-Creation-Date: 2026-12-16 23:58-0500\n"
+"POT-Creation-Date: 2026-12-17 13:11-0500\n"
 "PO-Revision-Date: 2007-07-29 11:45+0800\n"
 "Last-Translator: Roy Qu <royqh1979@gmail.com>\n"
 "Language-Team: Simplified Chinese\n"
@@ -339,7 +339,7 @@ msgid "Detai&ls"
 msgstr "详细信息(&L)"
 
 #. i18n: file: src/newprojectlayout.ui:32
-#: rc.cpp:120 src/filelist.cpp:53
+#: rc.cpp:120 src/filelist.cpp:143
 #, kde-format
 msgid "Path"
 msgstr "路径"
@@ -969,7 +969,7 @@ msgid "Icons and Text"
 msgstr "图标和文字"
 
 #. i18n: file: src/projectfileslayout.ui:17
-#: rc.cpp:322
+#: rc.cpp:322 src/kscope.cpp:179
 #, kde-format
 msgid "Project Files"
 msgstr "工程文件"
@@ -1085,7 +1085,7 @@ msgid "Function"
 msgstr "函数"
 
 #. i18n: file: src/searchresultslayout.ui:74
-#: rc.cpp:376 src/filelist.cpp:52 src/queryview.cpp:154
+#: rc.cpp:376 src/filelist.cpp:142 src/queryview.cpp:154
 #, kde-format
 msgid "File"
 msgstr "文件"
@@ -1578,79 +1578,79 @@ msgstr "全部保存(&L)"
 msgid "Copy &Path"
 msgstr "复制路径(&P)"
 
-#: src/fileview.cpp:320
+#: src/fileview.cpp:323
 #, kde-format
 msgid "&Update Directory"
 msgstr "更新目录(&U)"
 
-#: src/fileview.cpp:323
+#: src/fileview.cpp:326
 #, kde-format
 msgid "Show &Image"
 msgstr "显示图像(&I)"
 
-#: src/fileview.cpp:325
+#: src/fileview.cpp:328
 #, kde-format
 msgid "Edit Image &Source"
 msgstr "编辑图像源代码(&S)"
 
-#: src/fileview.cpp:327
+#: src/fileview.cpp:330
 #, kde-format
 msgid "Open in External &Program"
 msgstr "用外部程序打开(&P)"
 
-#: src/fileview.cpp:329
+#: src/fileview.cpp:332
 #, kde-format
 msgid "Open in E&xternal Editor"
 msgstr "用外部编辑器打开(&X)"
 
-#: src/fileview.cpp:331
+#: src/fileview.cpp:334
 #, kde-format
 msgid "Open &Containing Folder"
 msgstr "打开所在文件夹(&C)"
 
-#: src/fileview.cpp:348
+#: src/fileview.cpp:351
 #, kde-format
 msgid "List Folders &First"
 msgstr "文件夹排在前面(&F)"
 
-#: src/fileview.cpp:355
+#: src/fileview.cpp:358
 #, kde-format
 msgid "Show &Hidden Files"
 msgstr "显示隐藏文件(&H)"
 
-#: src/fileview.cpp:407
+#: src/fileview.cpp:410
 #, fuzzy, kde-format
 #| msgid "No Project"
 msgid "No project is open."
 msgstr "无工程"
 
-#: src/fileview.cpp:418
+#: src/fileview.cpp:421
 #, kde-format
 msgid ""
 "The root directory of the project cannot be reached: there is no permission "
 "to open %1."
 msgstr ""
 
-#: src/fileview.cpp:422
+#: src/fileview.cpp:425
 #, fuzzy, kde-format
 #| msgid "Project directory does not exist"
 msgid "The root directory of the project does not exist: %1"
 msgstr "工程目录不存在"
 
-#: src/fileview.cpp:427
+#: src/fileview.cpp:430
 #, fuzzy, kde-format
 #| msgid "Failed to create the project's directory"
 msgid "The root of the project is not a directory: %1"
 msgstr "创建工程目录失败"
 
-#: src/fileview.cpp:431
+#: src/fileview.cpp:434
 #, fuzzy, kde-format
 #| msgid ""
 #| "Are you sure you want to remove the selected directory from the project?"
 msgid "There is no permission to read the root directory of the project: %1"
 msgstr "您确定要从工程中删除选中的目录吗？"
 
-#: src/fileview.cpp:436
+#: src/fileview.cpp:439
 #, kde-format
 msgid ""
 "The root directory of the project exists, but the file tree did not receive "
@@ -1781,12 +1781,6 @@ msgstr "历史"
 #| msgid "Toggle Query Window"
 msgid "Query Window"
 msgstr "切换查询窗口"
-
-#: src/kscope.cpp:179
-#, fuzzy, kde-format
-#| msgid "Close Make Window"
-msgid "File List Window"
-msgstr "关闭Make窗口"
 
 #: src/kscope.cpp:384 src/kscope.cpp:2083
 #, kde-format
@@ -2649,6 +2643,11 @@ msgstr[0] "从工程中删除 %1 个缺失的文件"
 #, kde-format
 msgid "Open file dialog"
 msgstr ""
+
+#, fuzzy, kde-format
+#~| msgid "Close Make Window"
+#~ msgid "File List Window"
+#~ msgstr "关闭Make窗口"
 
 #, fuzzy, kde-format
 #~| msgid "Cannot create a project inside an existing directory"

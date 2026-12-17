@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kscope 2.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/termim/kscope2/issues\n"
-"POT-Creation-Date: 2026-12-16 23:58-0500\n"
+"POT-Creation-Date: 2026-12-17 13:11-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -335,7 +335,7 @@ msgid "Detai&ls"
 msgstr ""
 
 #. i18n: file: src/newprojectlayout.ui:32
-#: rc.cpp:120 src/filelist.cpp:53
+#: rc.cpp:120 src/filelist.cpp:143
 #, kde-format
 msgid "Path"
 msgstr ""
@@ -950,7 +950,7 @@ msgid "Icons and Text"
 msgstr ""
 
 #. i18n: file: src/projectfileslayout.ui:17
-#: rc.cpp:322
+#: rc.cpp:322 src/kscope.cpp:179
 #, kde-format
 msgid "Project Files"
 msgstr ""
@@ -1066,7 +1066,7 @@ msgid "Function"
 msgstr ""
 
 #. i18n: file: src/searchresultslayout.ui:74
-#: rc.cpp:376 src/filelist.cpp:52 src/queryview.cpp:154
+#: rc.cpp:376 src/filelist.cpp:142 src/queryview.cpp:154
 #, kde-format
 msgid "File"
 msgstr ""
@@ -1526,74 +1526,74 @@ msgstr ""
 msgid "Copy &Path"
 msgstr ""
 
-#: src/fileview.cpp:320
+#: src/fileview.cpp:323
 #, kde-format
 msgid "&Update Directory"
 msgstr ""
 
-#: src/fileview.cpp:323
+#: src/fileview.cpp:326
 #, kde-format
 msgid "Show &Image"
 msgstr ""
 
-#: src/fileview.cpp:325
+#: src/fileview.cpp:328
 #, kde-format
 msgid "Edit Image &Source"
 msgstr ""
 
-#: src/fileview.cpp:327
+#: src/fileview.cpp:330
 #, kde-format
 msgid "Open in External &Program"
 msgstr ""
 
-#: src/fileview.cpp:329
+#: src/fileview.cpp:332
 #, kde-format
 msgid "Open in E&xternal Editor"
 msgstr ""
 
-#: src/fileview.cpp:331
+#: src/fileview.cpp:334
 #, kde-format
 msgid "Open &Containing Folder"
 msgstr ""
 
-#: src/fileview.cpp:348
+#: src/fileview.cpp:351
 #, kde-format
 msgid "List Folders &First"
 msgstr ""
 
-#: src/fileview.cpp:355
+#: src/fileview.cpp:358
 #, kde-format
 msgid "Show &Hidden Files"
 msgstr ""
 
-#: src/fileview.cpp:407
+#: src/fileview.cpp:410
 #, kde-format
 msgid "No project is open."
 msgstr ""
 
-#: src/fileview.cpp:418
+#: src/fileview.cpp:421
 #, kde-format
 msgid ""
 "The root directory of the project cannot be reached: there is no permission "
 "to open %1."
 msgstr ""
 
-#: src/fileview.cpp:422
+#: src/fileview.cpp:425
 #, kde-format
 msgid "The root directory of the project does not exist: %1"
 msgstr ""
 
-#: src/fileview.cpp:427
+#: src/fileview.cpp:430
 #, kde-format
 msgid "The root of the project is not a directory: %1"
 msgstr ""
 
-#: src/fileview.cpp:431
+#: src/fileview.cpp:434
 #, kde-format
 msgid "There is no permission to read the root directory of the project: %1"
 msgstr ""
 
-#: src/fileview.cpp:436
+#: src/fileview.cpp:439
 #, kde-format
 msgid ""
 "The root directory of the project exists, but the file tree did not receive "
@@ -1715,11 +1715,6 @@ msgstr ""
 #: src/kscope.cpp:175
 #, kde-format
 msgid "Query Window"
-msgstr ""
-
-#: src/kscope.cpp:179
-#, kde-format
-msgid "File List Window"
 msgstr ""
 
 #: src/kscope.cpp:384 src/kscope.cpp:2083
