@@ -27,6 +27,7 @@
 
 #include <QTextStream>
 #include "treewidget.h"
+#include "encoder.h"
 #include "queryviewdriver.h"
 
 Q_LOGGING_CATEGORY(lcTreeWidget, "kscope.calltree.tree", QtInfoMsg)
@@ -96,14 +97,12 @@ void TreeWidget::queryRoot()
 }
 
 /**
- * Stores the tree contents in the given file.
- * @param	pFile	An open file to write to
+ * Writes the tree contents to the given stream.
+ * @param	str	The stream to write to
  */
-void TreeWidget::save(FILE* pFile)
+void TreeWidget::save(QTextStream& str)
 {
-	QTextStream str(pFile, QIODevice::WriteOnly);
 	QTreeWidgetItem* pRoot;
-	Encoder enc;
 	int i;
 
 	// The tree may be empty
@@ -114,45 +113,43 @@ void TreeWidget::save(FILE* pFile)
 	}
 
 	if (m_nQueryType == CscopeFrontend::Called)
-		str << "calltree {" << Qt::endl;
+		str << "calltree {\n";
 	else
-		str << "callingtree {" << Qt::endl;
+		str << "callingtree {\n";
 
 	// Write the tree to the file
-	str << pRoot->text(0) << Qt::endl;
-	str << '{' << Qt::endl;
+	str << Encoder::quoteName(pRoot->text(0)) << "\n{\n";
 	for (i = 0; i < pRoot->childCount(); i++)
-		saveItems(pRoot->child(i), str, enc);
-	str << '}' << Qt::endl;
-	str << '}' << Qt::endl;
+		saveItems(pRoot->child(i), str);
+	str << "}\n}\n";
 
 	qCDebug(lcTreeWidget) << "saved tree of" << pRoot->text(0) << "children:"
 		<< pRoot->childCount();
 }
 
 /**
- * Recursively writes a tree item and its descendants to a file.
+ * Recursively writes a tree item and its descendants to a stream.
  * @param	pItem	The item to write
- * @param	str		An initialised text stream to use for writing
- * @param	enc		An encoder for free-text strings
+ * @param	str		The stream to write to
  */
-void TreeWidget::saveItems(QTreeWidgetItem* pItem, QTextStream& str,
-	Encoder& enc)
+void TreeWidget::saveItems(QTreeWidgetItem* pItem, QTextStream& str)
 {
+	const QString sLine = pItem->text(2);
 	int i;
 
 	// Write function parameters
-	str << pItem->text(0) << " [ "
-		<< "kscope_file=\"" << pItem->text(1) << "\", "
-		<< "kscope_line=" << pItem->text(2) << ", "
-		<< "kscope_text=\"" << enc.encode(pItem->text(3)) << "\""
-		<< "]" << Qt::endl;
+	str << Encoder::quoteName(pItem->text(0)) << " [ "
+		<< "kscope_file=\"" << Encoder::escape(pItem->text(1)) << "\", "
+		<< "kscope_line=" << (sLine.isEmpty() ? QStringLiteral("0") : sLine)
+		<< ", "
+		<< "kscope_text=\"" << Encoder::encode(pItem->text(3)) << "\""
+		<< "]\n";
 
 	// Write child items
-	str << "{" << Qt::endl;
+	str << "{\n";
 	for (i = 0; i < pItem->childCount(); i++)
-		saveItems(pItem->child(i), str, enc);
-	str << "}" << Qt::endl;
+		saveItems(pItem->child(i), str);
+	str << "}\n";
 }
 
 /**

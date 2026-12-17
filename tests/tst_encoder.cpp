@@ -2,9 +2,8 @@
  * tst_encoder: Qt Test for Encoder (src/encoder.cpp), the hex encoding KScope uses for
  * the text of calls in saved call-tree/graph files (docs/formats.md, Encoder).
  *
- * For bytes >= 0x80, encode() shifts a signed char and writes '/'
- * instead of a hex digit; decode() undoes it, so the round trip works but the encoded
- * text is not standard hex. That is recorded with QEXPECT_FAIL.
+ * Also the quotes and backslashes around names in these files and in the input and output
+ * of dot.
  */
 
 #include <QString>
@@ -22,8 +21,10 @@ private Q_SLOTS:
 	void roundTrip_data();
 	void roundTrip();
 	void decodeEveryHexDigit();
-	void resultSurvivesArgument();
-	void nonAsciiRoundTrip();
+	void decode16Text();
+	void names_data();
+	void names();
+	void unescapeOther();
 };
 
 void TestEncoder::encodeKnownValues_data()
@@ -35,6 +36,10 @@ void TestEncoder::encodeKnownValues_data()
 	QTest::newRow("colon") << QStringLiteral(":") << QStringLiteral("3A");
 	QTest::newRow("call") << QStringLiteral("log_msg(n);")
 		<< QStringLiteral("6C6F675F6D7367286E293B");
+	QTest::newRow("Latin") << QStringLiteral("Gr\u00fc\u00dfe")
+		<< QStringLiteral("4772C3BCC39F65");
+	QTest::newRow("Cyrillic") << QStringLiteral("\u0434\u0430")
+		<< QStringLiteral("D0B4D0B0");
 }
 
 void TestEncoder::encodeKnownValues()
@@ -42,8 +47,8 @@ void TestEncoder::encodeKnownValues()
 	QFETCH(QString, plain);
 	QFETCH(QString, encoded);
 
-	Encoder enc;
-	QCOMPARE(QString::fromLatin1(enc.encode(plain)), encoded);
+	QCOMPARE(QString::fromLatin1(Encoder::encode(plain)), encoded);
+	QCOMPARE(Encoder::decode(encoded), plain);
 }
 
 void TestEncoder::roundTrip_data()
@@ -65,57 +70,85 @@ void TestEncoder::roundTrip()
 {
 	QFETCH(QString, plain);
 
-	Encoder enc;
-	const QString encoded = QString::fromLatin1(enc.encode(plain));
+	const QString encoded = QString::fromLatin1(Encoder::encode(plain));
 	QCOMPARE(encoded.size(), plain.size() * 2);
-	QCOMPARE(QString::fromLatin1(enc.decode(encoded)), plain);
+	QCOMPARE(Encoder::decode(encoded), plain);
 }
 
 void TestEncoder::decodeEveryHexDigit()
 {
-	// Every digit 0-9 and A-F, high and low nibble.
+	// Every digit 0-9 and A-F, high and low nibble. A single byte >= 0x80 is not
+	// UTF-8 and is read as Latin-1.
 	const char *szDigits = "0123456789ABCDEF";
-	Encoder enc;
 
 	for (int hi = 0; hi < 16; hi++) {
 		for (int lo = 0; lo < 16; lo++) {
-			const int nValue = (hi << 4) | lo;
-			if (nValue == 0 || nValue >= 0x80)
-				continue; // 0 terminates the C string; >= 0x80 see nonAsciiRoundTrip
 			const QString sHex = QString(QChar(szDigits[hi])) + QChar(szDigits[lo]);
-			const char *szDecoded = enc.decode(sHex);
-			QVERIFY2(static_cast<unsigned char>(szDecoded[0]) == nValue,
-				qPrintable(QStringLiteral("decode(%1)").arg(sHex)));
+			QCOMPARE(Encoder::decode(sHex), QString(QChar((hi << 4) | lo)));
 		}
 	}
 }
 
-void TestEncoder::resultSurvivesArgument()
+/**
+ * KScope 1.6 wrote the characters '(' to '/' for the high digits 8 to F.
+ */
+void TestEncoder::decode16Text()
 {
-	// The returned buffer belongs to the Encoder and must stay valid after the
-	// argument (and its temporary Latin-1 conversion) is gone.
-	Encoder enc;
-	const char *szResult = enc.encode(QStringLiteral("abc") + QStringLiteral(":"));
-	QCOMPARE(QByteArray(szResult), QByteArray("6162633A"));
-
-	szResult = enc.decode(QStringLiteral("6162633A"));
-	QCOMPARE(QByteArray(szResult), QByteArray("abc:"));
+	// A source file in Latin-1, and one in UTF-8
+	QCOMPARE(Encoder::decode(QStringLiteral("4772/C-F65")),
+		QStringLiteral("Gr\u00fc\u00dfe"));
+	QCOMPARE(Encoder::decode(QStringLiteral("4772,3+C,3)F65")),
+		QStringLiteral("Gr\u00fc\u00dfe"));
+	QCOMPARE(Encoder::decode(QStringLiteral("(0")), QString(QChar(0x80)));
 }
 
-void TestEncoder::nonAsciiRoundTrip()
+void TestEncoder::names_data()
 {
-	// Latin-1 "Gr\u00fc\u00dfe" = 47 72 FC DF 65. encode() shifts a signed char, so a
-	// byte >= 0x80 has a high nibble of -1, written as '/' instead of 'F'. decode()
-	// reverses that consistently, so the round trip still works, but the encoded text
-	// is not standard hex (kept for the saved files).
-	Encoder enc;
-	const QString sPlain = QStringLiteral("Gr\u00fc\u00dfe");
-	const QString sEncoded = QString::fromLatin1(enc.encode(sPlain));
-	QCOMPARE(QString::fromLatin1(enc.decode(sEncoded)), sPlain);
+	QTest::addColumn<QString>("plain");
+	QTest::addColumn<QString>("quoted");
 
-	QEXPECT_FAIL("", "encode() writes '/' for the high nibble of bytes >= 0x80",
-		Continue);
-	QCOMPARE(sEncoded, QStringLiteral("4772FCDF65"));
+	QTest::newRow("identifier") << "log_msg2" << "log_msg2";
+	QTest::newRow("underscore") << "_x" << "_x";
+	QTest::newRow("global") << "<global>" << "\"<global>\"";
+	QTest::newRow("method") << "Foo::bar" << "\"Foo::bar\"";
+	QTest::newRow("space") << "operator new" << "\"operator new\"";
+	QTest::newRow("multi-call") << "00a1" << "\"00a1\"";
+	QTest::newRow("keyword") << "node" << "\"node\"";
+	QTest::newRow("keyword, other case") << "Strict" << "\"Strict\"";
+	QTest::newRow("tree keyword") << "callingtree" << "\"callingtree\"";
+	QTest::newRow("part of a keyword") << "nodes" << "nodes";
+	QTest::newRow("quote") << "a\"b" << "\"a\\\"b\"";
+	QTest::newRow("backslash") << "c\\" << "\"c\\\\\"";
+	QTest::newRow("backslash and quote") << "\\\"" << "\"\\\\\\\"\"";
+	QTest::newRow("not ASCII") << QStringLiteral("\u00e9")
+		<< QStringLiteral("\"\u00e9\"");
+	QTest::newRow("empty") << "" << "\"\"";
+}
+
+/**
+ * Names are quoted only if necessary, and unescape() restores them.
+ */
+void TestEncoder::names()
+{
+	QFETCH(QString, plain);
+	QFETCH(QString, quoted);
+
+	QCOMPARE(Encoder::quoteName(plain), quoted);
+	QCOMPARE(Encoder::unescape(Encoder::escape(plain)), plain);
+	if (quoted.startsWith('"'))
+		QCOMPARE(Encoder::unescape(quoted.mid(1, quoted.size() - 2)), plain);
+}
+
+/**
+ * Texts that escape() does not write.
+ */
+void TestEncoder::unescapeOther()
+{
+	// A path from a file of an earlier version
+	QCOMPARE(Encoder::unescape("/src/a\\b.c"), QString("/src/a\\b.c"));
+	// A name that dot has broken
+	QCOMPARE(Encoder::unescape("ab\\\ncd"), QString("abcd"));
+	QCOMPARE(Encoder::unescape("ab\\"), QString("ab\\"));
 }
 
 QTEST_GUILESS_MAIN(TestEncoder)

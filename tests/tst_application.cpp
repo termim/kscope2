@@ -1380,6 +1380,7 @@ private slots:
 	void calledTree();
 	void callingAndRecursiveTrees();
 	void callTreeRestored();
+	void unusualNamesRestored();
 	void callGraph();
 	void callGraphList();
 	void callGraphLimit();
@@ -2767,9 +2768,8 @@ void TestApplication::callTreeRestored()
 	QTRY_VERIFY(pDlg->m_pCalledWidget->isEnabled());
 	QCOMPARE(expandNode(pDlg->m_pCalledWidget->topLevelItem(0)->child(8))
 		.size(), 4);
-	const QString sFile = pDlg->getFileName();
-	QVERIFY(sFile.startsWith(QLatin1String("run_app")));
 	QVERIFY(box.closeProject());
+	const QString sFile = QStringLiteral("run_app1");
 	QVERIFY(box.callTrees().isEmpty());
 
 	const QString sPath = box.projDir() + '/' + sFile;
@@ -2808,6 +2808,44 @@ void TestApplication::callTreeRestored()
 	pLoaded->close();
 	QVERIFY(!QFile::exists(sPath));
 	QTRY_VERIFY(pLoaded.isNull());
+}
+
+/**
+ * A locked query and a call graph come back in a new window if their texts are
+ * neither file names nor C identifiers.
+ */
+void TestApplication::unusualNamesRestored()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.query(CscopeFrontend::Text, QStringLiteral("a/b")));
+	box.queries()->slotLockCurrent(true);
+	CallTreeDlg* pDlg = box.m_pWindow->findChild<CallTreeManager*>()
+		->addDialog();
+	pDlg->setRoot(QStringLiteral("<global>"));
+	pDlg->m_pGraphWidget->addCall({"<global>", "Foo::bar",
+		box.path("src/main.c"), "5", "x"});
+	pDlg->show();
+
+	QVERIFY(box.closeProject());
+	QCOMPARE(box.session().readEntry("QueryFiles", QStringList()),
+		QStringList{"Search_for_a_b1"});
+	QCOMPARE(box.session().readEntry("CallTreeFiles", QStringList()),
+		QStringList{"_global_1"});
+
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	const int nTab = box.findTab(QStringLiteral("Search for a/b"));
+	QVERIFY(nTab >= 0);
+	QVERIFY(qobject_cast<QueryPageBase*>(box.queryTabs()->widget(nTab))
+		->isLocked());
+	QCOMPARE(box.callTrees().size(), 1);
+	const auto& dictNodes = box.callTrees().at(0)->m_pGraphWidget->getNodes();
+	QCOMPARE(dictNodes.size(), 2);
+	QVERIFY(dictNodes.contains(QStringLiteral("<global>")));
+	QVERIFY(dictNodes.contains(QStringLiteral("Foo::bar")));
 }
 
 /**

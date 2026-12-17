@@ -25,95 +25,143 @@
  *
  ***************************************************************************/
 
-#include <QByteArray>
-#include <QString>
+#include <QStringDecoder>
 #include "encoder.h"
 
-#define CHAR_TO_HEX(c)		((c) < 0xA ? '0' + (c) : ('A' - 0xA) + (c))
-#define HEX_TO_CHAR(h)		((h) >= 'A' ? (h) - ('A' - 0xA) : (h) - '0')
+namespace
+{
+/**
+ * @param	ch	A character written by Encoder::encode() or by KScope 1.6
+ * @return	The value of the digit (0-15)
+ */
+int digitValue(QChar ch)
+{
+	const int nCode = ch.unicode();
+
+	// KScope 1.6 wrote the characters before '0' ('(' to '/') for the high
+	// digits 8 to F
+	return (nCode >= 'A' ? nCode - 'A' + 0xA : nCode - '0') & 0xF;
+}
 
 /**
- * Class constructor.
+ * Determines whether a name is understood by dot and by the parser of saved
+ * call trees without quotes.
+ * @param	sName	The name to test
+ * @return	true for C identifiers that are not keywords, false otherwise
  */
-Encoder::Encoder() : m_pBuf(NULL), m_nBufLen(0)
+bool isPlainName(const QString& sName)
 {
+	static const char* const KEYWORDS[] = {"graph", "digraph", "subgraph",
+		"node", "edge", "strict", "calltree", "callingtree"};
+
+	if (sName.isEmpty() || sName.at(0).isDigit())
+		return false;
+
+	for (const QChar ch : sName) {
+		if (ch.unicode() >= 0x80 ||
+			(!ch.isLetterOrNumber() && ch != QLatin1Char('_'))) {
+			return false;
+		}
+	}
+
+	// Keywords of dot have no case
+	for (const char* szKeyword : KEYWORDS) {
+		if (sName.compare(QLatin1String(szKeyword), Qt::CaseInsensitive) == 0)
+			return false;
+	}
+
+	return true;
 }
-	
-/**
- * Class destructor.
- */
-Encoder::~Encoder() { 
-	if (m_pBuf) 
-		delete[] m_pBuf; 
 }
-	
+
 /**
  * Encodes a string.
  * @param	str	The string to encode
- * @return	The hex-encoded ASCII string
+ * @return	The bytes of the string in UTF-8, as hexadecimal digits
  */
-const char* Encoder::encode(const QString& str)
+QByteArray Encoder::encode(const QString& str)
 {
-	const char* szStr;
-	int nLen, i, j;
-		
-	// Keep the Latin-1 bytes alive for the whole function (Qt 6 toLatin1()
-	// returns a temporary QByteArray)
-	const QByteArray baStr = str.toLatin1();
-	szStr = baStr.constData();
-	nLen = str.length();
-		
-	// Ensure the buffer is big enough to contain the result
-	resize((nLen * 2) + 1);
-		
-	// Encode the string
-	for (i = 0, j = 0; i < nLen; i++, j += 2) {
-		m_pBuf[j] = CHAR_TO_HEX(szStr[i] >> 4);
-		m_pBuf[j + 1] = CHAR_TO_HEX(szStr[i] & 0x0f);
-	}
-		
-	m_pBuf[j] = 0;
-	return m_pBuf;
+	return str.toUtf8().toHex().toUpper();
 }
-	
+
 /**
  * Decodes a string.
+ * KScope 1.6 wrote the bytes it had read from the source file. They are
+ * taken as Latin-1 if they are not valid UTF-8.
  * @param	str	The string to decode
- * @return	The decoded string.
+ * @return	The decoded string
  */
-const char* Encoder::decode(const QString& str)
+QString Encoder::decode(const QString& str)
 {
-	const char* szStr;
-	int nLen, i, j;
-		
-	const QByteArray baStr = str.toLatin1();
-	szStr = baStr.constData();
-	nLen = str.length();
-		
-	// Ensure the buffer is big enough to contain the result
-	nLen /= 2;
-	resize(nLen + 1);
-	
-	// Decode the string
-	for (i = 0, j = 0; i < nLen; i++, j += 2) {
-		m_pBuf[i] = HEX_TO_CHAR(szStr[j]) << 4;
-		m_pBuf[i] |= HEX_TO_CHAR(szStr[j + 1]);
+	QStringDecoder decoder(QStringDecoder::Utf8, QStringDecoder::Flag::Stateless);
+	QByteArray ba;
+	QString sResult;
+	qsizetype i;
+
+	ba.reserve(str.size() / 2);
+	for (i = 0; i + 1 < str.size(); i += 2) {
+		ba.append(static_cast<char>((digitValue(str.at(i)) << 4) |
+			digitValue(str.at(i + 1))));
 	}
-		
-	m_pBuf[i] = 0;
-	return m_pBuf;
+
+	sResult = decoder(ba);
+	return decoder.hasError() ? QString::fromLatin1(ba) : sResult;
 }
-	
+
 /**
- * Sets a new size to the buffer.
- * @param	nNewLen	The new size of the buffer
+ * Prepares the name of a function for a saved call tree or for dot.
+ * @param	sName	The name
+ * @return	The name itself if it is a C identifier, or the name in quotes
  */
-void Encoder::resize(int nNewLen)
+QString Encoder::quoteName(const QString& sName)
 {
-	if (m_nBufLen < nNewLen) {
-		if (m_pBuf)
-			delete[] m_pBuf;
-				
-		m_pBuf = new char[nNewLen];
+	if (isPlainName(sName))
+		return sName;
+
+	return QLatin1Char('"') + escape(sName) + QLatin1Char('"');
+}
+
+/**
+ * Prepares a text that is written between quotes.
+ * @param	str	The text
+ * @return	The text, with a backslash before quotes and backslashes
+ */
+QString Encoder::escape(const QString& str)
+{
+	QString sResult = str;
+
+	sResult.replace(QLatin1Char('\\'), QLatin1String("\\\\"));
+	sResult.replace(QLatin1Char('"'), QLatin1String("\\\""));
+	return sResult;
+}
+
+/**
+ * Restores a text that was found between quotes.
+ * @param	str	The text, without the quotes
+ * @return	The original text. A backslash before another character than a
+ *			quote or a backslash stays, as in files of earlier versions, and
+ *			a line that dot has broken is joined again
+ */
+QString Encoder::unescape(const QString& str)
+{
+	QString sResult;
+	qsizetype i;
+
+	sResult.reserve(str.size());
+	for (i = 0; i < str.size(); i++) {
+		if (str.at(i) == QLatin1Char('\\') && i + 1 < str.size()) {
+			const QChar chNext = str.at(i + 1);
+			if (chNext == QLatin1Char('\n')) {
+				i++;
+				continue;
+			}
+
+			if (chNext == QLatin1Char('"') || chNext == QLatin1Char('\\'))
+				i++;
+		}
+
+		sResult += str.at(i);
 	}
+
+	return sResult;
 }

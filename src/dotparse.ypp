@@ -12,7 +12,7 @@
 extern FILE* yyin;
 void yyrestart(FILE*);
 int yylex();
-void yyinit(CallTreeDlg*, FILE*, Encoder*);
+void yyinit(CallTreeDlg*, FILE*);
 void yyerror(const char*);
 
 static QMap<QString, QString> s_pMapAttr;
@@ -33,7 +33,6 @@ static TreeWidget* s_pTree;
 static GraphWidget* s_pGraph;
 static TreeWidget* s_pCallTree;
 static TreeWidget* s_pCallingTree;
-static Encoder* s_pEncoder;
 
 // Avoid compiler warnings
 #define YYENABLE_NLS 0
@@ -48,7 +47,7 @@ static Encoder* s_pEncoder;
 
 %token GRAPH DIGRAPH NODE NAME STRING NUMBER DIR_EDGE UNDIR_EDGE
 %token CALL_TREE CALLING_TREE
-%type <pText> NAME STRING NUMBER attr_val
+%type <pText> NAME STRING NUMBER attr_val func
 
 %start file
 
@@ -68,7 +67,7 @@ graph_type
 
 graph_desc_list
 	:
-	| graph_desc_entry graph_desc_list
+	| graph_desc_list graph_desc_entry
 	;
 
 graph_desc_entry
@@ -91,7 +90,7 @@ graph_attr
 	;
 	
 node_record
-	: NAME attributes ';'
+	: func attributes ';'
 		{
 			s_pGraph->addNode(*$1);
 			delete $1;
@@ -100,7 +99,7 @@ node_record
 	;
 	
 edge_record
-	: NAME edge_type NAME attributes ';'
+	: func edge_type func attributes ';'
 		{
 			GraphWidget::CallData cd;
 			
@@ -108,13 +107,23 @@ edge_record
 			cd.m_sCallee = *$3;
 			cd.m_sFile = s_pMapAttr["kscope_file"];
 			cd.m_sLine = s_pMapAttr["kscope_line"];
-			cd.m_sText = s_pEncoder->decode(s_pMapAttr["kscope_text"]);
+			cd.m_sText = Encoder::decode(s_pMapAttr["kscope_text"]);
+			
+			// The edge of a multi-call node has no location
+			if (cd.m_sFile.isEmpty() && cd.m_sLine == QLatin1String("0"))
+				cd.m_sLine.clear();
+			
 			s_pGraph->addCall(cd);
 			
 			delete $1;
 			delete $3;
 			s_pMapAttr.clear();
 		}
+	;
+	
+func
+	: NAME
+	| STRING
 	;
 	
 edge_type
@@ -180,7 +189,7 @@ root_node
 	;
 
 root_tree_node
-	: NAME
+	: func
 		{
 			QTreeWidgetItem* pItem;
 			
@@ -192,7 +201,7 @@ root_tree_node
 	
 child_list
 	:
-	| child_node child_list
+	| child_list child_node
 	;
 	
 child_node
@@ -207,7 +216,7 @@ child_node
 	;
 
 tree_node
-	: NAME
+	: func
 		{
 			QTreeWidgetItem* pItem;
 			
@@ -226,13 +235,13 @@ tree_attributes
 			pItem = parentStackTop();
 			pItem->setText(1, s_pMapAttr["kscope_file"]);
 			pItem->setText(2, s_pMapAttr["kscope_line"]);
-			pItem->setText(3, s_pEncoder->decode(s_pMapAttr["kscope_text"]));
+			pItem->setText(3, Encoder::decode(s_pMapAttr["kscope_text"]));
 		}
 	;
 
 %%
 
-void yyinit(CallTreeDlg* pDlg, FILE* pFile, Encoder* pEnc)
+void yyinit(CallTreeDlg* pDlg, FILE* pFile)
 {
 	// Reset the state left by an earlier (possibly failed) parse, and restart
 	// the scanner on the new file (this also drops any buffered input)
@@ -243,7 +252,6 @@ void yyinit(CallTreeDlg* pDlg, FILE* pFile, Encoder* pEnc)
 	s_pCallTree = pDlg->m_pCalledWidget;
 	s_pCallingTree = pDlg->m_pCallingWidget;
 	s_pGraph = pDlg->m_pGraphWidget;
-	s_pEncoder = pEnc;
 }
 
 void yyerror(const char* szError)

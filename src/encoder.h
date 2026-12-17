@@ -28,26 +28,24 @@
 #ifndef __ENCODER_H
 #define __ENCODER_H
 
+#include <QByteArray>
+#include <QString>
+
 /**
- * Translates strings to hex-encoded ASCII, and vice-versa.
+ * Writes strings in the form used by saved call trees and by dot, and reads
+ * them back.
+ * Source lines are translated to hex-encoded ASCII. Names and paths stay
+ * readable: they are put in quotes if necessary.
  * @author Elad Lahav
  */
 class Encoder
 {
 public:
-	Encoder();
-	~Encoder();
-	const char* encode(const QString&);
-	const char* decode(const QString&);
-	
-private:
-	/** A buffer to contain the result of encoding/decoding. */
-	char* m_pBuf;
-	
-	/** The buffer's length. */
-	int m_nBufLen;
-
-	void resize(int);
+	static QByteArray encode(const QString&);
+	static QString decode(const QString&);
+	static QString quoteName(const QString&);
+	static QString escape(const QString&);
+	static QString unescape(const QString&);
 };
 
 #endif

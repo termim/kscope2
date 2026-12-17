@@ -127,7 +127,7 @@ public:
 	void addCall(const CallData&);
 	void addMultiCall(const QString&, bool);
 	void draw();
-	void save(FILE*);
+	void save(QTextStream&);
 	void save(const QString&);
 	void zoom(bool);
 	void setZoom(double);

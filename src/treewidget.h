@@ -28,9 +28,7 @@
 #ifndef TREEWIDGET_H
 #define TREEWIDGET_H
 
-#include <cstdio>
 #include "queryview.h"
-#include "encoder.h"
 
 class QTextStream;
 class QueryViewDriver;
@@ -60,7 +58,7 @@ public:
 	void setMode(Mode);
 	void setRoot(const QString&);
 	void queryRoot();
-	void save(FILE*);
+	void save(QTextStream&);
 	
 	QTreeWidgetItem* addRecord(const QString&, const QString&, const QString&,
 		const QString&, QTreeWidgetItem* pParent = nullptr) override;
@@ -73,7 +71,7 @@ private:
 	/** Runs queries and outputs the results as tree items. */
 	QueryViewDriver* m_pDriver;
 	
-	void saveItems(QTreeWidgetItem*, QTextStream&, Encoder&);
+	void saveItems(QTreeWidgetItem*, QTextStream&);
 
 private slots:
 	void slotQueryItem(QTreeWidgetItem*);

@@ -29,23 +29,22 @@
 #include <QCloseEvent>
 #include <QFile>
 #include <QFileDialog>
+#include <QSaveFile>
 #include <QShowEvent>
 #include <QStackedWidget>
+#include <QTextStream>
 #include <QToolButton>
 #include <KLocalizedString>
 #include "calltreedlg.h"
 #include "graphwidget.h"
 #include "treewidget.h"
-#include "encoder.h"
 #include "graphprefdlg.h"
+#include "sessionfile.h"
 
 Q_LOGGING_CATEGORY(lcCallTree, "kscope.calltree.dlg", QtInfoMsg)
 
 /** The currently supported version of saved call-tree files. */
 #define FILE_VERSION		5
-
-/** File Name index for the file name generation */
-int CallTreeDlg::s_nFileNameIndex = 0;
 
 /**
  * @return	The default view shared by all dialogues (writable)
@@ -142,11 +141,6 @@ void CallTreeDlg::setRoot(const QString& sFunc)
 {
 	m_sRoot = sFunc;
 	
-	// Generate unique file name to save call tree later
-	m_sFileName = sFunc;
-	m_sFileName.replace(' ', '_');
-	m_sFileName += QString::number(++s_nFileNameIndex);
-	
 	// Set the root item in all views
 	m_pGraphWidget->setRoot(sFunc);
 	m_pCalledWidget->setRoot(sFunc);
@@ -228,7 +222,7 @@ void CallTreeDlg::closeEvent(QCloseEvent* pEvent)
 	QWidget::closeEvent(pEvent);
 }
 
-extern void yyinit(CallTreeDlg*, FILE*, Encoder*);
+extern void yyinit(CallTreeDlg*, FILE*);
 extern int yyparse();
 
 /**
@@ -243,7 +237,10 @@ bool CallTreeDlg::load(const QString& sProjPath, const QString& sFileName)
 	QString sPath;
 	FILE* pFile;
 	int nVersion, nView, nResult;
-	Encoder enc;
+	
+	// The name comes from the project file
+	if (!SessionFile::isValidName(sFileName))
+		return false;
 	
 	// Create the full path name
 	sPath = sProjPath + "/" + sFileName;
@@ -271,7 +268,7 @@ bool CallTreeDlg::load(const QString& sProjPath, const QString& sFileName)
 	}
 	
 	// Read the call trees and the graph stored on this file
-	yyinit(this, pFile, &enc);
+	yyinit(this, pFile);
 	nResult = yyparse();
 		 
 	// Close the file
@@ -297,41 +294,57 @@ bool CallTreeDlg::load(const QString& sProjPath, const QString& sFileName)
 /**
  * Writes the contents of the call tree dialog to a call tree file.
  * This method is called for call trees before the owner project is
- * closed.
+ * closed. A call tree that has a file uses it again. If writing fails, the
+ * previous contents of the file are kept.
  * @param	sProjPath	The full path of the project directory
+ * @return	true if successful, false otherwise
  */
-void CallTreeDlg::store(const QString& sProjPath)
+bool CallTreeDlg::store(const QString& sProjPath)
 {
-	QString sPath;
-	FILE* pFile;
+	QString sFileName, sPath;
+	int nView;
 	
-	// Create the full file path
-	sPath = sProjPath + "/" + m_sFileName;
-	m_sFilePath = sPath;
+	// Get the file name to use
+	sFileName = m_sFileName;
+	if (sFileName.isEmpty())
+		sFileName = SessionFile::freeName(sProjPath, m_sRoot);
+	else
+		qCDebug(lcCallTree) << "file name used again:" << sFileName;
 	
 	// Open a file for writing (create if necessary)
-	pFile = fopen(QFile::encodeName(sPath).constData(), "w+");
-	if (pFile == nullptr) {
-		qCWarning(lcCallTree) << "cannot write" << sPath;
-		return;
+	sPath = sProjPath + "/" + sFileName;
+	QSaveFile file(sPath);
+	if (!file.open(QIODevice::WriteOnly)) {
+		qCWarning(lcCallTree) << "cannot write" << sPath << file.errorString();
+		return false;
 	}
+	
+	QTextStream str(&file);
 		
 	// Write header (a dialogue that was never shown has no checked view
 	// button: store the view it would show)
-	int nView = m_pViewButtons->checkedId();
+	nView = m_pViewButtons->checkedId();
 	if (nView < 0)
 		nView = m_nDefView;
-	fprintf(pFile, "VERSION=%d\n", FILE_VERSION);
-	fprintf(pFile, "View=%d\n", nView);
+	str << "VERSION=" << FILE_VERSION << "\n";
+	str << "View=" << nView << "\n";
 	
 	// Save the contents of all widgets
-	m_pCalledWidget->save(pFile);
-	m_pCallingWidget->save(pFile);
-	m_pGraphWidget->save(pFile);
+	m_pCalledWidget->save(str);
+	m_pCallingWidget->save(str);
+	m_pGraphWidget->save(str);
 	
-	// Close the file
-	fclose(pFile);
+	// Replace the previous file only if everything was written
+	str.flush();
+	if (str.status() != QTextStream::Ok || !file.commit()) {
+		qCWarning(lcCallTree) << "cannot write" << sPath << file.errorString();
+		return false;
+	}
+	
+	m_sFileName = sFileName;
+	m_sFilePath = sPath;
 	qCDebug(lcCallTree) << "stored" << sPath;
+	return true;
 }
 
 /**

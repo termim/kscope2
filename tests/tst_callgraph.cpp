@@ -27,6 +27,7 @@
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTemporaryDir>
+#include <QTextStream>
 #include <QTimer>
 #include <QToolTip>
 #include <QtTest>
@@ -93,6 +94,7 @@ private slots:
 	void nodeRect();
 	void layoutFromDot();
 	void realDot();
+	void realDotAnyName();
 	void showCalledOneEdgePerPair();
 	void selfLoopAndCycle();
 	void showCallingEdges();
@@ -449,6 +451,37 @@ void TestCallGraph::realDot()
 	QVERIFY(!pLoop->shape().isEmpty());
 }
 
+/**
+ * The real dot draws functions whose names are not C identifiers, at any zoom.
+ */
+void TestCallGraph::realDotAnyName()
+{
+	const QString sDot = QStandardPaths::findExecutable(QStringLiteral("dot"));
+	if (sDot.isEmpty())
+		QSKIP("dot not installed");
+
+	const QStringList slFuncs = {"<global>", "Foo::bar", "Foo::~Foo", "node",
+		"Graph", "operator new", "a  b", "a\"b", "c\\",
+		QStringLiteral("\u00e9"), QString(127, 'n') + ' ' + QString(130, 'm') +
+		"  " + QString(130, 'o')};
+	GraphWidget& g = *newGraph();
+	for (const QString& sFunc : slFuncs)
+		g.addCall({"main", sFunc, {}, {}, {}});
+	g.addMultiCall("main", true);
+	for (int i = 0; i < 15; i++)
+		g.zoom(false);
+
+	DotFrontend::setProgramPath(sDot);
+	QVERIFY(drawAndWait(g));
+	QCOMPARE(g.getNodes().size(), slFuncs.size() + 2);
+	for (const GraphNode* pNode : g.getNodes())
+		QVERIFY2(pNode->isVisible(), qPrintable(pNode->getFunc()));
+	for (const QString& sFunc : slFuncs) {
+		QVERIFY2(g.getNodes().value("main")->getOutEdges().value(sFunc)
+			->isVisible(), qPrintable(sFunc));
+	}
+}
+
 void TestCallGraph::showCalledOneEdgePerPair()
 {
 	GraphWidget& g = *newGraph();
@@ -702,22 +735,15 @@ void TestCallGraph::saveSession()
 		QStringLiteral("/src/main.c"), QStringLiteral("12"),
 		QStringLiteral("\tinit();") });
 
-	FILE* pFile = tmpfile();
-	QVERIFY(pFile);
-	g.save(pFile);
-	fflush(pFile);
-	rewind(pFile);
-	QByteArray ba;
-	char szBuf[256];
-	size_t nRead;
-	while ((nRead = fread(szBuf, 1, sizeof(szBuf), pFile)) > 0)
-		ba.append(szBuf, qsizetype(nRead));
-	fclose(pFile);
+	QString sSaved;
+	QTextStream str(&sSaved);
+	g.save(str);
 
-	const QStringList sl = QString::fromUtf8(ba).split(QLatin1Char('\n'));
+	const QStringList sl = sSaved.split(QLatin1Char('\n'));
 	QCOMPARE(sl.first(), QStringLiteral("digraph G {"));
 	QVERIFY2(sl.contains(QStringLiteral("\tmain->init [kscope_file=\"/src/main.c\","
-		"kscope_line=12,kscope_text=\"09696E697428293B\"];")), ba.constData());
+		"kscope_line=12,kscope_text=\"09696E697428293B\"];")),
+		qPrintable(sSaved));
 }
 
 void TestCallGraph::prefsApplied()

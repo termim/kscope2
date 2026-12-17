@@ -153,6 +153,9 @@ private Q_SLOTS:
 
 	void dot_data();
 	void dot();
+	void dotQuotedNames_data();
+	void dotQuotedNames();
+	void dotCutName();
 
 	void make_data();
 	void make();
@@ -430,6 +433,83 @@ void TestFrontends::dot()
 	QCOMPARE(size, expectedSize);
 	QCOMPARE(nodes, expectedNodes);
 	QCOMPARE(edges, expectedEdges);
+}
+
+void TestFrontends::dotQuotedNames_data()
+{
+	QTest::addColumn<int>("nChunk");
+	QTest::newRow("at once") << 0;
+	QTest::newRow("byte by byte") << 1;
+	QTest::newRow("7 bytes") << 7;
+}
+
+/**
+ * dot quotes names that are not identifiers, and breaks long ones with a
+ * backslash and a line end.
+ */
+void TestFrontends::dotQuotedNames()
+{
+	QFETCH(int, nChunk);
+	const QString sLong = QString(127, 'n') + " x" + QString(130, 'm') + "  y";
+	const QByteArray baLong = '"' + QByteArray(127, 'n') + " \\\nx" +
+		QByteArray(130, 'm') + "\\\n  y\"";
+	const QStringList slNames = {"Foo::bar", "operator new", "a\"b", "a\" b",
+		"c\\", " a  b ", "node", sLong, "plain"};
+	const QList<QByteArray> listQuoted = {"\"Foo::bar\"", "\"operator new\"",
+		"\"a\\\"b\"", "\"a\\\" b\"", "\"c\\\\\"", "\" a  b \"", "\"node\"",
+		baLong, "plain"};
+
+	QByteArray baData = "graph 1 2 3\n";
+	for (const QByteArray& ba : listQuoted) {
+		baData += "node " + ba + " 1 1 1 1 " + ba +
+			" filled box black \"#c0ff80\"\n";
+	}
+	for (const QByteArray& ba : listQuoted)
+		baData += "edge " + ba + " \"c\\\\\" 4 1 1 2 2 3 3 4 4 solid black\n";
+	baData += "stop\n";
+
+	DotFrontend::setProgramPath(sTrue);
+	TDot dt;
+	QStringList slNodes, slHeads, slTails;
+	connect(&dt, &DotFrontend::nodeReady, &dt,
+		[&slNodes](const QString& s, const QRect&) { slNodes << s; });
+	connect(&dt, &DotFrontend::edgeReady, &dt,
+		[&](const QString& sHead, const QString& sTail, const QPolygon& curve) {
+			slHeads << sHead;
+			slTails << sTail;
+			QCOMPARE(curve.size(), 4);
+		});
+	QVERIFY(dt.run(QStringLiteral("graph.dot"), 72, 72));
+	feedChunks(dt, baData, nChunk);
+	waitDone(dt);
+
+	QCOMPARE(slNodes, slNames);
+	QCOMPARE(slHeads, slNames);
+	QCOMPARE(slTails, QStringList(slNames.size(), "c\\"));
+}
+
+/**
+ * Output that ends inside a quoted name does not disturb the next run.
+ */
+void TestFrontends::dotCutName()
+{
+	DotFrontend::setProgramPath(sTrue);
+	TDot dt;
+	QStringList slNodes;
+	connect(&dt, &DotFrontend::nodeReady, &dt,
+		[&slNodes](const QString& s, const QRect&) { slNodes << s; });
+
+	QTest::ignoreMessage(QtWarningMsg,
+		QRegularExpression(QStringLiteral("dot: output ends inside a name")));
+	QVERIFY(dt.run(QStringLiteral("graph.dot"), 72, 72));
+	feedChunks(dt, "graph 1 2 3\nnode \"a b", 0);
+	waitDone(dt);
+	QCOMPARE(slNodes, QStringList());
+
+	QVERIFY(dt.run(QStringLiteral("graph.dot"), 72, 72));
+	feedChunks(dt, "graph 1 2 3\nnode  x 1 1 1 1 x filled\nstop\n", 0);
+	waitDone(dt);
+	QCOMPARE(slNodes, QStringList{"x"});
 }
 
 // --- make ---------------------------------------------------------------------

@@ -25,6 +25,7 @@
  *
  ***************************************************************************/
 
+#include <QFile>
 #include <QLoggingCategory>
 #include "calltreemanager.h"
 #include "calltreedlg.h"
@@ -52,6 +53,8 @@ CallTreeManager::~CallTreeManager()
 
 /** 
  * Saves all call trees into the project directory.
+ * A restored call tree that cannot be saved stays in the list as long as its
+ * previous file exists.
  * @param	sProjPath	The project's directory
  * @param	slFiles		Holds a list of saved file names, upon return
  */
@@ -60,11 +63,21 @@ void CallTreeManager::saveOpenDialogs(const QString& sProjPath,
 {
 	// Iterate over the open dialogues
 	for (CallTreeDlg* pDlg : std::as_const(m_lstDialogs)) {
-		pDlg->store(sProjPath);
+		if (!pDlg->store(sProjPath)) {
+			if (pDlg->getFileName().isEmpty() ||
+				!QFile::exists(sProjPath + "/" + pDlg->getFileName())) {
+				continue;
+			}
+			
+			qCDebug(lcCallTreeMgr) << "previous file kept:"
+				<< pDlg->getFileName();
+		}
+		
 		slFiles += pDlg->getFileName();
 	}
 	
-	qCDebug(lcCallTreeMgr) << "saved" << m_lstDialogs.size() << "call trees";
+	qCDebug(lcCallTreeMgr) << "saved" << slFiles.size() << "of"
+		<< m_lstDialogs.size() << "call trees";
 }
 
 /** 
@@ -76,9 +89,17 @@ void CallTreeManager::loadOpenDialogs(const QString& sProjPath,
 	const QStringList& slFiles)
 {
 	QStringList::ConstIterator itr;
+	QStringList slSeen;
 	CallTreeDlg *pDlg;
 	
 	for (itr = slFiles.begin(); itr != slFiles.end(); ++itr) {
+		// Two windows cannot share a file
+		if (slSeen.contains(*itr)) {
+			qCWarning(lcCallTreeMgr) << "call tree listed twice:" << *itr;
+			continue;
+		}
+		slSeen += *itr;
+		
 		// Create a new dialogue for this file
 		pDlg = addDialog();
 		

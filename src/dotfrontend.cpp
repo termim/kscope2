@@ -28,6 +28,7 @@
 #include <QFileInfo>
 #include <KLocalizedString>
 #include "dotfrontend.h"
+#include "encoder.h"
 
 QString DotFrontend::s_sProgramPath = QStringLiteral("dot");
 
@@ -83,6 +84,7 @@ bool DotFrontend::run(const QString& sFile, double dDpiX, double dDpiY)
 	// Initialize stdout parsing
 	m_state = Graph;
 	m_delim = All;
+	m_sQuoted.clear();
 
 	return true;
 }
@@ -119,6 +121,51 @@ void DotFrontend::setProgramPath(const QString& sPath)
 	qCDebug(lcFrontend) << "dot program:" << sPath;
 }
 
+/**
+ * Restores a text that dot has put in quotes.
+ * dot quotes names that are not identifiers. They may have white space, so
+ * that several tokens form one text. Long names are broken into lines.
+ * @param	sToken	The current token; holds the text without the quotes if it
+ *					is complete
+ * @param	delim	The delimiter that ends this token
+ * @return	true if the token can be used, false if more tokens are needed
+ */
+bool DotFrontend::joinQuoted(QString& sToken, ParserDelim delim)
+{
+	qsizetype nEnd, i;
+	
+	if (m_sQuoted.isEmpty() && !sToken.startsWith(QLatin1Char('"')))
+		return true;
+	
+	m_sQuoted += sToken;
+	
+	// The text ends with a quote that has no backslash of its own
+	nEnd = m_sQuoted.size() - 1;
+	for (i = nEnd; i > 0 && m_sQuoted.at(i - 1) == QLatin1Char('\\'); i--);
+	if (nEnd == 0 || m_sQuoted.at(nEnd) != QLatin1Char('"') ||
+		(nEnd - i) % 2 != 0) {
+		m_sQuoted += QLatin1Char(delim == Newline ? '\n' :
+			(delim == Tab ? '\t' : ' '));
+		m_bKeepEmpty = true;
+		return false;
+	}
+	
+	sToken = Encoder::unescape(m_sQuoted.mid(1, nEnd - 1));
+	m_sQuoted.clear();
+	m_bKeepEmpty = false;
+	return true;
+}
+
+/**
+ * Reports output that is not complete.
+ * Called when the process has terminated.
+ */
+void DotFrontend::finalize()
+{
+	if (!m_sQuoted.isEmpty())
+		qCWarning(lcFrontend) << "dot: output ends inside a name";
+}
+
 #define PAD	5
 
 /**
@@ -135,6 +182,10 @@ Frontend::ParseResult DotFrontend::parseStdout(QString& sToken,
 	ParseResult result = DiscardToken;
 	double dVal;
 	bool bOK;
+	
+	// Wait for the end of a quoted text
+	if (!joinQuoted(sToken, delim))
+		return DiscardToken;
 	
 	// Handle the token according to the current state
 	switch (m_state) {

@@ -24,6 +24,7 @@
 #include <QSignalSpy>
 #include <QStyledItemDelegate>
 #include <QTemporaryDir>
+#include <QTextStream>
 #include <QTimer>
 #include <QtTest>
 #include <KLocalizedString>
@@ -825,14 +826,10 @@ void TestQueryViews::treeSave()
 		tree.addRecord(QStringLiteral("init"), QStringLiteral("/src/main.c"),
 			QStringLiteral("12"), QStringLiteral("\tinit();"), tree.topLevelItem(0));
 
-		FILE* pFile = tmpfile();
-		QVERIFY(pFile);
-		tree.save(pFile);
-		fflush(pFile);
-		rewind(pFile);
-		QFile file;
-		QVERIFY(file.open(pFile, QIODevice::ReadOnly));
-		QCOMPARE(QString::fromUtf8(file.readAll()), QStringLiteral(
+		QString sSaved;
+		QTextStream str(&sSaved);
+		tree.save(str);
+		QCOMPARE(sSaved, QStringLiteral(
 			"calltree {\n"
 			"main\n"
 			"{\n"
@@ -842,35 +839,27 @@ void TestQueryViews::treeSave()
 			"}\n"
 			"}\n"
 			"}\n"));
-		file.close();
-		fclose(pFile);
 	}
 	{
 		// The calling tree uses its own block name
 		TreeWidget tree;
 		tree.setMode(TreeWidget::Calling);
 		tree.setRoot(QStringLiteral("main"));
-		FILE* pFile = tmpfile();
-		tree.save(pFile);
-		fflush(pFile);
-		rewind(pFile);
-		QFile file;
-		QVERIFY(file.open(pFile, QIODevice::ReadOnly));
-		QCOMPARE(QString::fromUtf8(file.readAll()),
+		QString sSaved;
+		QTextStream str(&sSaved);
+		tree.save(str);
+		QCOMPARE(sSaved,
 			QStringLiteral("callingtree {\nmain\n{\n}\n}\n"));
-		file.close();
-		fclose(pFile);
 	}
 	{
 		// A tree without a root writes nothing
 		TreeWidget tree;
-		FILE* pFile = tmpfile();
+		QString sSaved;
+		QTextStream str(&sSaved);
 		QTest::ignoreMessage(QtWarningMsg,
 			QRegularExpression(QStringLiteral("save: the tree has no root")));
-		tree.save(pFile);
-		fflush(pFile);
-		QCOMPARE(ftell(pFile), 0L);
-		fclose(pFile);
+		tree.save(str);
+		QVERIFY(sSaved.isEmpty());
 	}
 }
 

@@ -181,6 +181,11 @@ protected:
 		current delimiter is always skipped. */
 	bool m_bKeepIndent = false;
 	
+	/** true if every delimiter ends a token, which may be empty; false to take
+		successive delimiters as one. For output whose white space matters, such
+		as quoted text. */
+	bool m_bKeepEmpty = false;
+	
 	/** An error string produced if run() fails. */
 	QString m_sError;
 	

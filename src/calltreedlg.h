@@ -94,9 +94,12 @@ public:
 	
 	void setRoot(const QString&);
 	bool load(const QString&, const QString&);
-	void store(const QString&);
+	bool store(const QString&);
 	
-	/** Returns Call Tree filename */
+	/**
+	 * @return	The name of the file that holds this call tree, empty if it was
+	 *			neither loaded nor stored
+	 */
 	QString getFileName() const { return m_sFileName; }
 
 	static void setDefaultView(int);
@@ -167,9 +170,8 @@ private:
 	/** The root function. */
 	QString m_sRoot;
 	
-	/** A unique file name used for storing the call tree on a file.
-		The name is a combination of the root function and an incremented
-		index. */
+	/** The name of the file that holds the call tree in the project
+		directory, if there is one. */
 	QString m_sFileName;
 	
 	/** The full path of the file on which the call tree was saved 
@@ -181,9 +183,6 @@ private:
 	
 	/** true once the view has been applied, on the first show. */
 	bool m_bViewApplied = false;
-		
-	/** An index for the generating unique file names. */
-	static int s_nFileNameIndex;
 };
 
 #endif

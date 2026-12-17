@@ -116,6 +116,7 @@ bool Frontend::run(const QString& sName, const QStringList& slArgs,
 	m_nRecords = 0;
 	m_bKilled = false;
 	m_bInToken = false;
+	m_bKeepEmpty = false;
 	m_baToken.clear();
 	
 	// Setup the command line
@@ -217,8 +218,9 @@ void Frontend::removeRecord()
 
 /**
  * Extracts a delimited token from the given buffer.
- * Leading whitespace is skipped, unless m_bKeepIndent is set. Whitespace characters that are not part of the
- * current delimiter set belong to the token. The bytes of an
+ * Leading whitespace is skipped, unless m_bKeepIndent or m_bKeepEmpty is set.
+ * Whitespace characters that are not part of the current delimiter set belong
+ * to the token. The bytes of an
  * unfinished token are kept until a delimiter arrives, so a token may span any
  * number of output chunks; it is decoded only when complete.
  * @param	pBuf		The buffer to read from; advanced past the consumed bytes
@@ -262,7 +264,7 @@ bool Frontend::tokenize(const char*& pBuf, qsizetype& nSize, QString& sResult,
 			bWhiteSpace = false;
 		}
 
-		if (m_bInToken && bDelim) {
+		if ((m_bInToken || m_bKeepEmpty) && bDelim) {
 			// The token is complete
 			m_bInToken = false;
 			sResult = QString::fromLocal8Bit(m_baToken);

@@ -25,11 +25,14 @@
  *
  ***************************************************************************/
 
+#include <algorithm>
 #include <cmath>
 #include <QDir>
 #include <QFile>
+#include <QFontInfo>
 #include <QGraphicsScene>
 #include <QHelpEvent>
+#include <QLocale>
 #include <QMenu>
 #include <QMessageBox>
 #include <QMouseEvent>
@@ -73,6 +76,22 @@ static QString& sharedOrientation()
 {
 	static QString sOrient = QStringLiteral("TB");
 	return sOrient;
+}
+
+/**
+ * Determines whether a name is that of a multi-call node.
+ * @param	sName	The name of a node
+ * @return	true for names made by addMultiCall(), false otherwise
+ */
+static bool isMultiCallName(const QString& sName)
+{
+	if (sName.size() != 4 || sName.at(0) != QLatin1Char('0'))
+		return false;
+
+	return std::all_of(sName.begin() + 1, sName.end(), [](QChar ch) {
+		return (ch >= QLatin1Char('0') && ch <= QLatin1Char('9')) ||
+			(ch >= QLatin1Char('a') && ch <= QLatin1Char('f'));
+	});
 }
 
 /**
@@ -239,7 +258,10 @@ void GraphWidget::setRoot(const QString& sFunc)
 
 /**
  * Locates a node by its name and, if one does not exist, creates a new node.
- * @param	sFunc	The name of a function
+ * @param	sFunc		The name of a function
+ * @param	bMultiCall	true to create a multi-call node. A name of the form that
+ *						addMultiCall() uses has the same effect: no function
+ *						has such a name, but nodes of saved graphs do
  * @return	The node corresponding to the given name
  */
 GraphNode* GraphWidget::addNode(const QString& sFunc, bool bMultiCall)
@@ -249,6 +271,7 @@ GraphNode* GraphWidget::addNode(const QString& sFunc, bool bMultiCall)
 	// Look for a node with the given name
 	if ((pNode = m_dictNodes.value(sFunc)) == nullptr) {
 		// Node not found, create it
+		bMultiCall = bMultiCall || isMultiCallName(sFunc);
 		pNode = new GraphNode(sFunc, bMultiCall);
 		m_dictNodes.insert(sFunc, pNode);
 		m_pScene->addItem(pNode);
@@ -297,9 +320,14 @@ void GraphWidget::addMultiCall(const QString& sFunc, bool bCalled)
 	// Create a unique name for the new node.
 	// The name is of the form 0XXX, where XXX is a hexadecimal number. 
 	// We assume that no function starts with a digit, and that there are no
-	// more than 0xfff multi-call nodes in the graph.
-	sMulti = QString::asprintf("0%.3x", m_nMultiCallNum);
-	m_nMultiCallNum = (m_nMultiCallNum + 1) & 0xfff;
+	// more than 0xfff multi-call nodes in the graph. A saved graph may already
+	// use some of the names.
+	for (int i = 0; i <= 0xfff; i++) {
+		sMulti = QString::asprintf("0%.3x", m_nMultiCallNum);
+		m_nMultiCallNum = (m_nMultiCallNum + 1) & 0xfff;
+		if (!m_dictNodes.contains(sMulti))
+			break;
+	}
 	
 	// Find the relevant nodes (create new nodes if necessary)
 	if (bCalled) {
@@ -380,14 +408,12 @@ void GraphWidget::draw()
 }
 
 /**
- * Stores a graph on a file.
- * The file uses the dot language to describe the graph.
- * @param	pFile	An open file to write to
+ * Writes a graph to the given stream, with the information on every call.
+ * The graph is described in the dot language.
+ * @param	str	The stream to write to
  */
-void GraphWidget::save(FILE* pFile)
+void GraphWidget::save(QTextStream& str)
 {
-	// Write the graph using the dot language
-	QTextStream str(pFile, QIODevice::WriteOnly);
 	write(str, "digraph", "->", true);
 }
 
@@ -715,16 +741,21 @@ void GraphWidget::write(QTextStream& str, const QString& sType,
 {
 	QFont font;
 	GraphEdge* pEdge;
-	Encoder enc;
+	int nPoints;
 	
+	// A font may have its size in pixels
 	font = defaultPrefs().font;
+	nPoints = font.pointSize();
+	if (nPoints <= 0)
+		nPoints = QFontInfo(font).pointSize();
 
 	// Header
 	str << sType << " G {\n";
 	
-	// Graph attributes
+	// Graph attributes (dot does not understand numbers with an exponent)
 	str << "\tgraph [rankdir=" << orientation() << ", "
-		<< "kscope_zoom=" << m_dZoom 
+		<< "kscope_zoom=" << QString::number(m_dZoom, 'f',
+			QLocale::FloatingPointShortest)
 		<< "];\n";
 	
 	// Default node attributes
@@ -733,8 +764,8 @@ void GraphWidget::write(QTextStream& str, const QString& sType,
 		<< "\", "
 		<< "fontcolor=\"" << defaultPrefs().clrText.name()
 		<< "\", "
-		<< "fontname=\"" << font.family() << "\", "
-		<< "fontsize=" << QString::number(font.pointSize())
+		<< "fontname=\"" << Encoder::escape(font.family()) << "\", "
+		<< "fontsize=" << nPoints
 		<< "];\n";
 	
 	// Iterate over all nodes, in the order of their names: the layout depends
@@ -744,7 +775,7 @@ void GraphWidget::write(QTextStream& str, const QString& sType,
 	for (const QString& sNode : std::as_const(slNodes)) {
 		// Write a node
 		GraphNode* pNode = m_dictNodes.value(sNode);
-		str << "\t" << pNode->getFunc() << ";\n";
+		str << "\t" << Encoder::quoteName(pNode->getFunc()) << ";\n";
 		
 		// Iterate over all edges leaving this node		
 		const QHash<QString, GraphEdge*>& dictEdges = pNode->getOutEdges();
@@ -752,15 +783,17 @@ void GraphWidget::write(QTextStream& str, const QString& sType,
 		slEdges.sort();
 		for (const QString& sEdgeKey : std::as_const(slEdges)) {
 			pEdge = dictEdges.value(sEdgeKey);
-			str << "\t" << pEdge->getHead()->getFunc() << sEdge
-				<< pEdge->getTail()->getFunc();
+			str << "\t" << Encoder::quoteName(pEdge->getHead()->getFunc())
+				<< sEdge << Encoder::quoteName(pEdge->getTail()->getFunc());
 				
 			// Write call information
 			if (bWriteCall) {
 				str << " ["
-					<< "kscope_file=\"" << pEdge->getFile() << "\","
+					<< "kscope_file=\"" << Encoder::escape(pEdge->getFile())
+					<< "\","
 					<< "kscope_line=" << pEdge->getLine() << ","
-					<< "kscope_text=\"" << enc.encode(pEdge->getText()) << "\"" 
+					<< "kscope_text=\"" << Encoder::encode(pEdge->getText())
+					<< "\""
 					<< "]";
 			}
 			

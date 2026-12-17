@@ -76,6 +76,7 @@ signals:
 	
 protected:
 	virtual ParseResult parseStdout(QString&, ParserDelim);
+	virtual void finalize();
 
 private:
 	/** The dot executable (set by the application from its configuration). */
@@ -86,6 +87,9 @@ private:
 	int m_nCurveSize = 0, m_nCurveCount = 0;
 	QPolygon m_arrCurve;
 	QString m_sNode, m_sEdgeHead, m_sEdgeTail;
+	
+	/** The beginning of a quoted text whose end was not read yet. */
+	QString m_sQuoted;
 	
 	/** State values for the parser state machine. */
 	enum ParserState { Graph, GraphScale, GraphWidth, GraphHeight,
@@ -101,6 +105,8 @@ private:
 	
 	/** The vertical DPI value of the graph widget. */
 	double m_dDpiY;
+	
+	bool joinQuoted(QString&, ParserDelim);
 };
 
 #endif

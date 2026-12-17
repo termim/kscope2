@@ -98,8 +98,21 @@ private slots:
 	void managerSaveLoad();
 	void prefDialog();
 	void progressDlg();
+	void saveAnyName_data();
+	void saveAnyName();
+	void saveAnyCall_data();
+	void saveAnyCall();
+	void saveZoomAndFont_data();
+	void saveZoomAndFont();
+	void saveMultiCall();
+	void loadLargeTree();
+	void loadUnquotedNames();
+	void restoredNameKept();
+	void foreignNamesRefused();
+	void failedStoreKeepsFile();
 
 private:
+	void useEmptyLayout();
 	void checkDocExample(CallTreeDlg& d);
 
 	QTemporaryDir m_dir;
@@ -136,6 +149,8 @@ void TestCallTree::initTestCase()
 
 void TestCallTree::cleanup()
 {
+	qputenv("KSCOPE_FAKE_DOT_OUT",
+		m_dir.filePath(QStringLiteral("main-init.plain")).toLocal8Bit());
 	CallTreeDlg::setDefaultView(0);
 	GraphWidget::setDefaultPrefs(GraphPrefs());
 	GraphWidget::setOrientation(QStringLiteral("TB"));
@@ -474,6 +489,354 @@ void TestCallTree::progressDlg()
 	QVERIFY(p.findChildren<QPushButton*>().isEmpty());
 	QCOMPARE(p.labelText(), QStringLiteral("text"));
 	QCOMPARE(p.windowTitle(), QStringLiteral("KScope"));
+}
+
+/**
+ * Makes the fake dot report a graph without nodes, for tests whose functions
+ * are not main and init.
+ */
+void TestCallTree::useEmptyLayout()
+{
+	const QString sPlain = m_dir.filePath(QStringLiteral("empty.plain"));
+
+	QVERIFY(writeFile(sPlain, "graph 1 1 1\nstop\n"));
+	qputenv("KSCOPE_FAKE_DOT_OUT", sPlain.toLocal8Bit());
+}
+
+/**
+ * Names of functions, also those that are not C identifiers.
+ */
+void TestCallTree::saveAnyName_data()
+{
+	QTest::addColumn<QString>("sFunc");
+
+	QTest::newRow("C name") << "main";
+	QTest::newRow("global") << "<global>";
+	QTest::newRow("method") << "Foo::bar";
+	QTest::newRow("destructor") << "Foo::~Foo";
+	QTest::newRow("operator") << "operator new";
+	QTest::newRow("two spaces") << "a  b";
+	QTest::newRow("node") << "node";
+	QTest::newRow("Graph") << "Graph";
+	QTest::newRow("calltree") << "calltree";
+	QTest::newRow("slash") << "a/b";
+	QTest::newRow("quote") << "a\"b";
+	QTest::newRow("backslash") << "c\\";
+	QTest::newRow("not ASCII") << QStringLiteral("\u00e9t\u00e9");
+	QTest::newRow("300 characters") << QString(300, 'x');
+}
+
+/**
+ * The trees and the graph come back for any function name.
+ */
+void TestCallTree::saveAnyName()
+{
+	QFETCH(QString, sFunc);
+	QTemporaryDir dir;
+
+	QVERIFY(dir.isValid());
+	useEmptyLayout();
+	CallTreeDlg d1;
+	d1.setRoot(sFunc);
+	d1.m_pGraphWidget->addCall({sFunc, "init", "/src/main.c", "12", "init();"});
+	d1.m_pGraphWidget->addCall({"init", sFunc, "/src/init.c", "7", "again();"});
+	d1.m_pCalledWidget->addRecord("init", "/src/main.c", "12", "init();",
+		d1.m_pCalledWidget->topLevelItem(0));
+	d1.m_pCalledWidget->addRecord(sFunc, "/src/init.c", "7", "again();",
+		d1.m_pCalledWidget->topLevelItem(0)->child(0));
+	d1.store(dir.path());
+
+	CallTreeDlg d2;
+	QVERIFY(d2.load(dir.path(), d1.getFileName()));
+	QStringList slNodes = d2.m_pGraphWidget->getNodes().keys();
+	slNodes.sort();
+	QStringList slExpected = {sFunc, "init"};
+	slExpected.sort();
+	QCOMPARE(slNodes, slExpected);
+	const GraphEdge* pEdge = d2.m_pGraphWidget->getNodes().value("init")
+		->getOutEdges().value(sFunc);
+	QVERIFY(pEdge != nullptr);
+	QCOMPARE(pEdge->getFile(), QString("/src/init.c"));
+	QCOMPARE(pEdge->getLine(), 7u);
+	QVERIFY(d2.m_pGraphWidget->getNodes().value(sFunc)->getOutEdges()
+		.contains("init"));
+
+	const QTreeWidgetItem* pRoot = d2.m_pCalledWidget->topLevelItem(0);
+	QCOMPARE(pRoot->text(0), sFunc);
+	QCOMPARE(pRoot->childCount(), 1);
+	QCOMPARE(pRoot->child(0)->childCount(), 1);
+	QCOMPARE(pRoot->child(0)->child(0)->text(0), sFunc);
+	QCOMPARE(d2.m_pCallingWidget->topLevelItem(0)->text(0), sFunc);
+}
+
+/**
+ * Paths and source lines of calls.
+ */
+void TestCallTree::saveAnyCall_data()
+{
+	QTest::addColumn<QString>("sFile");
+	QTest::addColumn<QString>("sText");
+
+	QTest::newRow("plain") << "/src/main.c" << "\tinit(\"a\");";
+	QTest::newRow("quote in path") << "/src/a\"b.c" << "init();";
+	QTest::newRow("backslash in path") << "/src/a\\b\\" << "init();";
+	QTest::newRow("path not ASCII") << QStringLiteral("/src/\u00e9.c") << "init();";
+	QTest::newRow("Latin text") << "/src/main.c"
+		<< QStringLiteral("init(\"\u00e9\u00df\");");
+	QTest::newRow("Cyrillic text") << "/src/main.c"
+		<< QStringLiteral("init(\"\u0434\u0430\");");
+	QTest::newRow("no text") << "/src/main.c" << "";
+}
+
+/**
+ * The path and the source line of a call come back in the tree and the graph.
+ */
+void TestCallTree::saveAnyCall()
+{
+	QFETCH(QString, sFile);
+	QFETCH(QString, sText);
+	QTemporaryDir dir;
+
+	QVERIFY(dir.isValid());
+	CallTreeDlg d1;
+	d1.setRoot("main");
+	d1.m_pGraphWidget->addCall({"main", "init", sFile, "12", sText});
+	d1.m_pCalledWidget->addRecord("init", sFile, "12", sText,
+		d1.m_pCalledWidget->topLevelItem(0));
+	d1.store(dir.path());
+
+	CallTreeDlg d2;
+	QVERIFY(d2.load(dir.path(), d1.getFileName()));
+	const GraphEdge* pEdge = d2.m_pGraphWidget->getNodes().value("main")
+		->getOutEdges().value("init");
+	QVERIFY(pEdge != nullptr);
+	QCOMPARE(pEdge->getFile(), sFile);
+	QCOMPARE(pEdge->getLine(), 12u);
+	QCOMPARE(pEdge->getText(), sText);
+	const QTreeWidgetItem* pItem = d2.m_pCalledWidget->topLevelItem(0)->child(0);
+	QCOMPARE(pItem->text(1), sFile);
+	QCOMPARE(pItem->text(2), QString("12"));
+	QCOMPARE(pItem->text(3), sText);
+}
+
+/**
+ * Numbers of zoom steps (negative to zoom out) and sizes of the font.
+ */
+void TestCallTree::saveZoomAndFont_data()
+{
+	QTest::addColumn<int>("nSteps");
+	QTest::addColumn<int>("nPixels");
+
+	QTest::newRow("out once") << -1 << 0;
+	QTest::newRow("out 15 times") << -15 << 0;
+	QTest::newRow("in 21 times") << 21 << 0;
+	QTest::newRow("font in pixels") << 0 << 14;
+}
+
+/**
+ * The zoom comes back exactly, and a font with a size in pixels does no harm.
+ */
+void TestCallTree::saveZoomAndFont()
+{
+	QFETCH(int, nSteps);
+	QFETCH(int, nPixels);
+	QTemporaryDir dir;
+
+	QVERIFY(dir.isValid());
+	if (nPixels > 0) {
+		GraphPrefs prefs;
+		prefs.font.setPixelSize(nPixels);
+		GraphWidget::setDefaultPrefs(prefs);
+	}
+
+	CallTreeDlg d1;
+	d1.setRoot("main");
+	for (int i = 0; i < qAbs(nSteps); i++)
+		d1.m_pGraphWidget->zoom(nSteps > 0);
+	d1.store(dir.path());
+
+	CallTreeDlg d2;
+	QVERIFY(d2.load(dir.path(), d1.getFileName()));
+	QCOMPARE(d2.m_pGraphWidget->getZoom(), d1.m_pGraphWidget->getZoom());
+}
+
+/**
+ * Multi-call nodes come back as such, and new ones get other names.
+ */
+void TestCallTree::saveMultiCall()
+{
+	QTemporaryDir dir;
+
+	QVERIFY(dir.isValid());
+	useEmptyLayout();
+	CallTreeDlg d1;
+	d1.setRoot("main");
+	d1.m_pGraphWidget->addMultiCall("main", true);
+	d1.m_pGraphWidget->addMultiCall("main", false);
+	d1.store(dir.path());
+
+	CallTreeDlg d2;
+	QVERIFY(d2.load(dir.path(), d1.getFileName()));
+	const auto& dictNodes = d2.m_pGraphWidget->getNodes();
+	const auto countMulti = [&dictNodes]() {
+		return std::count_if(dictNodes.begin(), dictNodes.end(),
+			[](const GraphNode* pNode) { return pNode->isMultiCall(); });
+	};
+	QCOMPARE(dictNodes.size(), 3);
+	QCOMPARE(countMulti(), 2);
+	QVERIFY(!dictNodes.value("main")->isMultiCall());
+
+	d2.m_pGraphWidget->addMultiCall("main", true);
+	QCOMPARE(dictNodes.size(), 4);
+	QCOMPARE(countMulti(), 3);
+	QCOMPARE(dictNodes.value("main")->getOutEdges().size(), 2);
+}
+
+/**
+ * A tree can have more calls than the stack of the parser has places.
+ */
+void TestCallTree::loadLargeTree()
+{
+	const int nCalls = 12000;
+	QTemporaryDir dir;
+
+	QVERIFY(dir.isValid());
+	QByteArray ba = "VERSION=5\nView=0\ncalltree {\nmain\n{\n";
+	for (int i = 0; i < nCalls; i++) {
+		ba += "init [ kscope_file=\"/src/main.c\", kscope_line=" +
+			QByteArray::number(i + 1) + ", kscope_text=\"3A\"]\n{\n}\n";
+	}
+	ba += "}\n}\ncallingtree {\nmain\n{\n}\n}\ndigraph G {\n\tmain;\n}\n";
+	QVERIFY(writeFile(dir.filePath("main1"), ba));
+
+	CallTreeDlg d;
+	QVERIFY(d.load(dir.path(), "main1"));
+	QCOMPARE(d.m_pCalledWidget->topLevelItem(0)->childCount(), nCalls);
+}
+
+/**
+ * Files written before names were quoted.
+ */
+void TestCallTree::loadUnquotedNames()
+{
+	QTemporaryDir dir;
+
+	QVERIFY(dir.isValid());
+	useEmptyLayout();
+	QVERIFY(writeFile(dir.filePath("old1"),
+		"VERSION=5\nView=0\n"
+		"calltree {\nFoo::bar\n{\n"
+		"<global> [ kscope_file=\"/src/a.cpp\", kscope_line=3, "
+		"kscope_text=\"(/\"]\n{\n}\n}\n}\n"
+		"callingtree {\nFoo::bar\n{\n}\n}\n"
+		"digraph G {\n"
+		"\tgraph [rankdir=TB, kscope_zoom=3.05176e-05];\n"
+		"\tnode [shape=box, height=\"0.01\", fontsize=-1];\n"
+		"\t0000;\n\t00a1;\n"
+		"\t00a1->Foo::bar [kscope_file=\"\",kscope_line=0,kscope_text=\"\"];\n"
+		"\t<global>;\n"
+		"\t<global>->Foo::bar [kscope_file=\"/src/a.cpp\",kscope_line=3,"
+		"kscope_text=\"3A\"];\n"
+		"\tFoo::bar;\n"
+		"\tFoo::bar->0000 [kscope_file=\"\",kscope_line=0,kscope_text=\"\"];\n"
+		"}\n"));
+
+	CallTreeDlg d;
+	QVERIFY(d.load(dir.path(), "old1"));
+	const QTreeWidgetItem* pRoot = d.m_pCalledWidget->topLevelItem(0);
+	QCOMPARE(pRoot->text(0), QString("Foo::bar"));
+	QCOMPARE(pRoot->child(0)->text(0), QString("<global>"));
+
+	const auto& dictNodes = d.m_pGraphWidget->getNodes();
+	QStringList slNodes = dictNodes.keys();
+	slNodes.sort();
+	QCOMPARE(slNodes, (QStringList{"0000", "00a1", "<global>", "Foo::bar"}));
+	QVERIFY(dictNodes.value("0000")->isMultiCall());
+	QVERIFY(dictNodes.value("00a1")->isMultiCall());
+	QVERIFY(!dictNodes.value("<global>")->isMultiCall());
+	QCOMPARE(dictNodes.value("<global>")->getOutEdges().value("Foo::bar")
+		->getText(), QString(":"));
+}
+
+/**
+ * A window for the function of a restored one gets another file, and the
+ * restored one keeps its own.
+ */
+void TestCallTree::restoredNameKept()
+{
+	QTemporaryDir dir;
+	CallTreeManager mgr(nullptr);
+	QStringList slFiles;
+
+	QVERIFY(dir.isValid());
+	QVERIFY(QFile::copy(fixture(QStringLiteral("tests/fixtures/calltree/main1")),
+		dir.filePath("main1")));
+	// Listed twice: one window
+	QTest::ignoreMessage(QtWarningMsg, QRegularExpression("listed twice"));
+	mgr.loadOpenDialogs(dir.path(), {"main1", "main1"});
+	QCOMPARE(visibleCallTrees().size(), 1);
+	mgr.addDialog()->setRoot("main");
+	mgr.addDialog()->setRoot("main");
+	mgr.saveOpenDialogs(dir.path(), slFiles);
+	QCOMPARE(slFiles, (QStringList{"main1", "main2", "main3"}));
+	mgr.closeAll();
+
+	mgr.loadOpenDialogs(dir.path(), slFiles);
+	const QList<CallTreeDlg*> list = visibleCallTrees();
+	QCOMPARE(list.size(), 3);
+	int nChildren = 0;
+	for (const CallTreeDlg* pDlg : list)
+		nChildren += pDlg->m_pCalledWidget->topLevelItem(0)->childCount();
+	QCOMPARE(nChildren, 1);
+}
+
+/**
+ * Names that lead out of the project directory are refused.
+ */
+void TestCallTree::foreignNamesRefused()
+{
+	QTemporaryDir dir;
+
+	QVERIFY(dir.isValid());
+	QVERIFY(QDir(dir.path()).mkdir("project"));
+	QVERIFY(QFile::copy(fixture(QStringLiteral("tests/fixtures/calltree/main1")),
+		dir.filePath("main1")));
+	CallTreeDlg d;
+	QTest::ignoreMessage(QtWarningMsg, QRegularExpression("file name refused"));
+	QVERIFY(!d.load(dir.filePath("project"), "../main1"));
+}
+
+/**
+ * If a window cannot be stored, a restored one keeps its file and its place in
+ * the session. A new one is not listed.
+ */
+void TestCallTree::failedStoreKeepsFile()
+{
+	const QString sFixture = fixture(
+		QStringLiteral("tests/fixtures/calltree/main1"));
+	QTemporaryDir dir;
+	CallTreeManager mgr(nullptr);
+	QStringList slFiles;
+
+	QVERIFY(dir.isValid());
+	QVERIFY(writeFile(dir.filePath("main1"), readFile(sFixture)));
+	mgr.loadOpenDialogs(dir.path(), {"main1"});
+	mgr.addDialog()->setRoot("init");
+
+	const QFile::Permissions perms = QFile::permissions(dir.path());
+	QVERIFY(QFile::setPermissions(dir.path(),
+		QFile::ReadOwner | QFile::ExeOwner));
+	if (QFileInfo(dir.path()).isWritable()) {
+		QVERIFY(QFile::setPermissions(dir.path(), perms));
+		QSKIP("the user can write everywhere");
+	}
+
+	QTest::ignoreMessage(QtWarningMsg, QRegularExpression("cannot write.*main1"));
+	QTest::ignoreMessage(QtWarningMsg, QRegularExpression("cannot write.*init1"));
+	mgr.saveOpenDialogs(dir.path(), slFiles);
+	QVERIFY(QFile::setPermissions(dir.path(), perms));
+	QCOMPARE(slFiles, QStringList{"main1"});
+	QCOMPARE(readFile(dir.filePath("main1")), readFile(sFixture));
 }
 
 QTEST_MAIN(TestCallTree)
