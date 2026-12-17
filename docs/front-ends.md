@@ -117,11 +117,12 @@ backslash as an escape and splits the default arguments (`DEF_CTAGS_COMMAND`) wr
 ## Tests
 
 `tests/tst_frontends.cpp` feeds recorded tool output to the real parsers, in pieces of one
-byte, of seven bytes and as a whole. `tests/tst_sessionfile.cpp` checks the names of
-session files. The first test also checks the arguments of each tool, and runs
+byte, of seven bytes and as a whole. It also checks the arguments of each tool, and runs
 the real cscope and make on a copy of the sample project. The recorded output is in
 `tests/tooldata/fixtures/`; `tests/fixtures/old-tools/` has that of GNU make 3.81 and
 Exuberant Ctags 5.7, which differs from today's.
+
+`tests/tst_sessionfile.cpp` checks the names of session files.
 
 ## See also
 
