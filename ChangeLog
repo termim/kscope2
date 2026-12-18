@@ -33,6 +33,12 @@
   files
 * New: Images that are opened in the file tree or with File > Open are shown, read only,
   in a tab beside the editors
+* New: KScope checks Cscope, Ctags and Dot itself; the kscope_config script is gone.
+  If a program fails its check at start-up, the preferences open on the Programmes page
+  with the failed programs marked, instead of a message box. "Guess" shows each step of
+  the checks. OK and Apply check the paths as typed and show why one fails.
+  Without a working program, KScope runs without its features and tells so when an
+  action needs it
 * Improved: Output of the external tools is read in the character set of the locale, such
   as UTF-8
 * Improved: Accurate progress for building the database and for queries

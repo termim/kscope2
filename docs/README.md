@@ -7,7 +7,7 @@ These pages describe how KScope is built and how its parts work. The user handbo
 |---------------------------------------------|------------------------------------------------------------------------|
 | [Building and testing](building.md)         | Requirements, build, options, dependencies, tests                      |
 | [File formats and tools](formats.md)        | Project and settings files, saved pages, tool command lines and output |
-| [Tool front-ends](front-ends.md)            | How cscope, ctags, dot, make and `kscope_config` are run and parsed    |
+| [Tool front-ends](front-ends.md)            | How cscope, ctags, dot and make are checked, run and parsed            |
 | [Projects and scanning](project.md)         | Project classes, errors, the source tree scanner                       |
 | [Forms and dialogs](forms.md)               | Designer forms, the dialog pattern, path and history fields            |
 | [Lists and query pages](item-views.md)      | Query views, file and tag lists, list settings                         |

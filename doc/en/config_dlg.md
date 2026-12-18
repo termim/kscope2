@@ -6,21 +6,22 @@ The dialogue is composed of several pages, each of which handles a different set
 
 ## The Programmes Page
 
-KScope serves as a front-end to several console-based programmes: Cscope, Ctags and Dot (which is part of the Graphviz suite). Since KScope invokes these programmes directly, without using a shell, it cannot determine their paths. Therefore, it is required to inform KScope of the paths where the relevant executable files reside. Note that KScope needs the full path to each programme, along with the name of the executable.
+KScope serves as a front-end to several console-based programmes: Cscope, Ctags and Dot
+(which is part of the Graphviz suite). KScope runs these programmes directly, without a
+shell. Enter the full path of each programme, or leave a field empty to let KScope look
+for the programme in the directories of your `PATH`.
 
-Another parameter required by KScope is whether Cscope supports the `-v` command line option. This is a relatively new feature, added to Cscope in version 15.5. It allows KScope to display accurate progress information during time-consuming operations, such as building the cross-reference database, or running a long query. It is highly recommended that you upgrade Cscope to a version that supports the `-v` option, as the user experience of KScope is much improved with it. However, if you choose to use an older version of Cscope, make sure the check-box for using the `-v` option is cleared.
+KScope checks each programme before it uses it:
 
-You can determine whether your version of Cscope supports this option by running `cscope -h`.
+| Programme | Names looked for                                         | Check                                                                               |
+|-----------|----------------------------------------------------------|-------------------------------------------------------------------------------------|
+| Cscope    | `cscope`                                                 | `cscope -V` prints a version; `cscope -h` tells whether `-v` and `-D` are supported |
+| Ctags     | `exctags`, `ctags-exuberant`, `exuberant-ctags`, `ctags` | `ctags --help` lists `--excmd=number` (Exuberant or Universal Ctags)                |
+| Dot       | `dot`                                                    | `dot -Tplain` lays out a small graph                                                |
 
-The easiest way to configure programme paths is by using the automated script provided
-with KScope. This script can be activated by clicking the **Guess...** button. Once
-invoked, the script looks for the required programmes (using the shell's `which` utility).
-The script also makes sure that the found executables adhere to the standards required by
-KScope (e.g., that Ctags is the one provided by Exuberant-Ctags and that Dot supports the
-`-Tplain` command-line option). KScope uses the results of the script to adjust the values
-in the dialogue's controls. If the script cannot be started, the page says so.
-
-> **Note:** The script will not override paths already set by the user. Instead, it will only verify the validity of these paths. For the script to determine paths automatically, the relevant text fields in the dialogue need to be cleared.
+If Cscope supports `-v`, KScope uses it to show the progress of long operations, such as
+building the cross-reference database or running a long query. It was added in Cscope
+15.5; a newer Cscope is recommended.
 
 The paths are completed while you type them, as described in
 [Completing Paths](projects.md#completing-paths). Only paths are offered, not the names of
@@ -30,25 +31,37 @@ programmes that the shell would find.
 
 - **Cscope Path**
 
-  The full path of the Cscope executable. The name of this executable must be `cscope`.
-
-- **Use verbose mode (-v)**
-
-  Instructs Cscope to produce verbose progress output, by appending `-v` to the command line.
+  The full path of the Cscope executable.
 
 - **Ctags Path**
 
-  The full path of the Ctags executable. The name of this executable must contain the string `ctags`.
+  The full path of the Ctags executable.
 
 - **Dot Path**
 
-  The full path of the Dot executable. The name of this executable must be `dot`.
+  The full path of the Dot executable.
 
 - **Guess**
 
-  Runs a script which attempts to determine the previous values automatically. This script should work in most cases, by may fail to correctly obtain some or all of the values.
+  Checks the three programmes: the path in each field first, then the names in the table
+  above, in your `PATH`. A programme that passes the check replaces the text of its field.
+  The text area below shows each step of the checks.
 
-If the file names on your system do not conform to the limitations described above, please create symbolic links to the executables.
+**OK** and **Apply** check the three programmes with the paths as you typed them. A path
+that fails stays in its field, even if a working programme is in your `PATH`; Guess takes
+that one. An empty field is looked up by the names above, and the programme found goes
+into it. If a programme fails, nothing is applied and the dialogue stays open on this
+page: the text area shows the error in red, and the label of the field shows a red cross.
+Its tooltip says "Not found" or "Could not be verified". The cross and the error go away
+when you edit the field. **Cancel** changes nothing, also after Guess.
+
+When KScope starts, it checks the programmes with the saved paths. A saved path is used as
+it is; an empty field is looked up by the names above. If a programme fails, this page
+opens with the failed programmes marked. If you close it with **Cancel**, KScope works
+without the features of those programmes: without Cscope there are no queries and no
+database, without Ctags no tag lists, and without Dot no call graphs. An action that needs
+such a programme tells you "Configure Cscope first: Settings > Configure KScope >
+Programmes." (for Ctags and Dot only once).
 
 ## The Colours Page
 

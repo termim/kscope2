@@ -352,7 +352,7 @@ Rebuild: cscope -b [-v] [-k] [-q] [-c] [-D]
 - `<type>` is a number from the table in [section 4](#4-saved-query-pages). `-C` ignores
   the case.
 - `-k`, `-q`, `-c` and `-D` come from the project options. `-v` and `-D` are only used if
-  [kscope_config](#65-kscope_config) finds that cscope has them.
+  [the check of cscope](#65-checks-of-the-tools) finds that cscope has them.
 
 Output of a query with `-v`:
 
@@ -474,29 +474,25 @@ A file or directory name can only contain letters, digits, `_`, `.`, `-` and `/`
 
 All other text is shown as it was printed, with its indentation. Empty lines are left out.
 
-### 6.5 `kscope_config`
+### 6.5 Checks of the tools
 
-The script finds the tools and their options. It is installed in `share/kscope/` and
-looked up in the [data directories](front-ends.md#data-files).
+KScope checks each tool at start-up and when the preferences are applied
+([BaseTool](front-ends.md#checks-of-the-tools)). Each program runs without a shell, in the
+current directory, and must end within 2 seconds.
 
-```text
-sh <path>/kscope_config [-co]
-```
+| Tool   | Command line                                    | Passes if                                                       |
+|--------|-------------------------------------------------|-----------------------------------------------------------------|
+| cscope | `cscope -V`                                     | The output has `version N.M` (`15.9`, `15.10`)                  |
+| cscope | `cscope -h`                                     | Always; a line starting with `-v` or `-D` enables that option   |
+| ctags  | `ctags --help`                                  | The output has `--excmd=number`                                 |
+| dot    | `dot -Tplain`, input `digraph G {Hello->World}` | The exit code is 0 and a line of the output starts with `graph` |
 
-The variables `CSCOPE_PATH`, `CTAGS_PATH` and `DOT_PATH` name the tools; if one is empty,
-the script searches for it. With `-co`, only cscope is checked. The script prints one
-value per line:
-
-| Line | Value                               | After `ERROR`         |
-|------|-------------------------------------|-----------------------|
-| 1    | Path of cscope                      | Continues with line 5 |
-| 2    | Version of cscope                   | Continues with line 5 |
-| 3    | `Yes` if cscope has `-v`, else `No` |                       |
-| 4    | `Yes` if cscope has `-D`, else `No` |                       |
-| 5    | Path of ctags                       | Ends                  |
-| 6    | `Yes` if ctags has `--excmd=number` | Ends                  |
-| 7    | Path of dot                         | Ends                  |
-| 8    | `Yes` if dot has `-Tplain`          | Ends                  |
+- Standard output and standard error are read together. cscope 15.9 prints its version
+  and help on standard error, and ends `-h` with the exit code 1.
+- Of the exit codes, only that of dot is checked. Warnings of dot may come before the
+  graph, so the line `graph` need not be the first one.
+- `tests/tooldata/capture-fixtures.sh` records the output of these commands in
+  `tests/tooldata/fixtures/probe/`.
 
 ## See also
 

@@ -73,6 +73,9 @@ finished.
 - The symbol is in the `Name` column and the line of the first record in `Postfix`.
 - Messages such as "No matching completion found..." are rows that insert nothing.
 - The list is filtered while the user types.
+- Automatic completion is skipped silently while cscope is not available
+  (`BaseTool::isAvailable()`); Complete Symbol shows a message
+  ([main window](main-window.md#checks-of-the-tools)).
 - `EditorPage` must create the model **after** the view. The model is then deleted last;
   otherwise the view disconnects from an object that no longer exists and crashes.
 
@@ -119,10 +122,12 @@ The text of documents is never logged.
 
 Both use real KTextEditor documents. `tests/fixtures/fake-ctags.sh` stands in for ctags
 and prints the file named by `KSCOPE_FAKE_CTAGS_OUT`. Completion queries run
-`fake-cscope.sh` on the files in `tests/fixtures/editor/`.
+`fake-cscope.sh` on the files in `tests/fixtures/editor/`. The fakes also answer the
+[checks of the tools](front-ends.md#checks-of-the-tools). The tests make the tools
+available themselves, as `KScope` does after the checks.
 
 ## See also
 
 - [Main window](main-window.md): the window around the tabs
 - [Lists and query pages](item-views.md): the tag list
-- [Tool front-ends](front-ends.md): `CtagsFrontend` and `CscopeFrontend`
+- [Tool front-ends](front-ends.md): `CtagsTool` and `CscopeTool`

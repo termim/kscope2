@@ -79,7 +79,6 @@ The metainfo file has no screenshots, because they need public addresses.
 | `share/applications/io.github.termim.kscope2.desktop`  | `src/io.github.termim.kscope2.desktop`                           |
 | `share/metainfo/io.github.termim.kscope2.metainfo.xml` | `src/io.github.termim.kscope2.metainfo.xml`                      |
 | `share/icons/hicolor/{16x16,32x32}/apps/kscope.png`    | `src/images/16-apps-kscope.png`, `src/images/32-apps-kscope.png` |
-| `share/kscope/kscope_config`                           | `src/kscope_config`                                              |
 | `share/locale/<lang>/LC_MESSAGES/kscope.mo`            | `po/<lang>/kscope.po`                                            |
 | `share/doc/kscope/handbook/`                           | `doc/en/*.md`, `doc/en/*.png`                                    |
 

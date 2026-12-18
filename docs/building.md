@@ -23,8 +23,8 @@ ctest --test-dir build --output-on-failure
 ```
 
 Without installing it, start the program with `build/src/kscope`. It finds the handbook
-and the `kscope_config` script of the source tree through links in `build/src/share`,
-which the configure step creates. See [Data files](front-ends.md#data-files).
+of the source tree through a link in `build/src/share`, which the configure step creates.
+See [Data files](front-ends.md#data-files).
 
 | Option             | Default | Meaning                                              |
 |--------------------|---------|------------------------------------------------------|
@@ -43,8 +43,8 @@ see the number of sources per module.
 - The sources are in one directory per module: `src/app`, `src/config`,
   `src/frontends`, `src/project`, `src/query`, `src/calltree`, `src/editor` and
   `src/make`; each `.cpp` has its `.h` and its forms beside it. The pictures are in
-  `src/images/`. `main.cpp`, `kscope.qrc`, `kscopeui.rc`, `kscope_config`, the desktop
-  entry and the metainfo file stay in `src/`.
+  `src/images/`. `main.cpp`, `kscope.qrc`, `kscopeui.rc`, the desktop entry and the
+  metainfo file stay in `src/`.
 - One `src/CMakeLists.txt` builds all modules. It lists the sources of each module by
   file name (`kscope_<module>_SRCS`) and prepends the directory of the module.
   Configure fails if a `src/<module>/*.cpp` is in no list or in more than one, or if a
@@ -88,8 +88,8 @@ KDE counterparts.
 `QT_NO_KEYWORDS`, which does not allow the bare `signals`, `slots` and `emit` that the
 KScope sources use.
 
-KScope is developed and tested on Linux only. The shell script `kscope_config`, the make
-command and the external editor need `/bin/sh`.
+KScope is developed and tested on Linux only. The make command and the external editor
+need `/bin/sh`.
 
 ## Version number
 

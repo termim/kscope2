@@ -16,7 +16,7 @@ and a graph of both. Graphviz `dot` computes the layout of the graph.
 ## Drawing
 
 1. `GraphWidget::draw()` writes the graph to a temporary file in the dot language.
-2. `DotFrontend` runs `dot -Tplain` on it and reports the size of the graph, the rectangle
+2. `DotTool` runs `dot -Tplain` on it and reports the size of the graph, the rectangle
    of each node and the curve of each edge.
 3. The items get their positions, and the view is updated.
 
@@ -26,7 +26,11 @@ and a graph of both. Graphviz `dot` computes the layout of the graph.
   depends on this order and the order of a `QHash` is different in every process, so the
   same graph would otherwise look different after each start.
 - A call of `draw()` while dot is running is repeated when dot has finished.
-- If dot does not start, the view stays usable and a warning is logged.
+- If dot does not start, the view stays usable and a warning is logged. If dot has not
+  passed its check, it is not started; `KScope` tells the user once per run.
+- While cscope is not available, the queries of the graph are refused without "too many
+  results", and the entries that open a call list show a message and no list
+  ([availability](front-ends.md#availability)).
 - dot gets the resolution of the widget. Zoom is the transformation of the view.
 - An edge is hit within 6 pixels of its curve, or on its arrow head.
 - A function with more calls than the maximal node degree gets one multi-call node instead
@@ -116,6 +120,6 @@ files at the same time. It passes when it runs alone.
 
 ## See also
 
-- [Tool front-ends](front-ends.md): `DotFrontend` and `CscopeFrontend`
+- [Tool front-ends](front-ends.md): `DotTool` and `CscopeTool`
 - [Lists and query pages](item-views.md): the trees and result lists
 - [File formats and tools](formats.md): saved files and the output of dot

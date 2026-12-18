@@ -93,9 +93,10 @@ kscope --help
 
 `main()` sets up the translations and `KAboutData`, parses the command line and shows the
 window. It then opens the given paths or, if there are none and the option is set, the
-last project. At last, `verifyCscope()` checks the cscope program; the automatic build of
-the database waits for the end of the check. Relative paths on the command line are made
-absolute. A path that does not exist is logged and ignored.
+last project. At last, `verifyCscope()` reports the [check of the
+tools](#checks-of-the-tools); the automatic build of the database waits for it. Relative
+paths on the command line are made absolute. A path that does not exist is logged and
+ignored.
 
 On the very first start, the window is maximised and the Welcome message and the
 preferences are shown. To see this again without losing your settings:
@@ -113,8 +114,8 @@ XDG_CONFIG_HOME=$(mktemp -d) KDEHOME=$(mktemp -d) build/src/kscope
    `MissingFilesDlg`.
 2. The file list is filled, and `restoreSession()` opens the saved files and pages. It
    shows `LoadErrorDlg` if saved pages cannot be loaded.
-3. `slotRebuildDB()` builds the database. If cscope was not verified yet, the build waits
-   for that (`m_bRebuildDB`).
+3. `rebuildDB()` builds the database. If the check of the tools was not reported yet, or
+   cscope failed it, the build waits (`m_bRebuildDB`).
 
 The dialogues of steps 1 and 2 use `exec()`, so `openProject()` returns only after they
 are closed. Two windows never ask for attention at once, and the session and the first
@@ -147,11 +148,11 @@ Two windows that are not modal show what cscope has written to its standard erro
 | `m_pMissingDlg` (MissingFilesDlg) | Files of the project that do not exist, with a button that removes them |
 | `m_pMsgDlg` (CscopeMsgDlg)        | All other messages                                                      |
 
-- `CscopeFrontend::fileNotFound()` collects paths in `m_slNotFound`. At the end of the
+- `CscopeTool::fileNotFound()` collects paths in `m_slNotFound`. At the end of the
   build, `showCscopeMissing()` finds their entries in the file list with
   `DirScanner::missingEntries()`. Paths without such an entry, for example of a file that
   cannot be read, go to `CscopeMsgDlg` in the words of cscope.
-- The windows show the last build only: `slotRebuildDB()` empties the messages, and
+- The windows show the last build only: `buildDB()` empties the messages, and
   `showCscopeMissing()` replaces the files or closes the window. It opens after each build
   that misses files, also if the user has closed it before.
 - A build that is started again kills the running one, whose `finished()` arrives when the
@@ -161,6 +162,40 @@ Two windows that are not modal show what cscope has written to its standard erro
 - `slotProjectFilesChanged()` drops files that are not listed any more.
 - `clearCscopeResults()` empties and closes both windows when the project closes and when
   its source root changes.
+
+## Checks of the tools
+
+The constructor checks cscope, ctags and dot once, in `checkTools()`
+([checks](front-ends.md#checks-of-the-tools)), with the paths of the configuration. A
+saved path is used as it is; an empty one is looked up by the names of the tool. A path
+found so is used, but not saved. `applyBackendSettings()` sets the program paths, the
+cscope options and `BaseTool::setAvailable()` from the results (`BaseTool::Result`), and
+keeps them for the preferences. OK and Apply in the preferences pass their own check to
+it; no program is checked twice.
+
+- `verifyCscope()` shows "Verifying Cscope installation..." in the status bar, and
+  `slotCscopeVerified()` the end of it, from the event loop. If cscope passed, a build
+  that waited for the check starts.
+- If a tool failed, `slotCscopeVerified()` opens the preferences on the Programmes page,
+  with the failed tools marked (`configure(true)`, which calls
+  `PreferencesDlg::showToolFailures()`). There is no message box. After Cancel, KScope
+  runs without the features of the failed tools.
+- On the first start, the preferences are opened by the constructor, already with the
+  marks (`m_bStartupConfigShown`); the start-up check opens no second dialogue.
+- The handler of `BaseTool` calls `slotToolUnavailable()` from the event loop for each
+  refused run. It shows "Configure Cscope first: Settings > Configure KScope >
+  Programmes." each time, and the same for Ctags and Dot once per run (their runs are not
+  started by the user). Messages wait while the preferences are open and until the
+  start-up check was reported (`m_nPendingTools`), so the preferences come first.
+- Actions of the user check cscope first (`cscopeReady()`): a query asks for no symbol,
+  Quick Definition, Rebuild Database and Complete Symbol do nothing but show the message.
+- Automatic runs are skipped silently and logged: the rebuild timer, the build after a
+  saved file, after a changed file list and when a project opens (`rebuildDB()`, which
+  sets `m_bRebuildDB`), and automatic completion. The check comes before the progress
+  dialogue is created and before the messages of the last build are cleared.
+- `slotRebuildDB()` is the menu action; `buildDB()` does the build for both.
+- After OK or Apply with a passing cscope, a build that was skipped runs
+  (`runPostponedRebuild()`).
 
 ## Update Directory
 
@@ -215,24 +250,26 @@ is nothing to change, and calls `Project::updateFileList()` after OK.
 
 ## Logging
 
-| Category              | Messages                                                                                                                                                                                                                                                                                                                              |
-|-----------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `kscope.app`          | Menus built, dock layout restored or default, session restored, saved pages that were not restored or not reported, files opened as image or in an editor, image program and folders opened, steps of opening a project, start and result of the check of the file list and of Update Directory, files that a cscope run did not find |
-| `kscope.app.actions`  | Actions created, state of the action groups                                                                                                                                                                                                                                                                                           |
-| `kscope.app.pixmaps`  | Pictures and icons loaded, missing icons                                                                                                                                                                                                                                                                                              |
-| `kscope.app.main`     | Command line, languages, last project                                                                                                                                                                                                                                                                                                 |
-| `kscope.project.open` | Recent projects listed and removed                                                                                                                                                                                                                                                                                                    |
+| Category              | Messages                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+|-----------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `kscope.app`          | Menus built, dock layout restored or default, session restored, saved pages that were not restored or not reported, files opened as image or in an editor, image program and folders opened, steps of opening a project, start and result of the check of the file list and of Update Directory, files that a cscope run did not find, results of the checks of the tools, refused actions, skipped automatic builds and waiting messages |
+| `kscope.app.actions`  | Actions created, state of the action groups                                                                                                                                                                                                                                                                                                                                                                                               |
+| `kscope.app.pixmaps`  | Pictures and icons loaded, missing icons                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `kscope.app.main`     | Command line, languages, last project                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `kscope.project.open` | Recent projects listed and removed                                                                                                                                                                                                                                                                                                                                                                                                        |
 
 ## Tests
 
-| Test          | Source                      | Checks                                                                                                                                                                                                                                         |
-|---------------|-----------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `mainwindow`  | `tests/tst_mainwindow.cpp`  | Menus, actions, shortcuts, docks, saved layout, command line, drops, icons, external editor, handbook                                                                                                                                          |
-| `application` | `tests/tst_application.cpp` | The whole program on the sample project with the real cscope, ctags, dot and make: queries, call graphs, editor, images, make, sessions, projects, the steps of opening a project, missing files reported by cscope, the menu of the file tree |
+| Test          | Source                      | Checks                                                                                                                                                                                                                                                                                                                      |
+|---------------|-----------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `mainwindow`  | `tests/tst_mainwindow.cpp`  | Menus, actions, shortcuts, docks, saved layout, command line, drops, icons, external editor, handbook                                                                                                                                                                                                                       |
+| `application` | `tests/tst_application.cpp` | The whole program on the sample project with the real cscope, ctags, dot and make: queries, call graphs, editor, images, make, sessions, projects, the steps of opening a project, missing files reported by cscope, the menu of the file tree, start-up with failed tools, actions and automatic runs of unavailable tools |
 
 Both start with an own `kscoperc` and own `XDG_*` directories, and delete the saved window
 state after each test. Otherwise a layout from an earlier test would hide docks in the
-next one. `application` is skipped if cscope or ctags is missing.
+next one. `application` is skipped if cscope or ctags is missing. Without dot, it uses
+`tests/fixtures/fake-dot.sh`, so that the start-up check passes, and skips the tests that
+draw graphs.
 
 ## See also
 

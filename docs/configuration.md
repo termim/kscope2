@@ -21,10 +21,12 @@ Only `KScope`, `KScopeActions`, `main.cpp` and the preferences read `Config()`. 
 classes get their settings from `KScope`:
 
 1. `KScope::applyBackendSettings()` and `KScope::applyViewSettings()` read `Config()` and
-   pass the values to static setters of the classes. They run at start-up.
+   pass the values to static setters of the classes. They run at start-up; there
+   `KScope::checkTools()` checks the saved program paths first.
 2. When the user applies the preferences, `PreferencesDlg` writes them to `Config()` and
-   emits `applyPref()`. `KScope::slotApplyPref()` runs the two functions again and updates
-   the open views.
+   emits `applyPref()`. `KScope::applyPref()` runs the two functions again, with the check
+   that the dialogue has just made (`PreferencesDlg::toolResults()`), and updates the open
+   views.
 3. When the user changes a setting elsewhere, such as the sort order of the tag list, the
    view emits a signal and `KScope` stores the value.
 
@@ -46,27 +48,41 @@ function of KConfig for this has another name since version 6.33. `Project` uses
 `PreferencesDlg` is a `QDialog` with a list of four pages: `PrefFrontend` (Programmes),
 `PrefColor`, `PrefFont` and `PrefOpt` (Options).
 
-- OK and Apply first check the paths of Ctags and Dot. If one is wrong, a message is shown
-  and the dialogue stays open on the Programmes page. `KScope` checks Cscope after the
-  dialogue was closed.
+- OK and Apply first check Cscope, Ctags and Dot with `PrefFrontend::verifyTools()`
+  ([checks](front-ends.md#checks-of-the-tools)). A typed path is checked as it is: if it
+  fails, it stays in its field, even when `PATH` has a program that passes (Guess takes
+  that one). An empty field is looked up by the names of the tool, and the program found
+  goes into it. If a tool fails, nothing is applied and the dialogue stays open on the
+  Programmes page. No message box: the text area shows
+  the error of each failed tool in red, and its label a red cross
+  (`:/kscope/pics/tool_failed.png`) with the tooltip "Not found" or "Could not be
+  verified". Editing a field removes its mark and its red line; a check that passes
+  removes its mark.
+- `showToolFailures()` shows the same marks before the dialogue opens, for the
+  [start-up check](main-window.md#checks-of-the-tools). It shows the outcome of that
+  check (`BaseTool::Result`, through `PrefFrontend::showResults()`) without checking the
+  programs again, and changes no field.
 - Defaults asks for confirmation, loads the defaults into all pages and applies them at
   once.
-- Guess on the Programmes page finds the tools with the `kscope_config` script. The page
-  says so if the script cannot be started.
+- Guess on the Programmes page checks each tool: the path in its field first, then its
+  candidate names in `PATH`. A program that passes goes into the field. The text area
+  shows each step of the checks.
+- The checks of the dialogue change neither the configuration nor the tools in use:
+  Cancel after Guess leaves both as they were.
 
 ## Logging
 
 | Category              | Messages                                                               |
 |-----------------------|------------------------------------------------------------------------|
 | `kscope.config`       | File opened, loaded, stored and copied; invalid values; write failures |
-| `kscope.config.prefs` | Pages applied, failed path checks, defaults restored                   |
+| `kscope.config.prefs` | Pages applied, checks of the tools, replaced paths, defaults restored  |
 
 ## Tests
 
 | Test           | Source                       | Checks                                                                                                                     |
 |----------------|------------------------------|----------------------------------------------------------------------------------------------------------------------------|
 | `kscopeconfig` | `tests/tst_kscopeconfig.cpp` | Native values, files of KScope 1.6, defaults, recent projects, fonts, invalid numbers, copying the old file, window layout |
-| `preferences`  | `tests/tst_preferences.cpp`  | Start page, Apply, path checks, colour and font lists, Defaults, options                                                   |
+| `preferences`  | `tests/tst_preferences.cpp`  | Start page, Apply, checks of the tools and their marks, Guess, colour and font lists, Defaults, options                    |
 
 `tests/fixtures/kscoperc/` has four cases in the same layout as the
 [project fixtures](project.md#tests): `cases/<case>.in` describes the settings,
