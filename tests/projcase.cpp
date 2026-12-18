@@ -1,5 +1,7 @@
 /*
  * projcase.cpp - test cases and dumps of KScope project files (see projcase.h).
+ *
+ * Copyright (C) 2026 Mikhail Terekhov
  */
 
 #include <QDir>
@@ -7,9 +9,9 @@
 #include <QTextStream>
 #include <KConfig>
 #include <KConfigGroup>
-#include "configutil.h"
+#include "config/configutil.h"
 #include "projcase.h"
-#include "project.h"
+#include "project/project.h"
 
 /**
  * Escapes a value for a case or dump line.

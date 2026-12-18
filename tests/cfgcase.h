@@ -10,6 +10,8 @@
  * recent[]= (newest first), color.<Key>=#rrggbb,
  * font.<Key>=family|pointSize|bold|italic, opt.<Key>= (Options group keys,
  * booleans 0|1), raw.<Group>/<Key>= (written to the file after store()).
+ *
+ * Copyright (C) 2026 Mikhail Terekhov
  */
 
 #ifndef CFGCASE_H

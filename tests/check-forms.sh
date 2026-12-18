@@ -7,7 +7,8 @@
 # Usage:
 #   tests/check-forms.sh <src-dir> <uic> <generated-dir>
 #
-#   <src-dir>        directory holding the 25 .ui files (normally src/)
+#   <src-dir>        source directory whose module directories hold the 25 .ui
+#                    files, as <src-dir>/<module>/<form>.ui (normally src/)
 #   <uic>            the Qt 6 uic executable
 #   <generated-dir>  build directory holding the generated ui_*.h headers
 #
@@ -33,21 +34,21 @@ fail() {
 }
 
 # The set of forms
-N=$(ls "$SRC"/*.ui 2>/dev/null | wc -l)
+N=$(ls "$SRC"/*/*.ui 2>/dev/null | wc -l)
 if [ "$N" -ne "$NFORMS" ]; then
 	fail "$SRC" "expected $NFORMS forms, found $N"
 fi
-if [ -e "$SRC/welcomedlg.ui" ]; then
-	fail "$SRC/welcomedlg.ui" "should be welcomelayout.ui"
+if [ -e "$SRC/app/welcomedlg.ui" ]; then
+	fail "$SRC/app/welcomedlg.ui" "should be welcomelayout.ui"
 fi
-if [ ! -e "$SRC/welcomelayout.ui" ]; then
-	fail "$SRC/welcomelayout.ui" "missing"
+if [ ! -e "$SRC/app/welcomelayout.ui" ]; then
+	fail "$SRC/app/welcomelayout.ui" "missing"
 fi
 
 ERR=$(mktemp)
 trap 'rm -f "$ERR"' EXIT
 
-for f in "$SRC"/*.ui; do
+for f in "$SRC"/*/*.ui; do
 	[ -e "$f" ] || continue
 
 	if ! grep -q '<ui version="4.0"' "$f"; then

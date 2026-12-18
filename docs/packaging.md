@@ -40,7 +40,7 @@ msginit -i po/kscope.pot -l <lang> -o po/<lang>/kscope.po
 
 The handbook is a set of Markdown pages with screenshots in `doc/en/`; `index.md` is the
 contents page. Help > KScope Handbook (F1) shows it in `HandbookDlg`
-(`src/handbookdlg.h`), so KDE's help centre is not needed.
+(`src/app/handbookdlg.h`), so KDE's help centre is not needed.
 
 - The pages are looked up as `doc/kscope/handbook/index.md` in the
   [data directories](front-ends.md#data-files). If they are missing, a message lists the
@@ -73,15 +73,15 @@ The metainfo file has no screenshots, because they need public addresses.
 
 `cmake --install build --prefix <prefix>` installs exactly these files:
 
-| File                                                   | Source                                             |
-|--------------------------------------------------------|----------------------------------------------------|
-| `bin/kscope`                                           | The program                                        |
-| `share/applications/io.github.termim.kscope2.desktop`  | `src/io.github.termim.kscope2.desktop`             |
-| `share/metainfo/io.github.termim.kscope2.metainfo.xml` | `src/io.github.termim.kscope2.metainfo.xml`        |
-| `share/icons/hicolor/{16x16,32x32}/apps/kscope.png`    | `src/16-apps-kscope.png`, `src/32-apps-kscope.png` |
-| `share/kscope/kscope_config`                           | `src/kscope_config`                                |
-| `share/locale/<lang>/LC_MESSAGES/kscope.mo`            | `po/<lang>/kscope.po`                              |
-| `share/doc/kscope/handbook/`                           | `doc/en/*.md`, `doc/en/*.png`                      |
+| File                                                   | Source                                                           |
+|--------------------------------------------------------|------------------------------------------------------------------|
+| `bin/kscope`                                           | The program                                                      |
+| `share/applications/io.github.termim.kscope2.desktop`  | `src/io.github.termim.kscope2.desktop`                           |
+| `share/metainfo/io.github.termim.kscope2.metainfo.xml` | `src/io.github.termim.kscope2.metainfo.xml`                      |
+| `share/icons/hicolor/{16x16,32x32}/apps/kscope.png`    | `src/images/16-apps-kscope.png`, `src/images/32-apps-kscope.png` |
+| `share/kscope/kscope_config`                           | `src/kscope_config`                                              |
+| `share/locale/<lang>/LC_MESSAGES/kscope.mo`            | `po/<lang>/kscope.po`                                            |
+| `share/doc/kscope/handbook/`                           | `doc/en/*.md`, `doc/en/*.png`                                    |
 
 `kscopeui.rc` and KScope's own pictures are embedded in the program and not installed. The
 two icon files are both embedded, for the windows, and installed, for the desktop entry.

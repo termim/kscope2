@@ -17,21 +17,21 @@ set_tests_properties(tool-output PROPERTIES
 # --- Tests of the program -------------------------------------------------------------------
 find_package(Qt6 REQUIRED COMPONENTS Test)
 
-# Encoder (src/encoder.cpp, compiled in kscope_core).
+# Encoder (src/frontends/encoder.cpp, compiled in kscope_core).
 add_executable(tst_encoder tst_encoder.cpp)
 set_target_properties(tst_encoder PROPERTIES AUTOMOC ON)
 target_link_libraries(tst_encoder PRIVATE kscope_core Qt6::Test)
 add_test(NAME encoder COMMAND tst_encoder)
 set_tests_properties(encoder PROPERTIES LABELS unit ENVIRONMENT "${_test_env}")
 
-# Names of saved query pages and call trees (src/sessionfile.cpp).
+# Names of saved query pages and call trees (src/frontends/sessionfile.cpp).
 add_executable(tst_sessionfile tst_sessionfile.cpp)
 set_target_properties(tst_sessionfile PROPERTIES AUTOMOC ON)
 target_link_libraries(tst_sessionfile PRIVATE kscope_core Qt6::Test)
 add_test(NAME sessionfile COMMAND tst_sessionfile)
 set_tests_properties(sessionfile PROPERTIES LABELS unit ENVIRONMENT "${_test_env}")
 
-# Tool back-ends (src/*frontend.cpp, compiled in kscope_core): parsers over
+# Tool back-ends (src/frontends/*frontend.cpp, compiled in kscope_core): parsers over
 # recorded output, argument mapping, and end-to-end cscope/make runs on the sample.
 add_executable(tst_frontends tst_frontends.cpp)
 set_target_properties(tst_frontends PROPERTIES AUTOMOC ON)
@@ -42,8 +42,9 @@ target_link_libraries(tst_frontends PRIVATE kscope_core Qt6::Test)
 add_test(NAME frontends COMMAND tst_frontends)
 set_tests_properties(frontends PROPERTIES LABELS unit ENVIRONMENT "${_test_env}")
 
-# Project files (src/project*.cpp): KDE 3 fixtures read and written byte-identically,
-# error messages, options, cscope.files, temporary projects, sample end to end.
+# Project files (src/project/project*.cpp): KDE 3 fixtures read and written
+# byte-identically, error messages, options, cscope.files, temporary projects, sample
+# end to end.
 add_executable(tst_project tst_project.cpp projcase.cpp)
 set_target_properties(tst_project PROPERTIES AUTOMOC ON)
 target_include_directories(tst_project PRIVATE ${PROJECT_SOURCE_DIR}/src
@@ -54,7 +55,7 @@ target_link_libraries(tst_project PRIVATE kscope_core Qt6::Test)
 add_test(NAME project COMMAND tst_project)
 set_tests_properties(project PROPERTIES LABELS unit ENVIRONMENT "${_test_env}")
 
-# DirScanner (src/dirscanner.cpp): worker-thread scan with progress/done signals.
+# DirScanner (src/project/dirscanner.cpp): worker-thread scan with progress/done signals.
 add_executable(tst_dirscanner tst_dirscanner.cpp)
 set_target_properties(tst_dirscanner PROPERTIES AUTOMOC ON)
 target_include_directories(tst_dirscanner PRIVATE ${PROJECT_SOURCE_DIR}/src)
@@ -62,7 +63,7 @@ target_link_libraries(tst_dirscanner PRIVATE kscope_core Qt6::Test)
 add_test(NAME dirscanner COMMAND tst_dirscanner)
 set_tests_properties(dirscanner PROPERTIES LABELS unit ENVIRONMENT "${_test_env}")
 
-# Designer forms (src/*.ui): Qt 6 format without Qt 3 / KDE classes, unique widget
+# Designer forms (src/*/*.ui): Qt 6 format without Qt 3 / KDE classes, unique widget
 # names, accepted by uic without messages, generated with tr2i18n (ki18n_wrap_ui).
 add_test(NAME forms-format
          COMMAND ${PROJECT_SOURCE_DIR}/tests/check-forms.sh
@@ -70,7 +71,7 @@ add_test(NAME forms-format
                  ${PROJECT_BINARY_DIR}/src)
 set_tests_properties(forms-format PROPERTIES LABELS unit ENVIRONMENT "${_test_env}")
 
-# Replacement widgets (src/urlrequester.cpp, src/historycombo.cpp): KDE 3 path
+# Replacement widgets (src/app/urlrequester.cpp, src/app/historycombo.cpp): KDE 3 path
 # expansion and history rules.
 add_executable(tst_formwidgets tst_formwidgets.cpp)
 set_target_properties(tst_formwidgets PROPERTIES AUTOMOC ON)

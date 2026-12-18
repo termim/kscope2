@@ -4,17 +4,17 @@
     <file>kscopeui.rc</file>
   </qresource>
   <qresource prefix="/kscope/pics">
-    <file>16-apps-kscope.png</file>
-    <file>32-apps-kscope.png</file>
-    <file>bookmark.png</file>
-    <file>call_graph.png</file>
-    <file>called_tree.png</file>
-    <file>calling_tree.png</file>
-    <file>file_ro.png</file>
-    <file>file_rw.png</file>
-    <file>file_save.png</file>
-    <file>query_locked.png</file>
-    <file>query_unlocked.png</file>
-    <file>tab_list.png</file>
+    <file alias="16-apps-kscope.png">images/16-apps-kscope.png</file>
+    <file alias="32-apps-kscope.png">images/32-apps-kscope.png</file>
+    <file alias="bookmark.png">images/bookmark.png</file>
+    <file alias="call_graph.png">images/call_graph.png</file>
+    <file alias="called_tree.png">images/called_tree.png</file>
+    <file alias="calling_tree.png">images/calling_tree.png</file>
+    <file alias="file_ro.png">images/file_ro.png</file>
+    <file alias="file_rw.png">images/file_rw.png</file>
+    <file alias="file_save.png">images/file_save.png</file>
+    <file alias="query_locked.png">images/query_locked.png</file>
+    <file alias="query_unlocked.png">images/query_unlocked.png</file>
+    <file alias="tab_list.png">images/tab_list.png</file>
   </qresource>
 </RCC>

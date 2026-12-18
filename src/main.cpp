@@ -1,6 +1,7 @@
 /***************************************************************************
  *
  * Copyright (C) 2005 Elad Lahav (elad_lahav@users.sourceforge.net)
+ * Copyright (C) 2026 Mikhail Terekhov
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
@@ -32,8 +33,8 @@
 #include <KLocalizedString>
 
 #include "config.h"
-#include "kscope.h"
-#include "kscopeconfig.h"
+#include "app/kscope.h"
+#include "config/kscopeconfig.h"
 
 Q_LOGGING_CATEGORY(lcMain, "kscope.app.main", QtInfoMsg)
 

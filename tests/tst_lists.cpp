@@ -31,16 +31,16 @@
 #include <QtTest>
 #include <KLocalizedString>
 
-#include "cscopefrontend.h"
-#include "ctagsfrontend.h"
-#include "ctagslist.h"
-#include "filelist.h"
-#include "fileview.h"
-#include "historycombo.h"
-#include "imagefile.h"
-#include "project.h"
-#include "projectfilesdlg.h"
-#include "symboldlg.h"
+#include "app/historycombo.h"
+#include "editor/ctagslist.h"
+#include "frontends/cscopefrontend.h"
+#include "frontends/ctagsfrontend.h"
+#include "project/filelist.h"
+#include "project/fileview.h"
+#include "project/imagefile.h"
+#include "project/project.h"
+#include "project/projectfilesdlg.h"
+#include "query/symboldlg.h"
 
 #ifndef KSCOPE_SOURCE_DIR
 #error "KSCOPE_SOURCE_DIR must be defined by the build"
@@ -964,7 +964,7 @@ void TestLists::imageFiles_data()
 	QTest::newRow("README") << "README" << QByteArray("Read me\n")
 		<< false << false << -1;
 	QTest::newRow("source tree") << sSourceDir +
-		QStringLiteral("/src/32-apps-kscope.png") << QByteArray()
+		QStringLiteral("/src/images/32-apps-kscope.png") << QByteArray()
 		<< true << false << 1;
 }
 

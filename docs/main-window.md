@@ -200,7 +200,8 @@ is nothing to change, and calls `Project::updateFileList()` after OK.
   `Group::File` are disabled, and the status bar shows no position. `m_sCurFilePath` and
   `m_nCurLine` still belong to the last editor. The session stores no images.
 - **Icons** have freedesktop names and come from the icon theme, except for KScope's own
-  pictures, which are embedded at `:/kscope/pics/`. A missing icon is logged.
+  pictures. They are in `src/images/`, and `src/kscope.qrc` embeds them at
+  `:/kscope/pics/` under their file names. A missing icon is logged.
 - **Window icon.** The constructor of `KScope` sets the embedded `16-apps-kscope.png` and
   `32-apps-kscope.png` as the icon of the application, which all windows and dialogues
   use.

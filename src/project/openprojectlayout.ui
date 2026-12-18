@@ -1,0 +1,135 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<ui version="4.0" stdsetdef="1">
+ <author />
+ <comment />
+ <exportmacro />
+ <class>OpenProjectLayout</class>
+ <widget class="QDialog" name="OpenProjectLayout">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>417</width>
+    <height>384</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>Open Project</string>
+  </property>
+  <layout class="QVBoxLayout">
+   <item>
+    <widget class="QGroupBox" name="buttonGroup5">
+     <property name="title">
+      <string>Project Path</string>
+     </property>
+     <layout class="QHBoxLayout">
+      <item>
+       <widget class="UrlRequester" name="m_pProjPathRequester" />
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item>
+    <widget class="QGroupBox" name="buttonGroup6">
+     <property name="title">
+      <string>Recent Projects</string>
+     </property>
+     <layout class="QVBoxLayout">
+      <item>
+       <widget class="QListWidget" name="m_pRecentList" />
+      </item>
+      <item>
+       <layout class="QHBoxLayout">
+        <item>
+         <spacer name="spacer4">
+          <property name="sizeHint">
+           <size>
+            <width>281</width>
+            <height>21</height>
+           </size>
+          </property>
+          <property name="sizeType">
+           <enum>QSizePolicy::Expanding</enum>
+          </property>
+          <property name="orientation">
+           <enum>Qt::Horizontal</enum>
+          </property>
+         </spacer>
+        </item>
+        <item>
+         <widget class="QPushButton" name="m_pRemoveButton">
+          <property name="text">
+           <string>Remove</string>
+          </property>
+         </widget>
+        </item>
+       </layout>
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item>
+    <layout class="QHBoxLayout">
+     <item>
+      <spacer name="spacer6">
+       <property name="sizeHint">
+        <size>
+         <width>201</width>
+         <height>31</height>
+        </size>
+       </property>
+       <property name="sizeType">
+        <enum>QSizePolicy::Expanding</enum>
+       </property>
+       <property name="orientation">
+        <enum>Qt::Horizontal</enum>
+       </property>
+      </spacer>
+     </item>
+     <item>
+      <widget class="QPushButton" name="m_pOpenButton">
+       <property name="text">
+        <string>&amp;Open</string>
+       </property>
+       <property name="shortcut">
+        <string>Alt+O</string>
+       </property>
+       <property name="default">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="m_pCancelButton">
+       <property name="text">
+        <string>C&amp;ancel</string>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+  </layout>
+ </widget>
+ <layoutdefault spacing="6" margin="11" />
+ <customwidgets>
+  <customwidget>
+   <class>UrlRequester</class>
+   <extends>QWidget</extends>
+   <header location="local">app/urlrequester.h</header>
+  </customwidget>
+ </customwidgets>
+ <connections>
+  <connection>
+   <sender>m_pOpenButton</sender>
+   <signal>clicked()</signal>
+   <receiver>OpenProjectLayout</receiver>
+   <slot>accept()</slot>
+  </connection>
+  <connection>
+   <sender>m_pCancelButton</sender>
+   <signal>clicked()</signal>
+   <receiver>OpenProjectLayout</receiver>
+   <slot>reject()</slot>
+  </connection>
+ </connections>
+</ui>

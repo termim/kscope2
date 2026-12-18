@@ -1,8 +1,8 @@
 # Configuration
 
-KScope keeps its global settings in `kscoperc`. `KScopeConfig` (`src/kscopeconfig.h`)
-reads and writes the file, and `Config()` returns the one object of the program. The
-groups and keys are described in
+KScope keeps its global settings in `kscoperc`. `KScopeConfig`
+(`src/config/kscopeconfig.h`) reads and writes the file, and `Config()` returns the one
+object of the program. The groups and keys are described in
 [File formats and tools](formats.md#3-kscoperc-the-global-settings).
 
 ## File location
@@ -38,8 +38,8 @@ The values are read and written with the typed functions of KConfig; see
 stands for no option, such as `CtagSortOrder=17`, and a colour that cannot be used. Both
 give the default and a warning.
 
-`syncConfig()` in `src/configutil.h` writes a file to disk. It hides that the function of
-KConfig for this has another name since version 6.33. `Project` uses it, too.
+`syncConfig()` in `src/config/configutil.h` writes a file to disk. It hides that the
+function of KConfig for this has another name since version 6.33. `Project` uses it, too.
 
 ## Preferences dialogue
 

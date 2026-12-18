@@ -12,13 +12,14 @@
 #   CSCOPE, CTAGS, DOT, MAKE, CC   override the tool commands
 #
 # Each tool is run with the exact arguments KScope uses (see docs/formats.md):
-#   cscope  src/cscopefrontend.cpp run()/query()/rebuild()
-#   ctags   src/ctagsfrontend.cpp run(), with DEF_CTAGS_COMMAND from src/projectbase.h
-#   dot     src/dotfrontend.cpp run(), input in the GraphWidget::write() format
-#   make    src/makefrontend.cpp run(): sh -c "<cmd> 2>&1"
-#   config  src/configfrontend.cpp run(): sh kscope_config [-co]
+#   cscope  src/frontends/cscopefrontend.cpp run()/query()/rebuild()
+#   ctags   src/frontends/ctagsfrontend.cpp run(), with DEF_CTAGS_COMMAND from
+#           src/project/projectbase.h
+#   dot     src/frontends/dotfrontend.cpp run(), input in the GraphWidget::write() format
+#   make    src/frontends/makefrontend.cpp run(): sh -c "<cmd> 2>&1"
+#   config  src/frontends/configfrontend.cpp run(): sh kscope_config [-co]
 # stdout is stored as <case>.out and stderr as <case>.err (only when non-empty),
-# because KScope parses the two streams separately (src/frontend.cpp).
+# because KScope parses the two streams separately (src/frontends/frontend.cpp).
 #
 # Exit codes: 0 success, 2 missing tool or bad usage.
 
@@ -112,7 +113,7 @@ first_line() {
 }
 
 # Start from a clean copy of the sample with KScope-style absolute paths in
-# cscope.files (src/project.cpp writes full paths).
+# cscope.files (src/project/project.cpp writes full paths).
 fresh_project() {
 	rm -rf "$PROJ"
 	cp -R "$SAMPLE_SRC" "$PROJ"
@@ -196,7 +197,7 @@ done <"$PROJ/cscope.files"
 
 # --- dot -------------------------------------------------------------------
 # DotFrontend::run(): dot -Tplain <file>; input written by GraphWidget::write()
-# with "graph"/"--" and no call attributes (src/graphwidget.cpp:332).
+# with "graph"/"--" and no call attributes (src/calltree/graphwidget.cpp:385).
 cp "$GRAPH_INPUT" "$PROJ/callgraph.dot"
 run_case dot callgraph "$DOT" -Tplain "$PROJ/callgraph.dot"
 

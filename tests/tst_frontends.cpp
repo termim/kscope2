@@ -1,8 +1,8 @@
 /*
- * tst_frontends: Qt Test for the tool back-ends (src/*frontend.cpp). Parser tests
- * feed recorded tool output (tests/tooldata/fixtures, and tests/fixtures/old-tools
- * for make before 4.0 and Exuberant Ctags) through the real parsers, in 1-byte, 7-byte
- * and whole chunks.
+ * tst_frontends: Qt Test for the tool back-ends (the *frontend.cpp files of
+ * src/frontends). Parser tests feed recorded tool output (tests/tooldata/fixtures, and
+ * tests/fixtures/old-tools for make before 4.0 and Exuberant Ctags) through the real
+ * parsers, in 1-byte, 7-byte and whole chunks.
  *
  * Technique: run() / query() set up the parser state and start a process. With the
  * program set to /bin/true the process prints nothing, so the test feeds fixture
@@ -10,6 +10,8 @@
  * test check program() / arguments().
  *
  * See docs/front-ends.md.
+ *
+ * Copyright (C) 2026 Mikhail Terekhov
  */
 
 #include <QDir>
@@ -23,12 +25,12 @@
 #include <QtTest>
 #include <KLocalizedString>
 
-#include "configfrontend.h"
-#include "cscopefrontend.h"
-#include "ctagsfrontend.h"
-#include "datafiles.h"
-#include "dotfrontend.h"
-#include "makefrontend.h"
+#include "frontends/configfrontend.h"
+#include "frontends/cscopefrontend.h"
+#include "frontends/ctagsfrontend.h"
+#include "frontends/datafiles.h"
+#include "frontends/dotfrontend.h"
+#include "frontends/makefrontend.h"
 
 #ifndef KSCOPE_SOURCE_DIR
 #error "KSCOPE_SOURCE_DIR must be defined by the build"
@@ -364,10 +366,10 @@ void TestFrontends::ctags()
 
 void TestFrontends::ctagsSplitDefaultCommand()
 {
-	// DEF_CTAGS_COMMAND (src/projectbase.h); read from the
+	// DEF_CTAGS_COMMAND (src/project/projectbase.h); read from the
 	// source so the test follows any change to the default.
 	const QString sHeader = QString::fromUtf8(readFile(sSourceDir
-		+ QStringLiteral("/src/projectbase.h")));
+		+ QStringLiteral("/src/project/projectbase.h")));
 	const int nStart = sHeader.indexOf(QLatin1String("#define DEF_CTAGS_COMMAND"));
 	QVERIFY(nStart >= 0);
 	QString sMacro = sHeader.mid(nStart);

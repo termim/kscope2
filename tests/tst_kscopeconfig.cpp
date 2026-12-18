@@ -1,10 +1,12 @@
 /*
- * tst_kscopeconfig.cpp - KScopeConfig on KF6 KConfig (src/kscopeconfig.cpp).
+ * tst_kscopeconfig.cpp - KScopeConfig on KF6 KConfig (src/config/kscopeconfig.cpp).
  *
  * The dumps under tests/fixtures/kscoperc/kde3/ were written and read by KDE 3
  * itself. Where KF6 KConfig reads odd values in another way, the expected dump
  * is in native/. The tests never touch ~/.config or ~/.kde: Qt test mode paths
  * and KDEHOME in a temporary directory.
+ *
+ * Copyright (C) 2026 Mikhail Terekhov
  */
 
 #include <QDir>
@@ -20,8 +22,8 @@
 #include <KConfig>
 #include <KConfigGroup>
 #include "cfgcase.h"
-#include "configutil.h"
-#include "kscopeconfig.h"
+#include "config/configutil.h"
+#include "config/kscopeconfig.h"
 
 namespace
 {

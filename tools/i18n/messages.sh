@@ -5,7 +5,8 @@
 # Usage: tools/i18n/messages.sh <mode>...
 #
 # Modes, run in the given order:
-#   extract  write po/kscope.pot from src/*.cpp, src/*.h, src/*.ui and src/kscopeui.rc
+#   extract  write po/kscope.pot from src/main.cpp, src/*/*.cpp, src/*/*.h,
+#            src/*/*.ui and src/kscopeui.rc
 #   merge    merge every po/<lang>/kscope.po with po/kscope.pot (msgmerge)
 #   check    verify that po/kscope.pot is current and every catalogue compiles;
 #            changes no file
@@ -62,8 +63,8 @@ trap 'rm -rf "$TMP"' EXIT
 extract_to() {
 	local pot=$1
 	local forms sources version
-	forms=$(printf '%s\n' src/*.ui | LC_ALL=C sort)
-	sources=$(printf '%s\n' src/*.cpp src/*.h | LC_ALL=C sort)
+	forms=$(printf '%s\n' src/*/*.ui | LC_ALL=C sort)
+	sources=$(printf '%s\n' src/main.cpp src/*/*.cpp src/*/*.h | LC_ALL=C sort)
 	log "$(echo "$forms" | wc -l) forms, 1 XMLGUI file, $(echo "$sources" | wc -l) sources"
 
 	# shellcheck disable=SC2086 # word splitting of the file lists is intended

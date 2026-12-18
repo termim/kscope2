@@ -50,19 +50,19 @@
 #include <memory>
 #include <utility>
 
-#include "editortabs.h"
-#include "fileview.h"
-#include "handbookdlg.h"
-#include "kscope.h"
-#include "kscopeactions.h"
-#include "kscopeconfig.h"
-#include "kscopepixmaps.h"
-#include "openprojectdlg.h"
-#include "projectbase.h"
-#include "projectmanager.h"
-#include "queryview.h"
-#include "querywidget.h"
-#include "welcomedlg.h"
+#include "app/handbookdlg.h"
+#include "app/kscope.h"
+#include "app/kscopeactions.h"
+#include "app/kscopepixmaps.h"
+#include "app/welcomedlg.h"
+#include "config/kscopeconfig.h"
+#include "editor/editortabs.h"
+#include "project/fileview.h"
+#include "project/openprojectdlg.h"
+#include "project/projectbase.h"
+#include "project/projectmanager.h"
+#include "query/queryview.h"
+#include "query/querywidget.h"
 
 #ifndef KSCOPE_SOURCE_DIR
 #error "KSCOPE_SOURCE_DIR must be defined by the build"

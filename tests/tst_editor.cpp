@@ -9,6 +9,8 @@
  * platform. Files are copies of tests/tooldata/sample/src in a temporary
  * directory; ctags and cscope are replaced by tests/fixtures/fake-ctags.sh
  * and fake-cscope.sh, which print recorded output.
+ *
+ * Copyright (C) 2026 Mikhail Terekhov
  */
 
 #include <memory>
@@ -34,12 +36,12 @@
 #include <KTextEditor/Editor>
 #include <KTextEditor/View>
 
-#include "cscopefrontend.h"
-#include "ctagsfrontend.h"
-#include "ctagslist.h"
-#include "editormanager.h"
-#include "editorpage.h"
-#include "symbolcompletion.h"
+#include "editor/ctagslist.h"
+#include "editor/editormanager.h"
+#include "editor/editorpage.h"
+#include "editor/symbolcompletion.h"
+#include "frontends/cscopefrontend.h"
+#include "frontends/ctagsfrontend.h"
 
 #ifndef KSCOPE_SOURCE_DIR
 #error "KSCOPE_SOURCE_DIR must be defined by the build"

@@ -1,7 +1,7 @@
 #!/bin/bash
 #
 # check-build-share.sh - check that the build directory has the data files that a program
-# started from it needs (src/datafiles.cpp).
+# started from it needs (src/frontends/datafiles.cpp).
 #
 # Usage:
 #   tests/check-build-share.sh <share-dir>

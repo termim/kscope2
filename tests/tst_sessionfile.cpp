@@ -1,5 +1,5 @@
 /*
- * tst_sessionfile: Qt Test for SessionFile (src/sessionfile.cpp), the names and
+ * tst_sessionfile: Qt Test for SessionFile (src/frontends/sessionfile.cpp), the names and
  * the JSON format of the files that keep query pages and call trees between
  * sessions.
  *
@@ -15,7 +15,7 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
-#include "sessionfile.h"
+#include "frontends/sessionfile.h"
 
 namespace
 {

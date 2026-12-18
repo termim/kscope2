@@ -1,7 +1,10 @@
 # Forms and dialogs
 
-KScope has 25 Qt Designer forms, `src/*.ui`. Each is used by a class that inherits the
-generated `Ui::` class.
+KScope has 25 Qt Designer forms, `src/<module>/*.ui`, each in the directory of the class
+that uses it. That class inherits the generated `Ui::` class. The generated `ui_*.h` are
+all in the build directory of `src/`, so they are included without a directory. In a
+form, the header of a custom widget names the module, too:
+`<header location="local">app/urlrequester.h</header>`.
 
 ## Dialog pattern
 
@@ -72,8 +75,8 @@ of `tr2i18n()`. `tools/i18n/messages.sh` extracts them
 
 ## UrlRequester
 
-A line edit with a button that opens a file dialogue (`src/urlrequester.h`), and with a
-[completion list](#completion-of-paths).
+A line edit with a button that opens a file dialogue (`src/app/urlrequester.h`), and with
+a [completion list](#completion-of-paths).
 
 | Function or signal        | Behaviour                                                                               |
 |---------------------------|-----------------------------------------------------------------------------------------|
@@ -103,9 +106,9 @@ sets a focus policy: without one, `QWidget::setTabOrder()` ignores it.
 
 ### Completion of paths
 
-`PathCompleter` (`src/pathcompleter.h`) is a `QCompleter` on a `QFileSystemModel`, which
-reads directories in its own thread. It offers the entries of the directory while the user
-types; a text set by the program opens no list.
+`PathCompleter` (`src/app/pathcompleter.h`) is a `QCompleter` on a `QFileSystemModel`,
+which reads directories in its own thread. It offers the entries of the directory while
+the user types; a text set by the program opens no list.
 
 | Typed text                                    | List                                                       |
 |-----------------------------------------------|------------------------------------------------------------|
@@ -134,7 +137,7 @@ any other file unchanged, as KScope opens it as a `cscope.out` database.
 
 ## HistoryCombo
 
-An editable combo box with a history of up to 50 entries (`src/historycombo.h`).
+An editable combo box with a history of up to 50 entries (`src/app/historycombo.h`).
 
 | Function or signal        | Behaviour                                                                                                                                                               |
 |---------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------|

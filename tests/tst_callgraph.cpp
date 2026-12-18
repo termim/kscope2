@@ -34,11 +34,11 @@
 #include <QtTest>
 #include <KLocalizedString>
 
-#include "cscopefrontend.h"
-#include "dotfrontend.h"
-#include "graphedge.h"
-#include "graphnode.h"
-#include "graphwidget.h"
+#include "calltree/graphedge.h"
+#include "calltree/graphnode.h"
+#include "calltree/graphwidget.h"
+#include "frontends/cscopefrontend.h"
+#include "frontends/dotfrontend.h"
 
 #ifndef KSCOPE_SOURCE_DIR
 #error "KSCOPE_SOURCE_DIR must be defined by the build"

@@ -31,16 +31,16 @@
 #include <QtTest>
 #include <KLocalizedString>
 
-#include "calltreedlg.h"
-#include "calltreemanager.h"
-#include "cscopefrontend.h"
-#include "dotfrontend.h"
-#include "graphedge.h"
-#include "graphnode.h"
-#include "graphprefdlg.h"
-#include "graphwidget.h"
-#include "progressdlg.h"
-#include "treewidget.h"
+#include "app/progressdlg.h"
+#include "calltree/calltreedlg.h"
+#include "calltree/calltreemanager.h"
+#include "calltree/graphedge.h"
+#include "calltree/graphnode.h"
+#include "calltree/graphprefdlg.h"
+#include "calltree/graphwidget.h"
+#include "calltree/treewidget.h"
+#include "frontends/cscopefrontend.h"
+#include "frontends/dotfrontend.h"
 
 #ifndef KSCOPE_SOURCE_DIR
 #error "KSCOPE_SOURCE_DIR must be defined by the build"

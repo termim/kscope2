@@ -10,6 +10,8 @@
  * Pages hold real KTextEditor 6 documents on the offscreen platform. Files
  * are copies of tests/tooldata/sample/src in a temporary directory; ctags is
  * replaced by tests/fixtures/fake-ctags.sh.
+ *
+ * Copyright (C) 2026 Mikhail Terekhov
  */
 
 #include <memory>
@@ -47,13 +49,13 @@
 #include <KTextEditor/Editor>
 #include <KTextEditor/View>
 
-#include "ctagsfrontend.h"
-#include "editormanager.h"
-#include "editorpage.h"
-#include "editortabs.h"
-#include "imagepage.h"
-#include "queryview.h"
-#include "tabwidget.h"
+#include "app/tabwidget.h"
+#include "editor/editormanager.h"
+#include "editor/editorpage.h"
+#include "editor/editortabs.h"
+#include "editor/imagepage.h"
+#include "frontends/ctagsfrontend.h"
+#include "query/queryview.h"
 
 #ifndef KSCOPE_SOURCE_DIR
 #error "KSCOPE_SOURCE_DIR must be defined by the build"

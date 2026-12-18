@@ -40,9 +40,19 @@ see the number of sources per module.
 
 ## How the build is organised
 
-- All sources are in `src/`. `src/CMakeLists.txt` groups them by module
-  (`kscope_<module>_SRCS`). Configure fails if a `src/*.cpp` file is in no list or in more
-  than one, so add a new file to the list of its module.
+- The sources are in one directory per module: `src/app`, `src/config`,
+  `src/frontends`, `src/project`, `src/query`, `src/calltree`, `src/editor` and
+  `src/make`; each `.cpp` has its `.h` and its forms beside it. The pictures are in
+  `src/images/`. `main.cpp`, `kscope.qrc`, `kscopeui.rc`, `kscope_config`, the desktop
+  entry and the metainfo file stay in `src/`.
+- One `src/CMakeLists.txt` builds all modules. It lists the sources of each module by
+  file name (`kscope_<module>_SRCS`) and prepends the directory of the module.
+  Configure fails if a `src/<module>/*.cpp` is in no list or in more than one, or if a
+  source other than `main.cpp` (a `.cpp`, `.h` or `.ui`) lies directly in `src/`. Add a
+  new file to its module directory and to the list of that module.
+- Includes name the module: `#include "query/queryview.h"`, also within a module.
+  `src/` is the include root, and no module directory is on an include path. Generated
+  headers (`ui_*.h`, `config.h`) are included without a directory.
 - Every source except `main.cpp` is compiled into the object library `kscope_core`. The
   `kscope` executable is `main.cpp` linked with it, and the tests link it, too.
 - `ki18n_wrap_ui` runs `uic` on the forms of `KSCOPE_UI_FORMS`, so that their strings go

@@ -1,0 +1,175 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<ui version="4.0" stdsetdef="1">
+ <author />
+ <comment />
+ <exportmacro />
+ <class>MakeLayout</class>
+ <widget class="QWidget" name="MakeLayout">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>768</width>
+    <height>642</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>KScope - Make</string>
+  </property>
+  <layout class="QVBoxLayout">
+   <item>
+    <layout class="QGridLayout">
+     <item row="0" column="0">
+      <widget class="QLabel" name="textLabel1">
+       <property name="text">
+        <string>Root Directory:</string>
+       </property>
+       <property name="wordWrap">
+        <bool>false</bool>
+       </property>
+      </widget>
+     </item>
+     <item row="1" column="1">
+      <widget class="HistoryCombo" name="m_pCommandHistory">
+       <property name="sizePolicy">
+        <sizepolicy>
+         <hsizetype>7</hsizetype>
+         <vsizetype>0</vsizetype>
+         <horstretch>0</horstretch>
+         <verstretch>0</verstretch>
+        </sizepolicy>
+       </property>
+      </widget>
+     </item>
+     <item row="0" column="1">
+      <widget class="UrlRequester" name="m_pRootURL" />
+     </item>
+     <item row="1" column="0">
+      <widget class="QLabel" name="textLabel2">
+       <property name="text">
+        <string>Command:</string>
+       </property>
+       <property name="wordWrap">
+        <bool>false</bool>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <widget class="QTabWidget" name="tabWidget2">
+     <widget class="QWidget" name="m_pOutputPage">
+      <attribute name="title">
+       <string>Output</string>
+      </attribute>
+      <layout class="QVBoxLayout">
+       <item>
+        <widget class="QTextBrowser" name="m_pOutputBrowser" />
+       </item>
+      </layout>
+     </widget>
+     <widget class="QWidget" name="m_pErrorsPage">
+      <attribute name="title">
+       <string>Errors a&amp;nd Warnings</string>
+      </attribute>
+      <layout class="QVBoxLayout">
+       <item>
+        <widget class="QueryView" name="m_pErrorView" />
+       </item>
+      </layout>
+     </widget>
+    </widget>
+   </item>
+   <item>
+    <layout class="QHBoxLayout">
+     <item>
+      <spacer name="spacer1">
+       <property name="sizeHint">
+        <size>
+         <width>520</width>
+         <height>21</height>
+        </size>
+       </property>
+       <property name="sizeType">
+        <enum>QSizePolicy::Expanding</enum>
+       </property>
+       <property name="orientation">
+        <enum>Qt::Horizontal</enum>
+       </property>
+      </spacer>
+     </item>
+     <item>
+      <widget class="QPushButton" name="m_pMakeButton">
+       <property name="text">
+        <string>&amp;Make</string>
+       </property>
+       <property name="shortcut">
+        <string>Alt+M</string>
+       </property>
+       <property name="default">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="m_pStopButton">
+       <property name="enabled">
+        <bool>false</bool>
+       </property>
+       <property name="text">
+        <string>&amp;Stop</string>
+       </property>
+       <property name="shortcut">
+        <string>Alt+S</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="m_pCloseButton">
+       <property name="text">
+        <string>&amp;Close</string>
+       </property>
+       <property name="shortcut">
+        <string>Alt+C</string>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+  </layout>
+ </widget>
+ <layoutdefault spacing="6" margin="11" />
+ <customwidgets>
+  <customwidget>
+   <class>QueryView</class>
+   <extends>QWidget</extends>
+   <header location="local">query/queryview.h</header>
+   <container>0</container>
+  </customwidget>
+  <customwidget>
+   <class>HistoryCombo</class>
+   <extends>QComboBox</extends>
+   <header location="local">app/historycombo.h</header>
+  </customwidget>
+  <customwidget>
+   <class>UrlRequester</class>
+   <extends>QWidget</extends>
+   <header location="local">app/urlrequester.h</header>
+  </customwidget>
+ </customwidgets>
+ <tabstops>
+  <tabstop>m_pRootURL</tabstop>
+  <tabstop>m_pCommandHistory</tabstop>
+  <tabstop>m_pMakeButton</tabstop>
+  <tabstop>m_pStopButton</tabstop>
+  <tabstop>m_pCloseButton</tabstop>
+ </tabstops>
+ <connections>
+  <connection>
+   <sender>m_pCloseButton</sender>
+   <signal>clicked()</signal>
+   <receiver>MakeLayout</receiver>
+   <slot>close()</slot>
+  </connection>
+ </connections>
+</ui>

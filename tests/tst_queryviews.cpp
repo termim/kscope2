@@ -32,15 +32,15 @@
 #include <QtTest>
 #include <KLocalizedString>
 
-#include "cscopefrontend.h"
-#include "historypage.h"
-#include "historyview.h"
-#include "makedlg.h"
-#include "querypage.h"
-#include "queryview.h"
-#include "queryviewdriver.h"
-#include "searchresultsdlg.h"
-#include "treewidget.h"
+#include "calltree/treewidget.h"
+#include "frontends/cscopefrontend.h"
+#include "make/makedlg.h"
+#include "query/historypage.h"
+#include "query/historyview.h"
+#include "query/querypage.h"
+#include "query/queryview.h"
+#include "query/queryviewdriver.h"
+#include "query/searchresultsdlg.h"
 
 #ifndef KSCOPE_SOURCE_DIR
 #error "KSCOPE_SOURCE_DIR must be defined by the build"

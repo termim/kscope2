@@ -1,16 +1,20 @@
 # KScope application sources.
 #
-# Sources are grouped by the logical modules of .ai-factory/ARCHITECTURE.md. All files
-# stay in this flat directory; the grouping only drives source_group() and the
-# completeness check below.
+# The sources are in one directory per module of .ai-factory/ARCHITECTURE.md
+# (app, config, frontends, project, query, calltree, editor, make); the pictures are in
+# images/. main.cpp, kscope.qrc, kscopeui.rc and the data files stay in this directory.
+# Includes name the module ("query/queryview.h"); this directory is the include root, and
+# no module directory is on an include path. This one CMakeLists.txt builds them all, so
+# the generated ui_*.h are in the build directory of src/.
 #
 # Every source except main.cpp is compiled into the kscope_core object library, which
 # the tests link; the kscope executable is main.cpp linked with kscope_core. Set
 # -DKSCOPE_BUILD_APP=OFF to keep the executable out of the default build.
 
 # --- Module source lists --------------------------------------------------------
+# File names without the directory; the loop below prepends "<module>/".
 set(kscope_app_SRCS
-    main.cpp kscope.cpp kscopeactions.cpp kscopepixmaps.cpp tabwidget.cpp
+    kscope.cpp kscopeactions.cpp kscopepixmaps.cpp tabwidget.cpp
     searchlist.cpp progressdlg.cpp
     historycombo.cpp urlrequester.cpp pathcompleter.cpp welcomedlg.cpp
     handbookdlg.cpp imageviewerdlg.cpp loaderrordlg.cpp)
@@ -44,13 +48,23 @@ set(kscope_SRCS)
 foreach(_module IN LISTS KSCOPE_MODULES)
     list(LENGTH kscope_${_module}_SRCS _count)
     message(VERBOSE "kscope: module ${_module}: ${_count} sources")
+    list(TRANSFORM kscope_${_module}_SRCS PREPEND "${_module}/")
     source_group("${_module}" FILES ${kscope_${_module}_SRCS})
     list(APPEND kscope_SRCS ${kscope_${_module}_SRCS})
 endforeach()
 
-# Every src/*.cpp must belong to exactly one module.
+# Every src/<module>/*.cpp must belong to exactly one module.
 file(GLOB _all_cpp RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS
-     ${CMAKE_CURRENT_SOURCE_DIR}/*.cpp)
+     ${CMAKE_CURRENT_SOURCE_DIR}/*/*.cpp)
+# Only main.cpp lies directly in src/; any other source there would not be built.
+file(GLOB _stray RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS
+     ${CMAKE_CURRENT_SOURCE_DIR}/*.cpp ${CMAKE_CURRENT_SOURCE_DIR}/*.h
+     ${CMAKE_CURRENT_SOURCE_DIR}/*.ui)
+list(REMOVE_ITEM _stray main.cpp)
+if(_stray)
+    message(FATAL_ERROR "kscope: sources directly in ${CMAKE_CURRENT_SOURCE_DIR}: "
+                        "${_stray}. Put them into a module directory.")
+endif()
 set(_listed ${kscope_SRCS})
 list(REMOVE_DUPLICATES _listed)
 list(LENGTH kscope_SRCS _n_listed)
@@ -66,18 +80,27 @@ if(_missing OR _unknown)
     message(FATAL_ERROR "kscope: module lists out of date. "
                         "Not in any module: ${_missing}. Listed but missing: ${_unknown}")
 endif()
-message(STATUS "kscope: ${_n_unique} sources in ${CMAKE_CURRENT_SOURCE_DIR}")
+string(REPLACE ";" " " _module_dirs "${KSCOPE_MODULES}")
+message(STATUS "kscope: ${_n_unique} sources in the module directories of "
+               "${CMAKE_CURRENT_SOURCE_DIR}: ${_module_dirs}")
 
 # --- Designer forms ---------------------------------------------------------------
 # ki18n_wrap_ui makes uic use tr2i18n (gettext).
+# The generated headers are ui_<form>.h in the build directory of src/, whatever the
+# module directory of the form.
 set(KSCOPE_UI_FORMS
-    autocompletionlayout.ui bookmarkslayout.ui calltreelayout.ui cscopemsglayout.ui
-    filequestionlayout.ui fileviewlayout.ui graphpreflayout.ui imageviewerlayout.ui loaderrorlayout.ui
-    makelayout.ui missingfileslayout.ui
-    newprojectlayout.ui openprojectlayout.ui prefcolorlayout.ui preffontlayout.ui preffrontendlayout.ui
-    prefoptlayout.ui projectfileslayout.ui queryviewlayout.ui querywidgetlayout.ui
-    scanprogresslayout.ui searchresultslayout.ui symbollayout.ui updatedirlayout.ui
-    welcomelayout.ui)
+    app/imageviewerlayout.ui app/loaderrorlayout.ui app/welcomelayout.ui
+    config/prefcolorlayout.ui config/preffontlayout.ui config/preffrontendlayout.ui
+    config/prefoptlayout.ui
+    project/autocompletionlayout.ui project/filequestionlayout.ui
+    project/fileviewlayout.ui project/missingfileslayout.ui project/newprojectlayout.ui
+    project/openprojectlayout.ui project/projectfileslayout.ui
+    project/scanprogresslayout.ui project/updatedirlayout.ui
+    query/cscopemsglayout.ui query/queryviewlayout.ui query/querywidgetlayout.ui
+    query/searchresultslayout.ui query/symbollayout.ui
+    calltree/calltreelayout.ui calltree/graphpreflayout.ui
+    editor/bookmarkslayout.ui
+    make/makelayout.ui)
 ki18n_wrap_ui(kscope_UI_HDRS ${KSCOPE_UI_FORMS})
 # Qt resources: the XMLGUI file (found by KXmlGui at :/kxmlgui5/kscope/) and the
 # application's own pictures (:/kscope/pics/), so the GUI works uninstalled.
@@ -87,9 +110,7 @@ message(STATUS "kscope: ${_n_forms} Designer forms")
 
 # --- Program code without main() (kscope_core) --------------------------------------
 # With the forms and the resources.
-set(kscope_core_SRCS ${kscope_SRCS})
-list(REMOVE_ITEM kscope_core_SRCS main.cpp)
-add_library(kscope_core OBJECT ${kscope_core_SRCS} ${kscope_UI_HDRS} ${KSCOPE_RESOURCES})
+add_library(kscope_core OBJECT ${kscope_SRCS} ${kscope_UI_HDRS} ${KSCOPE_RESOURCES})
 set_target_properties(kscope_core PROPERTIES AUTOMOC ON AUTOUIC OFF AUTORCC ON)
 target_include_directories(kscope_core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR} ${PROJECT_BINARY_DIR})
@@ -124,7 +145,7 @@ target_link_libraries(kscope PRIVATE
     KF6::CoreAddons)
 
 # A program started from the build directory finds the kscope_config script and the
-# handbook of the source tree in "share" next to it (src/datafiles.cpp).
+# handbook of the source tree in "share" next to it (src/frontends/datafiles.cpp).
 set(_share ${CMAKE_CURRENT_BINARY_DIR}/share)
 file(MAKE_DIRECTORY ${_share}/kscope ${_share}/doc/kscope)
 file(CREATE_LINK ${CMAKE_CURRENT_SOURCE_DIR}/kscope_config
@@ -147,5 +168,5 @@ install(PROGRAMS kscope_config DESTINATION ${KDE_INSTALL_DATADIR}/kscope)
 install(FILES io.github.termim.kscope2.desktop DESTINATION ${KDE_INSTALL_APPDIR})
 install(FILES io.github.termim.kscope2.metainfo.xml DESTINATION ${KDE_INSTALL_METAINFODIR})
 # ECM only accepts freedesktop groups ("apps") in the file names.
-ecm_install_icons(ICONS 16-apps-kscope.png 32-apps-kscope.png
+ecm_install_icons(ICONS images/16-apps-kscope.png images/32-apps-kscope.png
                   DESTINATION ${KDE_INSTALL_ICONDIR})

@@ -6,6 +6,8 @@
  * LoadErrorDlg, MissingFilesDlg, FileQuestionDlg and the path field of OpenProjectDlg.
  *
  * See docs/forms.md.
+ *
+ * Copyright (C) 2026 Mikhail Terekhov
  */
 
 #include <functional>
@@ -24,19 +26,19 @@
 #include <QtTest>
 #include <KLocalizedString>
 
-#include "cscopemsgdlg.h"
-#include "filequestiondlg.h"
-#include "historycombo.h"
-#include "imageviewerdlg.h"
-#include "loaderrordlg.h"
-#include "missingfilesdlg.h"
-#include "newprojectdlg.h"
-#include "openprojectdlg.h"
-#include "scanprogressdlg.h"
-#include "searchresultsdlg.h"
-#include "updatedirdlg.h"
-#include "urlrequester.h"
-#include "welcomedlg.h"
+#include "app/historycombo.h"
+#include "app/imageviewerdlg.h"
+#include "app/loaderrordlg.h"
+#include "app/urlrequester.h"
+#include "app/welcomedlg.h"
+#include "project/filequestiondlg.h"
+#include "project/missingfilesdlg.h"
+#include "project/newprojectdlg.h"
+#include "project/openprojectdlg.h"
+#include "project/scanprogressdlg.h"
+#include "project/updatedirdlg.h"
+#include "query/cscopemsgdlg.h"
+#include "query/searchresultsdlg.h"
 
 #include "ui_autocompletionlayout.h"
 #include "ui_cscopemsglayout.h"

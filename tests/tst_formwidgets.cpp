@@ -1,8 +1,10 @@
 /*
  * tst_formwidgets: Qt Test for the custom widgets in the Designer forms:
- * UrlRequester (src/urlrequester.cpp) and HistoryCombo (src/historycombo.cpp).
+ * UrlRequester (src/app/urlrequester.cpp) and HistoryCombo (src/app/historycombo.cpp).
  *
  * See docs/forms.md.
+ *
+ * Copyright (C) 2026 Mikhail Terekhov
  */
 
 #include <pwd.h>
@@ -19,8 +21,8 @@
 #include <QtTest>
 #include <KLocalizedString>
 
-#include "historycombo.h"
-#include "urlrequester.h"
+#include "app/historycombo.h"
+#include "app/urlrequester.h"
 
 namespace {
 

@@ -25,6 +25,8 @@
  * "open=ok" followed by the name, the raw FileTypes string, every option and
  * every session value in a fixed order; lists as "<name>.count=N" plus N
  * "<name>[]=" lines; values escaped as above (\s only at the start or end).
+ *
+ * Copyright (C) 2026 Mikhail Terekhov
  */
 
 #ifndef PROJCASE_H
@@ -34,7 +36,7 @@
 #include <QPair>
 #include <QString>
 #include <QStringList>
-#include "projectbase.h"
+#include "project/projectbase.h"
 
 struct ProjCase
 {

@@ -1,5 +1,5 @@
 /*
- * tst_project: Qt Test for the project module (src/projectbase.cpp, project.cpp,
+ * tst_project: Qt Test for the project module (src/project/projectbase.cpp, project.cpp,
  * projectmanager.cpp).
  *
  * The cscope.proj contract is checked against KDE 3 KConfig, which KScope 1.6
@@ -9,6 +9,8 @@
  * native/ hold what KF6 KConfig reads.
  *
  * See docs/project.md.
+ *
+ * Copyright (C) 2026 Mikhail Terekhov
  */
 
 #include <QDir>
@@ -19,10 +21,10 @@
 #include <QtTest>
 #include <KLocalizedString>
 
-#include "dirscanner.h"
+#include "project/dirscanner.h"
 #include "projcase.h"
-#include "project.h"
-#include "projectmanager.h"
+#include "project/project.h"
+#include "project/projectmanager.h"
 
 #ifndef KSCOPE_SOURCE_DIR
 #error "KSCOPE_SOURCE_DIR must be defined by the build"

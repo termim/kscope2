@@ -1,0 +1,110 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<ui version="4.0" stdsetdef="1">
+ <author />
+ <comment />
+ <exportmacro />
+ <class>ImageViewerLayout</class>
+ <widget class="QDialog" name="ImageViewerLayout">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>420</width>
+    <height>130</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>Image Program</string>
+  </property>
+  <layout class="QVBoxLayout">
+   <item>
+    <widget class="QLabel" name="m_pLabel">
+     <property name="text">
+      <string>Which program should open images? KScope remembers it; you can change it in the preferences.</string>
+     </property>
+     <property name="wordWrap">
+      <bool>true</bool>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="UrlRequester" name="m_pProgramURL">
+    </widget>
+   </item>
+   <item>
+    <spacer name="spacer1">
+     <property name="sizeHint">
+      <size>
+       <width>20</width>
+       <height>10</height>
+      </size>
+     </property>
+     <property name="sizeType">
+      <enum>QSizePolicy::Expanding</enum>
+     </property>
+     <property name="orientation">
+      <enum>Qt::Vertical</enum>
+     </property>
+    </spacer>
+   </item>
+   <item>
+    <layout class="QHBoxLayout">
+     <item>
+      <spacer name="spacer2">
+       <property name="sizeHint">
+        <size>
+         <width>111</width>
+         <height>21</height>
+        </size>
+       </property>
+       <property name="sizeType">
+        <enum>QSizePolicy::Expanding</enum>
+       </property>
+       <property name="orientation">
+        <enum>Qt::Horizontal</enum>
+       </property>
+      </spacer>
+     </item>
+     <item>
+      <widget class="QPushButton" name="m_pOKButton">
+       <property name="text">
+        <string>OK</string>
+       </property>
+       <property name="default">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="m_pCancelButton">
+       <property name="text">
+        <string>Cancel</string>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+  </layout>
+ </widget>
+ <layoutdefault spacing="6" margin="11" />
+ <customwidgets>
+  <customwidget>
+   <class>UrlRequester</class>
+   <extends>QWidget</extends>
+   <header location="local">app/urlrequester.h</header>
+  </customwidget>
+ </customwidgets>
+ <tabstops>
+  <tabstop>m_pProgramURL</tabstop>
+  <tabstop>m_pOKButton</tabstop>
+  <tabstop>m_pCancelButton</tabstop>
+ </tabstops>
+ <connections>
+  <connection>
+   <sender>m_pCancelButton</sender>
+   <signal>clicked()</signal>
+   <receiver>ImageViewerLayout</receiver>
+   <slot>reject()</slot>
+  </connection>
+ </connections>
+</ui>

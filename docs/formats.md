@@ -47,8 +47,8 @@ directory with the sources.
   in `ProjectBase::getDefOptions()` and partly depend on the system profile: Fast gives
   `AutoRebuildTime=10` and `Enabled=true`, Slow gives `-1` and `false`. The dialogue for a
   new project replaces `RootPath` with the home directory.
-- If `CtagsCommand` is missing, `DEF_CTAGS_COMMAND` in `src/projectbase.h` is used, which
-  adds labels and include files to the tag list. A new project has an empty
+- If `CtagsCommand` is missing, `DEF_CTAGS_COMMAND` in `src/project/projectbase.h` is
+  used, which adds labels and include files to the tag list. A new project has an empty
   `CtagsCommand=`, which means no extra arguments.
 - Lines and columns in `OpenFiles` start at 1. The line of a bookmark starts at 0 and its
   column is always 0.
@@ -196,7 +196,7 @@ after the new one was written completely.
 
 ### File names
 
-`SessionFile` (`src/sessionfile.h`) makes the names of new files, also for
+`SessionFile` (`src/frontends/sessionfile.h`) makes the names of new files, also for
 [call trees](#5-saved-call-trees-and-call-graphs):
 
 - The name starts with the caption of a query page, `History_` for a history page, or the
@@ -437,7 +437,8 @@ graph G {
 
 - A function name that is not a C identifier is in double quotes, such as `"<global>"` or
   `"Foo::bar"`. So are the keywords `graph`, `digraph`, `subgraph`, `node`, `edge` and
-  `strict`, in upper or lower case. The functions for this are in `src/encoder.h`.
+  `strict`, in upper or lower case. The functions for this are in
+  `src/frontends/encoder.h`.
 - In quotes, `\` stands before `"` and `\`. Before another character, `\` has no meaning.
 - Save As writes a directed graph: `digraph` and `->` instead of `graph` and `--`.
 

@@ -37,7 +37,7 @@
 #include <kconfig_version.h>
 #include <KLocalizedString>
 
-#include "kscope.h"
+#include "app/kscope.h"
 #include "ui_openprojectlayout.h"
 
 #ifndef KSCOPE_SOURCE_DIR

@@ -1,9 +1,11 @@
 /*
- * tst_dirscanner: Qt Test for DirScanner (src/dirscanner.cpp):
+ * tst_dirscanner: Qt Test for DirScanner (src/project/dirscanner.cpp):
  * a QThread that reports progress with signals instead of posting events to a
  * dialog, and receives the already-listed files as a snapshot.
  *
  * See docs/project.md.
+ *
+ * Copyright (C) 2026 Mikhail Terekhov
  */
 
 #include <QDir>
@@ -12,7 +14,7 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
-#include "dirscanner.h"
+#include "project/dirscanner.h"
 
 namespace {
 

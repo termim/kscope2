@@ -64,10 +64,11 @@ Dialogues with such lists are `QueryViewDlg`, `SymbolDlg`, `BookmarksDlg`, `Make
   `imageProgramRequested()`, `extEditorRequested()` and `folderRequested()`.
 - **Opening files.** `FileView::fileRequested()` reports a file chosen in the list, and
   `treeFileRequested()` one chosen in the tree. `KScope` shows images only for the latter.
-- **Images.** The functions of `ImageFile` (`src/imagefile.h`) find out by the MIME type
-  whether a file is an image, and whether it is also text. SVG inherits `text/plain`, but
-  the types of XPM and XBM do not, although these files are C source code, so they are
-  named in the code. `canShow()` asks `QImageReader`, which knows the installed plugins.
+- **Images.** The functions of `ImageFile` (`src/project/imagefile.h`) find out by the
+  MIME type whether a file is an image, and whether it is also text. SVG inherits
+  `text/plain`, but the types of XPM and XBM do not, although these files are C source
+  code, so they are named in the code. `canShow()` asks `QImageReader`, which knows the
+  installed plugins.
 - **Saved pages.** `QueryWidget::loadPages()` keeps the files of the pages, so that they
   are not lost in a crash, and remembers their names. `savePages()` saves a loaded page
   under its old name and deletes the files that are no longer needed. `QueryPage::clear()`
@@ -83,7 +84,7 @@ Dialogues with such lists are `QueryViewDlg`, `SymbolDlg`, `BookmarksDlg`, `Make
   of errors. The fonts of the preferences do not apply to them.
 - **Call trees** query a function when its node is opened for the first time.
 
-The helpers are in `src/listprefs.h`.
+The helpers are in `src/app/listprefs.h`.
 
 ## Settings
 

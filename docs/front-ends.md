@@ -16,9 +16,9 @@ output. The command lines and output formats are described in
 
 ## Process model
 
-`Frontend` (`src/frontend.h`) is a `QProcess`. `run(name, args, workDir, block)` takes the
-program as the first element of `args` and returns `false` if the process does not start;
-`getRunError()` then holds the message. A front-end runs one process at a time.
+`Frontend` (`src/frontends/frontend.h`) is a `QProcess`. `run(name, args, workDir, block)`
+takes the program as the first element of `args` and returns `false` if the process does
+not start; `getRunError()` then holds the message. A front-end runs one process at a time.
 
 In shell mode (`setUseShell(true)`) the arguments are joined with spaces, **without
 quoting**, and run with `/bin/sh -c`. Only two classes use it:
@@ -45,8 +45,8 @@ process to an object that no longer exists.
 
 ## Data files
 
-`DataFiles` (`src/datafiles.h`) finds the files that are installed with KScope: the
-`kscope_config` script and the handbook. It searches these directories in this order:
+`DataFiles` (`src/frontends/datafiles.h`) finds the files that are installed with KScope:
+the `kscope_config` script and the handbook. It searches these directories in this order:
 
 1. `share` next to the executable. Only the build creates it, so `build/src/kscope` uses
    the files of its own source tree.
@@ -59,14 +59,14 @@ database build that was waiting for the check starts.
 
 ## Session files
 
-`SessionFile` (`src/sessionfile.h`) makes the names of saved query pages and call trees,
-and checks the names in a project file ([File names](formats.md#file-names)). `read()` and
-`write()` handle the JSON files: they check or add the format and the version, and a file
-is replaced only after everything was written. `isUnreadable()` tells whether a file that
-could not be loaded exists. `deleteState()` decides whether the user may delete such a
-file, and `remove()` deletes it ([rules](formats.md#files-that-cannot-be-loaded)). The
-code is in this module because both the query pages and the call trees use it, and it
-needs no user interface.
+`SessionFile` (`src/frontends/sessionfile.h`) makes the names of saved query pages and
+call trees, and checks the names in a project file ([File names](formats.md#file-names)).
+`read()` and `write()` handle the JSON files: they check or add the format and the
+version, and a file is replaced only after everything was written. `isUnreadable()` tells
+whether a file that could not be loaded exists. `deleteState()` decides whether the user
+may delete such a file, and `remove()` deletes it
+([rules](formats.md#files-that-cannot-be-loaded)). The code is in this module because both
+the query pages and the call trees use it, and it needs no user interface.
 
 ## Tokens
 
@@ -108,8 +108,8 @@ The front-ends neither read the configuration nor show dialogues.
   caller shows it.
 - `DotFrontend` reports the layout with the signals `graphSize()`, `nodeReady()` and
   `edgeReady()`, and gets the resolution of the screen as an argument of `run()`.
-- `CscopeProgress` (`src/cscopeprogress.h`) shows the progress of a query. It belongs to
-  the query window, not to the front-ends.
+- `CscopeProgress` (`src/query/cscopeprogress.h`) shows the progress of a query. It
+  belongs to the query window, not to the front-ends.
 
 `CtagsFrontend::splitShellArgs()` splits the extra ctags arguments of a project with the
 quoting rules of the shell. `QProcess::splitCommand()` cannot do this: it does not treat a

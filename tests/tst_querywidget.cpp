@@ -28,10 +28,10 @@
 #include <KLocalizedString>
 #include <memory>
 
-#include "cscopefrontend.h"
-#include "querypagebase.h"
-#include "queryview.h"
-#include "querywidget.h"
+#include "frontends/cscopefrontend.h"
+#include "query/querypagebase.h"
+#include "query/queryview.h"
+#include "query/querywidget.h"
 
 namespace {
 

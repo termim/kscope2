@@ -1,6 +1,8 @@
 /*
  * cfgcase.cpp - test cases and dumps of the KScope configuration file
  * (kscoperc), see cfgcase.h.
+ *
+ * Copyright (C) 2026 Mikhail Terekhov
  */
 
 #include <QColor>
@@ -10,8 +12,8 @@
 #include <KConfig>
 #include <KConfigGroup>
 #include "cfgcase.h"
-#include "configutil.h"
-#include "kscopeconfig.h"
+#include "config/configutil.h"
+#include "config/kscopeconfig.h"
 
 namespace
 {

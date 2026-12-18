@@ -1,5 +1,5 @@
 /*
- * tst_preferences.cpp - the preferences dialogue (src/preferencesdlg.cpp) and
+ * tst_preferences.cpp - the preferences dialogue (src/config/preferencesdlg.cpp) and
  * its pages: start page, the Apply button, path checks,
  * Defaults, the options page.
  *
@@ -7,6 +7,8 @@
  * "dot" to tests/fixtures/fake-dot.sh (DotFrontend::verify() wants that
  * exact name). The configuration file is in a temporary directory; KDEHOME
  * points to an empty one.
+ *
+ * Copyright (C) 2026 Mikhail Terekhov
  */
 
 #include <QApplication>
@@ -22,15 +24,15 @@
 #include <QTimer>
 #include <QTreeWidget>
 #include <KLocalizedString>
-#include "ctagsfrontend.h"
-#include "dotfrontend.h"
-#include "kscopeconfig.h"
-#include "preferencesdlg.h"
-#include "prefcolor.h"
-#include "preffont.h"
-#include "preffrontend.h"
-#include "prefopt.h"
-#include "urlrequester.h"
+#include "app/urlrequester.h"
+#include "config/kscopeconfig.h"
+#include "config/prefcolor.h"
+#include "config/preferencesdlg.h"
+#include "config/preffont.h"
+#include "config/preffrontend.h"
+#include "config/prefopt.h"
+#include "frontends/ctagsfrontend.h"
+#include "frontends/dotfrontend.h"
 
 namespace
 {

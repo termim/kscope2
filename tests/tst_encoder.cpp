@@ -1,12 +1,14 @@
 /*
- * tst_encoder: Qt Test for Encoder (src/encoder.cpp): the quotes and backslashes around
- * names in the input and output of dot.
+ * tst_encoder: Qt Test for Encoder (src/frontends/encoder.cpp): the quotes and
+ * backslashes around names in the input and output of dot.
+ *
+ * Copyright (C) 2026 Mikhail Terekhov
  */
 
 #include <QString>
 #include <QtTest>
 
-#include "encoder.h"
+#include "frontends/encoder.h"
 
 class TestEncoder : public QObject
 {
