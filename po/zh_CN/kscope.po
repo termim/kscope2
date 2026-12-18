@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kscope\n"
 "Report-Msgid-Bugs-To: https://github.com/termim/kscope2/issues\n"
-"POT-Creation-Date: 2026-12-17 19:09-0500\n"
+"POT-Creation-Date: 2026-12-17 23:54-0500\n"
 "PO-Revision-Date: 2007-07-29 11:45+0800\n"
 "Last-Translator: Roy Qu <royqh1979@gmail.com>\n"
 "Language-Team: Simplified Chinese\n"
@@ -227,8 +227,7 @@ msgid "Rotate"
 msgstr "旋转"
 
 #. i18n: file: src/calltree/calltreelayout.ui:180
-#: rc.cpp:56 src/config/preferencesdlg.cpp:63 src/config/preferencesdlg.cpp:235
-#: src/config/preferencesdlg.cpp:274
+#: rc.cpp:56 src/config/preferencesdlg.cpp:61 src/config/preferencesdlg.cpp:288
 #, kde-format
 msgid "Preferences"
 msgstr "偏好设置"
@@ -252,13 +251,13 @@ msgid "Maximal In/Out Node Degree"
 msgstr "最大出/入节点数"
 
 #. i18n: file: src/calltree/graphpreflayout.ui:61
-#: rc.cpp:64 src/config/preferencesdlg.cpp:87
+#: rc.cpp:64 src/config/preferencesdlg.cpp:85
 #, kde-format
 msgid "Colours"
 msgstr "配色"
 
 #. i18n: file: src/calltree/graphpreflayout.ui:98
-#: rc.cpp:68 src/config/preferencesdlg.cpp:90
+#: rc.cpp:68 src/config/preferencesdlg.cpp:88
 #, kde-format
 msgid "Fonts"
 msgstr "字体"
@@ -1071,7 +1070,7 @@ msgid "C&ancel"
 msgstr "取消(&A)"
 
 #. i18n: file: src/project/projectfileslayout.ui:17
-#: rc.cpp:340 src/app/kscope.cpp:189
+#: rc.cpp:340 src/app/kscope.cpp:198
 #, kde-format
 msgid "Project Files"
 msgstr "工程文件"
@@ -1457,7 +1456,7 @@ msgstr "查询"
 msgid "Workspace"
 msgstr "工作空间"
 
-#: src/app/handbookdlg.cpp:71 src/app/kscope.cpp:1541
+#: src/app/handbookdlg.cpp:71 src/app/kscope.cpp:1604
 #, fuzzy, kde-format
 #| msgid "KScope - Make"
 msgid "KScope Handbook"
@@ -1478,32 +1477,32 @@ msgstr ""
 msgid "Contents"
 msgstr ""
 
-#: src/app/kscope.cpp:185
+#: src/app/kscope.cpp:194
 #, fuzzy, kde-format
 #| msgid "Toggle Query Window"
 msgid "Query Window"
 msgstr "切换查询窗口"
 
-#: src/app/kscope.cpp:393 src/app/kscope.cpp:2152
+#: src/app/kscope.cpp:406 src/app/kscope.cpp:2287
 #, kde-format
 msgid " Line: N/A Col: N/A "
 msgstr "行: N/A 列: N/A "
 
-#: src/app/kscope.cpp:490 src/app/kscope.cpp:530 src/app/kscope.cpp:576
-#: src/app/kscope.cpp:613 src/app/kscope.cpp:804 src/app/kscope.cpp:944
-#: src/app/kscope.cpp:1042 src/app/kscope.cpp:1582 src/app/kscope.cpp:1607
-#: src/app/kscope.cpp:1854 src/app/kscope.cpp:2085 src/app/kscope.cpp:2118
-#: src/app/kscope.cpp:2135 src/app/kscope.cpp:2398 src/app/kscope.cpp:2732
-#: src/app/kscope.cpp:2740 src/app/kscope.cpp:2771 src/app/kscope.cpp:2800
-#: src/app/kscope.cpp:2806 src/app/kscope.cpp:2882 src/app/kscope.cpp:2961
-#: src/app/kscope.cpp:2996 src/calltree/graphwidget.cpp:402
-#: src/calltree/graphwidget.cpp:1049 src/main.cpp:55
-#: src/project/newprojectdlg.cpp:223 src/project/newprojectdlg.cpp:228
+#: src/app/kscope.cpp:503 src/app/kscope.cpp:543 src/app/kscope.cpp:589
+#: src/app/kscope.cpp:626 src/app/kscope.cpp:851 src/app/kscope.cpp:1011
+#: src/app/kscope.cpp:1109 src/app/kscope.cpp:1707 src/app/kscope.cpp:1989
+#: src/app/kscope.cpp:2220 src/app/kscope.cpp:2253 src/app/kscope.cpp:2270
+#: src/app/kscope.cpp:2533 src/app/kscope.cpp:2922 src/app/kscope.cpp:2930
+#: src/app/kscope.cpp:2961 src/app/kscope.cpp:2990 src/app/kscope.cpp:2996
+#: src/app/kscope.cpp:3072 src/app/kscope.cpp:3151 src/app/kscope.cpp:3186
+#: src/calltree/graphwidget.cpp:402 src/calltree/graphwidget.cpp:1049
+#: src/main.cpp:55 src/project/newprojectdlg.cpp:223
+#: src/project/newprojectdlg.cpp:228
 #, kde-format
 msgid "KScope"
 msgstr "KScope"
 
-#: src/app/kscope.cpp:491
+#: src/app/kscope.cpp:504
 #, kde-format
 msgid ""
 "The current project needs to be closed before a new one is created.\n"
@@ -1512,34 +1511,34 @@ msgstr ""
 "为了创建新工程，必须关闭当前工程。\n"
 "您要关闭当前工程吗？"
 
-#: src/app/kscope.cpp:576
+#: src/app/kscope.cpp:589
 #, kde-format
 msgid "The Add/Remove Files dialogue is not available for temporary projects."
 msgstr "在临时工程中不能使用添加/删除文件对话框。"
 
-#: src/app/kscope.cpp:613
+#: src/app/kscope.cpp:626
 #, kde-format
 msgid ""
 "The Project Properties dialogue is not available for temporary projects."
 msgstr "在临时工程中不能使用工程属性对话框。"
 
-#: src/app/kscope.cpp:665
+#: src/app/kscope.cpp:678
 #, fuzzy, kde-format
 #| msgid "Open &Cscope.out..."
 msgid "Open Cscope.out"
 msgstr "打开Cscope.out(&C)..."
 
-#: src/app/kscope.cpp:804
+#: src/app/kscope.cpp:851
 #, kde-format
 msgid "Please wait while KScope builds the database"
 msgstr "KScope正在建立数据库，请等待"
 
-#: src/app/kscope.cpp:1258
+#: src/app/kscope.cpp:1325
 #, kde-format
 msgid "Verifying Cscope installation..."
 msgstr "正在验证Cscope安装..."
 
-#: src/app/kscope.cpp:1542
+#: src/app/kscope.cpp:1605
 #, kde-format
 msgid ""
 "The KScope handbook is not installed.\n"
@@ -1547,78 +1546,75 @@ msgid ""
 "%1"
 msgstr ""
 
-#: src/app/kscope.cpp:1574
+#: src/app/kscope.cpp:1640
 #, kde-format
 msgid "Verifying Cscope installation...Done"
 msgstr "正在验证Cscope安装...完成"
 
-#: src/app/kscope.cpp:1582
+#: src/app/kscope.cpp:1690
 #, kde-format
-msgid ""
-"Cscope may not be properly installed on this system.\n"
-"Please check the Cscope path specified in KScope's configuration dialogue."
-msgstr ""
-"此系统上似乎没有安装Cscope。\n"
-"请在KScope配置对话框中检查Cscope路径。"
-
-#: src/app/kscope.cpp:1608
-#, kde-format
-msgid ""
-"KScope cannot run the kscope_config script, so it did not check Cscope.\n"
-"Please check the installation of KScope. The script is searched for as "
-"kscope/kscope_config in:\n"
-"%1"
+msgid "Configure Cscope first: Settings > Configure KScope > Programmes."
 msgstr ""
 
-#: src/app/kscope.cpp:1855
+#: src/app/kscope.cpp:1696
+#, kde-format
+msgid "Configure Ctags first: Settings > Configure KScope > Programmes."
+msgstr ""
+
+#: src/app/kscope.cpp:1702
+#, kde-format
+msgid "Configure Dot first: Settings > Configure KScope > Programmes."
+msgstr ""
+
+#: src/app/kscope.cpp:1990
 #, kde-format
 msgid ""
 "Files cannot be opened: no text editor component is available.\n"
 "Please check the KTextEditor (Kate) installation."
 msgstr ""
 
-#: src/app/kscope.cpp:2086
+#: src/app/kscope.cpp:2221
 #, kde-format
 msgid "The image cannot be shown: %1"
 msgstr "无法显示图像：%1"
 
-#: src/app/kscope.cpp:2119
+#: src/app/kscope.cpp:2254
 #, kde-format
 msgid "Cannot start the program %1."
 msgstr "无法启动程序 %1。"
 
-#: src/app/kscope.cpp:2136
+#: src/app/kscope.cpp:2271
 #, kde-format
 msgid "Cannot open the folder %1."
 msgstr "无法打开文件夹 %1。"
 
-#: src/app/kscope.cpp:2216
+#: src/app/kscope.cpp:2351
 #, fuzzy, kde-format
 #| msgid "Project Files"
 msgid "Open Files"
 msgstr "工程文件"
 
-#: src/app/kscope.cpp:2277
+#: src/app/kscope.cpp:2412
 #, kde-format
 msgid "Rebuilding the cross reference database..."
 msgstr "正在重建交叉引用数据库..."
 
-#: src/app/kscope.cpp:2290
+#: src/app/kscope.cpp:2425
 #, kde-format
 msgid "Please wait while KScope builds the inverted index"
 msgstr "KScope正在建立反向索引，请等待"
 
-#: src/app/kscope.cpp:2296
+#: src/app/kscope.cpp:2431
 #, kde-format
 msgid "Rebuilding inverted index..."
 msgstr "正在重建反向索引..."
 
-#: src/app/kscope.cpp:2315
+#: src/app/kscope.cpp:2450
 #, kde-format
 msgid "Rebuilding the cross reference database...Done!"
 msgstr "正在重建反向索引...完成！"
 
-#: src/app/kscope.cpp:2398
+#: src/app/kscope.cpp:2533
 #, kde-format
 msgid ""
 "The database could not be built.\n"
@@ -1630,23 +1626,23 @@ msgstr ""
 "在此工程中将无法使用交叉引用信息。\n"
 "请检查\"设置\"对话框中的Cscope参数设置是否正确。"
 
-#: src/app/kscope.cpp:2407
+#: src/app/kscope.cpp:2542
 #, kde-format
 msgid "Rebuilding the cross reference database...Failed"
 msgstr "正在重建交叉引用数据库...失败"
 
-#: src/app/kscope.cpp:2616
+#: src/app/kscope.cpp:2806
 #, fuzzy, kde-format
 #| msgid "No new or missing files"
 msgid "Looking for missing and new files..."
 msgstr "没有新增或缺失的文件"
 
-#: src/app/kscope.cpp:2713 src/app/kscope.cpp:2981
+#: src/app/kscope.cpp:2903 src/app/kscope.cpp:3171
 #, kde-format
 msgid "The missing files exist again"
 msgstr ""
 
-#: src/app/kscope.cpp:2721
+#: src/app/kscope.cpp:2911
 #, fuzzy, kde-format
 #| msgid "Whould you like to add this file to the active project?"
 msgid "Would you like to remove the missing file from the project?"
@@ -1654,30 +1650,30 @@ msgid_plural "Would you like to remove %1 missing files from the project?"
 msgstr[0] "您想要把此文件加入当前工程吗？"
 msgstr[1] "您想要把此文件加入当前工程吗？"
 
-#: src/app/kscope.cpp:2727
+#: src/app/kscope.cpp:2917
 #, kde-format
 msgid ""
 "None of the files of the project was found. Please check first that the disk "
 "with the files is available."
 msgstr ""
 
-#: src/app/kscope.cpp:2741 src/app/kscope.cpp:2772 src/app/kscope.cpp:2806
-#: src/app/kscope.cpp:2997
+#: src/app/kscope.cpp:2931 src/app/kscope.cpp:2962 src/app/kscope.cpp:2996
+#: src/app/kscope.cpp:3187
 #, kde-format
 msgid "Failed to write the file list."
 msgstr "写文件列表失败。"
 
-#: src/app/kscope.cpp:2801
+#: src/app/kscope.cpp:2991
 #, kde-format
 msgid "Whould you like to add this file to the active project?"
 msgstr "您想要把此文件加入当前工程吗？"
 
-#: src/app/kscope.cpp:2883
+#: src/app/kscope.cpp:3073
 #, kde-format
 msgid "Failed to read the file list."
 msgstr "读取文件列表失败。"
 
-#: src/app/kscope.cpp:2962
+#: src/app/kscope.cpp:3152
 #, kde-format
 msgid "No new or missing files"
 msgstr "没有新增或缺失的文件"
@@ -1999,37 +1995,37 @@ msgstr ""
 "将在图形中使用多重调用节点来替代。\n"
 "提示：可以通过点击对话框的\"偏好设置\"按扭来调整出/入边的最大数量。"
 
-#: src/config/preferencesdlg.cpp:84
+#: src/config/preferencesdlg.cpp:82
 #, kde-format
 msgid "Programmes"
 msgstr "程序"
 
-#: src/config/preferencesdlg.cpp:85
+#: src/config/preferencesdlg.cpp:83
 #, kde-format
 msgid "Paths to back-end programmes"
 msgstr "后台程序路径"
 
-#: src/config/preferencesdlg.cpp:87
+#: src/config/preferencesdlg.cpp:85
 #, kde-format
 msgid "Window colours"
 msgstr "窗口颜色"
 
-#: src/config/preferencesdlg.cpp:90
+#: src/config/preferencesdlg.cpp:88
 #, kde-format
 msgid "Window fonts"
 msgstr "窗口字体"
 
-#: src/config/preferencesdlg.cpp:93
+#: src/config/preferencesdlg.cpp:91
 #, kde-format
 msgid "Options"
 msgstr "选项"
 
-#: src/config/preferencesdlg.cpp:93
+#: src/config/preferencesdlg.cpp:91
 #, kde-format
 msgid "Misc. Options"
 msgstr "杂项"
 
-#: src/config/preferencesdlg.cpp:274
+#: src/config/preferencesdlg.cpp:288
 #, kde-format
 msgid "This would reset all your configuration settings! Continue?"
 msgstr "这将会重设您的全部配置设定。要继续吗？"
@@ -2039,50 +2035,20 @@ msgstr "这将会重设您的全部配置设定。要继续吗？"
 msgid "Sample"
 msgstr "例子"
 
-#: src/config/preffrontend.cpp:114
+#: src/config/preffrontend.cpp:274
 #, kde-format
-msgid "Cannot run the kscope_config script. Check the installation.\n"
+msgid "Not found"
 msgstr ""
 
-#: src/config/preffrontend.cpp:133
+#: src/config/preffrontend.cpp:275
 #, kde-format
-msgid "Looking for Cscope..."
-msgstr "正在查找Cscope..."
+msgid "Could not be verified"
+msgstr ""
 
-#: src/config/preffrontend.cpp:137
+#: src/config/preffrontend.cpp:301
 #, kde-format
-msgid "Checking Cscope version..."
-msgstr "正在检查Cscope版本..."
-
-#: src/config/preffrontend.cpp:141
-#, kde-format
-msgid "Cscope support for line mode verbose output..."
-msgstr "Cscope对行模式详细输出的支持..."
-
-#: src/config/preffrontend.cpp:146
-#, kde-format
-msgid "Cscope support slow path definitions... "
-msgstr "Cscope对慢路径定义的支持..."
-
-#: src/config/preffrontend.cpp:150
-#, kde-format
-msgid "Looking for Ctags..."
-msgstr "正在查找Ctags..."
-
-#: src/config/preffrontend.cpp:154
-#, kde-format
-msgid "Ctags compatibilty with ctags-exuberant..."
-msgstr "Ctags对ctags-exuberant的兼容性..."
-
-#: src/config/preffrontend.cpp:159
-#, kde-format
-msgid "Looking for Dot..."
-msgstr "正在查找Dot..."
-
-#: src/config/preffrontend.cpp:163
-#, kde-format
-msgid "Checking -Tplain..."
-msgstr "正在检查-Tplian参数..."
+msgid "%1: %2"
+msgstr ""
 
 #: src/editor/ctagslist.cpp:221
 #, kde-format
@@ -2208,15 +2174,87 @@ msgstr "未找到匹配的补足"
 msgid "Too many options..."
 msgstr "选项太多..."
 
-#: src/frontends/ctagsfrontend.cpp:103
+#: src/frontends/basetool.cpp:119
 #, kde-format
-msgid "Ctags cannot be found in the given path"
+msgid "%1 was not found at %2"
+msgstr ""
+
+#: src/frontends/basetool.cpp:131
+#, kde-format
+msgid "%1 is not in the search path"
+msgstr ""
+
+#: src/frontends/basetool.cpp:152
+#, fuzzy, kde-format
+#| msgid "Ctags cannot be found in the given path"
+msgid "%1 was not found in the search path"
 msgstr "在所给的路径中找不到ctags"
 
-#: src/frontends/dotfrontend.cpp:107
+#: src/frontends/basetool.cpp:153
+#, fuzzy, kde-format
+#| msgid "Ctags cannot be found in the given path"
+msgid "%1 was not found at %2 or in the search path"
+msgstr "在所给的路径中找不到ctags"
+
+#: src/frontends/basetool.cpp:185
 #, kde-format
-msgid "Dot cannot be found in the given path"
-msgstr "在给定的路径中找不到"
+msgid "%1 does not exist or is not executable"
+msgstr ""
+
+#: src/frontends/basetool.cpp:194
+#, kde-format
+msgid "%1 failed the check: %2"
+msgstr ""
+
+#: src/frontends/basetool.cpp:208
+#, kde-format
+msgid "%1 passed the check: %2"
+msgstr ""
+
+#: src/frontends/basetool.cpp:252
+#, kde-format
+msgid "%1 could not be started"
+msgstr ""
+
+#: src/frontends/basetool.cpp:265
+#, kde-format
+msgid "%1 did not end and was stopped after %2 s"
+msgstr ""
+
+#: src/frontends/basetool.cpp:276
+#, kde-format
+msgid "%1 crashed"
+msgstr ""
+
+#: src/frontends/basetool.cpp:282
+#, kde-format
+msgid "%1: exit code %2, output: %3"
+msgstr ""
+
+#: src/frontends/basetool.cpp:377
+#, kde-format
+msgid "%1 is not configured"
+msgstr ""
+
+#: src/frontends/cscopetool.cpp:480
+#, kde-format
+msgid "the output of -V has no version"
+msgstr ""
+
+#: src/frontends/ctagstool.cpp:262
+#, kde-format
+msgid "the output of --help does not list --excmd=number"
+msgstr ""
+
+#: src/frontends/dottool.cpp:365
+#, kde-format
+msgid "-Tplain ended with exit code %1"
+msgstr ""
+
+#: src/frontends/dottool.cpp:376
+#, kde-format
+msgid "the output of -Tplain has no line that starts with \"graph\""
+msgstr ""
 
 #: src/frontends/frontend.cpp:104
 #, kde-format
@@ -2716,6 +2754,50 @@ msgstr ""
 #, kde-format
 msgid "Suggested Symbols"
 msgstr "建议的符号"
+
+#, kde-format
+#~ msgid ""
+#~ "Cscope may not be properly installed on this system.\n"
+#~ "Please check the Cscope path specified in KScope's configuration dialogue."
+#~ msgstr ""
+#~ "此系统上似乎没有安装Cscope。\n"
+#~ "请在KScope配置对话框中检查Cscope路径。"
+
+#, kde-format
+#~ msgid "Looking for Cscope..."
+#~ msgstr "正在查找Cscope..."
+
+#, kde-format
+#~ msgid "Checking Cscope version..."
+#~ msgstr "正在检查Cscope版本..."
+
+#, kde-format
+#~ msgid "Cscope support for line mode verbose output..."
+#~ msgstr "Cscope对行模式详细输出的支持..."
+
+#, kde-format
+#~ msgid "Cscope support slow path definitions... "
+#~ msgstr "Cscope对慢路径定义的支持..."
+
+#, kde-format
+#~ msgid "Looking for Ctags..."
+#~ msgstr "正在查找Ctags..."
+
+#, kde-format
+#~ msgid "Ctags compatibilty with ctags-exuberant..."
+#~ msgstr "Ctags对ctags-exuberant的兼容性..."
+
+#, kde-format
+#~ msgid "Looking for Dot..."
+#~ msgstr "正在查找Dot..."
+
+#, kde-format
+#~ msgid "Checking -Tplain..."
+#~ msgstr "正在检查-Tplian参数..."
+
+#, kde-format
+#~ msgid "Dot cannot be found in the given path"
+#~ msgstr "在给定的路径中找不到"
 
 #, kde-format
 #~ msgid "Clear"

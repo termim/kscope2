@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kscope 2.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/termim/kscope2/issues\n"
-"POT-Creation-Date: 2026-12-17 19:09-0500\n"
+"POT-Creation-Date: 2026-12-17 23:54-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -194,8 +194,7 @@ msgid "Rotate"
 msgstr ""
 
 #. i18n: file: src/calltree/calltreelayout.ui:180
-#: rc.cpp:56 src/config/preferencesdlg.cpp:63 src/config/preferencesdlg.cpp:235
-#: src/config/preferencesdlg.cpp:274
+#: rc.cpp:56 src/config/preferencesdlg.cpp:61 src/config/preferencesdlg.cpp:288
 #, kde-format
 msgid "Preferences"
 msgstr ""
@@ -219,13 +218,13 @@ msgid "Maximal In/Out Node Degree"
 msgstr ""
 
 #. i18n: file: src/calltree/graphpreflayout.ui:61
-#: rc.cpp:64 src/config/preferencesdlg.cpp:87
+#: rc.cpp:64 src/config/preferencesdlg.cpp:85
 #, kde-format
 msgid "Colours"
 msgstr ""
 
 #. i18n: file: src/calltree/graphpreflayout.ui:98
-#: rc.cpp:68 src/config/preferencesdlg.cpp:90
+#: rc.cpp:68 src/config/preferencesdlg.cpp:88
 #, kde-format
 msgid "Fonts"
 msgstr ""
@@ -1019,7 +1018,7 @@ msgid "C&ancel"
 msgstr ""
 
 #. i18n: file: src/project/projectfileslayout.ui:17
-#: rc.cpp:340 src/app/kscope.cpp:189
+#: rc.cpp:340 src/app/kscope.cpp:198
 #, kde-format
 msgid "Project Files"
 msgstr ""
@@ -1404,7 +1403,7 @@ msgstr ""
 msgid "Workspace"
 msgstr ""
 
-#: src/app/handbookdlg.cpp:71 src/app/kscope.cpp:1541
+#: src/app/handbookdlg.cpp:71 src/app/kscope.cpp:1604
 #, kde-format
 msgid "KScope Handbook"
 msgstr ""
@@ -1424,64 +1423,64 @@ msgstr ""
 msgid "Contents"
 msgstr ""
 
-#: src/app/kscope.cpp:185
+#: src/app/kscope.cpp:194
 #, kde-format
 msgid "Query Window"
 msgstr ""
 
-#: src/app/kscope.cpp:393 src/app/kscope.cpp:2152
+#: src/app/kscope.cpp:406 src/app/kscope.cpp:2287
 #, kde-format
 msgid " Line: N/A Col: N/A "
 msgstr ""
 
-#: src/app/kscope.cpp:490 src/app/kscope.cpp:530 src/app/kscope.cpp:576
-#: src/app/kscope.cpp:613 src/app/kscope.cpp:804 src/app/kscope.cpp:944
-#: src/app/kscope.cpp:1042 src/app/kscope.cpp:1582 src/app/kscope.cpp:1607
-#: src/app/kscope.cpp:1854 src/app/kscope.cpp:2085 src/app/kscope.cpp:2118
-#: src/app/kscope.cpp:2135 src/app/kscope.cpp:2398 src/app/kscope.cpp:2732
-#: src/app/kscope.cpp:2740 src/app/kscope.cpp:2771 src/app/kscope.cpp:2800
-#: src/app/kscope.cpp:2806 src/app/kscope.cpp:2882 src/app/kscope.cpp:2961
-#: src/app/kscope.cpp:2996 src/calltree/graphwidget.cpp:402
-#: src/calltree/graphwidget.cpp:1049 src/main.cpp:55
-#: src/project/newprojectdlg.cpp:223 src/project/newprojectdlg.cpp:228
+#: src/app/kscope.cpp:503 src/app/kscope.cpp:543 src/app/kscope.cpp:589
+#: src/app/kscope.cpp:626 src/app/kscope.cpp:851 src/app/kscope.cpp:1011
+#: src/app/kscope.cpp:1109 src/app/kscope.cpp:1707 src/app/kscope.cpp:1989
+#: src/app/kscope.cpp:2220 src/app/kscope.cpp:2253 src/app/kscope.cpp:2270
+#: src/app/kscope.cpp:2533 src/app/kscope.cpp:2922 src/app/kscope.cpp:2930
+#: src/app/kscope.cpp:2961 src/app/kscope.cpp:2990 src/app/kscope.cpp:2996
+#: src/app/kscope.cpp:3072 src/app/kscope.cpp:3151 src/app/kscope.cpp:3186
+#: src/calltree/graphwidget.cpp:402 src/calltree/graphwidget.cpp:1049
+#: src/main.cpp:55 src/project/newprojectdlg.cpp:223
+#: src/project/newprojectdlg.cpp:228
 #, kde-format
 msgid "KScope"
 msgstr ""
 
-#: src/app/kscope.cpp:491
+#: src/app/kscope.cpp:504
 #, kde-format
 msgid ""
 "The current project needs to be closed before a new one is created.\n"
 "Would you like to close it now?"
 msgstr ""
 
-#: src/app/kscope.cpp:576
+#: src/app/kscope.cpp:589
 #, kde-format
 msgid "The Add/Remove Files dialogue is not available for temporary projects."
 msgstr ""
 
-#: src/app/kscope.cpp:613
+#: src/app/kscope.cpp:626
 #, kde-format
 msgid ""
 "The Project Properties dialogue is not available for temporary projects."
 msgstr ""
 
-#: src/app/kscope.cpp:665
+#: src/app/kscope.cpp:678
 #, kde-format
 msgid "Open Cscope.out"
 msgstr ""
 
-#: src/app/kscope.cpp:804
+#: src/app/kscope.cpp:851
 #, kde-format
 msgid "Please wait while KScope builds the database"
 msgstr ""
 
-#: src/app/kscope.cpp:1258
+#: src/app/kscope.cpp:1325
 #, kde-format
 msgid "Verifying Cscope installation..."
 msgstr ""
 
-#: src/app/kscope.cpp:1542
+#: src/app/kscope.cpp:1605
 #, kde-format
 msgid ""
 "The KScope handbook is not installed.\n"
@@ -1489,75 +1488,74 @@ msgid ""
 "%1"
 msgstr ""
 
-#: src/app/kscope.cpp:1574
+#: src/app/kscope.cpp:1640
 #, kde-format
 msgid "Verifying Cscope installation...Done"
 msgstr ""
 
-#: src/app/kscope.cpp:1582
+#: src/app/kscope.cpp:1690
 #, kde-format
-msgid ""
-"Cscope may not be properly installed on this system.\n"
-"Please check the Cscope path specified in KScope's configuration dialogue."
+msgid "Configure Cscope first: Settings > Configure KScope > Programmes."
 msgstr ""
 
-#: src/app/kscope.cpp:1608
+#: src/app/kscope.cpp:1696
 #, kde-format
-msgid ""
-"KScope cannot run the kscope_config script, so it did not check Cscope.\n"
-"Please check the installation of KScope. The script is searched for as "
-"kscope/kscope_config in:\n"
-"%1"
+msgid "Configure Ctags first: Settings > Configure KScope > Programmes."
 msgstr ""
 
-#: src/app/kscope.cpp:1855
+#: src/app/kscope.cpp:1702
+#, kde-format
+msgid "Configure Dot first: Settings > Configure KScope > Programmes."
+msgstr ""
+
+#: src/app/kscope.cpp:1990
 #, kde-format
 msgid ""
 "Files cannot be opened: no text editor component is available.\n"
 "Please check the KTextEditor (Kate) installation."
 msgstr ""
 
-#: src/app/kscope.cpp:2086
+#: src/app/kscope.cpp:2221
 #, kde-format
 msgid "The image cannot be shown: %1"
 msgstr ""
 
-#: src/app/kscope.cpp:2119
+#: src/app/kscope.cpp:2254
 #, kde-format
 msgid "Cannot start the program %1."
 msgstr ""
 
-#: src/app/kscope.cpp:2136
+#: src/app/kscope.cpp:2271
 #, kde-format
 msgid "Cannot open the folder %1."
 msgstr ""
 
-#: src/app/kscope.cpp:2216
+#: src/app/kscope.cpp:2351
 #, kde-format
 msgid "Open Files"
 msgstr ""
 
-#: src/app/kscope.cpp:2277
+#: src/app/kscope.cpp:2412
 #, kde-format
 msgid "Rebuilding the cross reference database..."
 msgstr ""
 
-#: src/app/kscope.cpp:2290
+#: src/app/kscope.cpp:2425
 #, kde-format
 msgid "Please wait while KScope builds the inverted index"
 msgstr ""
 
-#: src/app/kscope.cpp:2296
+#: src/app/kscope.cpp:2431
 #, kde-format
 msgid "Rebuilding inverted index..."
 msgstr ""
 
-#: src/app/kscope.cpp:2315
+#: src/app/kscope.cpp:2450
 #, kde-format
 msgid "Rebuilding the cross reference database...Done!"
 msgstr ""
 
-#: src/app/kscope.cpp:2398
+#: src/app/kscope.cpp:2533
 #, kde-format
 msgid ""
 "The database could not be built.\n"
@@ -1566,52 +1564,52 @@ msgid ""
 "\"Settings\" dialogue."
 msgstr ""
 
-#: src/app/kscope.cpp:2407
+#: src/app/kscope.cpp:2542
 #, kde-format
 msgid "Rebuilding the cross reference database...Failed"
 msgstr ""
 
-#: src/app/kscope.cpp:2616
+#: src/app/kscope.cpp:2806
 #, kde-format
 msgid "Looking for missing and new files..."
 msgstr ""
 
-#: src/app/kscope.cpp:2713 src/app/kscope.cpp:2981
+#: src/app/kscope.cpp:2903 src/app/kscope.cpp:3171
 #, kde-format
 msgid "The missing files exist again"
 msgstr ""
 
-#: src/app/kscope.cpp:2721
+#: src/app/kscope.cpp:2911
 #, kde-format
 msgid "Would you like to remove the missing file from the project?"
 msgid_plural "Would you like to remove %1 missing files from the project?"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/app/kscope.cpp:2727
+#: src/app/kscope.cpp:2917
 #, kde-format
 msgid ""
 "None of the files of the project was found. Please check first that the disk "
 "with the files is available."
 msgstr ""
 
-#: src/app/kscope.cpp:2741 src/app/kscope.cpp:2772 src/app/kscope.cpp:2806
-#: src/app/kscope.cpp:2997
+#: src/app/kscope.cpp:2931 src/app/kscope.cpp:2962 src/app/kscope.cpp:2996
+#: src/app/kscope.cpp:3187
 #, kde-format
 msgid "Failed to write the file list."
 msgstr ""
 
-#: src/app/kscope.cpp:2801
+#: src/app/kscope.cpp:2991
 #, kde-format
 msgid "Whould you like to add this file to the active project?"
 msgstr ""
 
-#: src/app/kscope.cpp:2883
+#: src/app/kscope.cpp:3073
 #, kde-format
 msgid "Failed to read the file list."
 msgstr ""
 
-#: src/app/kscope.cpp:2962
+#: src/app/kscope.cpp:3152
 #, kde-format
 msgid "No new or missing files"
 msgstr ""
@@ -1927,37 +1925,37 @@ msgid ""
 "can be adjusted by clicking the dialogue's \"Preferences\" button"
 msgstr ""
 
-#: src/config/preferencesdlg.cpp:84
+#: src/config/preferencesdlg.cpp:82
 #, kde-format
 msgid "Programmes"
 msgstr ""
 
-#: src/config/preferencesdlg.cpp:85
+#: src/config/preferencesdlg.cpp:83
 #, kde-format
 msgid "Paths to back-end programmes"
 msgstr ""
 
-#: src/config/preferencesdlg.cpp:87
+#: src/config/preferencesdlg.cpp:85
 #, kde-format
 msgid "Window colours"
 msgstr ""
 
-#: src/config/preferencesdlg.cpp:90
+#: src/config/preferencesdlg.cpp:88
 #, kde-format
 msgid "Window fonts"
 msgstr ""
 
-#: src/config/preferencesdlg.cpp:93
+#: src/config/preferencesdlg.cpp:91
 #, kde-format
 msgid "Options"
 msgstr ""
 
-#: src/config/preferencesdlg.cpp:93
+#: src/config/preferencesdlg.cpp:91
 #, kde-format
 msgid "Misc. Options"
 msgstr ""
 
-#: src/config/preferencesdlg.cpp:274
+#: src/config/preferencesdlg.cpp:288
 #, kde-format
 msgid "This would reset all your configuration settings! Continue?"
 msgstr ""
@@ -1967,49 +1965,19 @@ msgstr ""
 msgid "Sample"
 msgstr ""
 
-#: src/config/preffrontend.cpp:114
+#: src/config/preffrontend.cpp:274
 #, kde-format
-msgid "Cannot run the kscope_config script. Check the installation.\n"
+msgid "Not found"
 msgstr ""
 
-#: src/config/preffrontend.cpp:133
+#: src/config/preffrontend.cpp:275
 #, kde-format
-msgid "Looking for Cscope..."
+msgid "Could not be verified"
 msgstr ""
 
-#: src/config/preffrontend.cpp:137
+#: src/config/preffrontend.cpp:301
 #, kde-format
-msgid "Checking Cscope version..."
-msgstr ""
-
-#: src/config/preffrontend.cpp:141
-#, kde-format
-msgid "Cscope support for line mode verbose output..."
-msgstr ""
-
-#: src/config/preffrontend.cpp:146
-#, kde-format
-msgid "Cscope support slow path definitions... "
-msgstr ""
-
-#: src/config/preffrontend.cpp:150
-#, kde-format
-msgid "Looking for Ctags..."
-msgstr ""
-
-#: src/config/preffrontend.cpp:154
-#, kde-format
-msgid "Ctags compatibilty with ctags-exuberant..."
-msgstr ""
-
-#: src/config/preffrontend.cpp:159
-#, kde-format
-msgid "Looking for Dot..."
-msgstr ""
-
-#: src/config/preffrontend.cpp:163
-#, kde-format
-msgid "Checking -Tplain..."
+msgid "%1: %2"
 msgstr ""
 
 #: src/editor/ctagslist.cpp:221
@@ -2134,14 +2102,84 @@ msgstr ""
 msgid "Too many options..."
 msgstr ""
 
-#: src/frontends/ctagsfrontend.cpp:103
+#: src/frontends/basetool.cpp:119
 #, kde-format
-msgid "Ctags cannot be found in the given path"
+msgid "%1 was not found at %2"
 msgstr ""
 
-#: src/frontends/dotfrontend.cpp:107
+#: src/frontends/basetool.cpp:131
 #, kde-format
-msgid "Dot cannot be found in the given path"
+msgid "%1 is not in the search path"
+msgstr ""
+
+#: src/frontends/basetool.cpp:152
+#, kde-format
+msgid "%1 was not found in the search path"
+msgstr ""
+
+#: src/frontends/basetool.cpp:153
+#, kde-format
+msgid "%1 was not found at %2 or in the search path"
+msgstr ""
+
+#: src/frontends/basetool.cpp:185
+#, kde-format
+msgid "%1 does not exist or is not executable"
+msgstr ""
+
+#: src/frontends/basetool.cpp:194
+#, kde-format
+msgid "%1 failed the check: %2"
+msgstr ""
+
+#: src/frontends/basetool.cpp:208
+#, kde-format
+msgid "%1 passed the check: %2"
+msgstr ""
+
+#: src/frontends/basetool.cpp:252
+#, kde-format
+msgid "%1 could not be started"
+msgstr ""
+
+#: src/frontends/basetool.cpp:265
+#, kde-format
+msgid "%1 did not end and was stopped after %2 s"
+msgstr ""
+
+#: src/frontends/basetool.cpp:276
+#, kde-format
+msgid "%1 crashed"
+msgstr ""
+
+#: src/frontends/basetool.cpp:282
+#, kde-format
+msgid "%1: exit code %2, output: %3"
+msgstr ""
+
+#: src/frontends/basetool.cpp:377
+#, kde-format
+msgid "%1 is not configured"
+msgstr ""
+
+#: src/frontends/cscopetool.cpp:480
+#, kde-format
+msgid "the output of -V has no version"
+msgstr ""
+
+#: src/frontends/ctagstool.cpp:262
+#, kde-format
+msgid "the output of --help does not list --excmd=number"
+msgstr ""
+
+#: src/frontends/dottool.cpp:365
+#, kde-format
+msgid "-Tplain ended with exit code %1"
+msgstr ""
+
+#: src/frontends/dottool.cpp:376
+#, kde-format
+msgid "the output of -Tplain has no line that starts with \"graph\""
 msgstr ""
 
 #: src/frontends/frontend.cpp:104
