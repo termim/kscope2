@@ -54,7 +54,7 @@
 #include "editor/editorpage.h"
 #include "editor/editortabs.h"
 #include "editor/imagepage.h"
-#include "frontends/ctagsfrontend.h"
+#include "frontends/ctagstool.h"
 #include "query/queryview.h"
 
 #ifndef KSCOPE_SOURCE_DIR
@@ -439,7 +439,7 @@ void TestEditorTabs::initTestCase()
 	KLocalizedString::setApplicationDomain("kscope");
 	QVERIFY(KTextEditor::Editor::instance());
 
-	CtagsFrontend::setProgramPath(fixture(QStringLiteral(
+	CtagsTool::setProgramPath(fixture(QStringLiteral(
 		"tests/fixtures/fake-ctags.sh")));
 	qputenv("KSCOPE_FAKE_CTAGS_OUT", fixture(QStringLiteral(
 		"tests/tooldata/fixtures/ctags/src_main.c.out")).toLocal8Bit());

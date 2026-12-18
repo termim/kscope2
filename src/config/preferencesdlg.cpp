@@ -43,8 +43,8 @@
 #include "config/preffont.h"
 #include "config/preffrontend.h"
 #include "config/prefopt.h"
-#include "frontends/ctagsfrontend.h"
-#include "frontends/dotfrontend.h"
+#include "frontends/ctagstool.h"
+#include "frontends/dottool.h"
 
 Q_LOGGING_CATEGORY(lcPrefs, "kscope.config.prefs", QtInfoMsg)
 
@@ -228,8 +228,8 @@ bool PreferencesDlg::verifyPaths()
 	QString sError;
 
 	// The back-ends report the problem; the dialogue shows it
-	if (!CtagsFrontend::verify(m_pPrefFrontend->m_pCtagsURL->url(), &sError) ||
-		!DotFrontend::verify(m_pPrefFrontend->m_pDotURL->url(), &sError)) {
+	if (!CtagsTool::verify(m_pPrefFrontend->m_pCtagsURL->url(), &sError) ||
+		!DotTool::verify(m_pPrefFrontend->m_pDotURL->url(), &sError)) {
 		qCDebug(lcPrefs) << "path check failed:" << sError;
 		m_pPageList->setCurrentRow(Frontend);
 		QMessageBox::critical(this, i18n("Preferences"), sError);

@@ -1,6 +1,6 @@
 # Cscope queries captured by capture-fixtures.sh.
 # Format: <type> <pattern> <case|nocase>
-# Types (src/frontends/cscopefrontend.h): 0 Reference, 1 Definition, 2 Called, 3 Calling,
+# Types (src/frontends/cscopetool.h): 0 Reference, 1 Definition, 2 Called, 3 Calling,
 # 4 Text, 6 Pattern (egrep), 7 FileName, 8 Including.
 # Construct IDs (S01..S15) refer to sample/README.md.
 0 log_msg case

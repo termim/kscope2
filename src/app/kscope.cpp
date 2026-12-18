@@ -72,10 +72,10 @@
 #include "editor/editormanager.h"
 #include "editor/editortabs.h"
 #include "editor/symbolcompletion.h"
-#include "frontends/cscopefrontend.h"
-#include "frontends/ctagsfrontend.h"
+#include "frontends/cscopetool.h"
+#include "frontends/ctagstool.h"
 #include "frontends/datafiles.h"
-#include "frontends/dotfrontend.h"
+#include "frontends/dottool.h"
 #include "make/makedlg.h"
 #include "project/dirscanner.h"
 #include "project/filelist.h"
@@ -638,7 +638,7 @@ void KScope::slotProjectProps()
 	if (pProj->getSourceRoot() != sOldRoot)
 		clearCscopeResults();
 	
-	// Reset the CscopeFrontend class and the builder object
+	// Reset the CscopeTool class and the builder object
 	initCscope();
 	
 	// Set auto-completion parameters
@@ -646,7 +646,7 @@ void KScope::slotProjectProps()
 		opt.nACDelay, opt.nACMaxEntries);
 	
 	// Set per-project command-line arguments for Ctags
-	CtagsFrontend::setExtraArgs(opt.sCtagsCmd);
+	CtagsTool::setExtraArgs(opt.sCtagsCmd);
 	
 	// Set the source root
 	setSourceRoot(pProj->getSourceRoot());
@@ -964,7 +964,7 @@ void KScope::openProject(const QString& sDir)
 		opt.nACDelay, opt.nACMaxEntries);
 	
 	// Set per-project command-line arguments for Ctags
-	CtagsFrontend::setExtraArgs(opt.sCtagsCmd);
+	CtagsTool::setExtraArgs(opt.sCtagsCmd);
 	
 	// Create an initial query page
 	m_pQueryWidget->addQueryPage();
@@ -1265,7 +1265,7 @@ void KScope::verifyCscope()
 }
 
 /**
- * Initialises the CscopeFrontend class with the current project arguments,
+ * Initialises the CscopeTool class with the current project arguments,
  * and creates an object used for rebuilding the symbol database.
  */
 void KScope::initCscope()
@@ -1276,29 +1276,29 @@ void KScope::initCscope()
 	if (m_pCscopeBuild)
 		delete m_pCscopeBuild;
 
-	// Initialise CscopeFrontend
+	// Initialise CscopeTool
 	pProj = m_pProjMgr->curProject();
-	CscopeFrontend::init(pProj->getPath(), pProj->getArgs());
+	CscopeTool::init(pProj->getPath(), pProj->getArgs());
 
 	// Create a persistent Cscope process
-	m_pCscopeBuild = new CscopeFrontend();
+	m_pCscopeBuild = new CscopeTool();
 
 	// Show build progress information in the main status bar
-	connect(m_pCscopeBuild, &CscopeFrontend::progress, this,
+	connect(m_pCscopeBuild, &CscopeTool::progress, this,
 		&KScope::slotBuildProgress);
-	connect(m_pCscopeBuild, &CscopeFrontend::buildInvIndex, this,
+	connect(m_pCscopeBuild, &CscopeTool::buildInvIndex, this,
 		&KScope::slotBuildInvIndex);
-	connect(m_pCscopeBuild, &CscopeFrontend::finished, this,
+	connect(m_pCscopeBuild, &CscopeTool::finished, this,
 		&KScope::slotBuildFinished);
-	connect(m_pCscopeBuild, &CscopeFrontend::aborted, this,
+	connect(m_pCscopeBuild, &CscopeTool::aborted, this,
 		&KScope::slotBuildAborted);
 
 	// Collect missing files until the end of the build
-	connect(m_pCscopeBuild, &CscopeFrontend::fileNotFound, this,
+	connect(m_pCscopeBuild, &CscopeTool::fileNotFound, this,
 		[this](const QString& sPath) { m_slNotFound.append(sPath); });
 
 	// Show errors in a modeless dialogue
-	connect(m_pCscopeBuild, &CscopeFrontend::error, this,
+	connect(m_pCscopeBuild, &CscopeTool::error, this,
 		&KScope::slotCscopeError);
 }
 
@@ -1587,7 +1587,7 @@ void KScope::slotCscopeVerified(bool bResult, uint nArgs)
 	}
 		
 	// Set the discoverred supported command-line arguments
-	CscopeFrontend::setSupArgs(nArgs);
+	CscopeTool::setSupArgs(nArgs);
 	
 	// Build the database, if required
 	runPostponedRebuild();
@@ -2349,7 +2349,7 @@ void KScope::showCscopeMissing()
 	if (!slUnmatched.isEmpty()) {
 		QStringList slLines;
 		for (const QString& sPath : std::as_const(slUnmatched))
-			slLines << CscopeFrontend::notFoundMessage(sPath);
+			slLines << CscopeTool::notFoundMessage(sPath);
 		m_pMsgDlg->addText(slLines.join('\n'));
 	}
 	
@@ -2415,9 +2415,9 @@ void KScope::slotBuildAborted()
  */
 void KScope::applyBackendSettings()
 {
-	CscopeFrontend::setProgramPath(Config().getCscopePath());
-	CtagsFrontend::setProgramPath(Config().getCtagsPath());
-	DotFrontend::setProgramPath(Config().getDotPath());
+	CscopeTool::setProgramPath(Config().getCscopePath());
+	CtagsTool::setProgramPath(Config().getCtagsPath());
+	DotTool::setProgramPath(Config().getDotPath());
 	ProjectBase::setFastProfileDefaults(
 		Config().getSysProfile() == KScopeConfig::Fast);
 }

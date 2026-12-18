@@ -29,7 +29,7 @@
 #ifndef QUERYPAGE_H
 #define QUERYPAGE_H
 
-#include "frontends/cscopefrontend.h"
+#include "frontends/cscopetool.h"
 #include "query/querypagebase.h"
 
 class QueryViewDriver;

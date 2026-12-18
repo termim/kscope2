@@ -37,8 +37,8 @@
 #include <QLoggingCategory>
 #include <QPolygon>
 #include "calltree/graphnode.h"
-#include "frontends/cscopefrontend.h"
-#include "frontends/dotfrontend.h"
+#include "frontends/cscopetool.h"
+#include "frontends/dottool.h"
 #include "query/cscopeprogress.h"
 
 class QGraphicsScene;
@@ -197,13 +197,13 @@ private:
 	QGraphicsScene* m_pScene;
 	
 	/** A Cscope process to use for running queries. */
-	CscopeFrontend* m_pCscope;
+	CscopeTool* m_pCscope;
 	
 	/** Displays query progress information. */
 	CscopeProgress m_progress;
 	
 	/** A Dot process used to draw the graph. */
-	DotFrontend m_dot;
+	DotTool m_dot;
 	
 	/** Remembers the function the was last queried for calling/called
 		functions. */

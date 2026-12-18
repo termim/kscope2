@@ -22,7 +22,7 @@ set(kscope_config_SRCS
     kscopeconfig.cpp preferencesdlg.cpp prefcolor.cpp preffont.cpp preffrontend.cpp
     prefopt.cpp)
 set(kscope_frontends_SRCS
-    frontend.cpp cscopefrontend.cpp ctagsfrontend.cpp dotfrontend.cpp makefrontend.cpp
+    frontend.cpp cscopetool.cpp ctagstool.cpp dottool.cpp makefrontend.cpp
     configfrontend.cpp encoder.cpp datafiles.cpp sessionfile.cpp)
 set(kscope_project_SRCS
     projectbase.cpp project.cpp projectmanager.cpp dirscanner.cpp filelist.cpp

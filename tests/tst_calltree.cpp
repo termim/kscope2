@@ -39,8 +39,8 @@
 #include "calltree/graphprefdlg.h"
 #include "calltree/graphwidget.h"
 #include "calltree/treewidget.h"
-#include "frontends/cscopefrontend.h"
-#include "frontends/dotfrontend.h"
+#include "frontends/cscopetool.h"
+#include "frontends/dottool.h"
 
 #ifndef KSCOPE_SOURCE_DIR
 #error "KSCOPE_SOURCE_DIR must be defined by the build"
@@ -143,13 +143,13 @@ void TestCallTree::initTestCase()
 {
 	QVERIFY(m_dir.isValid());
 	KLocalizedString::setApplicationDomain("kscope");
-	CscopeFrontend::init(QDir::tempPath(), 0);
+	CscopeTool::init(QDir::tempPath(), 0);
 	GraphWidget::setArrowInfo(20, 15);
 
 	// Tree queries find nothing
 	const QString sEmpty = m_dir.filePath(QStringLiteral("empty.out"));
 	QVERIFY(writeFile(sEmpty, "cscope: 0 lines\n"));
-	CscopeFrontend::setProgramPath(fixture(QStringLiteral(
+	CscopeTool::setProgramPath(fixture(QStringLiteral(
 		"tests/fixtures/fake-cscope.sh")));
 	qputenv("KSCOPE_FAKE_CSCOPE_OUT", sEmpty.toLocal8Bit());
 
@@ -161,7 +161,7 @@ void TestCallTree::initTestCase()
 		"node init 2.5 0.5 0.75 0.3 init filled box black #c0ff80\n"
 		"edge main init 4 0.875 0.5 1.3 0.5 1.7 0.5 2.125 0.5 solid black\n"
 		"stop\n"));
-	DotFrontend::setProgramPath(fixture(QStringLiteral(
+	DotTool::setProgramPath(fixture(QStringLiteral(
 		"tests/fixtures/fake-dot.sh")));
 	qputenv("KSCOPE_FAKE_DOT_OUT", sPlain.toLocal8Bit());
 

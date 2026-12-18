@@ -47,7 +47,7 @@ const QLatin1String QUERIED_KEY("queried");
  */
 TreeWidget::TreeWidget(QWidget* pParent) :
 	QueryView(pParent),
-	m_nQueryType(CscopeFrontend::Called)
+	m_nQueryType(CscopeTool::Called)
 {
 	setRootIsDecorated(true);
 
@@ -72,8 +72,8 @@ TreeWidget::~TreeWidget()
  */
 void TreeWidget::setMode(Mode mode)
 {
-	m_nQueryType = (mode == Called) ? CscopeFrontend::Called :
-		CscopeFrontend::Calling;
+	m_nQueryType = (mode == Called) ? CscopeTool::Called :
+		CscopeTool::Calling;
 	qCDebug(lcTreeWidget) << "mode" << (mode == Called ? "called" : "calling");
 }
 

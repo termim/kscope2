@@ -30,7 +30,7 @@
 #include <QRegularExpression>
 #include <QTextStream>
 #include "project/projectbase.h"
-#include "frontends/cscopefrontend.h"
+#include "frontends/cscopetool.h"
 
 Q_LOGGING_CATEGORY(lcProject, "kscope.project", QtInfoMsg)
 
@@ -158,13 +158,13 @@ void ProjectBase::initOptions()
 	// Create the argument list for invoking Cscope
 	m_nArgs = 0;
 	if (m_opt.bKernel)
-		m_nArgs |= CscopeFrontend::Kernel;
+		m_nArgs |= CscopeTool::Kernel;
 	if (m_opt.bInvIndex)
-		m_nArgs |= CscopeFrontend::InvIndex;
+		m_nArgs |= CscopeTool::InvIndex;
 	if (m_opt.bNoCompress)
-		m_nArgs |= CscopeFrontend::NoCompression;
+		m_nArgs |= CscopeTool::NoCompression;
 	if (m_opt.bSlowPathDef)
-		m_nArgs |= CscopeFrontend::SlowPathDef;
+		m_nArgs |= CscopeTool::SlowPathDef;
 	
 	qCDebug(lcProject) << "cscope args" << m_nArgs;
 }

@@ -4,7 +4,7 @@
  * Defaults, the options page.
  *
  * Valid programme paths are tests/fixtures/fake-ctags.sh and a link named
- * "dot" to tests/fixtures/fake-dot.sh (DotFrontend::verify() wants that
+ * "dot" to tests/fixtures/fake-dot.sh (DotTool::verify() wants that
  * exact name). The configuration file is in a temporary directory; KDEHOME
  * points to an empty one.
  *
@@ -31,8 +31,8 @@
 #include "config/preffont.h"
 #include "config/preffrontend.h"
 #include "config/prefopt.h"
-#include "frontends/ctagsfrontend.h"
-#include "frontends/dotfrontend.h"
+#include "frontends/ctagstool.h"
+#include "frontends/dottool.h"
 
 namespace
 {
@@ -93,8 +93,8 @@ void TestPreferences::initTestCase()
 	QVERIFY2(QFile::link(QStringLiteral(KSCOPE_SOURCE_DIR
 		"/tests/fixtures/fake-dot.sh"), m_sDot),
 		"cannot create the dot link");
-	QVERIFY(CtagsFrontend::verify(s_sFakeCtags));
-	QVERIFY(DotFrontend::verify(m_sDot));
+	QVERIFY(CtagsTool::verify(s_sFakeCtags));
+	QVERIFY(DotTool::verify(m_sDot));
 }
 
 void TestPreferences::init()
@@ -270,8 +270,8 @@ void TestPreferences::defaultsApplied()
 	// The defaults (/usr/bin/ctags, /usr/bin/dot) may be missing here; then
 	// applying them fails the path check after the question
 	const bool bToolsOk =
-		CtagsFrontend::verify(QStringLiteral("/usr/bin/ctags")) &&
-		DotFrontend::verify(QStringLiteral("/usr/bin/dot"));
+		CtagsTool::verify(QStringLiteral("/usr/bin/ctags")) &&
+		DotTool::verify(QStringLiteral("/usr/bin/dot"));
 	QStringList slTexts;
 	
 	Config().setColor(KScopeConfig::GraphBack, QColor(Qt::red));

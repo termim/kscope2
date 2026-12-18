@@ -126,7 +126,7 @@ GraphWidget::GraphWidget(QWidget* pParent) :
 	applyPrefs();
 
 	// Create a persistent Cscope process
-	m_pCscope = new CscopeFrontend();
+	m_pCscope = new CscopeTool();
 	
 	// Add records output by the Cscope process
 	connect(m_pCscope, &Frontend::dataReady, this, &GraphWidget::slotDataReady);
@@ -147,9 +147,9 @@ GraphWidget::GraphWidget(QWidget* pParent) :
 	});
 	
 	// Dot reports the laid-out graph through signals
-	connect(&m_dot, &DotFrontend::graphSize, this, &GraphWidget::setGraphSize);
-	connect(&m_dot, &DotFrontend::nodeReady, this, &GraphWidget::drawNode);
-	connect(&m_dot, &DotFrontend::edgeReady, this, &GraphWidget::drawEdge);
+	connect(&m_dot, &DotTool::graphSize, this, &GraphWidget::setGraphSize);
+	connect(&m_dot, &DotTool::nodeReady, this, &GraphWidget::drawNode);
+	connect(&m_dot, &DotTool::edgeReady, this, &GraphWidget::drawEdge);
 	
 	// Create the node popup menu
 	m_pNodePopup = new QMenu(this);
@@ -972,7 +972,7 @@ void GraphWidget::slotDotFinished()
 
 /**
  * Adds an entry to the tree, as the child of the active item.
- * Called by a CscopeFrontend object, when a new entry was received in its
+ * Called by a CscopeTool object, when a new entry was received in its
  * whole from the Cscope back-end process. The entry contains the data of a
  * function calling the function described by the active item.
  * @param	pToken	The first token in the entry
@@ -1017,7 +1017,7 @@ void GraphWidget::slotDataReady(FrontendToken* pToken)
 /**
  * Displays search progress information.
  * This slot is connected to the progress() signal emitted by a
- * CscopeFrontend object.
+ * CscopeTool object.
  * @param	nProgress	The current progress value
  * @param	nTotal		The expected final value
  */
@@ -1078,7 +1078,7 @@ void GraphWidget::slotShowCalled()
 	m_bCalled = true;
 	qCDebug(lcGraph) << "query called" << m_sQueriedFunc << "max"
 		<< maxNodeDegree();
-	m_pCscope->query(CscopeFrontend::Called, m_sQueriedFunc, true,
+	m_pCscope->query(CscopeTool::Called, m_sQueriedFunc, true,
 		maxNodeDegree());
 }
 
@@ -1103,7 +1103,7 @@ void GraphWidget::slotListCalled()
 	QueryViewDlg dlg(0, parentWidget());
 	
 	// Show the query view dialogue
-	dlg.query(CscopeFrontend::Called, pNode->getFunc());
+	dlg.query(CscopeTool::Called, pNode->getFunc());
 	if (dlg.exec() != QDialog::Accepted)
 		return;
 		
@@ -1174,7 +1174,7 @@ void GraphWidget::slotShowCalling()
 	m_bCalled = false;
 	qCDebug(lcGraph) << "query calling" << m_sQueriedFunc << "max"
 		<< maxNodeDegree();
-	m_pCscope->query(CscopeFrontend::Calling, m_sQueriedFunc, true,
+	m_pCscope->query(CscopeTool::Calling, m_sQueriedFunc, true,
 		maxNodeDegree());
 }
 
@@ -1199,7 +1199,7 @@ void GraphWidget::slotListCalling()
 	QueryViewDlg dlg(0, parentWidget());
 	
 	// Show the query view dialogue
-	dlg.query(CscopeFrontend::Calling, pNode->getFunc());
+	dlg.query(CscopeTool::Calling, pNode->getFunc());
 	if (dlg.exec() != QDialog::Accepted)
 		return;
 		
@@ -1273,7 +1273,7 @@ void GraphWidget::slotFindDef()
 		&GraphWidget::lineRequested);
 		
 	// Start the query
-	pDlg->query(CscopeFrontend::Definition, pNode->getFunc());
+	pDlg->query(CscopeTool::Definition, pNode->getFunc());
 }
 
 /**
@@ -1325,7 +1325,7 @@ void GraphWidget::slotMultiCallDetails()
 		
 	QueryViewDlg dlg(0, parentWidget());
 	
-	dlg.query(bCalled ? CscopeFrontend::Calling : CscopeFrontend::Called, 
+	dlg.query(bCalled ? CscopeTool::Calling : CscopeTool::Called, 
 		pParent->getFunc());
 	dlg.exec();
 }

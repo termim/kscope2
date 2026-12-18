@@ -47,7 +47,7 @@ class FileView;
 class FileList;
 class QueryWidget;
 class EditorManager;
-class CscopeFrontend;
+class CscopeTool;
 class EditorPage;
 class ProgressDlg;
 class CscopeMsgDlg;
@@ -72,7 +72,7 @@ class HandbookDlg;
  * bars.
  * As the application's main class, it is responsible for managing projects
  * (using a ProjectManager object) and for running instances of Cscope
- * (through a CscopeFrontend object).
+ * (through a CscopeTool object).
  * @author Elad Lahav
  */
 class KScope : public KXmlGuiWindow
@@ -126,7 +126,7 @@ private:
 	EditorManager* m_pEditMgr = nullptr;
 	
 	/** A Cscope process for building the database. */
-	CscopeFrontend* m_pCscopeBuild = nullptr;
+	CscopeTool* m_pCscopeBuild = nullptr;
 
 	/** A timer for rebuilding the database after a file has been saved. */
 	QTimer m_timerRebuild;

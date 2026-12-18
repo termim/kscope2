@@ -34,7 +34,7 @@
 #include <KLocalizedString>
 #include "project/project.h"
 #include "config/configutil.h"
-#include "frontends/cscopefrontend.h"
+#include "frontends/cscopetool.h"
 
 #define PROJECT_CONFIG_VER 2
 

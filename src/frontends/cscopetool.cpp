@@ -28,7 +28,7 @@
 
 #include <QFileInfo>
 #include <KLocalizedString>
-#include "frontends/cscopefrontend.h"
+#include "frontends/cscopetool.h"
 #include "frontends/configfrontend.h"
 
 #define BUILD_STR		"Building symbol database %d of %d"
@@ -38,17 +38,17 @@
 #define SEARCHEND_STR	"%d lines"
 #define NOTFOUND_STR	"cscope: cannot find file "
 
-QString CscopeFrontend::s_sProjPath;
-uint CscopeFrontend::s_nProjArgs;
-uint CscopeFrontend::s_nSupArgs;
-QString CscopeFrontend::s_sProgramPath = QStringLiteral("cscope");
+QString CscopeTool::s_sProjPath;
+uint CscopeTool::s_nProjArgs;
+uint CscopeTool::s_nSupArgs;
+QString CscopeTool::s_sProgramPath = QStringLiteral("cscope");
 
 /**
  * Class constructor.
  * @param	bAutoDelete	true to delete the object once the process has
  *						terminated, false otherwise
  */
-CscopeFrontend::CscopeFrontend(bool bAutoDelete) : 
+CscopeTool::CscopeTool(bool bAutoDelete) : 
 	Frontend(CSCOPE_RECORD_SIZE, bAutoDelete),
 	m_state(Unknown),
 	m_sErrMsg(""),
@@ -59,7 +59,7 @@ CscopeFrontend::CscopeFrontend(bool bAutoDelete) :
 /**
  * Class destructor.
  */
-CscopeFrontend::~CscopeFrontend()
+CscopeTool::~CscopeTool()
 {
 }
 
@@ -70,7 +70,7 @@ CscopeFrontend::~CscopeFrontend()
  * @param	slArgs	Command line arguments for Cscope
  * @return	true if successful, false otherwise
  */
-bool CscopeFrontend::run(const QStringList& slArgs)
+bool CscopeTool::run(const QStringList& slArgs)
 {
 	QStringList slCmdLine;
 
@@ -111,7 +111,7 @@ bool CscopeFrontend::run(const QStringList& slArgs)
  * @param	nMaxRecords	The maximal number of records to return (abort if this
  *						number is exceeded)
  */
-void CscopeFrontend::query(uint nType, const QString& sText, bool bCase, 
+void CscopeTool::query(uint nType, const QString& sText, bool bCase, 
 	uint nMaxRecords)
 {
 	QString sQuery;
@@ -138,7 +138,7 @@ void CscopeFrontend::query(uint nType, const QString& sText, bool bCase,
 /**
  * Rebuilds the symbol database of the current project.
  */
-void CscopeFrontend::rebuild()
+void CscopeTool::rebuild()
 {
 	QStringList slArgs;
 	
@@ -164,12 +164,12 @@ void CscopeFrontend::rebuild()
 }
 
 /**
- * Sets default parameters for all CscopeFrontend projects based on the
+ * Sets default parameters for all CscopeTool projects based on the
  * current project.
  * @param	sProjPath	The full path of the project's directory
  * @param	nArgs		Project-specific command-line arguments
  */
-void CscopeFrontend::init(const QString& sProjPath, uint nArgs)
+void CscopeTool::init(const QString& sProjPath, uint nArgs)
 {
 	s_sProjPath = sProjPath;
 	s_nProjArgs = nArgs;
@@ -178,7 +178,7 @@ void CscopeFrontend::init(const QString& sProjPath, uint nArgs)
 /**
  * Stops a Cscope action.
  */
-void CscopeFrontend::slotCancel()
+void CscopeTool::slotCancel()
 {
 	kill();
 }
@@ -192,7 +192,7 @@ void CscopeFrontend::slotCancel()
  * @return	A value indicating the way this token should be treated: dropped,
  *			added to the token queue, or finishes a new record
  */
-Frontend::ParseResult CscopeFrontend::parseStdout(QString& sToken,
+Frontend::ParseResult CscopeTool::parseStdout(QString& sToken,
 	ParserDelim /* ignored */)
 {
 	int nFiles, nTotal, nRecords;
@@ -348,7 +348,7 @@ Frontend::ParseResult CscopeFrontend::parseStdout(QString& sToken,
  * @param	sPath	The path of the file
  * @return	The message, without a line break
  */
-QString CscopeFrontend::notFoundMessage(const QString& sPath)
+QString CscopeTool::notFoundMessage(const QString& sPath)
 {
 	return QLatin1String(NOTFOUND_STR) + sPath;
 }
@@ -359,7 +359,7 @@ QString CscopeFrontend::notFoundMessage(const QString& sPath)
  * other lines together by error().
  * @param	sText	The error message text
  */
-void CscopeFrontend::parseStderr(const QString& sText)
+void CscopeTool::parseStderr(const QString& sText)
 {
 	// Wait for a complete line to arrive
 	m_sErrMsg += sText;
@@ -399,7 +399,7 @@ void CscopeFrontend::parseStderr(const QString& sText)
  * Checks if the rebuild flag was raised, and if so restarts the building
  * process.
  */
-void CscopeFrontend::finalize()
+void CscopeTool::finalize()
 {
 	// Reset the parser state machine
 	m_state = Unknown;
@@ -442,12 +442,12 @@ void CscopeVerifier::slotConfigResult(uint nType, const QString& sResult)
 	switch (nType) {
 	case ConfigFrontend::CscopeVerbose:
 		if (sResult == "Yes")
-			m_nArgs |= CscopeFrontend::VerboseOut;
+			m_nArgs |= CscopeTool::VerboseOut;
 		break;
 	
 	case ConfigFrontend::CscopeSlowPath:
 		if (sResult == "Yes")
-			m_nArgs |= CscopeFrontend::SlowPathDef;
+			m_nArgs |= CscopeTool::SlowPathDef;
 			
 		// If we got this far, then Cscope is configured properly
 		m_bResult = true;
@@ -474,10 +474,10 @@ void CscopeVerifier::slotNotRun()
 }
 
 /**
- * Sets the cscope executable used by all CscopeFrontend objects.
+ * Sets the cscope executable used by all CscopeTool objects.
  * @param	sPath	The path (or name) of the cscope executable
  */
-void CscopeFrontend::setProgramPath(const QString& sPath)
+void CscopeTool::setProgramPath(const QString& sPath)
 {
 	s_sProgramPath = sPath;
 	qCDebug(lcFrontend) << "cscope program:" << sPath;

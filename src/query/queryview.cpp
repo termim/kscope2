@@ -34,7 +34,7 @@
 #include <KLocalizedString>
 #include "query/queryview.h"
 #include "app/listprefs.h"
-#include "frontends/cscopefrontend.h"
+#include "frontends/cscopetool.h"
 #include "project/projectbase.h"
 #include "query/queryresultsmenu.h"
 #include "query/queryviewdlg.h"
@@ -571,7 +571,7 @@ void QueryView::slotFindDef(const QString& sFunc)
 		&QueryView::lineRequested);
 
 	// Start the query
-	pDlg->query(CscopeFrontend::Definition, sFunc);
+	pDlg->query(CscopeTool::Definition, sFunc);
 }
 
 /**

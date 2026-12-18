@@ -50,7 +50,7 @@ const char* QUERY_TYPES[][2] = {
  */
 QueryPage::QueryPage(QWidget* pParent) :
 	QueryPageBase(pParent),
-	m_nType(CscopeFrontend::None),
+	m_nType(CscopeTool::None),
 	m_bCase(true)
 {
 	// Create the view (also sets colours and font)
@@ -104,7 +104,7 @@ void QueryPage::refresh()
 void QueryPage::clear()
 {
 	m_pView->clear();
-	m_nType = CscopeFrontend::None;
+	m_nType = CscopeTool::None;
 	m_sText = QString();
 	m_sName = QString();
 	m_sFileName = QString();
@@ -163,8 +163,8 @@ bool QueryPage::readProperties(const QJsonObject& obj)
 	const int nType = obj[QLatin1String("type")].toInt(-1);
 	const QString sText = obj[QLatin1String("text")].toString();
 	
-	// The numbers are those of CscopeFrontend::QueryType, which has no 5
-	if (nType < 0 || nType >= CscopeFrontend::None || nType == 5 ||
+	// The numbers are those of CscopeTool::QueryType, which has no 5
+	if (nType < 0 || nType >= CscopeTool::None || nType == 5 ||
 		sText.isEmpty()) {
 		return false;
 	}

@@ -94,7 +94,7 @@
 #include "editor/editorpage.h"
 #include "editor/editortabs.h"
 #include "editor/imagepage.h"
-#include "frontends/cscopefrontend.h"
+#include "frontends/cscopetool.h"
 #include "make/makedlg.h"
 #include "project/dirscanner.h"
 #include "project/filelist.h"
@@ -1852,86 +1852,86 @@ void TestApplication::queryRecords_data()
 	// "function file:line[ text]"
 	QTest::addColumn<QStringList>("slExpected");
 
-	QTest::newRow("references") << uint(CscopeFrontend::Reference)
+	QTest::newRow("references") << uint(CscopeTool::Reference)
 		<< "log_msg" << true << "References to log_msg"
 		<< QStringList{"<global> include/util.h:5",
 			"process_items src/main.c:11", "process_items src/main.c:14",
 			"process_items src/main.c:15", "run_app src/main.c:28",
 			"run_app src/main.c:29", "run_app src/main.c:30",
 			"log_msg src/util/log.c:7"};
-	QTest::newRow("definition") << uint(CscopeFrontend::Definition)
+	QTest::newRow("definition") << uint(CscopeTool::Definition)
 		<< "log_msg" << true << "Definition of log_msg"
 		<< QStringList{"log_msg src/util/log.c:7"};
-	QTest::newRow("called") << uint(CscopeFrontend::Called)
+	QTest::newRow("called") << uint(CscopeTool::Called)
 		<< "process_items" << true << "Functions called by process_items"
 		<< QStringList{"log_msg src/main.c:11", "compute_area src/main.c:13",
 			"log_msg src/main.c:14", "log_msg src/main.c:15"};
-	QTest::newRow("calling") << uint(CscopeFrontend::Calling)
+	QTest::newRow("calling") << uint(CscopeTool::Calling)
 		<< "log_msg" << true << "Functions calling log_msg"
 		<< QStringList{"process_items src/main.c:11",
 			"process_items src/main.c:14", "process_items src/main.c:15",
 			"run_app src/main.c:28", "run_app src/main.c:29",
 			"run_app src/main.c:30"};
-	QTest::newRow("text") << uint(CscopeFrontend::Text)
+	QTest::newRow("text") << uint(CscopeTool::Text)
 		<< "KSCOPE_BASELINE_MARKER" << true
 		<< "Search for KSCOPE_BASELINE_MARKER"
 		<< QStringList{"<unknown> include/config.h:7"};
-	QTest::newRow("macro references") << uint(CscopeFrontend::Reference)
+	QTest::newRow("macro references") << uint(CscopeTool::Reference)
 		<< "BASELINE_MARKER" << true << "References to BASELINE_MARKER"
 		<< QStringList{"<global> include/config.h:7",
 			"process_items src/main.c:15"};
-	QTest::newRow("pattern") << uint(CscopeFrontend::Pattern)
+	QTest::newRow("pattern") << uint(CscopeTool::Pattern)
 		<< "is_(even|odd)" << true << "EGrep Search for is_(even|odd)"
 		<< QStringList{"<unknown> include/shapes.h:18",
 			"<unknown> include/shapes.h:19", "<unknown> src/main.c:30",
 			"<unknown> src/shapes.c:29", "<unknown> src/shapes.c:30",
 			"<unknown> src/shapes.c:32", "<unknown> src/shapes.c:35",
 			"<unknown> src/shapes.c:37"};
-	QTest::newRow("file") << uint(CscopeFrontend::FileName)
+	QTest::newRow("file") << uint(CscopeTool::FileName)
 		<< "log.c" << true << "Files named log.c"
 		<< QStringList{"<unknown> src/util/log.c:1 <unknown>"};
-	QTest::newRow("files") << uint(CscopeFrontend::FileName)
+	QTest::newRow("files") << uint(CscopeTool::FileName)
 		<< "util" << true << "Files named util"
 		<< QStringList{"<unknown> include/util.h:1 <unknown>",
 			"<unknown> src/util/broken.c:1 <unknown>",
 			"<unknown> src/util/log.c:1 <unknown>",
 			"<unknown> src/util/strutil.c:1 <unknown>"};
-	QTest::newRow("util.h") << uint(CscopeFrontend::Including)
+	QTest::newRow("util.h") << uint(CscopeTool::Including)
 		<< "util.h" << true << "Files #including util.h"
 		<< QStringList{"<global> src/main.c:5", "<global> src/util/broken.c:2",
 			"<global> src/util/log.c:5", "<global> src/util/strutil.c:3"};
-	QTest::newRow("config.h") << uint(CscopeFrontend::Including)
+	QTest::newRow("config.h") << uint(CscopeTool::Including)
 		<< "config.h" << true << "Files #including config.h"
 		<< QStringList{"<global> include/shapes.h:5", "<global> src/main.c:3"};
-	QTest::newRow("shapes.h") << uint(CscopeFrontend::Including)
+	QTest::newRow("shapes.h") << uint(CscopeTool::Including)
 		<< "shapes.h" << true << "Files #including shapes.h"
 		<< QStringList{"<global> src/main.c:4", "<global> src/shapes.c:2"};
-	QTest::newRow("macro definition") << uint(CscopeFrontend::Definition)
+	QTest::newRow("macro definition") << uint(CscopeTool::Definition)
 		<< "SQUARE" << true << "Definition of SQUARE"
 		<< QStringList{"SQUARE include/config.h:6"};
-	QTest::newRow("macro references") << uint(CscopeFrontend::Reference)
+	QTest::newRow("macro references") << uint(CscopeTool::Reference)
 		<< "SQUARE" << true << "References to SQUARE"
 		<< QStringList{"<global> include/config.h:6",
 			"square_area src/shapes.c:8"};
-	QTest::newRow("typedef") << uint(CscopeFrontend::Definition)
+	QTest::newRow("typedef") << uint(CscopeTool::Definition)
 		<< "area_fn" << true << "Definition of area_fn"
 		<< QStringList{"area_fn include/shapes.h:12"};
-	QTest::newRow("struct") << uint(CscopeFrontend::Definition)
+	QTest::newRow("struct") << uint(CscopeTool::Definition)
 		<< "shape" << true << "Definition of shape"
 		<< QStringList{"shape include/shapes.h:7", "shape include/shapes.h:12"};
-	QTest::newRow("function pointer") << uint(CscopeFrontend::Called)
+	QTest::newRow("function pointer") << uint(CscopeTool::Called)
 		<< "compute_area" << true << "Functions called by compute_area"
 		<< QStringList{"fn src/shapes.c:20"};
-	QTest::newRow("table") << uint(CscopeFrontend::Reference)
+	QTest::newRow("table") << uint(CscopeTool::Reference)
 		<< "area_table" << true << "References to area_table"
 		<< QStringList{"<global> src/shapes.c:4", "compute_area src/shapes.c:18"};
-	QTest::newRow("non-ASCII line") << uint(CscopeFrontend::Text)
+	QTest::newRow("non-ASCII line") << uint(CscopeTool::Text)
 		<< "Non-ASCII" << true << "Search for Non-ASCII"
 		<< QStringList{"<unknown> src/util/log.c:2"};
-	QTest::newRow("case-sensitive") << uint(CscopeFrontend::Definition)
+	QTest::newRow("case-sensitive") << uint(CscopeTool::Definition)
 		<< "count_items" << true << "Definition of count_items"
 		<< QStringList{"count_items src/util/strutil.c:5"};
-	QTest::newRow("case-insensitive") << uint(CscopeFrontend::Definition)
+	QTest::newRow("case-insensitive") << uint(CscopeTool::Definition)
 		<< "count_items" << false << "Definition of count_items"
 		<< QStringList{"count_items src/util/strutil.c:5",
 			"count_items src/util/strutil.c:16"};
@@ -1989,7 +1989,7 @@ void TestApplication::openResult()
 	QVERIFY(box.create());
 	QVERIFY(box.openWindow());
 	QVERIFY(box.openProject());
-	QVERIFY(box.query(CscopeFrontend::Reference, QStringLiteral("log_msg")));
+	QVERIFY(box.query(CscopeTool::Reference, QStringLiteral("log_msg")));
 
 	QueryView* pView = box.currentView();
 	QTreeWidgetItem* pItem = pView->topLevelItem(4);
@@ -2296,7 +2296,7 @@ void TestApplication::emptyResults()
 	QVERIFY(box.openWindow());
 	QVERIFY(box.openProject());
 
-	QVERIFY(box.query(CscopeFrontend::Definition,
+	QVERIFY(box.query(CscopeTool::Definition,
 		QStringLiteral("no_such_symbol")));
 	QCOMPARE(box.records(box.currentView()), listNone);
 	box.currentView()->setCurrentItem(box.currentView()->topLevelItem(0));
@@ -2304,7 +2304,7 @@ void TestApplication::emptyResults()
 	QCOMPARE(box.editors()->count(), 0);
 
 	// Depends on the cscope version: no result, or the right line
-	QVERIFY(box.query(CscopeFrontend::Text, QStringLiteral("Grüße")));
+	QVERIFY(box.query(CscopeTool::Text, QStringLiteral("Grüße")));
 	QCOMPARE(tabTitle(box.queryTabs(), box.queryTabs()->currentIndex()),
 		QStringLiteral("Search for Grüße"));
 	const QList<Record> listFound = box.records(box.currentView());
@@ -2324,7 +2324,7 @@ void TestApplication::resultKeys()
 	QVERIFY(box.create());
 	QVERIFY(box.openWindow());
 	QVERIFY(box.openProject());
-	QVERIFY(box.query(CscopeFrontend::Reference, QStringLiteral("log_msg")));
+	QVERIFY(box.query(CscopeTool::Reference, QStringLiteral("log_msg")));
 
 	const QueryView* pView = box.currentView();
 	for (int i = 0; i < pView->topLevelItemCount(); i++) {
@@ -2373,8 +2373,8 @@ void TestApplication::queryPages()
 	// The same tab
 	QCOMPARE(pTabs->count(), 1);
 	QCOMPARE(tabTitle(pTabs, 0), QStringLiteral("Query"));
-	QVERIFY(box.query(CscopeFrontend::Reference, QStringLiteral("log_msg")));
-	QVERIFY(box.query(CscopeFrontend::Reference, QStringLiteral("factorial")));
+	QVERIFY(box.query(CscopeTool::Reference, QStringLiteral("log_msg")));
+	QVERIFY(box.query(CscopeTool::Reference, QStringLiteral("factorial")));
 	QCOMPARE(pTabs->count(), 1);
 	QCOMPARE(tabTitle(pTabs, 0), QStringLiteral("References to factorial"));
 	QStringList slFound;
@@ -2387,7 +2387,7 @@ void TestApplication::queryPages()
 	// A locked page stays
 	pLock->trigger();
 	QVERIFY(pLock->isChecked());
-	QVERIFY(box.query(CscopeFrontend::Definition, QStringLiteral("run_app")));
+	QVERIFY(box.query(CscopeTool::Definition, QStringLiteral("run_app")));
 	QTRY_COMPARE(box.cursor(), QStringLiteral("src/main.c:19:1"));
 	QCOMPARE(current(), QStringLiteral("Definition of run_app"));
 	QVERIFY(!pLock->isChecked());
@@ -2460,7 +2460,7 @@ void TestApplication::queryRefresh()
 	box.action("query_refresh")->trigger();
 	QCOMPARE(box.currentView()->topLevelItemCount(), 0);
 
-	QVERIFY(box.query(CscopeFrontend::Reference, QStringLiteral("log_msg")));
+	QVERIFY(box.query(CscopeTool::Reference, QStringLiteral("log_msg")));
 	QCOMPARE(box.currentView()->topLevelItem(5)->text(2), QStringLiteral("29"));
 	QVERIFY(chooseEntry(box.resultMenu(5, 0), QStringLiteral("Remove Item")));
 	QCOMPARE(box.currentView()->topLevelItemCount(), 7);
@@ -2470,7 +2470,7 @@ void TestApplication::queryRefresh()
 	QVERIFY(box.waitQuery());
 	QCOMPARE(box.currentView()->topLevelItemCount(), 8);
 
-	QVERIFY(box.query(CscopeFrontend::Calling, QStringLiteral("log_msg")));
+	QVERIFY(box.query(CscopeTool::Calling, QStringLiteral("log_msg")));
 	QCOMPARE(box.currentView()->topLevelItemCount(), 6);
 
 	// cscope compares whole seconds
@@ -2503,7 +2503,7 @@ void TestApplication::resultMenus()
 	QVERIFY(box.create());
 	QVERIFY(box.openWindow());
 	QVERIFY(box.openProject());
-	QVERIFY(box.query(CscopeFrontend::Reference, QStringLiteral("log_msg")));
+	QVERIFY(box.query(CscopeTool::Reference, QStringLiteral("log_msg")));
 
 	// Row 4 is in run_app(), row 0 is <global>
 	const QTreeWidgetItem* pItem = box.currentView()->topLevelItem(4);
@@ -2540,7 +2540,7 @@ void TestApplication::resultFilter()
 	QVERIFY(box.create());
 	QVERIFY(box.openWindow());
 	QVERIFY(box.openProject());
-	QVERIFY(box.query(CscopeFrontend::Reference, QStringLiteral("log_msg")));
+	QVERIFY(box.query(CscopeTool::Reference, QStringLiteral("log_msg")));
 	QueryView* pView = box.currentView();
 
 	const auto visible = [&]() {
@@ -2941,7 +2941,7 @@ void TestApplication::unusualNamesRestored()
 	QVERIFY(box.create());
 	QVERIFY(box.openWindow());
 	QVERIFY(box.openProject());
-	QVERIFY(box.query(CscopeFrontend::Text, QStringLiteral("a/b")));
+	QVERIFY(box.query(CscopeTool::Text, QStringLiteral("a/b")));
 	box.queries()->slotLockCurrent(true);
 	CallTreeDlg* pDlg = box.m_pWindow->findChild<CallTreeManager*>()
 		->addDialog();
@@ -3209,7 +3209,7 @@ void TestApplication::columnsFit()
 	QVERIFY(box.create());
 	QVERIFY(box.openWindow());
 	QVERIFY(box.openProject());
-	QVERIFY(box.query(CscopeFrontend::Reference, QStringLiteral("log_msg")));
+	QVERIFY(box.query(CscopeTool::Reference, QStringLiteral("log_msg")));
 	QTRY_COMPARE(cutTexts(box.currentView()), QStringList());
 	QTRY_COMPARE(cutTexts(box.m_pWindow->findChild<FileList*>()->getList()),
 		QStringList());
@@ -4523,7 +4523,7 @@ void TestApplication::historyPages()
 	QVERIFY(box.openProject());
 	QVERIFY(box.openAt("src/main.c", 11, 1));
 	const auto jump = [&box](const QString& sFunc) {
-		return box.query(CscopeFrontend::Definition, sFunc);
+		return box.query(CscopeTool::Definition, sFunc);
 	};
 	const auto isLocked = [&box](int nTab) {
 		return qobject_cast<QueryPageBase*>(box.queryTabs()->widget(nTab))
@@ -4815,7 +4815,7 @@ void TestApplication::projectTabWidth()
 		.toInt(), 2);
 	QTest::keyClick(box.editorFocus(), Qt::Key_Right);
 	QTRY_COMPARE(box.positionText(), QStringLiteral(" Line: 8 Col: 3 "));
-	QVERIFY(box.query(CscopeFrontend::Definition, QStringLiteral("factorial")));
+	QVERIFY(box.query(CscopeTool::Definition, QStringLiteral("factorial")));
 	QTRY_COMPARE(box.cursor(), QStringLiteral("src/shapes.c:24:1"));
 }
 
@@ -5205,7 +5205,7 @@ void TestApplication::cscopeVerification()
 	const auto guard = qScopeGuard([&sCscope]() {
 		Config().setCscopePath(sCscope);
 		Config().store();
-		CscopeFrontend::setProgramPath(sCscope);
+		CscopeTool::setProgramPath(sCscope);
 	});
 
 	onDialog<PreferencesDlg>(&context, [](PreferencesDlg* pDlg) {
@@ -5242,7 +5242,7 @@ void TestApplication::queryColoursAndFonts()
 	QVERIFY(box.create());
 	QVERIFY(box.openWindow());
 	QVERIFY(box.openProject());
-	QVERIFY(box.query(CscopeFrontend::Definition, QStringLiteral("main")));
+	QVERIFY(box.query(CscopeTool::Definition, QStringLiteral("main")));
 	QVERIFY(box.openAt("src/main.c", 3, 1));
 	QVERIFY(box.openAt("src/main.c", 28, 1));
 	QCOMPARE(box.queryTabs()->count(), 2);
@@ -5530,11 +5530,11 @@ void TestApplication::lockedPageRestored()
 	QVERIFY(box.openWindow());
 	QVERIFY(box.openProject());
 
-	QVERIFY(box.query(CscopeFrontend::Reference, QStringLiteral("log_msg")));
+	QVERIFY(box.query(CscopeTool::Reference, QStringLiteral("log_msg")));
 	const QList<Record> listRecords = box.records(box.currentView());
 	QCOMPARE(listRecords.size(), 8);
 	box.queries()->slotLockCurrent(true);
-	QVERIFY(box.query(CscopeFrontend::Definition, QStringLiteral("count_items")));
+	QVERIFY(box.query(CscopeTool::Definition, QStringLiteral("count_items")));
 	QVERIFY(box.findTab(sCaption) >= 0);
 	QVERIFY(box.closeProject());
 	QCOMPARE(box.queryTabs()->count(), 0);
@@ -5683,9 +5683,9 @@ void TestApplication::sessionRestored()
 	QVERIFY(box.openProject());
 
 	// Two jumps fill the history page; then place the cursors
-	QVERIFY(box.query(CscopeFrontend::Definition, QStringLiteral("log_msg")));
+	QVERIFY(box.query(CscopeTool::Definition, QStringLiteral("log_msg")));
 	QTRY_COMPARE(box.cursor(), QStringLiteral("src/util/log.c:7:1"));
-	QVERIFY(box.query(CscopeFrontend::Definition, QStringLiteral("run_app")));
+	QVERIFY(box.query(CscopeTool::Definition, QStringLiteral("run_app")));
 	QTRY_COMPARE(box.cursor(), QStringLiteral("src/main.c:19:1"));
 	const int nHistory = box.findTab(QStringLiteral("History 1"));
 	QVERIFY(nHistory >= 0);
@@ -5836,7 +5836,7 @@ void TestApplication::sessionLeftovers()
 	QVERIFY(box.openWindow());
 	QVERIFY(box.openProject());
 	QVERIFY(box.openAt("src/main.c", 11, 1));
-	QVERIFY(box.query(CscopeFrontend::Definition, QStringLiteral("log_msg")));
+	QVERIFY(box.query(CscopeTool::Definition, QStringLiteral("log_msg")));
 	QTRY_COMPARE(box.cursor(), QStringLiteral("src/util/log.c:7:1"));
 	QVERIFY(box.findTab(QStringLiteral("History 1")) >= 0);
 
@@ -6027,7 +6027,7 @@ void TestApplication::temporaryProject()
 	QCOMPARE(box.m_pWindow->findChild<FileList*>()->getList()
 		->topLevelItemCount(), s_slSources.size());
 
-	QVERIFY(box.query(CscopeFrontend::Definition, QStringLiteral("log_msg")));
+	QVERIFY(box.query(CscopeTool::Definition, QStringLiteral("log_msg")));
 	QCOMPARE(box.records(box.currentView()), (QList<Record>{{"log_msg",
 		"src/util/log.c", "7", box.sourceLine("src/util/log.c", 7)}}));
 	QTRY_COMPARE(box.cursor(), QStringLiteral("src/util/log.c:7:1"));
@@ -6116,7 +6116,7 @@ void TestApplication::projectOf162()
 			->isLocked());
 		QCOMPARE(box.view(i)->topLevelItemCount(), 0);
 	}
-	QVERIFY(box.query(CscopeFrontend::Reference, QStringLiteral("log_msg")));
+	QVERIFY(box.query(CscopeTool::Reference, QStringLiteral("log_msg")));
 	QCOMPARE(box.records(box.currentView()).size(), 8);
 
 	QVERIFY(box.callTrees().isEmpty());
@@ -6156,7 +6156,7 @@ void TestApplication::damagedPageReported()
 
 	// Stores the locked page with the project
 	const auto storePage = [&box]() {
-		const bool bQueried = box.query(CscopeFrontend::Definition,
+		const bool bQueried = box.query(CscopeTool::Definition,
 			QStringLiteral("log_msg"));
 		box.queries()->slotLockCurrent(true);
 		return bQueried && box.closeProject();
@@ -6223,7 +6223,7 @@ void TestApplication::pageListedTwice()
 	QVERIFY(box.create());
 	QVERIFY(box.openWindow());
 	QVERIFY(box.openProject());
-	QVERIFY(box.query(CscopeFrontend::Definition, QStringLiteral("log_msg")));
+	QVERIFY(box.query(CscopeTool::Definition, QStringLiteral("log_msg")));
 	box.queries()->slotLockCurrent(true);
 	QVERIFY(box.closeProject());
 
@@ -7283,7 +7283,7 @@ void TestApplication::fileCheckSessionKept()
 	QVERIFY(box.openAt("src/main.c", 11, 1));
 	box.editors()->getCurrentPage()->getDocument()->addMark(17,
 		KTextEditor::Document::markType01);
-	QVERIFY(box.query(CscopeFrontend::Definition, QStringLiteral("log_msg")));
+	QVERIFY(box.query(CscopeTool::Definition, QStringLiteral("log_msg")));
 	box.queries()->slotLockCurrent(true);
 	QVERIFY(box.closeProject());
 
@@ -7773,19 +7773,19 @@ void TestApplication::databaseOptions()
 		return box.waitBuilt();
 	};
 	const auto checkDefinition = [&box]() {
-		return box.query(CscopeFrontend::Definition, QStringLiteral("log_msg"))
+		return box.query(CscopeTool::Definition, QStringLiteral("log_msg"))
 			&& box.records(box.currentView()) == QList<Record>{{"log_msg",
 			"src/util/log.c", "7", box.sourceLine("src/util/log.c", 7)}};
 	};
 
 	// Kernel: system headers are ignored
 	if (QFile::exists(QStringLiteral("/usr/include/stdio.h"))) {
-		QVERIFY(box.query(CscopeFrontend::Definition, QStringLiteral("printf")));
+		QVERIFY(box.query(CscopeTool::Definition, QStringLiteral("printf")));
 		QVERIFY(box.currentView()->topLevelItem(0)->text(1).startsWith(
 			QLatin1String("/usr/include/")));
 	}
 	QVERIFY(rebuildWith(&NewProjectDlg::m_pKernelCheck, true));
-	QVERIFY(box.query(CscopeFrontend::Definition, QStringLiteral("printf")));
+	QVERIFY(box.query(CscopeTool::Definition, QStringLiteral("printf")));
 	QCOMPARE(box.currentView()->topLevelItemCount(), 1);
 	QCOMPARE(box.currentView()->topLevelItem(0)->text(0),
 		QStringLiteral("No results"));
@@ -7893,7 +7893,7 @@ void TestApplication::autoRebuild()
 	QCOMPARE(rebuilds(), 1);
 
 	// The database knows the new line
-	QVERIFY(box.query(CscopeFrontend::Definition, QStringLiteral("log_msg")));
+	QVERIFY(box.query(CscopeTool::Definition, QStringLiteral("log_msg")));
 	QCOMPARE(box.currentView()->topLevelItem(0)->text(2), QStringLiteral("9"));
 
 	// A file outside the project
@@ -8008,7 +8008,7 @@ void TestApplication::newFileAdded()
 	QVERIFY(box.listedFiles().contains(QStringLiteral("src/util/extra.c")));
 	const int nExtra = box.editors()->currentIndex();
 	QCOMPARE(tabTitle(box.editors(), nExtra), QStringLiteral("extra.c"));
-	QVERIFY(box.query(CscopeFrontend::Definition, QStringLiteral("extra")));
+	QVERIFY(box.query(CscopeTool::Definition, QStringLiteral("extra")));
 	QCOMPARE(box.records(box.currentView()), (QList<Record>{{"extra",
 		"src/util/extra.c", "1", "int extra;"}}));
 

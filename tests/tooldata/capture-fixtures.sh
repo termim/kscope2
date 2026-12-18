@@ -12,10 +12,10 @@
 #   CSCOPE, CTAGS, DOT, MAKE, CC   override the tool commands
 #
 # Each tool is run with the exact arguments KScope uses (see docs/formats.md):
-#   cscope  src/frontends/cscopefrontend.cpp run()/query()/rebuild()
-#   ctags   src/frontends/ctagsfrontend.cpp run(), with DEF_CTAGS_COMMAND from
+#   cscope  src/frontends/cscopetool.cpp run()/query()/rebuild()
+#   ctags   src/frontends/ctagstool.cpp run(), with DEF_CTAGS_COMMAND from
 #           src/project/projectbase.h
-#   dot     src/frontends/dotfrontend.cpp run(), input in the GraphWidget::write() format
+#   dot     src/frontends/dottool.cpp run(), input in the GraphWidget::write() format
 #   make    src/frontends/makefrontend.cpp run(): sh -c "<cmd> 2>&1"
 #   config  src/frontends/configfrontend.cpp run(): sh kscope_config [-co]
 # stdout is stored as <case>.out and stderr as <case>.err (only when non-empty),
@@ -152,7 +152,7 @@ run_case cscope build "$CSCOPE" -b -v
 
 # With -v, cscope prints "> Building symbol database N of M" progress lines depending
 # on elapsed time, so their presence varies between runs. Drop them from the build
-# fixtures to keep the check deterministic. KScope's CscopeFrontend parses these lines
+# fixtures to keep the check deterministic. KScope's CscopeTool parses these lines
 # for its progress bar: the parser test for them uses a hand-written fixture
 # (tests/fixtures/cscope-progress.out).
 for f in "$OUT"/cscope/build*.out; do
@@ -183,7 +183,7 @@ while read -r qtype qtext qcase; do
 done <"$WORK/queries"
 
 # --- ctags -----------------------------------------------------------------
-# CtagsFrontend::run(): ctags --excmd=n -u -f - <DEF_CTAGS_COMMAND args> <file>
+# CtagsTool::run(): ctags --excmd=n -u -f - <DEF_CTAGS_COMMAND args> <file>
 # The regexes below are DEF_CTAGS_COMMAND after KShell::splitArgs().
 while read -r file; do
 	rel=$(echo "$file" | sed "s|^$PROJ/||")
@@ -196,7 +196,7 @@ while read -r file; do
 done <"$PROJ/cscope.files"
 
 # --- dot -------------------------------------------------------------------
-# DotFrontend::run(): dot -Tplain <file>; input written by GraphWidget::write()
+# DotTool::run(): dot -Tplain <file>; input written by GraphWidget::write()
 # with "graph"/"--" and no call attributes (src/calltree/graphwidget.cpp:385).
 cp "$GRAPH_INPUT" "$PROJ/callgraph.dot"
 run_case dot callgraph "$DOT" -Tplain "$PROJ/callgraph.dot"

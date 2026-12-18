@@ -40,8 +40,8 @@
 #include "editor/editormanager.h"
 #include "editor/editorpage.h"
 #include "editor/symbolcompletion.h"
-#include "frontends/cscopefrontend.h"
-#include "frontends/ctagsfrontend.h"
+#include "frontends/cscopetool.h"
+#include "frontends/ctagstool.h"
 
 #ifndef KSCOPE_SOURCE_DIR
 #error "KSCOPE_SOURCE_DIR must be defined by the build"
@@ -242,13 +242,13 @@ void TestEditor::initTestCase()
 	KLocalizedString::setApplicationDomain("kscope");
 	QVERIFY(KTextEditor::Editor::instance());
 
-	CtagsFrontend::setProgramPath(fixture(QStringLiteral(
+	CtagsTool::setProgramPath(fixture(QStringLiteral(
 		"tests/fixtures/fake-ctags.sh")));
 	qputenv("KSCOPE_FAKE_CTAGS_OUT", fixture(QStringLiteral(
 		"tests/tooldata/fixtures/ctags/src_main.c.out")).toLocal8Bit());
-	CscopeFrontend::setProgramPath(fixture(QStringLiteral(
+	CscopeTool::setProgramPath(fixture(QStringLiteral(
 		"tests/fixtures/fake-cscope.sh")));
-	CscopeFrontend::init(QDir::tempPath(), 0);
+	CscopeTool::init(QDir::tempPath(), 0);
 	useCscope(QStringLiteral("complete-none.out"));
 }
 

@@ -28,7 +28,7 @@
 #include <KLocalizedString>
 #include <memory>
 
-#include "frontends/cscopefrontend.h"
+#include "frontends/cscopetool.h"
 #include "query/querypagebase.h"
 #include "query/queryview.h"
 #include "query/querywidget.h"
@@ -112,7 +112,7 @@ const QList<QStringList> s_listRecords = {
  */
 void addLockedPage(QueryWidget& widget, const QString& sText)
 {
-	widget.initQuery(CscopeFrontend::Text, sText, true);
+	widget.initQuery(CscopeTool::Text, sText, true);
 	auto* pView = widget.m_pQueryTabs->currentWidget()->findChild<QueryView*>();
 	for (const QStringList& slRecord : s_listRecords) {
 		pView->addRecord(slRecord.at(0), slRecord.at(1), slRecord.at(2),
@@ -214,8 +214,8 @@ private:
 void TestQueryWidget::initTestCase()
 {
 	KLocalizedString::setApplicationDomain("kscope");
-	CscopeFrontend::setProgramPath(QStringLiteral("/bin/true"));
-	CscopeFrontend::init(QDir::tempPath(), 0);
+	CscopeTool::setProgramPath(QStringLiteral("/bin/true"));
+	CscopeTool::init(QDir::tempPath(), 0);
 
 	m_iconUnlocked = colourIcon(Qt::green);
 	m_iconLocked = colourIcon(Qt::red);
@@ -266,7 +266,7 @@ void TestQueryWidget::briefCaptions()
 		QueryWidget widget;
 
 		QueryWidget::setBriefCaptions(bBrief);
-		widget.initQuery(CscopeFrontend::Reference, QStringLiteral("foo"), false);
+		widget.initQuery(CscopeTool::Reference, QStringLiteral("foo"), false);
 
 		auto* pPage = qobject_cast<QueryPageBase*>(
 			widget.m_pQueryTabs->widget(0));
@@ -287,14 +287,14 @@ void TestQueryWidget::allCaptions()
 {
 	const struct { uint nType; const char* szFull; const char* szBrief; }
 		captions[] = {
-		{CscopeFrontend::Reference, "References to foo", "REF foo"},
-		{CscopeFrontend::Definition, "Definition of foo", "DEF foo"},
-		{CscopeFrontend::Called, "Functions called by foo", "<-- foo"},
-		{CscopeFrontend::Calling, "Functions calling foo", "-->foo"},
-		{CscopeFrontend::Text, "Search for foo", "TXT foo"},
-		{CscopeFrontend::Pattern, "EGrep Search for foo", "GRP foo"},
-		{CscopeFrontend::FileName, "Files named foo", "FIL foo"},
-		{CscopeFrontend::Including, "Files #including foo", "INC foo"}};
+		{CscopeTool::Reference, "References to foo", "REF foo"},
+		{CscopeTool::Definition, "Definition of foo", "DEF foo"},
+		{CscopeTool::Called, "Functions called by foo", "<-- foo"},
+		{CscopeTool::Calling, "Functions calling foo", "-->foo"},
+		{CscopeTool::Text, "Search for foo", "TXT foo"},
+		{CscopeTool::Pattern, "EGrep Search for foo", "GRP foo"},
+		{CscopeTool::FileName, "Files named foo", "FIL foo"},
+		{CscopeTool::Including, "Files #including foo", "INC foo"}};
 	QueryWidget widget;
 	QTabWidget* pTabs = widget.m_pQueryTabs;
 	QStringList slFull, slBrief;
@@ -489,7 +489,7 @@ void TestQueryWidget::pagesOf162()
 	}
 
 	widget.m_pQueryTabs->setCurrentIndex(0);
-	widget.initQuery(CscopeFrontend::Definition, "log_msg", true);
+	widget.initQuery(CscopeTool::Definition, "log_msg", true);
 	widget.slotLockCurrent(true);
 	widget.savePages(dir.path(), slStored);
 	QCOMPARE(slStored, QStringList{"Definition_of_log_msg2"});

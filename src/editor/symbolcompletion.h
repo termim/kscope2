@@ -35,7 +35,7 @@
 #include <QStringList>
 #include <KTextEditor/CodeCompletionModel>
 #include <KTextEditor/CodeCompletionModelControllerInterface>
-#include "frontends/cscopefrontend.h"
+#include "frontends/cscopetool.h"
 
 class QTimer;
 namespace KTextEditor { class View; }
@@ -155,7 +155,7 @@ private:
 	Interface* m_pEditor;
 
 	/** Cscope process used to run completion queries. */
-	CscopeFrontend* m_pCscope;
+	CscopeTool* m_pCscope;
 
 	/** The prefix used for the current query. */
 	QString m_sPrefix;

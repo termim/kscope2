@@ -51,16 +51,16 @@ SymbolCompletion::SymbolCompletion(SymbolCompletion::Interface* pEditor,
 	m_pEditor(pEditor)
 {
 	// Initialise member objects
-	m_pCscope = new CscopeFrontend();
+	m_pCscope = new CscopeTool();
 	m_pAutoCompTimer = new QTimer(this);
 	m_pAutoCompTimer->setSingleShot(true);
 
 	// Add entries to the completion list when they are available
-	connect(m_pCscope, &CscopeFrontend::dataReady, this,
+	connect(m_pCscope, &CscopeTool::dataReady, this,
 		&SymbolCompletion::slotAddEntry);
 
 	// Show the completion list when the query finishes
-	connect(m_pCscope, &CscopeFrontend::finished, this,
+	connect(m_pCscope, &CscopeTool::finished, this,
 		&SymbolCompletion::slotQueryFinished);
 
 	// Initiate automatic symbol completion when timer expires
@@ -192,7 +192,7 @@ void SymbolCompletion::complete(const QString& sPrefix, int nMaxEntries)
 	// Run the code-completion query
 	qCDebug(lcCompletion) << "query: prefix" << sPrefix << "max" << nMaxEntries
 		<< "auto" << m_bAutoCompletion;
-	m_pCscope->query(CscopeFrontend::Definition, sPrefix + ".*");
+	m_pCscope->query(CscopeTool::Definition, sPrefix + ".*");
 }
 
 /**
@@ -226,7 +226,7 @@ void SymbolCompletion::makeErrMsg(const QString& sMsg)
 
 /**
  * Creates a new entry in the list when a query record is available.
- * This slot is connected to the dataReady() signal of the CscopeFrontend
+ * This slot is connected to the dataReady() signal of the CscopeTool
  * object.
  * @param	pToken	Points to the head of a record's linked-list
  */

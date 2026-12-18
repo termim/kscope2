@@ -37,8 +37,8 @@
 #include "calltree/graphedge.h"
 #include "calltree/graphnode.h"
 #include "calltree/graphwidget.h"
-#include "frontends/cscopefrontend.h"
-#include "frontends/dotfrontend.h"
+#include "frontends/cscopetool.h"
+#include "frontends/dottool.h"
 
 #ifndef KSCOPE_SOURCE_DIR
 #error "KSCOPE_SOURCE_DIR must be defined by the build"
@@ -187,14 +187,14 @@ QString TestCallGraph::writePlain(const QStringList& slNodes, const EdgeList& ed
 
 void TestCallGraph::useFakeDot(const QString& sPlain)
 {
-	DotFrontend::setProgramPath(fixture(QStringLiteral(
+	DotTool::setProgramPath(fixture(QStringLiteral(
 		"tests/fixtures/fake-dot.sh")));
 	qputenv("KSCOPE_FAKE_DOT_OUT", sPlain.toLocal8Bit());
 }
 
 void TestCallGraph::useFakeCscope(const QString& sOut)
 {
-	CscopeFrontend::setProgramPath(fixture(QStringLiteral(
+	CscopeTool::setProgramPath(fixture(QStringLiteral(
 		"tests/fixtures/fake-cscope.sh")));
 	qputenv("KSCOPE_FAKE_CSCOPE_OUT", sOut.toLocal8Bit());
 }
@@ -289,7 +289,7 @@ void TestCallGraph::initTestCase()
 {
 	QVERIFY(m_dir.isValid());
 	KLocalizedString::setApplicationDomain("kscope");
-	CscopeFrontend::init(QDir::tempPath(), 0);
+	CscopeTool::init(QDir::tempPath(), 0);
 	GraphWidget::setArrowInfo(20, 15);
 	cleanup();
 }
@@ -304,7 +304,7 @@ void TestCallGraph::cleanup()
 	GraphWidget::setDefaultPrefs(GraphPrefs());
 	GraphWidget::setOrientation(QStringLiteral("TB"));
 	GraphWidget::setMaxNodeDegree(10);
-	CscopeFrontend::setSupArgs(0);
+	CscopeTool::setSupArgs(0);
 }
 
 void TestCallGraph::edgeGeometry()
@@ -436,7 +436,7 @@ void TestCallGraph::realDot()
 			g.addCall({ m.captured(1), m.captured(2), {}, {}, {} });
 	}
 
-	DotFrontend::setProgramPath(sDot);
+	DotTool::setProgramPath(sDot);
 	QVERIFY(drawAndWait(g));
 
 	const QRectF rcScene = g.scene()->sceneRect();
@@ -475,7 +475,7 @@ void TestCallGraph::realDotAnyName()
 	for (int i = 0; i < 15; i++)
 		g.zoom(false);
 
-	DotFrontend::setProgramPath(sDot);
+	DotTool::setProgramPath(sDot);
 	QVERIFY(drawAndWait(g));
 	QCOMPARE(g.getNodes().size(), slFuncs.size() + 2);
 	for (const GraphNode* pNode : g.getNodes())
@@ -612,7 +612,7 @@ void TestCallGraph::removeNode()
 
 void TestCallGraph::multiCallNode()
 {
-	CscopeFrontend::setSupArgs(CscopeFrontend::VerboseOut);
+	CscopeTool::setSupArgs(CscopeTool::VerboseOut);
 	GraphWidget::setMaxNodeDegree(2);
 
 	GraphWidget& g = *newGraph();

@@ -28,16 +28,16 @@
 
 #include <QFileInfo>
 #include <KLocalizedString>
-#include "frontends/dotfrontend.h"
+#include "frontends/dottool.h"
 #include "frontends/encoder.h"
 
-QString DotFrontend::s_sProgramPath = QStringLiteral("dot");
+QString DotTool::s_sProgramPath = QStringLiteral("dot");
 
 /**
  * Class constructor.
  * @param	pGraph	The graph widget on which to draw the output
  */
-DotFrontend::DotFrontend() : Frontend(1),
+DotTool::DotTool() : Frontend(1),
 	m_state(Graph),
 	m_dDpiX(96.0),
 	m_dDpiY(96.0)
@@ -47,7 +47,7 @@ DotFrontend::DotFrontend() : Frontend(1),
 /**
  * Class destructor.
  */
-DotFrontend::~DotFrontend()
+DotTool::~DotTool()
 {
 }
 
@@ -57,7 +57,7 @@ DotFrontend::~DotFrontend()
  *					description
  * @return	true if successful, false otherwise
  */
-bool DotFrontend::run(const QString& sFile, double dDpiX, double dDpiY)
+bool DotTool::run(const QString& sFile, double dDpiX, double dDpiY)
 {
 	QString sPath;
 	QStringList slArgs;
@@ -96,7 +96,7 @@ bool DotFrontend::run(const QString& sFile, double dDpiX, double dDpiY)
  * @return	true if the file in the given path exists and has executable
  *			permissions, false otherwise
  */
-bool DotFrontend::verify(const QString& sPath, QString* pError)
+bool DotTool::verify(const QString& sPath, QString* pError)
 {
 	QFileInfo fi(sPath);
 
@@ -113,10 +113,10 @@ bool DotFrontend::verify(const QString& sPath, QString* pError)
 }
 
 /**
- * Sets the dot executable used by all DotFrontend objects.
+ * Sets the dot executable used by all DotTool objects.
  * @param	sPath	The path (or name) of the dot executable
  */
-void DotFrontend::setProgramPath(const QString& sPath)
+void DotTool::setProgramPath(const QString& sPath)
 {
 	s_sProgramPath = sPath;
 	qCDebug(lcFrontend) << "dot program:" << sPath;
@@ -131,7 +131,7 @@ void DotFrontend::setProgramPath(const QString& sPath)
  * @param	delim	The delimiter that ends this token
  * @return	true if the token can be used, false if more tokens are needed
  */
-bool DotFrontend::joinQuoted(QString& sToken, ParserDelim delim)
+bool DotTool::joinQuoted(QString& sToken, ParserDelim delim)
 {
 	qsizetype nEnd, i;
 	
@@ -161,7 +161,7 @@ bool DotFrontend::joinQuoted(QString& sToken, ParserDelim delim)
  * Reports output that is not complete.
  * Called when the process has terminated.
  */
-void DotFrontend::finalize()
+void DotTool::finalize()
 {
 	if (!m_sQuoted.isEmpty())
 		qCWarning(lcFrontend) << "dot: output ends inside a name";
@@ -177,7 +177,7 @@ void DotFrontend::finalize()
  * @return	A value indicating the way this token should be treated: dropped,
  *			added to the token queue, or finishes a new record
  */
-Frontend::ParseResult DotFrontend::parseStdout(QString& sToken,
+Frontend::ParseResult DotTool::parseStdout(QString& sToken,
 	ParserDelim delim)
 {
 	ParseResult result = DiscardToken;

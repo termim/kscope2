@@ -37,7 +37,7 @@
 #include <KLocalizedString>
 #include "query/symboldlg.h"
 #include "app/historycombo.h"
-#include "frontends/cscopefrontend.h"
+#include "frontends/cscopetool.h"
 
 Q_LOGGING_CATEGORY(lcSymbolDlg, "kscope.query.symbol", QtInfoMsg)
 
@@ -55,7 +55,7 @@ SymbolDlg::SymbolDlg(QWidget* pParent) : QDialog(pParent),
 	setModal(true);
 
 	// Create a persistent Cscope process
-	m_pCscope = new CscopeFrontend();
+	m_pCscope = new CscopeTool();
 	
 	// Initialise the hint list (hidden by default)
 	m_pHintList->setColumnCount(1);
@@ -214,7 +214,7 @@ QString SymbolDlg::promptSymbol(QWidget* pParent, uint& nType,
 uint SymbolDlg::getQueryType(uint nType)
 {
 	if (nType == CallTree)
-		return CscopeFrontend::None;
+		return CscopeTool::None;
 		
 	if (nType <= Text)
 		return nType;
@@ -258,7 +258,7 @@ void SymbolDlg::slotHintClicked()
 		<< (m_pBeginWithRadio->isChecked() ? "begin-with" : "contains");
 
 	// Run a Cscope symbol definition query using a regular expression
-	m_pCscope->query(CscopeFrontend::Definition, sRegExp);
+	m_pCscope->query(CscopeTool::Definition, sRegExp);
 }
 
 /**

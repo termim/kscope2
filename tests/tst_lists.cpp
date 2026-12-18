@@ -33,8 +33,8 @@
 
 #include "app/historycombo.h"
 #include "editor/ctagslist.h"
-#include "frontends/cscopefrontend.h"
-#include "frontends/ctagsfrontend.h"
+#include "frontends/cscopetool.h"
+#include "frontends/ctagstool.h"
 #include "project/filelist.h"
 #include "project/fileview.h"
 #include "project/imagefile.h"
@@ -54,7 +54,7 @@ const QString sFakeCscope = sSourceDir +
 	QStringLiteral("/tests/fixtures/fake-cscope.sh");
 
 // Exposes the protected feeding entry point of the ctags front-end.
-struct TCtags : CtagsFrontend { using Frontend::feedStdout; };
+struct TCtags : CtagsTool { using Frontend::feedStdout; };
 
 QByteArray readFile(const QString& sPath)
 {
@@ -204,9 +204,9 @@ private slots:
 void TestLists::initTestCase()
 {
 	KLocalizedString::setApplicationDomain("kscope");
-	CtagsFrontend::setProgramPath(sTrue);
-	CscopeFrontend::setProgramPath(sTrue);
-	CscopeFrontend::init(QDir::tempPath(), 0);
+	CtagsTool::setProgramPath(sTrue);
+	CscopeTool::setProgramPath(sTrue);
+	CscopeTool::init(QDir::tempPath(), 0);
 }
 
 void TestLists::searchListFind()
@@ -1246,7 +1246,7 @@ void TestLists::symbolHints()
 		return (int)log.readAll().count('\n');
 	};
 
-	CscopeFrontend::setProgramPath(sFakeCscope);
+	CscopeTool::setProgramPath(sFakeCscope);
 	qputenv("KSCOPE_FAKE_CSCOPE_LOG", sLog.toLocal8Bit());
 	qputenv("KSCOPE_FAKE_CSCOPE_OUT", (sSourceDir +
 		"/tests/tooldata/fixtures/cscope/query-L0-log_msg.out").toLocal8Bit());
@@ -1276,7 +1276,7 @@ void TestLists::symbolHints()
 		QCOMPARE(dlg.m_pHintList->topLevelItemCount(), 1);
 	}
 	qunsetenv("KSCOPE_FAKE_CSCOPE_LOG");
-	CscopeFrontend::setProgramPath(sTrue);
+	CscopeTool::setProgramPath(sTrue);
 }
 
 QTEST_MAIN(TestLists)

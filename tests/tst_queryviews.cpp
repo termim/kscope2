@@ -33,7 +33,7 @@
 #include <KLocalizedString>
 
 #include "calltree/treewidget.h"
-#include "frontends/cscopefrontend.h"
+#include "frontends/cscopetool.h"
 #include "make/makedlg.h"
 #include "query/historypage.h"
 #include "query/historyview.h"
@@ -54,7 +54,7 @@ const QString sFakeCscope = sSourceDir +
 	QStringLiteral("/tests/fixtures/fake-cscope.sh");
 
 // Exposes the protected feeding entry point of the cscope front-end.
-struct TCscope : CscopeFrontend { using Frontend::feedStdout; };
+struct TCscope : CscopeTool { using Frontend::feedStdout; };
 
 QString fixturePath(const QString& sName)
 {
@@ -81,7 +81,7 @@ void runQuery(QueryView& view, const QByteArray& baData,
 	auto* pCs = new TCscope;
 	QueryViewDriver drv(&view, nullptr, pCs);
 
-	drv.query(CscopeFrontend::Definition, QStringLiteral("x"), true, pParent);
+	drv.query(CscopeTool::Definition, QStringLiteral("x"), true, pParent);
 	pCs->feedStdout(baData);
 	QTRY_VERIFY(!drv.isRunning());
 }
@@ -198,8 +198,8 @@ private slots:
 void TestQueryViews::initTestCase()
 {
 	KLocalizedString::setApplicationDomain("kscope");
-	CscopeFrontend::setProgramPath(sTrue);
-	CscopeFrontend::init(QDir::tempPath(), 0);
+	CscopeTool::setProgramPath(sTrue);
+	CscopeTool::init(QDir::tempPath(), 0);
 }
 
 void TestQueryViews::cleanup()
@@ -290,7 +290,7 @@ void TestQueryViews::queryUnsortedWhileRunning()
 	QVERIFY(view.isSortingEnabled());
 
 	// Records are listed in cscope order while the query runs
-	drv.query(CscopeFrontend::Definition, QStringLiteral("x"), true);
+	drv.query(CscopeTool::Definition, QStringLiteral("x"), true);
 	QVERIFY(!view.isSortingEnabled());
 	pCs->feedStdout(readFixture(QStringLiteral("query-L0-log_msg.out")));
 	QTRY_VERIFY(!drv.isRunning());
@@ -601,19 +601,19 @@ void TestQueryViews::pageSaveLoad()
 	const QString sLog = dir.filePath(QStringLiteral("queries.log"));
 	QString sFileName;
 
-	CscopeFrontend::setProgramPath(sFakeCscope);
+	CscopeTool::setProgramPath(sFakeCscope);
 	qputenv("KSCOPE_FAKE_CSCOPE_OUT",
 		fixturePath(QStringLiteral("query-L0-log_msg.out")).toLocal8Bit());
 	const auto restore = qScopeGuard([]() {
 		qunsetenv("KSCOPE_FAKE_CSCOPE_LOG");
-		CscopeFrontend::setProgramPath(sTrue);
+		CscopeTool::setProgramPath(sTrue);
 	});
 
 	QList<QStringList> rows;
 	QJsonArray records;
 	{
 		QueryPage page;
-		page.query(CscopeFrontend::Definition, QStringLiteral("log_msg"), bCase);
+		page.query(CscopeTool::Definition, QStringLiteral("log_msg"), bCase);
 		QueryView* pView = page.findChild<QueryView*>();
 		QVERIFY(pView);
 		QTRY_COMPARE(pView->topLevelItemCount(), 8);
@@ -686,7 +686,7 @@ void TestQueryViews::pageNoResults()
 	QVERIFY(dir.isValid());
 	{
 		QueryPage page;
-		page.query(CscopeFrontend::Definition, QStringLiteral("x"), true);
+		page.query(CscopeTool::Definition, QStringLiteral("x"), true);
 		QTRY_VERIFY(!page.isRunning());
 		QueryView* pView = page.findChild<QueryView*>();
 		pView->clear();
@@ -907,7 +907,7 @@ void TestQueryViews::treeLazyExpand()
 		return (int)log.readAll().count('\n');
 	};
 
-	CscopeFrontend::setProgramPath(sFakeCscope);
+	CscopeTool::setProgramPath(sFakeCscope);
 	qputenv("KSCOPE_FAKE_CSCOPE_LOG", sLog.toLocal8Bit());
 	qputenv("KSCOPE_FAKE_CSCOPE_OUT",
 		fixturePath(QStringLiteral("query-L2-run_app.out")).toLocal8Bit());
@@ -959,7 +959,7 @@ void TestQueryViews::treeLazyExpand()
 	}
 
 	qunsetenv("KSCOPE_FAKE_CSCOPE_LOG");
-	CscopeFrontend::setProgramPath(sTrue);
+	CscopeTool::setProgramPath(sTrue);
 }
 
 void TestQueryViews::treeSave()

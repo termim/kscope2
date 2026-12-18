@@ -31,7 +31,7 @@
 
 #include <QObject>
 #include <QPointer>
-#include "frontends/cscopefrontend.h"
+#include "frontends/cscopetool.h"
 #include "query/cscopeprogress.h"
 
 class QTreeWidgetItem;
@@ -51,7 +51,7 @@ class QueryViewDriver : public QObject
 
 public:
 	QueryViewDriver(QueryView*, QObject* pParent = nullptr,
-		CscopeFrontend* pCscope = nullptr);
+		CscopeTool* pCscope = nullptr);
 	~QueryViewDriver();
 
 	void query(uint, const QString&, bool bCase,
@@ -64,7 +64,7 @@ public:
 
 private:
 	/** Cscope object for running queries (owned by the driver). */
-	CscopeFrontend* m_pCscope;
+	CscopeTool* m_pCscope;
 
 	/** The view to which this object adds result records; reset when the
 		view is destroyed. */
@@ -77,7 +77,7 @@ private:
 	CscopeProgress m_progress;
 
 	/** This flag is set to true when a query is executed, and back to false
-		when the the CscopeFrontend object emits the finished() signal. */
+		when the the CscopeTool object emits the finished() signal. */
 	bool m_bRunning;
 
 private slots:

@@ -67,7 +67,7 @@ public:
 	void queryFinished(uint, QTreeWidgetItem* pParent = nullptr) override;
 	
 private:
-	/** The CscopeFrontend query type to use (based on the current mode). */
+	/** The CscopeTool query type to use (based on the current mode). */
 	uint m_nQueryType;
 	
 	/** Runs queries and outputs the results as tree items. */

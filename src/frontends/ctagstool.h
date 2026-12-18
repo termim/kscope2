@@ -26,8 +26,8 @@
  *
  ***************************************************************************/
 
-#ifndef CTAGSFRONTEND_H
-#define CTAGSFRONTEND_H
+#ifndef CTAGSTOOL_H
+#define CTAGSTOOL_H
 
 #include "frontends/frontend.h"
 
@@ -48,13 +48,13 @@
  * @author Elad Lahav
  */
 
-class CtagsFrontend : public Frontend
+class CtagsTool : public Frontend
 {
    Q_OBJECT
 
 public:
-	CtagsFrontend();
-	~CtagsFrontend();
+	CtagsTool();
+	~CtagsTool();
 
 	bool run(const QString&);
 	

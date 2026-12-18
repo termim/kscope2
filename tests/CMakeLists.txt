@@ -31,8 +31,9 @@ target_link_libraries(tst_sessionfile PRIVATE kscope_core Qt6::Test)
 add_test(NAME sessionfile COMMAND tst_sessionfile)
 set_tests_properties(sessionfile PROPERTIES LABELS unit ENVIRONMENT "${_test_env}")
 
-# Tool back-ends (src/frontends/*frontend.cpp, compiled in kscope_core): parsers over
-# recorded output, argument mapping, and end-to-end cscope/make runs on the sample.
+# Tool back-ends (src/frontends/*tool.cpp and makefrontend.cpp, in kscope_core):
+# parsers over recorded output, argument mapping, and end-to-end cscope/make runs on
+# the sample.
 add_executable(tst_frontends tst_frontends.cpp)
 set_target_properties(tst_frontends PROPERTIES AUTOMOC ON)
 target_include_directories(tst_frontends PRIVATE ${PROJECT_SOURCE_DIR}/src)

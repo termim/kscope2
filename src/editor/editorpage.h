@@ -36,7 +36,7 @@
 #include <KTextEditor/Cursor>
 #include "editor/ctagslist.h"
 #include "editor/symbolcompletion.h"
-#include "frontends/ctagsfrontend.h"
+#include "frontends/ctagstool.h"
 #include "project/projectbase.h"
 
 class QAction;
@@ -207,7 +207,7 @@ private:
 	void removeGoBookmarks();
 	
 	/** A Ctags process to use on the edited source file. */
-	CtagsFrontend m_ctags;
+	CtagsTool m_ctags;
 
 	/** An adjustable splitter for separating the tag list from the editor
 		part. */

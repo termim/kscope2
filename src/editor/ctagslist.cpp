@@ -190,7 +190,7 @@ void CtagsList::setTypeIcons(const QList<QIcon>& icons)
 
 /**
  * Adds a Ctags output entry to the list.
- * This slot is connected to the dataReady() signal of a CtagsFrontend object.
+ * This slot is connected to the dataReady() signal of a CtagsTool object.
  * @param	pToken	The first token in the entry
  */
 void CtagsList::slotDataReady(FrontendToken* pToken)

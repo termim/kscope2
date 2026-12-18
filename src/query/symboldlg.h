@@ -32,7 +32,7 @@
 #include <QRegularExpression>
 #include <QDialog>
 #include "ui_symbollayout.h"
-#include "frontends/cscopefrontend.h"
+#include "frontends/cscopetool.h"
 #include "query/cscopeprogress.h"
 
 /**
@@ -71,7 +71,7 @@ private:
 	static bool& fastProfile();
 
 	/** A cscope process used for symbol completion. */
-	CscopeFrontend* m_pCscope;
+	CscopeTool* m_pCscope;
 	
 	/** A regular expression for extracting the symbol name out of the text
 		token of a Cscope record. 

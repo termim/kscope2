@@ -28,22 +28,22 @@
 
 #include <QFileInfo>
 #include <KLocalizedString>
-#include "frontends/ctagsfrontend.h"
+#include "frontends/ctagstool.h"
 
-QStringList CtagsFrontend::s_slExtraArgs;
-QString CtagsFrontend::s_sProgramPath = QStringLiteral("ctags");
+QStringList CtagsTool::s_slExtraArgs;
+QString CtagsTool::s_sProgramPath = QStringLiteral("ctags");
 
 /**
  * Class constructor.
  */
-CtagsFrontend::CtagsFrontend() : Frontend(CTAGS_RECORD_SIZE)
+CtagsTool::CtagsTool() : Frontend(CTAGS_RECORD_SIZE)
 {
 }
 
 /**
  * Class destructor.
  */
-CtagsFrontend::~CtagsFrontend()
+CtagsTool::~CtagsTool()
 {
 }
 
@@ -52,7 +52,7 @@ CtagsFrontend::~CtagsFrontend()
  * @param	sFileName	The full path to the source file
  * @return	true if successful, false otherwise
  */
-bool CtagsFrontend::run(const QString& sFileName)
+bool CtagsTool::run(const QString& sFileName)
 {
 	QString sPath;
 	QStringList slArgs;
@@ -92,7 +92,7 @@ bool CtagsFrontend::run(const QString& sFileName)
  * @return	true if the file in the given path exists and has executable
  *			permissions, false otherwise
  */
-bool CtagsFrontend::verify(const QString& sPath, QString* pError)
+bool CtagsTool::verify(const QString& sPath, QString* pError)
 {
 	QFileInfo fi(sPath);
 
@@ -109,10 +109,10 @@ bool CtagsFrontend::verify(const QString& sPath, QString* pError)
 }
 
 /**
- * Sets the ctags executable used by all CtagsFrontend objects.
+ * Sets the ctags executable used by all CtagsTool objects.
  * @param	sPath	The path (or name) of the ctags executable
  */
-void CtagsFrontend::setProgramPath(const QString& sPath)
+void CtagsTool::setProgramPath(const QString& sPath)
 {
 	s_sProgramPath = sPath;
 	qCDebug(lcFrontend) << "ctags program:" << sPath;
@@ -131,7 +131,7 @@ void CtagsFrontend::setProgramPath(const QString& sPath)
  * @param	sArgs	The command line
  * @return	The list of arguments
  */
-QStringList CtagsFrontend::splitShellArgs(const QString& sArgs)
+QStringList CtagsTool::splitShellArgs(const QString& sArgs)
 {
 	QStringList slResult;
 	QString sCur;
@@ -185,7 +185,7 @@ QStringList CtagsFrontend::splitShellArgs(const QString& sArgs)
  * command-line arguments.
  * @param	sArgs	The per-project command string
  */
-void CtagsFrontend::setExtraArgs(const QString& sArgs)
+void CtagsTool::setExtraArgs(const QString& sArgs)
 {
 	s_slExtraArgs = splitShellArgs(sArgs);
 	qCDebug(lcFrontend) << "ctags extra args:" << s_slExtraArgs;
@@ -199,7 +199,7 @@ void CtagsFrontend::setExtraArgs(const QString& sArgs)
  * @return	A value indicating the way this token should be treated: dropped,
  *			added to the token queue, or finishes a new record
  */
-Frontend::ParseResult CtagsFrontend::parseStdout(QString& sToken,
+Frontend::ParseResult CtagsTool::parseStdout(QString& sToken,
 	ParserDelim delim)
 {
 	ParseResult result = DiscardToken;

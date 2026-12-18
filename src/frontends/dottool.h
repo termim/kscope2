@@ -25,8 +25,8 @@
  * THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  *
  ***************************************************************************/
-#ifndef DOTFRONTEND_H
-#define DOTFRONTEND_H
+#ifndef DOTTOOL_H
+#define DOTTOOL_H
 
 #include <QPolygon>
 #include <QRect>
@@ -38,13 +38,13 @@
  * outputs a set of drawing instructions for the graph.
  * @author Elad Lahav
  */
-class DotFrontend : public Frontend
+class DotTool : public Frontend
 {
 	Q_OBJECT
 
 public:
-	DotFrontend();
-	~DotFrontend();
+	DotTool();
+	~DotTool();
 
 	bool run(const QString&, double dDpiX, double dDpiY);
 	

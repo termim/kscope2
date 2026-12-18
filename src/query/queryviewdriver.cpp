@@ -41,8 +41,8 @@ Q_LOGGING_CATEGORY(lcQueryDriver, "kscope.query.driver", QtInfoMsg)
  *					create one; either way the driver owns it
  */
 QueryViewDriver::QueryViewDriver(QueryView* pView, QObject* pParent,
-	CscopeFrontend* pCscope) : QObject(pParent),
-	m_pCscope(pCscope ? pCscope : new CscopeFrontend()),
+	CscopeTool* pCscope) : QObject(pParent),
+	m_pCscope(pCscope ? pCscope : new CscopeTool()),
 	m_pView(pView),
 	m_pItem(nullptr),
 	m_progress(pView),
@@ -74,7 +74,7 @@ QueryViewDriver::~QueryViewDriver()
 
 /**
  * Executes a query.
- * @param	nType	The type of the query (@see CscopeFrontend)
+ * @param	nType	The type of the query (@see CscopeTool)
  * @param	sText	The query's text
  * @param	bCase		true for case-sensitive queries, false otherwise
  * @param	pItem	If non-null, represents an view item passed back to
@@ -104,7 +104,7 @@ void QueryViewDriver::query(uint nType, const QString& sText, bool bCase,
 
 /**
  * Adds a query entry to the view.
- * Called by a CscopeFrontend object, when a new entry was received in its
+ * Called by a CscopeTool object, when a new entry was received in its
  * whole from the Cscope back-end process.
  * @param	pToken	The first token in the entry
  */
@@ -174,7 +174,7 @@ void QueryViewDriver::slotFinished(uint nRecords)
 /**
  * Displays search progress information.
  * This slot is connected to the progress() signal emitted by a
- * CscopeFrontend object.
+ * CscopeTool object.
  * @param	nFiles	The number of files scanned
  * @param	nTotal	The total number of files in the project
  */

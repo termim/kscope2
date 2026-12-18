@@ -26,8 +26,8 @@
  *
  ***************************************************************************/
 
-#ifndef CSCOPEFRONTEND_H
-#define CSCOPEFRONTEND_H
+#ifndef CSCOPETOOL_H
+#define CSCOPETOOL_H
 
 #include <QStringList>
 #include "frontends/frontend.h"
@@ -49,13 +49,13 @@
  * @author Elad Lahav
  */
 
-class CscopeFrontend : public Frontend
+class CscopeTool : public Frontend
 {
 	Q_OBJECT
 
 public:
-	CscopeFrontend(bool bAutoDelete = false);
-	~CscopeFrontend();
+	CscopeTool(bool bAutoDelete = false);
+	~CscopeTool();
 
 	/**
 	 * The available Cscope query types.
@@ -155,7 +155,7 @@ signals:
 	/**
 	 * The check ended.
 	 * @param	bResult	true if cscope works, false otherwise
-	 * @param	nArgs	The supported options (CscopeFrontend::Options)
+	 * @param	nArgs	The supported options (CscopeTool::Options)
 	 */
 	void done(bool bResult, uint nArgs);
 
