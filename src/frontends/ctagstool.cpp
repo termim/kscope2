@@ -36,7 +36,7 @@ QString CtagsTool::s_sProgramPath = QStringLiteral("ctags");
 /**
  * Class constructor.
  */
-CtagsTool::CtagsTool() : Frontend(CTAGS_RECORD_SIZE)
+CtagsTool::CtagsTool() : BaseTool(CTAGS_RECORD_SIZE)
 {
 }
 
@@ -74,7 +74,7 @@ bool CtagsTool::run(const QString& sFileName)
 
 	// Run a new process
 	qCDebug(lcFrontend) << "ctags:" << sFileName << "extra args" << s_slExtraArgs;
-	if (!Frontend::run("ctags", slArgs)) {
+	if (!BaseTool::run("ctags", slArgs)) {
 		emit error(getRunError());
 		return false;
 	}
@@ -253,3 +253,40 @@ Frontend::ParseResult CtagsTool::parseStdout(QString& sToken,
 	return result;
 }
 
+/**
+ * @return	The names of the Ctags program, in the order in which they are looked
+ *			up in PATH
+ */
+QStringList CtagsTool::candidates() const
+{
+	return { QStringLiteral("exctags"), QStringLiteral("ctags-exuberant"),
+		QStringLiteral("exuberant-ctags"), QStringLiteral("ctags") };
+}
+
+/**
+ * Checks whether a program behaves like Ctags.
+ * @param	sProgram	The path of an existing executable file
+ * @param	pReason		Holds the reason (translated) if the check fails
+ * @return	true if the program passed, false otherwise
+ */
+bool CtagsTool::checkProgram(const QString& sProgram, QString* pReason)
+{
+	QByteArray baOutput;
+	int nExit = 0;
+
+	// The exit status of --help does not count, only the output
+	if (!runProgram(sProgram, { QStringLiteral("--help") }, QByteArray(), &baOutput,
+		&nExit, pReason)) {
+		return false;
+	}
+
+	// KScope reads the line numbers of the tags (--excmd=n)
+	if (!baOutput.contains("--excmd=number")) {
+		*pReason = i18n("the output of --help does not list --excmd=number");
+		qCWarning(lcFrontend) << sProgram << "--help does not list --excmd=number";
+		return false;
+	}
+
+	qCDebug(lcFrontend) << sProgram << "supports --excmd=number";
+	return true;
+}

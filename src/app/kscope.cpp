@@ -2418,6 +2418,12 @@ void KScope::applyBackendSettings()
 	CscopeTool::setProgramPath(Config().getCscopePath());
 	CtagsTool::setProgramPath(Config().getCtagsPath());
 	DotTool::setProgramPath(Config().getDotPath());
+
+	// All tools may run, as before their checks; replaced by the results of the
+	// checks
+	BaseTool::setAvailable(BaseTool::Cscope, true);
+	BaseTool::setAvailable(BaseTool::Ctags, true);
+	BaseTool::setAvailable(BaseTool::Dot, true);
 	ProjectBase::setFastProfileDefaults(
 		Config().getSysProfile() == KScopeConfig::Fast);
 }

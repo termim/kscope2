@@ -91,6 +91,13 @@ void QueryPage::query(uint nType, const QString& sText, bool bCase)
 void QueryPage::refresh()
 {
 	qCDebug(lcQueryPage) << "refresh" << m_sName;
+
+	// Keep the old results if cscope may not run
+	if (!m_sText.isEmpty() && !BaseTool::ensureAvailable(BaseTool::Cscope)) {
+		qCDebug(lcQueryPage) << "refresh refused, results kept:" << m_sName;
+		return;
+	}
+
 	m_pView->clear();
 	if (!m_sText.isEmpty())
 		m_pDriver->query(m_nType, m_sText, m_bCase);

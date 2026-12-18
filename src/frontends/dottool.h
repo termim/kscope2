@@ -30,7 +30,7 @@
 
 #include <QPolygon>
 #include <QRect>
-#include "frontends/frontend.h"
+#include "frontends/basetool.h"
 
 /**
  * Front-end for executing graphviz's command-line tool.
@@ -38,7 +38,7 @@
  * outputs a set of drawing instructions for the graph.
  * @author Elad Lahav
  */
-class DotTool : public Frontend
+class DotTool : public BaseTool
 {
 	Q_OBJECT
 
@@ -49,7 +49,11 @@ public:
 	bool run(const QString&, double dDpiX, double dDpiY);
 	
 	static bool verify(const QString&, QString* pError = nullptr);
+	using BaseTool::verify;
 	static void setProgramPath(const QString&);
+
+	Kind kind() const override { return Dot; }
+	QStringList candidates() const override;
 	
 signals:
 	/**
@@ -78,6 +82,7 @@ signals:
 protected:
 	virtual ParseResult parseStdout(QString&, ParserDelim);
 	virtual void finalize();
+	bool checkProgram(const QString& sProgram, QString* pReason) override;
 
 private:
 	/** The dot executable (set by the application from its configuration). */

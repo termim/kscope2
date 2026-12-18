@@ -287,6 +287,12 @@ bool TestCallGraph::setupRunAppCalled(GraphWidget& g)
 
 void TestCallGraph::initTestCase()
 {
+	// KScope sets the availability from the checks of the tools; this test runs
+	// them without a KScope
+	BaseTool::setAvailable(BaseTool::Cscope, true);
+	BaseTool::setAvailable(BaseTool::Ctags, true);
+	BaseTool::setAvailable(BaseTool::Dot, true);
+
 	QVERIFY(m_dir.isValid());
 	KLocalizedString::setApplicationDomain("kscope");
 	CscopeTool::init(QDir::tempPath(), 0);

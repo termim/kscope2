@@ -183,6 +183,12 @@ private Q_SLOTS:
 
 void TestFrontends::initTestCase()
 {
+	// KScope sets the availability from the checks of the tools; this test runs
+	// them without a KScope
+	BaseTool::setAvailable(BaseTool::Cscope, true);
+	BaseTool::setAvailable(BaseTool::Ctags, true);
+	BaseTool::setAvailable(BaseTool::Dot, true);
+
 	// Messages are not translated in tests; setting the domain silences KI18n.
 	KLocalizedString::setApplicationDomain("kscope");
 	QVERIFY2(QFile::exists(sTrue), "/bin/true is required");

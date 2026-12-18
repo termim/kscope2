@@ -30,7 +30,7 @@
 #define CSCOPETOOL_H
 
 #include <QStringList>
-#include "frontends/frontend.h"
+#include "frontends/basetool.h"
 
 #define CSCOPE_RECORD_SIZE 4
 
@@ -49,7 +49,7 @@
  * @author Elad Lahav
  */
 
-class CscopeTool : public Frontend
+class CscopeTool : public BaseTool
 {
 	Q_OBJECT
 
@@ -82,6 +82,27 @@ public:
 	static void setSupArgs(uint nArgs) { s_nSupArgs = nArgs; }
 	static void setProgramPath(const QString&);
 	static QString notFoundMessage(const QString& sPath);
+
+	Kind kind() const override { return Cscope; }
+	QStringList candidates() const override;
+
+	/**
+	 * @return	The version found by the last verify(), such as "15.9"
+	 */
+	const QString& version() const { return m_sVersion; }
+
+	/**
+	 * @return	true if the last verify() found that cscope supports -v
+	 */
+	bool hasVerbose() const { return m_bVerbose; }
+
+	/**
+	 * @return	true if the last verify() found that cscope supports -D
+	 */
+	bool hasSlowPath() const { return m_bSlowPath; }
+
+	uint supArgs() const;
+	Result result() const override;
 	
 public slots:
 	void slotCancel();
@@ -105,6 +126,7 @@ protected:
 	virtual ParseResult parseStdout(QString&, ParserDelim);
 	virtual void parseStderr(const QString&);
 	virtual void finalize();
+	bool checkProgram(const QString& sProgram, QString* pReason) override;
 
 private:
 	/**
@@ -126,6 +148,15 @@ private:
 	/** The maximal number of records requested for the current query.
 		The process aborts if this number if reached. */
 	int m_nMaxRecords;
+
+	/** The version found by the last verify(). */
+	QString m_sVersion;
+
+	/** Whether the last verify() found the -v option. */
+	bool m_bVerbose = false;
+
+	/** Whether the last verify() found the -D option. */
+	bool m_bSlowPath = false;
 	
 	/** The full path of the directory holding the project files. */
 	static QString s_sProjPath;

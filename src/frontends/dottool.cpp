@@ -27,6 +27,7 @@
  ***************************************************************************/
 
 #include <QFileInfo>
+#include <algorithm>
 #include <KLocalizedString>
 #include "frontends/dottool.h"
 #include "frontends/encoder.h"
@@ -37,7 +38,7 @@ QString DotTool::s_sProgramPath = QStringLiteral("dot");
  * Class constructor.
  * @param	pGraph	The graph widget on which to draw the output
  */
-DotTool::DotTool() : Frontend(1),
+DotTool::DotTool() : BaseTool(1),
 	m_state(Graph),
 	m_dDpiX(96.0),
 	m_dDpiY(96.0)
@@ -77,7 +78,7 @@ bool DotTool::run(const QString& sFile, double dDpiX, double dDpiY)
 	
 	// Run a new process
 	qCDebug(lcFrontend) << "dot:" << sFile << "dpi" << m_dDpiX << m_dDpiY;
-	if (!Frontend::run("dot", slArgs)) {
+	if (!BaseTool::run("dot", slArgs)) {
 		emit error(getRunError());
 		return false;
 	}
@@ -357,3 +358,49 @@ Frontend::ParseResult DotTool::parseStdout(QString& sToken,
 	return result;
 }
 
+/**
+ * @return	The names of the Dot program, in the order in which they are looked
+ *			up in PATH
+ */
+QStringList DotTool::candidates() const
+{
+	return { QStringLiteral("dot") };
+}
+
+/**
+ * Checks whether a program behaves like Dot.
+ * @param	sProgram	The path of an existing executable file
+ * @param	pReason		Holds the reason (translated) if the check fails
+ * @return	true if the program passed, false otherwise
+ */
+bool DotTool::checkProgram(const QString& sProgram, QString* pReason)
+{
+	QByteArray baOutput;
+	int nExit = 0;
+
+	// Lay out a small graph in the format KScope reads
+	if (!runProgram(sProgram, { QStringLiteral("-Tplain") },
+		QByteArrayLiteral("digraph G {Hello->World}\n"), &baOutput, &nExit, pReason)) {
+		return false;
+	}
+
+	if (nExit != 0) {
+		*pReason = i18n("-Tplain ended with exit code %1", nExit);
+		qCWarning(lcFrontend) << sProgram << "-Tplain exit code" << nExit;
+		return false;
+	}
+
+	// Warnings of dot come on the error channel, which is read together with the
+	// output, so the graph line need not be the first one
+	const QList<QByteArray> lines = baOutput.split('\n');
+	const bool bGraph = std::any_of(lines.cbegin(), lines.cend(),
+		[](const QByteArray& baLine) { return baLine.startsWith("graph "); });
+	if (!bGraph) {
+		*pReason = i18n("the output of -Tplain has no line that starts with \"graph\"");
+		qCWarning(lcFrontend) << sProgram << "-Tplain gave no plain graph";
+		return false;
+	}
+
+	qCDebug(lcFrontend) << sProgram << "lays out plain graphs";
+	return true;
+}

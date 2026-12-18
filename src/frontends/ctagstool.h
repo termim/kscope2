@@ -29,7 +29,7 @@
 #ifndef CTAGSTOOL_H
 #define CTAGSTOOL_H
 
-#include "frontends/frontend.h"
+#include "frontends/basetool.h"
 
 #define CTAGS_RECORD_SIZE 3
 
@@ -48,7 +48,7 @@
  * @author Elad Lahav
  */
 
-class CtagsTool : public Frontend
+class CtagsTool : public BaseTool
 {
    Q_OBJECT
 
@@ -59,12 +59,17 @@ public:
 	bool run(const QString&);
 	
 	static bool verify(const QString&, QString* pError = nullptr);
+	using BaseTool::verify;
 	static void setExtraArgs(const QString&);
 	static void setProgramPath(const QString&);
 	static QStringList splitShellArgs(const QString&);
+
+	Kind kind() const override { return Ctags; }
+	QStringList candidates() const override;
 	
 protected:
 	virtual ParseResult parseStdout(QString&, ParserDelim);
+	bool checkProgram(const QString& sProgram, QString* pReason) override;
 
 private:
 	/** State values for the parser state machine. */

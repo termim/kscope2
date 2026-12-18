@@ -16,6 +16,7 @@
 #   ctags   src/frontends/ctagstool.cpp run(), with DEF_CTAGS_COMMAND from
 #           src/project/projectbase.h
 #   dot     src/frontends/dottool.cpp run(), input in the GraphWidget::write() format
+#   probe   src/frontends/*tool.cpp checkProgram(): the checks of the tools
 #   make    src/frontends/makefrontend.cpp run(): sh -c "<cmd> 2>&1"
 #   config  src/frontends/configfrontend.cpp run(): sh kscope_config [-co]
 # stdout is stored as <case>.out and stderr as <case>.err (only when non-empty),
@@ -124,7 +125,7 @@ fresh_project() {
 }
 
 # Replace previous outputs so removed cases do not linger.
-for d in cscope ctags dot make config; do
+for d in cscope ctags dot probe make config; do
 	rm -rf "${OUT:?}/$d"
 done
 
@@ -200,6 +201,14 @@ done <"$PROJ/cscope.files"
 # with "graph"/"--" and no call attributes (src/calltree/graphwidget.cpp:385).
 cp "$GRAPH_INPUT" "$PROJ/callgraph.dot"
 run_case dot callgraph "$DOT" -Tplain "$PROJ/callgraph.dot"
+
+# --- probe -----------------------------------------------------------------
+# The checks of the tools (src/frontends/*tool.cpp checkProgram()): cscope -V and
+# -h, ctags --help, and dot -Tplain with a small graph on the standard input.
+run_case probe cscope-V "$CSCOPE" -V
+run_case probe cscope-h "$CSCOPE" -h
+run_case probe ctags-help "$CTAGS" --help
+run_case probe dot-plain sh -c "echo 'digraph G {Hello->World}' | \"$DOT\" -Tplain"
 
 # --- make ------------------------------------------------------------------
 # MakeFrontend::run(): sh -c "<command> 2>&1". Disable gcc colours when the

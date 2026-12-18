@@ -203,6 +203,12 @@ private slots:
 
 void TestLists::initTestCase()
 {
+	// KScope sets the availability from the checks of the tools; this test runs
+	// them without a KScope
+	BaseTool::setAvailable(BaseTool::Cscope, true);
+	BaseTool::setAvailable(BaseTool::Ctags, true);
+	BaseTool::setAvailable(BaseTool::Dot, true);
+
 	KLocalizedString::setApplicationDomain("kscope");
 	CtagsTool::setProgramPath(sTrue);
 	CscopeTool::setProgramPath(sTrue);

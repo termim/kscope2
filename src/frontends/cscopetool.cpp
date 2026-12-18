@@ -27,6 +27,7 @@
  ***************************************************************************/
 
 #include <QFileInfo>
+#include <QRegularExpression>
 #include <KLocalizedString>
 #include "frontends/cscopetool.h"
 #include "frontends/configfrontend.h"
@@ -49,7 +50,7 @@ QString CscopeTool::s_sProgramPath = QStringLiteral("cscope");
  *						terminated, false otherwise
  */
 CscopeTool::CscopeTool(bool bAutoDelete) : 
-	Frontend(CSCOPE_RECORD_SIZE, bAutoDelete),
+	BaseTool(CSCOPE_RECORD_SIZE, bAutoDelete),
 	m_state(Unknown),
 	m_sErrMsg(""),
 	m_bRebuildOnExit(false)
@@ -93,8 +94,10 @@ bool CscopeTool::run(const QStringList& slArgs)
 		slCmdLine << "-D";
 		
 	// Run a new process
-	if (!Frontend::run("cscope", slCmdLine, s_sProjPath)) {
-		emit aborted();
+	// A refused run (cscope not available) is not an aborted one
+	if (!BaseTool::run("cscope", slCmdLine, s_sProjPath)) {
+		if (isAvailable(Cscope))
+			emit aborted();
 		return false;
 	}
 
@@ -117,6 +120,15 @@ void CscopeTool::query(uint nType, const QString& sText, bool bCase,
 	QString sQuery;
 	QStringList slArgs;
 	
+	// Not available: no process, no parser, no progress; the callers go back to
+	// idle through the usual finished() (delivered later, as for a real query)
+	if (refuseUnavailable()) {
+		qCDebug(lcFrontend) << "cscope query refused:" << sText;
+		QMetaObject::invokeMethod(this, [this]() { emit finished(0); },
+			Qt::QueuedConnection);
+		return;
+	}
+
 	m_nMaxRecords = nMaxRecords;
 	
 	// Create the Cscope command line
@@ -142,6 +154,12 @@ void CscopeTool::rebuild()
 {
 	QStringList slArgs;
 	
+	// Not available: no process and no progress()
+	if (refuseUnavailable()) {
+		qCDebug(lcFrontend) << "cscope build refused";
+		return;
+	}
+
 	// If a process is already running, kill it start a new one
 	if (isRunning()) {
 		m_bRebuildOnExit = true;
@@ -483,3 +501,88 @@ void CscopeTool::setProgramPath(const QString& sPath)
 	qCDebug(lcFrontend) << "cscope program:" << sPath;
 }
 
+/**
+ * @return	The names of the Cscope program, in the order in which they are looked
+ *			up in PATH
+ */
+QStringList CscopeTool::candidates() const
+{
+	return { QStringLiteral("cscope") };
+}
+
+/**
+ * Checks whether a program behaves like Cscope.
+ * @param	sProgram	The path of an existing executable file
+ * @param	pReason		Holds the reason (translated) if the check fails
+ * @return	true if the program passed, false otherwise
+ */
+bool CscopeTool::checkProgram(const QString& sProgram, QString* pReason)
+{
+	static const QRegularExpression reVersion(QStringLiteral("version\\s+(\\d+\\.\\d+)"));
+	static const QRegularExpression reVerbose(QStringLiteral("^[ \\t]*-v(\\s|$)"),
+		QRegularExpression::MultilineOption);
+	static const QRegularExpression reSlowPath(QStringLiteral("^[ \\t]*-D(\\s|$)"),
+		QRegularExpression::MultilineOption);
+	QByteArray baOutput;
+	int nExit = 0;
+
+	m_sVersion.clear();
+	m_bVerbose = false;
+	m_bSlowPath = false;
+
+	// The exit status of -V and -h does not count (cscope 15.9 exits with 1 after
+	// -h), only the output
+	if (!runProgram(sProgram, { QStringLiteral("-V") }, QByteArray(), &baOutput,
+		&nExit, pReason)) {
+		return false;
+	}
+
+	const QRegularExpressionMatch match =
+		reVersion.match(QString::fromLocal8Bit(baOutput));
+	if (!match.hasMatch()) {
+		*pReason = i18n("the output of -V has no version");
+		qCWarning(lcFrontend) << sProgram << "-V gave no version";
+		return false;
+	}
+	m_sVersion = match.captured(1);
+
+	if (!runProgram(sProgram, { QStringLiteral("-h") }, QByteArray(), &baOutput,
+		&nExit, pReason)) {
+		return false;
+	}
+
+	const QString sHelp = QString::fromLocal8Bit(baOutput);
+	m_bVerbose = sHelp.contains(reVerbose);
+	m_bSlowPath = sHelp.contains(reSlowPath);
+	qCDebug(lcFrontend) << sProgram << "version" << m_sVersion << "-v" << m_bVerbose
+		<< "-D" << m_bSlowPath;
+	return true;
+}
+
+/**
+ * @return	The outcome of the last verify(), with the options that the program
+ *			supports
+ */
+BaseTool::Result CscopeTool::result() const
+{
+	Result res = BaseTool::result();
+
+	res.nSupArgs = supArgs();
+	return res;
+}
+
+/**
+ * Gives the supported optional arguments found by the last verify(), for
+ * setSupArgs().
+ * @return	A combination of VerboseOut and SlowPathDef
+ */
+uint CscopeTool::supArgs() const
+{
+	uint nArgs = 0;
+
+	if (m_bVerbose)
+		nArgs |= VerboseOut;
+	if (m_bSlowPath)
+		nArgs |= SlowPathDef;
+	return nArgs;
+}

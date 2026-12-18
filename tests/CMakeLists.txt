@@ -43,6 +43,18 @@ target_link_libraries(tst_frontends PRIVATE kscope_core Qt6::Test)
 add_test(NAME frontends COMMAND tst_frontends)
 set_tests_properties(frontends PROPERTIES LABELS unit ENVIRONMENT "${_test_env}")
 
+# Checks of the tools (src/frontends/basetool.cpp and the checks of the *tool.cpp
+# files): fake programs, candidates in PATH, time-outs, recorded real output.
+add_executable(tst_tools tst_tools.cpp)
+set_target_properties(tst_tools PROPERTIES AUTOMOC ON)
+target_include_directories(tst_tools PRIVATE ${PROJECT_SOURCE_DIR}/src)
+target_compile_definitions(tst_tools PRIVATE
+    KSCOPE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+target_link_libraries(tst_tools PRIVATE kscope_core Qt6::Test)
+add_test(NAME tools COMMAND tst_tools)
+set_tests_properties(tools PROPERTIES LABELS unit
+    ENVIRONMENT "${_test_env};QT_QPA_PLATFORM=offscreen")
+
 # Project files (src/project/project*.cpp): KDE 3 fixtures read and written
 # byte-identically, error messages, options, cscope.files, temporary projects, sample
 # end to end.

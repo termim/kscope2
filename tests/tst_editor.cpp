@@ -236,6 +236,12 @@ bool TestEditor::startLogCompletion(EditorPage& page)
 
 void TestEditor::initTestCase()
 {
+	// KScope sets the availability from the checks of the tools; this test runs
+	// them without a KScope
+	BaseTool::setAvailable(BaseTool::Cscope, true);
+	BaseTool::setAvailable(BaseTool::Ctags, true);
+	BaseTool::setAvailable(BaseTool::Dot, true);
+
 	QVERIFY(m_tmp.isValid());
 	QStandardPaths::setTestModeEnabled(true);
 	QLoggingCategory::setFilterRules(QStringLiteral("kscope.editor.*.debug=true"));

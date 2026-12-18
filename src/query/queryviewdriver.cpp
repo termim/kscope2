@@ -90,6 +90,14 @@ void QueryViewDriver::query(uint nType, const QString& sText, bool bCase,
 
 	qCDebug(lcQueryDriver) << "query type" << nType << "text" << sText
 		<< "case" << bCase << "has parent" << (pItem != nullptr);
+
+	// A refused query would end with "No results": leave the view as it is, so
+	// that an expanded call tree node is queried again later
+	if (!BaseTool::ensureAvailable(BaseTool::Cscope)) {
+		qCDebug(lcQueryDriver) << "query refused, view unchanged:" << sText;
+		return;
+	}
+
 	m_pItem = pItem;
 
 	// Make sure sorting is disabled while entries are added
