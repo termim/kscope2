@@ -294,6 +294,14 @@ void TestCallGraph::initTestCase()
 	BaseTool::setAvailable(BaseTool::Dot, true);
 
 	QVERIFY(m_dir.isValid());
+
+	// layoutFromDot() counts the temporary files of dot; other tests that draw
+	// graphs at the same time must not add theirs
+	const QString sTemp = m_dir.filePath(QStringLiteral("tmp"));
+	QVERIFY(QDir().mkpath(sTemp));
+	qputenv("TMPDIR", sTemp.toLocal8Bit());
+	QCOMPARE(QDir::tempPath(), sTemp);
+
 	KLocalizedString::setApplicationDomain("kscope");
 	CscopeTool::init(QDir::tempPath(), 0);
 	GraphWidget::setArrowInfo(20, 15);

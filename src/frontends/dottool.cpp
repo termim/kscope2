@@ -26,7 +26,6 @@
  *
  ***************************************************************************/
 
-#include <QFileInfo>
 #include <algorithm>
 #include <KLocalizedString>
 #include "frontends/dottool.h"
@@ -87,28 +86,6 @@ bool DotTool::run(const QString& sFile, double dDpiX, double dDpiY)
 	m_state = Graph;
 	m_delim = All;
 	m_sQuoted.clear();
-
-	return true;
-}
-
-/**
- * Tests that the given file path leads to an executable.
- * @param	sPath	The path to check
- * @return	true if the file in the given path exists and has executable
- *			permissions, false otherwise
- */
-bool DotTool::verify(const QString& sPath, QString* pError)
-{
-	QFileInfo fi(sPath);
-
-	// Backends show no dialogues: the caller presents the message
-	if (!fi.exists() || !fi.isFile() || !fi.isExecutable() ||
-		fi.fileName() != "dot") {
-		if (pError)
-			*pError = i18n("Dot cannot be found in the given path");
-		qCDebug(lcFrontend) << "dot verification failed for" << sPath;
-		return false;
-	}
 
 	return true;
 }

@@ -25,7 +25,6 @@
 #include <QtTest>
 #include <KLocalizedString>
 
-#include "frontends/configfrontend.h"
 #include "frontends/cscopetool.h"
 #include "frontends/ctagstool.h"
 #include "frontends/datafiles.h"
@@ -49,7 +48,6 @@ struct TCscope : CscopeTool {
 struct TCtags : CtagsTool { using Frontend::feedStdout; };
 struct TDot : DotTool { using Frontend::feedStdout; };
 struct TMake : MakeFrontend { using Frontend::feedStdout; };
-struct TConfig : ConfigFrontend { using Frontend::feedStdout; };
 
 QByteArray readFile(const QString &sPath)
 {
@@ -169,10 +167,6 @@ private Q_SLOTS:
 	void makeText();
 	void makeShellArguments();
 
-	void config_data();
-	void config();
-	void configScriptPath();
-	void verifierWithoutScript();
 	void dataFiles();
 
 	void utf8SplitAcrossChunks();
@@ -715,100 +709,7 @@ void TestFrontends::makeShellArguments()
 	waitDone(mk);
 }
 
-// --- kscope_config ------------------------------------------------------------
-
-void TestFrontends::config_data()
-{
-	QTest::addColumn<QString>("sFile");
-	QTest::addColumn<bool>("bCscopeOnly");
-	QTest::newRow("full") << sRecorded + "/config/full.out" << false;
-	QTest::newRow("cscope-only") << sRecorded + "/config/cscope-only.out" << true;
-}
-
-void TestFrontends::config()
-{
-	QFETCH(QString, sFile);
-	QFETCH(bool, bCscopeOnly);
-	const QByteArray baData = readFile(sFile);
-
-	// ConfigFrontend locates kscope/kscope_config in the generic data
-	// directories: provide an empty script so the real one does not run.
-	QTemporaryDir dir;
-	QVERIFY(QDir(dir.path()).mkpath(QStringLiteral("kscope")));
-	QFile script(dir.path() + QStringLiteral("/kscope/kscope_config"));
-	QVERIFY(script.open(QIODevice::WriteOnly));
-	script.close();
-	qputenv("XDG_DATA_DIRS", dir.path().toUtf8());
-
-	TConfig cf;
-	QList<QPair<uint, QString>> results;
-	connect(&cf, &ConfigFrontend::result, &cf,
-		[&results](uint n, const QString &s) { results.append({ n, s }); });
-	QVERIFY(cf.run(QStringLiteral("cscope"), QStringLiteral("ctags"),
-		QStringLiteral("dot"), bCscopeOnly));
-	QCOMPARE(cf.program(), QStringLiteral("/bin/sh"));
-	feedChunks(cf, baData, 0);
-	waitDone(cf);
-
-	// Every line is one result, in kscope_config's fixed order
-	// (formats.md).
-	const QStringList slLines = QString::fromUtf8(baData).split('\n',
-		Qt::SkipEmptyParts);
-	QCOMPARE(results.size(), slLines.size());
-	for (int i = 0; i < results.size(); i++) {
-		QCOMPARE(results.at(i).first, uint(i));
-		QCOMPARE(results.at(i).second, slLines.at(i));
-	}
-}
-
-void TestFrontends::configScriptPath()
-{
-	// The script runs although its path has a space and a quote
-	QTemporaryDir dir;
-	const QString sData = dir.filePath(QStringLiteral("it's a dir"));
-	QVERIFY(QDir().mkpath(sData + QStringLiteral("/kscope")));
-	QFile script(sData + QStringLiteral("/kscope/kscope_config"));
-	QVERIFY(script.open(QIODevice::WriteOnly));
-	script.write("echo \"path $1\"\n");
-	script.close();
-
-	const QByteArray baDataDirs = qgetenv("XDG_DATA_DIRS");
-	auto guard = qScopeGuard([&baDataDirs]() {
-		qputenv("XDG_DATA_DIRS", baDataDirs);
-	});
-	qputenv("XDG_DATA_DIRS", sData.toUtf8());
-
-	ConfigFrontend cf;
-	QSignalSpy spyResult(&cf, &ConfigFrontend::result);
-	QSignalSpy spyFinished(&cf, &Frontend::finished);
-	QVERIFY(cf.run(QString(), QString(), QString(), true));
-	QVERIFY(spyFinished.count() > 0 || spyFinished.wait());
-	QCOMPARE(spyResult.count(), 1);
-	QCOMPARE(spyResult.first().at(1).toString(), QStringLiteral("path -co"));
-}
-
-void TestFrontends::verifierWithoutScript()
-{
-	QTemporaryDir dir;
-	const QByteArray baDataDirs = qgetenv("XDG_DATA_DIRS");
-	const QByteArray baDataHome = qgetenv("XDG_DATA_HOME");
-	auto guard = qScopeGuard([&baDataDirs, &baDataHome]() {
-		qputenv("XDG_DATA_DIRS", baDataDirs);
-		qputenv("XDG_DATA_HOME", baDataHome);
-	});
-	qputenv("XDG_DATA_DIRS", dir.path().toUtf8());
-	qputenv("XDG_DATA_HOME", dir.path().toUtf8());
-
-	QPointer<CscopeVerifier> pVer = new CscopeVerifier();
-	QSignalSpy spyDone(pVer, &CscopeVerifier::done);
-	QSignalSpy spyNotRun(pVer, &CscopeVerifier::notRun);
-	pVer->verify(QStringLiteral("cscope"));
-	QCOMPARE(spyNotRun.count(), 0);
-	QVERIFY(spyNotRun.wait());
-	QCOMPARE(spyNotRun.count(), 1);
-	QCOMPARE(spyDone.count(), 0);
-	QTRY_VERIFY(pVer.isNull());
-}
+// --- data files ---------------------------------------------------------------
 
 void TestFrontends::dataFiles()
 {

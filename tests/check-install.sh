@@ -46,7 +46,6 @@ fi
 	done
 	echo "share/icons/hicolor/16x16/apps/kscope.png"
 	echo "share/icons/hicolor/32x32/apps/kscope.png"
-	echo "share/kscope/kscope_config"
 	for po in "$ROOT"/po/*/kscope.po; do
 		echo "share/locale/$(basename "$(dirname "$po")")/LC_MESSAGES/kscope.mo"
 	done
@@ -61,8 +60,9 @@ if ! diff -u --label expected --label installed "$PREFIX.expected" "$PREFIX.actu
 	exit 1
 fi
 
-if [ ! -x "$PREFIX/share/kscope/kscope_config" ]; then
-	log "share/kscope/kscope_config is not executable"
+# KScope checks the tools itself; no script is installed any more
+if [ -e "$PREFIX/share/kscope" ]; then
+	log "share/kscope is installed, but KScope has no data files there"
 	exit 1
 fi
 

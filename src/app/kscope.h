@@ -34,6 +34,7 @@
 #include <QTimer>
 #include <KXmlGuiWindow>
 #include "config/kscopeconfig.h"
+#include "frontends/basetool.h"
 
 class QAction;
 class QDockWidget;
@@ -100,7 +101,9 @@ protected:
 	bool queryClose() override;
 	
 private:
-	void applyBackendSettings();
+	static QList<BaseTool::Result> checkTools();
+	void applyBackendSettings(const QList<BaseTool::Result>& listResults);
+	void applyPref(const QList<BaseTool::Result>& listResults);
 	void applyViewSettings();
 	void applyToolBarStyle();
 	void applyTreeSettings();
@@ -193,10 +196,33 @@ private:
 		loading/closing a number of editor parts. */
 	bool m_bUpdateGUI = true;
 	
-	/** Set to true after a shell script has verified that Cscope is installed
-		and correctly configured on this system.
-		No Cscope operations should be run if this flag is set to false. */
+	/** Set to true when the result of the start-up check of the tools has been
+		delivered (verifyCscope()). Until then the database is not built, and
+		the messages of unavailable tools wait. */
 	bool m_bCscopeVerified = false;
+
+	/** The outcome of the last check of the tools that was applied (at
+		start-up, or on OK or Apply in the preferences). */
+	QList<BaseTool::Result> m_listToolResults;
+
+	/** true when the first-run preferences have shown the failed tools, so
+		that the start-up check opens no second dialogue. */
+	bool m_bStartupConfigShown = false;
+
+	/** true while the preferences dialogue is open: the messages of
+		unavailable tools wait until it closes. */
+	bool m_bConfiguring = false;
+
+	/** true once the message of an unavailable Ctags has been shown (once per
+		run). */
+	bool m_bCtagsReported = false;
+
+	/** true once the message of an unavailable Dot has been shown (once per
+		run). */
+	bool m_bDotReported = false;
+
+	/** The tools whose messages wait (bit 1 << BaseTool::Kind). */
+	uint m_nPendingTools = 0;
 	
 	/**
 	 * Used to postpone rebuilding of the database, until Cscope is ready.
@@ -246,6 +272,11 @@ private:
 	void clearBookmarksMenu();
 	bool showHandbook(QWidget*);
 	void runPostponedRebuild();
+	void rebuildDB();
+	void buildDB();
+	bool cscopeReady(const char* szAction);
+	void configure(bool bShowFailures);
+	void showPendingToolMessages();
 	void checkFileList();
 	bool removeMissing(QStringList& slMissing, QWidget* pParent);
 	bool addNew(QStringList& slNew, QWidget* pParent);
@@ -314,12 +345,11 @@ private slots:
 	void slotBuildInvIndex();
 	void slotBuildFinished(uint);
 	void slotBuildAborted();
-	void slotApplyPref();
 	void slotShowCursorPos(uint, uint);
 	void slotQueryShowEditor(const QString&, uint);
 	void slotDropEvent(QDropEvent*);
-	void slotCscopeVerified(bool, uint);
-	void slotCscopeNotVerified();
+	void slotCscopeVerified();
+	void slotToolUnavailable(BaseTool::Kind);
 };
 
 #endif

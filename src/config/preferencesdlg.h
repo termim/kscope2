@@ -31,6 +31,7 @@
 
 #include <QDialog>
 #include <QLoggingCategory>
+#include "frontends/basetool.h"
 
 class QDialogButtonBox;
 class QListWidget;
@@ -64,11 +65,14 @@ public:
 	~PreferencesDlg() override;
 
 	Page currentPage() const;
+	void showToolFailures(const QList<BaseTool::Result>& listResults);
+	const QList<BaseTool::Result>& toolResults() const;
 
 signals:
 	/**
 	 * Emitted when the global configuration changes as a result of using
-	 * this dialogue.
+	 * this dialogue. toolResults() holds the check of the programmes that
+	 * preceded it.
 	 */
 	void applyPref();
 

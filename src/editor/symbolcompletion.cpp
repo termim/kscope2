@@ -425,6 +425,13 @@ void SymbolCompletion::slotAutoCompleteTimeout()
 	QString sPrefix;
 	uint nPosInWord = 0, nLength;
 
+	// Typing does not ask for Cscope: skipped silently
+	if (!BaseTool::isAvailable(BaseTool::Cscope)) {
+		qCDebug(lcCompletion) << "auto-completion skipped: Cscope has not passed"
+			" its check";
+		return;
+	}
+
 	// Read the symbol currently under the cursor
 	sPrefix = m_pEditor->getWordUnderCursor(&nPosInWord);
 	nLength = sPrefix.length();

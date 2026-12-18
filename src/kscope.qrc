@@ -16,5 +16,6 @@
     <file alias="query_locked.png">images/query_locked.png</file>
     <file alias="query_unlocked.png">images/query_unlocked.png</file>
     <file alias="tab_list.png">images/tab_list.png</file>
+    <file alias="tool_failed.png">images/tool_failed.png</file>
   </qresource>
 </RCC>

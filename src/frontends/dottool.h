@@ -48,8 +48,6 @@ public:
 
 	bool run(const QString&, double dDpiX, double dDpiY);
 	
-	static bool verify(const QString&, QString* pError = nullptr);
-	using BaseTool::verify;
 	static void setProgramPath(const QString&);
 
 	Kind kind() const override { return Dot; }

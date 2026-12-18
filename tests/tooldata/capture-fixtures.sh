@@ -1,7 +1,7 @@
 #!/bin/sh
 #
 # capture-fixtures.sh - record the output of the external tools KScope drives
-# (cscope, ctags, dot, make, kscope_config) for the sample project.
+# (cscope, ctags, dot, make) for the sample project, and their checks.
 #
 # Usage: capture-fixtures.sh [OUTPUT_DIR]
 #   OUTPUT_DIR defaults to tests/tooldata/fixtures. Existing tool subdirectories in it
@@ -18,7 +18,6 @@
 #   dot     src/frontends/dottool.cpp run(), input in the GraphWidget::write() format
 #   probe   src/frontends/*tool.cpp checkProgram(): the checks of the tools
 #   make    src/frontends/makefrontend.cpp run(): sh -c "<cmd> 2>&1"
-#   config  src/frontends/configfrontend.cpp run(): sh kscope_config [-co]
 # stdout is stored as <case>.out and stderr as <case>.err (only when non-empty),
 # because KScope parses the two streams separately (src/frontends/frontend.cpp).
 #
@@ -53,7 +52,6 @@ REPO=$(cd "$SCRIPT_DIR/../.." && pwd)
 SAMPLE_SRC="$SCRIPT_DIR/sample"
 QUERIES="$SCRIPT_DIR/queries.txt"
 GRAPH_INPUT="$SCRIPT_DIR/graph/callgraph.dot"
-CONFIG_SCRIPT="$REPO/src/kscope_config"
 
 if [ $# -gt 1 ]; then
 	echo "usage: $0 [OUTPUT_DIR]" >&2
@@ -125,7 +123,7 @@ fresh_project() {
 }
 
 # Replace previous outputs so removed cases do not linger.
-for d in cscope ctags dot probe make config; do
+for d in cscope ctags dot probe make; do
 	rm -rf "${OUT:?}/$d"
 done
 
@@ -221,13 +219,7 @@ fi
 log "make CFLAGS: '$MAKE_CFLAGS'"
 run_case make broken sh -c "$MAKE broken CC=$CC CFLAGS=$MAKE_CFLAGS 2>&1"
 
-# --- kscope_config ---------------------------------------------------------
-# ConfigFrontend::run(): sh kscope_config [-co] with the program paths in the
-# environment. Output depends on /bin/sh (echo -n / -e handling), recorded below.
-run_case config full env CSCOPE_PATH="$CSCOPE_BIN" CTAGS_PATH="$CTAGS_BIN" \
-	DOT_PATH="$DOT_BIN" sh "$CONFIG_SCRIPT"
-run_case config cscope-only env CSCOPE_PATH="$CSCOPE_BIN" CTAGS_PATH="$CTAGS_BIN" \
-	DOT_PATH="$DOT_BIN" sh "$CONFIG_SCRIPT" -co
+# make runs through /bin/sh
 SH_TARGET=$(readlink /bin/sh || echo "(not a symlink)")
 echo "sh: /bin/sh -> $SH_TARGET" >>"$OUT/VERSIONS"
 

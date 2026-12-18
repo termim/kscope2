@@ -1,21 +1,24 @@
 /*
  * tst_preferences.cpp - the preferences dialogue (src/config/preferencesdlg.cpp) and
- * its pages: start page, the Apply button, path checks,
+ * its pages: start page, the Apply button, the checks of the programmes, Guess,
  * Defaults, the options page.
  *
- * Valid programme paths are tests/fixtures/fake-ctags.sh and a link named
- * "dot" to tests/fixtures/fake-dot.sh (DotTool::verify() wants that
- * exact name). The configuration file is in a temporary directory; KDEHOME
- * points to an empty one.
+ * Valid programme paths are the fakes tests/fixtures/fake-cscope.sh,
+ * fake-ctags.sh and fake-dot.sh, which pass the checks of the tools. The
+ * configuration file is in a temporary directory; KDEHOME points to an empty one.
  *
  * Copyright (C) 2026 Mikhail Terekhov
  */
 
 #include <QApplication>
+#include <QLabel>
+#include <QTextBlock>
+#include <QTextEdit>
 #include <QDialogButtonBox>
 #include <QListWidget>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QScopeGuard>
 #include <QSignalSpy>
 #include <QStackedWidget>
 #include <QStandardPaths>
@@ -31,14 +34,26 @@
 #include "config/preffont.h"
 #include "config/preffrontend.h"
 #include "config/prefopt.h"
+#include "frontends/basetool.h"
+#include "frontends/cscopetool.h"
 #include "frontends/ctagstool.h"
 #include "frontends/dottool.h"
 
 namespace
 {
 
+const QString s_sFakeCscope = QStringLiteral(KSCOPE_SOURCE_DIR
+	"/tests/fixtures/fake-cscope.sh");
 const QString s_sFakeCtags = QStringLiteral(KSCOPE_SOURCE_DIR
 	"/tests/fixtures/fake-ctags.sh");
+const QString s_sFakeDot = QStringLiteral(KSCOPE_SOURCE_DIR
+	"/tests/fixtures/fake-dot.sh");
+
+/** The fakes in the order of BaseTool::Kind. */
+const QStringList s_slFakes = {s_sFakeCscope, s_sFakeCtags, s_sFakeDot};
+
+/** The names that the tools look for in PATH, in the order of BaseTool::Kind. */
+const QStringList s_slNames = {"cscope", "ctags", "dot"};
 
 QPushButton* dialogButton(PreferencesDlg& dlg,
 	QDialogButtonBox::StandardButton button)
@@ -46,6 +61,96 @@ QPushButton* dialogButton(PreferencesDlg& dlg,
 	auto* pBox = dlg.findChild<QDialogButtonBox*>();
 	return pBox ? pBox->button(button) : nullptr;
 }
+
+/**
+ * @param	pPage	The programmes page
+ * @param	nKind	A tool (BaseTool::Kind)
+ * @return	The path field of the tool
+ */
+UrlRequester* toolField(PrefFrontend* pPage, int nKind)
+{
+	switch (nKind) {
+	case BaseTool::Cscope:
+		return pPage->m_pCscopeURL;
+	case BaseTool::Ctags:
+		return pPage->m_pCtagsURL;
+	}
+
+	return pPage->m_pDotURL;
+}
+
+/**
+ * @param	pPage	The programmes page
+ * @param	nKind	A tool (BaseTool::Kind)
+ * @return	The mark of the tool's label: its tooltip if the label shows the red
+ *			cross, an empty string otherwise
+ */
+QString toolMark(PrefFrontend* pPage, int nKind)
+{
+	const QLabel* pLabel = nKind == BaseTool::Cscope ? pPage->textLabel1 :
+		nKind == BaseTool::Ctags ? pPage->textLabel2 : pPage->textLabel1_2;
+
+	if (!pLabel->text().contains(QLatin1String("tool_failed.png")))
+		return QString();
+
+	return pLabel->toolTip();
+}
+
+/**
+ * @param	pEdit	A text area
+ * @return	Its text in red, a line per fragment
+ */
+QString redText(const QTextEdit* pEdit)
+{
+	QString sRed;
+
+	for (QTextBlock block = pEdit->document()->begin(); block.isValid();
+		block = block.next()) {
+		for (auto itr = block.begin(); !itr.atEnd(); ++itr) {
+			const QTextFragment fragment = itr.fragment();
+			if (fragment.charFormat().foreground().color() == QColor(Qt::red))
+				sRed += fragment.text() + '\n';
+		}
+	}
+
+	return sRed;
+}
+
+/**
+ * Sets PATH to an empty directory, so that the tools find no candidates, until it
+ * ends. Programmes put into the directory are found.
+ */
+class EmptyPath
+{
+public:
+	EmptyPath() : m_baOld(qgetenv("PATH"))
+	{
+		qputenv("PATH", m_dir.path().toLocal8Bit());
+	}
+
+	~EmptyPath() { qputenv("PATH", m_baOld); }
+
+	/**
+	 * Puts a link to a programme into the directory.
+	 * @param	sName	The name of the link
+	 * @param	sTarget	The programme
+	 * @return	The path of the link, empty on failure
+	 */
+	QString add(const QString& sName, const QString& sTarget) const
+	{
+		const QString sPath = m_dir.filePath(sName);
+		return QFile::link(sTarget, sPath) ? sPath : QString();
+	}
+
+private:
+	Q_DISABLE_COPY(EmptyPath)
+
+	/** The directory. */
+	QTemporaryDir m_dir;
+
+	/** PATH before. */
+	QByteArray m_baOld;
+};
 
 } // namespace
 
@@ -59,8 +164,13 @@ private slots:
 	void startPage_data();
 	void startPage();
 	void applyButtonState();
-	void invalidPaths_data();
-	void invalidPaths();
+	void toolFailures_data();
+	void toolFailures();
+	void failedPathKept_data();
+	void failedPathKept();
+	void emptyFieldFound();
+	void markCleared();
+	void guessThenCancel();
 	void elementLists();
 	void defaultsApplied();
 	void defaultOptions();
@@ -71,7 +181,9 @@ private slots:
 private:
 	QTemporaryDir m_dir;
 	QTemporaryDir m_kdeHome;
-	QString m_sDot;
+
+	/** A file that is not executable. */
+	QString m_sPlain;
 	
 	/** Compares the Options page with the defaults. */
 	void checkDefaultOptions(const PrefOpt* pOpt);
@@ -88,13 +200,13 @@ void TestPreferences::initTestCase()
 	QVERIFY(m_dir.isValid());
 	QVERIFY(m_kdeHome.isValid());
 	qputenv("KDEHOME", m_kdeHome.path().toLocal8Bit());
-	
-	m_sDot = m_dir.filePath(QStringLiteral("dot"));
-	QVERIFY2(QFile::link(QStringLiteral(KSCOPE_SOURCE_DIR
-		"/tests/fixtures/fake-dot.sh"), m_sDot),
-		"cannot create the dot link");
-	QVERIFY(CtagsTool::verify(s_sFakeCtags));
-	QVERIFY(DotTool::verify(m_sDot));
+
+	m_sPlain = m_dir.filePath(QStringLiteral("plain"));
+	QFile file(m_sPlain);
+	QVERIFY(file.open(QIODevice::WriteOnly));
+	file.write("#!/bin/sh\n");
+	file.close();
+	QVERIFY(file.setPermissions(QFile::ReadOwner | QFile::WriteOwner));
 }
 
 void TestPreferences::init()
@@ -102,8 +214,9 @@ void TestPreferences::init()
 	QFile::remove(m_dir.filePath(QStringLiteral("kscoperc")));
 	Config().setFilePath(m_dir.filePath(QStringLiteral("kscoperc")));
 	Config().load();
+	Config().setCscopePath(s_sFakeCscope);
 	Config().setCtagsPath(s_sFakeCtags);
-	Config().setDotPath(m_sDot);
+	Config().setDotPath(s_sFakeDot);
 }
 
 QTimer* TestPreferences::startBoxHandler(QStringList* pTexts)
@@ -165,58 +278,239 @@ void TestPreferences::applyButtonState()
 	QCOMPARE(Config().getReadOnlyMode(), pOpt->m_pReadOnlyCheck->isChecked());
 }
 
-void TestPreferences::invalidPaths_data()
+void TestPreferences::toolFailures_data()
 {
-	QTest::addColumn<QString>("sCtags");
-	QTest::addColumn<QString>("sDot");
-	QTest::addColumn<QString>("sError");
-	
-	// An empty path stands for the valid one
-	const QString sCtagsError = QStringLiteral(
-		"Ctags cannot be found in the given path");
-	const QString sDotError = QStringLiteral(
-		"Dot cannot be found in the given path");
-	QTest::newRow("no ctags") << "/nonexistent/ctags" << "" << sCtagsError;
-	QTest::newRow("other name") << "/bin/true" << "" << sCtagsError;
-	QTest::newRow("no dot") << "" << "/nonexistent/dot" << sDotError;
-	QTest::newRow("not named dot") << "" << QStringLiteral(KSCOPE_SOURCE_DIR
-		"/tests/fixtures/fake-dot.sh") << sDotError;
+	QTest::addColumn<QList<int>>("listKinds");
+	QTest::addColumn<QString>("sPath");
+	QTest::addColumn<QString>("sTip");
+	QTest::addColumn<bool>("bApply");
+
+	// "%plain" stands for a file that is not executable
+	const QString sNotFound = QStringLiteral("Not found");
+	const QString sNotVerified = QStringLiteral("Could not be verified");
+	const struct { int nKind; const char* szName; } tools[] = {
+		{BaseTool::Cscope, "cscope"}, {BaseTool::Ctags, "ctags"},
+		{BaseTool::Dot, "dot"}};
+	for (const auto& tool : tools) {
+		const QList<int> listKind{tool.nKind};
+		QTest::addRow("%s missing", tool.szName) << listKind <<
+			QStringLiteral("/nonexistent/%1").arg(QLatin1String(tool.szName)) <<
+			sNotFound << false;
+		QTest::addRow("%s not executable", tool.szName) << listKind <<
+			QStringLiteral("%plain") << sNotFound << false;
+		QTest::addRow("%s fails", tool.szName) << listKind <<
+			QStringLiteral("/bin/true") << sNotVerified << false;
+	}
+
+	QTest::newRow("all missing") << QList<int>{BaseTool::Cscope,
+		BaseTool::Ctags, BaseTool::Dot} << QStringLiteral("/nonexistent/tool") <<
+		sNotFound << false;
+	QTest::newRow("apply") << QList<int>{BaseTool::Ctags} <<
+		QStringLiteral("/bin/true") << sNotVerified << true;
 }
 
 /**
- * A wrong Ctags or Dot path is reported, and nothing is applied.
+ * A tool that fails its check keeps the dialogue open on the programmes page: the
+ * text area shows the failure in red, the label of the field a red cross with a
+ * tooltip. No message box; nothing is applied.
  */
-void TestPreferences::invalidPaths()
+void TestPreferences::toolFailures()
 {
-	QFETCH(QString, sCtags);
-	QFETCH(QString, sDot);
-	QFETCH(QString, sError);
+	QFETCH(QList<int>, listKinds);
+	QFETCH(QString, sPath);
+	QFETCH(QString, sTip);
+	QFETCH(bool, bApply);
+	if (sPath == QLatin1String("%plain"))
+		sPath = m_sPlain;
+
+	// No candidate in PATH replaces the wrong path
+	const EmptyPath path;
 	PreferencesDlg dlg(PreferencesDlg::Options);
 	QSignalSpy spy(&dlg, &PreferencesDlg::applyPref);
-	auto* pFrontend = dlg.findChild<PrefFrontend*>();
+	auto* pPage = dlg.findChild<PrefFrontend*>();
 	QStringList slTexts;
 	
-	QVERIFY(pFrontend);
+	QVERIFY(pPage);
 	dlg.show();
 	QVERIFY(QTest::qWaitForWindowExposed(&dlg));
-	if (!sCtags.isEmpty())
-		pFrontend->m_pCtagsURL->lineEdit()->setText(sCtags);
-	if (!sDot.isEmpty())
-		pFrontend->m_pDotURL->lineEdit()->setText(sDot);
+	for (int nKind : listKinds)
+		toolField(pPage, nKind)->lineEdit()->setText(sPath);
 	dlg.findChild<PrefOpt*>()->m_pReadOnlyCheck->setChecked(true);
 	
 	QTimer* pTimer = startBoxHandler(&slTexts);
-	dialogButton(dlg, QDialogButtonBox::Ok)->click();
+	dialogButton(dlg, bApply ? QDialogButtonBox::Apply :
+		QDialogButtonBox::Ok)->click();
 	pTimer->stop();
 	delete pTimer;
 	
-	QCOMPARE(slTexts, QStringList{sError});
+	QCOMPARE(slTexts, QStringList());
 	QVERIFY(dlg.isVisible());
 	QCOMPARE(spy.count(), 0);
-	QCOMPARE(Config().getCtagsPath(), s_sFakeCtags);
-	QCOMPARE(Config().getDotPath(), m_sDot);
-	QVERIFY(!Config().getReadOnlyMode());
 	QCOMPARE(dlg.currentPage(), PreferencesDlg::Frontend);
+	QCOMPARE(Config().getCscopePath(), s_sFakeCscope);
+	QCOMPARE(Config().getCtagsPath(), s_sFakeCtags);
+	QCOMPARE(Config().getDotPath(), s_sFakeDot);
+	QVERIFY(!Config().getReadOnlyMode());
+	if (bApply)
+		QVERIFY(dialogButton(dlg, QDialogButtonBox::Apply)->isEnabled());
+
+	const QString sRed = redText(pPage->m_pScriptText);
+	for (int nKind : {BaseTool::Cscope, BaseTool::Ctags, BaseTool::Dot}) {
+		const QString sName = BaseTool::toolName(BaseTool::Kind(nKind));
+		const bool bFailed = listKinds.contains(nKind);
+		QVERIFY2(sRed.contains(sName) == bFailed, qPrintable(sRed));
+		QCOMPARE(toolMark(pPage, nKind), bFailed ? sTip : QString());
+		QCOMPARE(toolField(pPage, nKind)->url(), bFailed ? sPath :
+			s_slFakes.at(nKind));
+	}
+}
+
+void TestPreferences::failedPathKept_data()
+{
+	QTest::addColumn<int>("nButton");
+
+	QTest::newRow("ok") << int(QDialogButtonBox::Ok);
+	QTest::newRow("apply") << int(QDialogButtonBox::Apply);
+}
+
+/**
+ * OK and Apply keep a typed path that fails, also when a passing program is in
+ * PATH: the field keeps the text and is marked, nothing is applied and the
+ * dialogue stays open.
+ */
+void TestPreferences::failedPathKept()
+{
+	QFETCH(int, nButton);
+	const EmptyPath path;
+	QVERIFY(!path.add(QStringLiteral("cscope"), s_sFakeCscope).isEmpty());
+	const QString sSaved = Config().getCscopePath();
+	PreferencesDlg dlg;
+	QSignalSpy spy(&dlg, &PreferencesDlg::applyPref);
+	auto* pPage = dlg.findChild<PrefFrontend*>();
+	QStringList slTexts;
+
+	dlg.show();
+	QVERIFY(QTest::qWaitForWindowExposed(&dlg));
+	pPage->m_pCscopeURL->lineEdit()->setText(QStringLiteral("/nonexistent/cscope"));
+	QTimer* pTimer = startBoxHandler(&slTexts);
+	dialogButton(dlg, QDialogButtonBox::StandardButton(nButton))->click();
+	pTimer->stop();
+	delete pTimer;
+
+	QCOMPARE(slTexts, QStringList());
+	QVERIFY(dlg.isVisible());
+	QCOMPARE(spy.count(), 0);
+	QCOMPARE(pPage->m_pCscopeURL->url(), QStringLiteral("/nonexistent/cscope"));
+	QCOMPARE(toolMark(pPage, BaseTool::Cscope), QStringLiteral("Not found"));
+	const QString sRed = redText(pPage->m_pScriptText);
+	QVERIFY2(sRed.contains(QLatin1String("/nonexistent/cscope")), qPrintable(sRed));
+	QCOMPARE(Config().getCscopePath(), sSaved);
+}
+
+/**
+ * OK looks up an empty field in PATH, puts the program found into it and closes.
+ */
+void TestPreferences::emptyFieldFound()
+{
+	const EmptyPath path;
+	const QString sCandidate = path.add(QStringLiteral("cscope"), s_sFakeCscope);
+	QVERIFY(!sCandidate.isEmpty());
+	PreferencesDlg dlg;
+	QSignalSpy spy(&dlg, &PreferencesDlg::applyPref);
+	auto* pPage = dlg.findChild<PrefFrontend*>();
+
+	dlg.show();
+	QVERIFY(QTest::qWaitForWindowExposed(&dlg));
+	pPage->m_pCscopeURL->lineEdit()->clear();
+	dialogButton(dlg, QDialogButtonBox::Ok)->click();
+
+	QVERIFY(!dlg.isVisible());
+	QCOMPARE(spy.count(), 1);
+	QCOMPARE(pPage->m_pCscopeURL->url(), sCandidate);
+	QCOMPARE(Config().getCscopePath(), sCandidate);
+}
+
+/**
+ * Editing a marked field clears its mark; the marks of the other fields stay.
+ */
+void TestPreferences::markCleared()
+{
+	const EmptyPath path;
+	PreferencesDlg dlg;
+	auto* pPage = dlg.findChild<PrefFrontend*>();
+
+	dlg.show();
+	QVERIFY(QTest::qWaitForWindowExposed(&dlg));
+	pPage->m_pCtagsURL->lineEdit()->setText(QStringLiteral("/nonexistent/ctags"));
+	pPage->m_pDotURL->lineEdit()->setText(QStringLiteral("/nonexistent/dot"));
+	dialogButton(dlg, QDialogButtonBox::Ok)->click();
+	QVERIFY(dlg.isVisible());
+	QCOMPARE(toolMark(pPage, BaseTool::Ctags), QStringLiteral("Not found"));
+	QCOMPARE(toolMark(pPage, BaseTool::Dot), QStringLiteral("Not found"));
+
+	QVERIFY(redText(pPage->m_pScriptText).contains(QLatin1String("Ctags:")));
+
+	// The edited field loses its mark and its red line, the other keeps both
+	pPage->m_pCtagsURL->lineEdit()->setText(s_sFakeCtags);
+	QCOMPARE(toolMark(pPage, BaseTool::Ctags), QString());
+	QCOMPARE(toolMark(pPage, BaseTool::Dot), QStringLiteral("Not found"));
+	const QString sRed = redText(pPage->m_pScriptText);
+	QVERIFY2(!sRed.contains(QLatin1String("Ctags:")), qPrintable(sRed));
+	QVERIFY2(sRed.contains(QLatin1String("Dot:")), qPrintable(sRed));
+
+	// A passing check clears the rest
+	pPage->m_pDotURL->lineEdit()->setText(s_sFakeDot);
+	dialogButton(dlg, QDialogButtonBox::Ok)->click();
+	QVERIFY(!dlg.isVisible());
+	QCOMPARE(toolMark(pPage, BaseTool::Dot), QString());
+}
+
+/**
+ * Guess puts the passing programmes into the fields and shows the course of each
+ * check; Cancel afterwards changes neither the configuration nor the tools in use.
+ */
+void TestPreferences::guessThenCancel()
+{
+	const EmptyPath path;
+	const QString sCandidate = path.add(QStringLiteral("ctags"), s_sFakeCtags);
+	QVERIFY(!sCandidate.isEmpty());
+	const bool bAvailable[] = {BaseTool::isAvailable(BaseTool::Cscope),
+		BaseTool::isAvailable(BaseTool::Ctags),
+		BaseTool::isAvailable(BaseTool::Dot)};
+	BaseTool::setAvailable(BaseTool::Ctags, false);
+	const auto guard = qScopeGuard([&bAvailable]() {
+		BaseTool::setAvailable(BaseTool::Cscope, bAvailable[0]);
+		BaseTool::setAvailable(BaseTool::Ctags, bAvailable[1]);
+		BaseTool::setAvailable(BaseTool::Dot, bAvailable[2]);
+	});
+
+	PreferencesDlg dlg;
+	auto* pPage = dlg.findChild<PrefFrontend*>();
+	dlg.show();
+	QVERIFY(QTest::qWaitForWindowExposed(&dlg));
+	pPage->m_pCtagsURL->lineEdit()->setText(QStringLiteral("/nonexistent/ctags"));
+	pPage->m_pGuessButton->click();
+
+	QCOMPARE(pPage->m_pCscopeURL->url(), s_sFakeCscope);
+	QCOMPARE(pPage->m_pCtagsURL->url(), sCandidate);
+	QCOMPARE(pPage->m_pDotURL->url(), s_sFakeDot);
+	const QString sText = pPage->m_pScriptText->toPlainText();
+	for (const QString& sLine : {"Cscope passed the check: " + s_sFakeCscope,
+		"Ctags passed the check: " + sCandidate,
+		"Dot passed the check: " + s_sFakeDot}) {
+		QVERIFY2(sText.contains(sLine), qPrintable(sText));
+	}
+	QVERIFY2(sText.contains(QLatin1String("/nonexistent/ctags")),
+		qPrintable(sText));
+	QCOMPARE(redText(pPage->m_pScriptText), QString());
+
+	dlg.reject();
+	QCOMPARE(Config().getCscopePath(), s_sFakeCscope);
+	QCOMPARE(Config().getCtagsPath(), s_sFakeCtags);
+	QCOMPARE(Config().getDotPath(), s_sFakeDot);
+	QVERIFY(BaseTool::isAvailable(BaseTool::Cscope) == bAvailable[0]);
+	QVERIFY(!BaseTool::isAvailable(BaseTool::Ctags));
+	QVERIFY(BaseTool::isAvailable(BaseTool::Dot) == bAvailable[2]);
 }
 
 /**
@@ -267,11 +561,21 @@ void TestPreferences::elementLists()
 
 void TestPreferences::defaultsApplied()
 {
-	// The defaults (/usr/bin/ctags, /usr/bin/dot) may be missing here; then
-	// applying them fails the path check after the question
-	const bool bToolsOk =
-		CtagsTool::verify(QStringLiteral("/usr/bin/ctags")) &&
-		DotTool::verify(QStringLiteral("/usr/bin/dot"));
+	// The defaults (/usr/bin/cscope, /usr/bin/ctags, /usr/bin/dot) may be missing
+	// here; then applying them fails the check of the programmes after the
+	// question. No candidate in PATH replaces them.
+	const EmptyPath path;
+	CscopeTool cscope;
+	CtagsTool ctags;
+	DotTool dot;
+	QStringList slFailed;
+	const QList<BaseTool*> listTools = {&cscope, &ctags, &dot};
+	for (int i = 0; i < listTools.size(); i++) {
+		listTools.at(i)->setPath(QStringLiteral("/usr/bin/") + s_slNames.at(i));
+		if (!listTools.at(i)->verify())
+			slFailed << BaseTool::toolName(listTools.at(i)->kind());
+	}
+	const bool bToolsOk = slFailed.isEmpty();
 	QStringList slTexts;
 	
 	Config().setColor(KScopeConfig::GraphBack, QColor(Qt::red));
@@ -296,7 +600,7 @@ void TestPreferences::defaultsApplied()
 	pTimer->stop();
 	delete pTimer;
 	
-	QCOMPARE(slTexts.size(), bToolsOk ? 1 : 2);
+	QCOMPARE(slTexts.size(), 1);
 	QCOMPARE(slTexts.at(0).simplified(), QStringLiteral("This would reset all "
 		"your configuration settings! Continue?"));
 	
@@ -313,6 +617,9 @@ void TestPreferences::defaultsApplied()
 	QCOMPARE(spy.count(), bToolsOk ? 1 : 0);
 	QCOMPARE(dialogButton(dlg, QDialogButtonBox::Apply)->isEnabled(),
 		!bToolsOk);
+	const QString sRed = redText(pFrontend->m_pScriptText);
+	for (const QString& sName : {"Cscope", "Ctags", "Dot"})
+		QVERIFY2(sRed.contains(sName) == slFailed.contains(sName), qPrintable(sRed));
 }
 
 void TestPreferences::checkDefaultOptions(const PrefOpt* pOpt)

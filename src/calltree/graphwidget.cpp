@@ -1100,6 +1100,10 @@ void GraphWidget::slotListCalled()
 	if (pNode == nullptr)
 		return;
 	
+	// No list without Cscope (the user is told through the handler of BaseTool)
+	if (!BaseTool::ensureAvailable(BaseTool::Cscope))
+		return;
+
 	QueryViewDlg dlg(0, parentWidget());
 	
 	// Show the query view dialogue
@@ -1196,6 +1200,10 @@ void GraphWidget::slotListCalling()
 	if (pNode == nullptr)
 		return;
 	
+	// No list without Cscope (the user is told through the handler of BaseTool)
+	if (!BaseTool::ensureAvailable(BaseTool::Cscope))
+		return;
+
 	QueryViewDlg dlg(0, parentWidget());
 	
 	// Show the query view dialogue
@@ -1265,6 +1273,10 @@ void GraphWidget::slotFindDef()
 	if (pNode == nullptr)
 		return;
 	
+	// No list without Cscope (the user is told through the handler of BaseTool)
+	if (!BaseTool::ensureAvailable(BaseTool::Cscope))
+		return;
+
 	// Create a query view dialogue
 	pDlg = new QueryViewDlg(QueryViewDlg::DestroyOnSelect, this);
 	
@@ -1318,6 +1330,10 @@ void GraphWidget::slotMultiCallDetails()
 	if (pNode == nullptr || !pNode->isMultiCall())
 		return;
 	
+	// No list without Cscope (the user is told through the handler of BaseTool)
+	if (!BaseTool::ensureAvailable(BaseTool::Cscope))
+		return;
+
 	// Get the required information from the node
 	pNode->getFirstNeighbour(pParent, bCalled);
 	if (!pParent)

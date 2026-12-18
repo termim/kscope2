@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# check-build-share.sh - check that the build directory has the data files that a program
+# check-build-share.sh - check that the build directory has the handbook that a program
 # started from it needs (src/frontends/datafiles.cpp).
 #
 # Usage:
@@ -8,7 +8,7 @@
 #
 #   <share-dir>  the "share" directory next to the built executable
 #
-# Exit status: 0 if the files are those of the source tree, 1 otherwise.
+# Exit status: 0 if the handbook is that of the source tree, 1 otherwise.
 
 set -euo pipefail
 
@@ -19,6 +19,5 @@ if [ $# -ne 1 ]; then
 	exit 1
 fi
 
-cmp "$1/kscope/kscope_config" "$ROOT/src/kscope_config"
 cmp "$1/doc/kscope/handbook/index.md" "$ROOT/doc/en/index.md"
-echo "[build-share] the script and the handbook are in place"
+echo "[build-share] the handbook is in place"

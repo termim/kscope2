@@ -26,7 +26,6 @@
  *
  ***************************************************************************/
 
-#include <QFileInfo>
 #include <KLocalizedString>
 #include "frontends/ctagstool.h"
 
@@ -82,28 +81,6 @@ bool CtagsTool::run(const QString& sFileName)
 	// Initialize stdout parsing
 	m_state = Name;
 	m_delim = Tab;
-
-	return true;
-}
-
-/**
- * Tests that the given file path leads to an executable.
- * @param	sPath	The path to check
- * @return	true if the file in the given path exists and has executable
- *			permissions, false otherwise
- */
-bool CtagsTool::verify(const QString& sPath, QString* pError)
-{
-	QFileInfo fi(sPath);
-
-	// Backends show no dialogues: the caller presents the message
-	if (!fi.exists() || !fi.isFile() || !fi.isExecutable() ||
-		fi.fileName().indexOf("ctags", 0, Qt::CaseInsensitive) == -1) {
-		if (pError)
-			*pError = i18n("Ctags cannot be found in the given path");
-		qCDebug(lcFrontend) << "ctags verification failed for" << sPath;
-		return false;
-	}
 
 	return true;
 }

@@ -3,10 +3,9 @@
  * project (tests/tooldata/sample) with the real cscope, ctags and dot. Source lines
  * are compared with the sample files themselves.
  *
- * Each test works on its own copy of the sample. The configuration, KF6 window
- * state and the kscope_config script live in temporary XDG directories. The
- * debug output of KScope is printed on request only, for example with
- * QT_LOGGING_RULES="kscope.*.debug=true".
+ * Each test works on its own copy of the sample. The configuration and the KF6
+ * window state live in temporary XDG directories. The debug output of KScope is
+ * printed on request only, for example with QT_LOGGING_RULES="kscope.*.debug=true".
  *
  * Copyright (C) 2026 Mikhail Terekhov
  */
@@ -32,6 +31,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
@@ -67,7 +67,9 @@
 #include <KTextEditor/Document>
 #include <KTextEditor/View>
 #include <KToolBar>
+#include <functional>
 #include <memory>
+#include <vector>
 
 #include "app/historycombo.h"
 #include "app/imageviewerdlg.h"
@@ -94,7 +96,10 @@
 #include "editor/editorpage.h"
 #include "editor/editortabs.h"
 #include "editor/imagepage.h"
+#include "frontends/basetool.h"
 #include "frontends/cscopetool.h"
+#include "frontends/ctagstool.h"
+#include "frontends/dottool.h"
 #include "make/makedlg.h"
 #include "project/dirscanner.h"
 #include "project/filelist.h"
@@ -109,6 +114,7 @@
 #include "project/scanprogressdlg.h"
 #include "project/updatedirdlg.h"
 #include "query/cscopemsgdlg.h"
+#include "query/querypage.h"
 #include "query/queryresultsmenu.h"
 #include "query/queryview.h"
 #include "query/queryviewdlg.h"
@@ -809,6 +815,249 @@ private:
 };
 
 /**
+ * Closes the modal windows that appear while it runs, and records them: a message
+ * box as its text, any other window as its class name.
+ */
+class ModalRecorder : public QTimer
+{
+public:
+	ModalRecorder()
+	{
+		callOnTimeout([this]() {
+			QWidget* pWidget = QApplication::activeModalWidget();
+			if (pWidget == nullptr)
+				return;
+
+			if (auto* pBox = qobject_cast<QMessageBox*>(pWidget)) {
+				m_slSeen << pBox->text();
+			}
+			else {
+				m_slSeen << QString::fromLatin1(
+					pWidget->metaObject()->className());
+			}
+			if (m_fnInspect)
+				m_fnInspect(pWidget);
+			pWidget->close();
+		});
+		start(10);
+	}
+
+	/** The recorded windows, in the order they appeared. */
+	QStringList m_slSeen;
+
+	/** Called (if set) with each window before it is closed. */
+	std::function<void(QWidget*)> m_fnInspect;
+};
+
+/**
+ * What the programmes page of a preferences dialogue shows about the tools.
+ */
+struct ToolMarks
+{
+	/** The current page. */
+	int nPage = -1;
+
+	/** For each tool (BaseTool::Kind): the tooltip of the red cross on its
+		label, an empty string without the cross. */
+	QStringList slTips;
+
+	/** For each tool: the text of its field. */
+	QStringList slFields;
+
+	/** The text in red in the text area. */
+	QString sRed;
+
+	/**
+	 * Reads the marks of a preferences dialogue.
+	 * @param	pWidget	The dialogue
+	 */
+	void read(QWidget* pWidget)
+	{
+		auto* pDlg = qobject_cast<PreferencesDlg*>(pWidget);
+		if (pDlg == nullptr)
+			return;
+
+		auto* pPage = pDlg->findChild<PrefFrontend*>();
+		nPage = pDlg->currentPage();
+		slTips.clear();
+		slFields.clear();
+		for (const QLabel* pLabel : {pPage->textLabel1, pPage->textLabel2,
+			pPage->textLabel1_2}) {
+			slTips << (pLabel->text().contains(QLatin1String("tool_failed.png")) ?
+				pLabel->toolTip() : QString());
+		}
+		for (const UrlRequester* pField : {pPage->m_pCscopeURL,
+			pPage->m_pCtagsURL, pPage->m_pDotURL}) {
+			slFields << pField->url();
+		}
+
+		sRed.clear();
+		for (QTextBlock block = pPage->m_pScriptText->document()->begin();
+			block.isValid(); block = block.next()) {
+			for (auto itr = block.begin(); !itr.atEnd(); ++itr) {
+				const QTextFragment fragment = itr.fragment();
+				if (fragment.charFormat().foreground().color() ==
+					QColor(Qt::red)) {
+					sRed += fragment.text() + '\n';
+				}
+			}
+		}
+	}
+};
+
+/**
+ * Saves another program path for a tool, as the preferences would, and restores
+ * the old one when it ends.
+ */
+class ToolPath
+{
+public:
+	ToolPath(BaseTool::Kind kind, const QString& sPath) :
+		m_kind(kind), m_sOld(get(kind))
+	{
+		set(kind, sPath);
+	}
+
+	~ToolPath()
+	{
+		set(m_kind, m_sOld);
+		BaseTool::setAvailable(m_kind, true);
+	}
+
+private:
+	Q_DISABLE_COPY(ToolPath)
+
+	/**
+	 * @param	kind	The tool
+	 * @return	Its saved program path
+	 */
+	static QString get(BaseTool::Kind kind)
+	{
+		switch (kind) {
+		case BaseTool::Cscope:
+			return Config().getCscopePath();
+		case BaseTool::Ctags:
+			return Config().getCtagsPath();
+		case BaseTool::Dot:
+			break;
+		}
+
+		return Config().getDotPath();
+	}
+
+	/**
+	 * Saves the program path of a tool and gives it to the tool's class.
+	 * @param	kind	The tool
+	 * @param	sPath	The path
+	 */
+	static void set(BaseTool::Kind kind, const QString& sPath)
+	{
+		switch (kind) {
+		case BaseTool::Cscope:
+			Config().setCscopePath(sPath);
+			CscopeTool::setProgramPath(sPath);
+			break;
+		case BaseTool::Ctags:
+			Config().setCtagsPath(sPath);
+			CtagsTool::setProgramPath(sPath);
+			break;
+		case BaseTool::Dot:
+			Config().setDotPath(sPath);
+			DotTool::setProgramPath(sPath);
+			break;
+		}
+
+		Config().store();
+	}
+
+	/** The tool. */
+	BaseTool::Kind m_kind;
+
+	/** Its path before. */
+	QString m_sOld;
+};
+
+/**
+ * Makes a tool unavailable, as a failed check would, until it ends.
+ */
+class ToolOff
+{
+public:
+	explicit ToolOff(BaseTool::Kind kind) : m_kind(kind)
+	{
+		BaseTool::setAvailable(kind, false);
+	}
+
+	~ToolOff() { BaseTool::setAvailable(m_kind, true); }
+
+private:
+	Q_DISABLE_COPY(ToolOff)
+
+	/** The tool. */
+	BaseTool::Kind m_kind;
+};
+
+/**
+ * Writes a program that counts its runs, one line each in <name>.count, and then
+ * runs another program.
+ * @param	sDir	The directory of the program and its count
+ * @param	sName	The file name
+ * @param	sReal	The program that does the work
+ * @return	The path of the program
+ */
+QString writeCounting(const QString& sDir, const QString& sName,
+	const QString& sReal)
+{
+	const QString sPath = sDir + QLatin1Char('/') + sName;
+	QFile file(sPath);
+
+	if (!file.open(QIODevice::WriteOnly))
+		return QString();
+	file.write(QStringLiteral("#!/bin/sh\necho run >> '%1.count'\nexec '%2' \"$@\"\n")
+		.arg(sPath, sReal).toLocal8Bit());
+	file.close();
+	file.setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+	return sPath;
+}
+
+/**
+ * @param	sProgram	A program written by writeCounting()
+ * @return	The number of its runs
+ */
+int countedRuns(const QString& sProgram)
+{
+	QFile file(sProgram + QStringLiteral(".count"));
+
+	if (!file.open(QIODevice::ReadOnly))
+		return 0;
+	return file.readAll().count('\n');
+}
+
+/**
+ * @param	szTool	"Cscope", "Ctags" or "Dot"
+ * @return	The message that an unavailable tool shows
+ */
+QString configureFirst(const char* szTool)
+{
+	return QStringLiteral("Configure %1 first: Settings > Configure KScope > "
+		"Programmes.").arg(QLatin1String(szTool));
+}
+
+/**
+ * @return	The number of call lists (QueryViewDlg) that are shown
+ */
+int shownCallLists()
+{
+	int nCount = 0;
+
+	for (const QWidget* pWidget : QApplication::topLevelWidgets())
+		nCount += qobject_cast<const QueryViewDlg*>(pWidget) != nullptr &&
+			pWidget->isVisible();
+
+	return nCount;
+}
+
+/**
  * A copy of the sample with a project in <root>/.cscope, and a main
  * window working on it.
  */
@@ -1470,7 +1719,6 @@ private slots:
 	void initTestCase();
 	void init();
 	void databaseBuild();
-	void scriptMissing();
 	void windowIcons();
 	void queryRecords_data();
 	void queryRecords();
@@ -1544,6 +1792,21 @@ private slots:
 	void makeHistory();
 	void firstRun();
 	void cscopeVerification();
+	void startupFailures_data();
+	void startupFailures();
+	void startupEmptyPath();
+	void firstRunWithoutDot();
+	void startupRestoredFile();
+	void startupFixedInDialog();
+	void startupChecksOnce();
+	void okChecksOnce();
+	void cscopeUnavailableActions();
+	void cscopeUnavailableQueries();
+	void cscopeUnavailableLists();
+	void cscopeSkippedRebuild();
+	void cscopeUnavailableNoDatabase();
+	void ctagsUnavailable();
+	void dotUnavailable();
 	void queryColoursAndFonts();
 	void unsortedFileList();
 	void slowProfile();
@@ -1680,13 +1943,6 @@ void TestApplication::initTestCase()
 		qputenv(szVar, sDir.toLocal8Bit());
 	}
 
-	// An uninstalled build does not find the script otherwise
-	const QString sData = m_dirHome.filePath(
-		QStringLiteral("XDG_DATA_HOME/kscope"));
-	QVERIFY(QDir().mkpath(sData));
-	QVERIFY(QFile::copy(s_sSourceDir + QStringLiteral("/src/kscope_config"),
-		sData + QStringLiteral("/kscope_config")));
-
 	// Some tests close the main window
 	QApplication::setQuitOnLastWindowClosed(false);
 
@@ -1704,7 +1960,10 @@ void TestApplication::initTestCase()
 	grp = conf.group(QStringLiteral("Programs"));
 	grp.writeEntry("CScope", sCscope);
 	grp.writeEntry("CTags", sCtags);
-	grp.writeEntry("Dot", sDot);
+	// A failed check at start-up would open the preferences in every test; the
+	// tests that draw graphs are skipped without dot
+	grp.writeEntry("Dot", sDot.isEmpty() ? s_sSourceDir +
+		QStringLiteral("/tests/fixtures/fake-dot.sh") : sDot);
 	QVERIFY(syncConfig(conf));
 }
 
@@ -1755,50 +2014,6 @@ void TestApplication::databaseBuild()
 	QVERIFY(QMetaObject::invokeMethod(box.m_pWindow, "slotBuildInvIndex"));
 	QCOMPARE(box.m_pWindow->statusBar()->currentMessage(),
 		QStringLiteral("Rebuilding inverted index..."));
-}
-
-/**
- * Without the kscope_config script, a message names the directories that were
- * searched, and the database of a project opened before is built all the same.
- */
-void TestApplication::scriptMissing()
-{
-	Sandbox box;
-	QVERIFY(box.create());
-
-	const QString sEmpty = m_dirHome.filePath(QStringLiteral("no-data"));
-	QVERIFY(QDir().mkpath(sEmpty));
-	const QByteArray baDataHome = qgetenv("XDG_DATA_HOME");
-	const QByteArray baDataDirs = qgetenv("XDG_DATA_DIRS");
-	auto guard = qScopeGuard([&baDataHome, &baDataDirs]() {
-		qputenv("XDG_DATA_HOME", baDataHome);
-		if (baDataDirs.isNull())
-			qunsetenv("XDG_DATA_DIRS");
-		else
-			qputenv("XDG_DATA_DIRS", baDataDirs);
-	});
-
-	// As in main(): the project is opened first, and its build has to wait
-	box.m_pWindow = new KScope();
-	box.m_pWindow->show();
-	QVERIFY(QTest::qWaitForWindowExposed(box.m_pWindow));
-	box.m_pWindow->openProject(box.projDir());
-	QVERIFY(box.m_pWindow->findChild<ProgressDlg*>() == nullptr);
-
-	qputenv("XDG_DATA_HOME", sEmpty.toLocal8Bit());
-	qputenv("XDG_DATA_DIRS", sEmpty.toLocal8Bit());
-	QString sText;
-	answerMessageBox(box.m_pWindow, QMessageBox::Ok, &sText);
-	box.m_pWindow->verifyCscope();
-	QVERIFY(sText.isEmpty());
-	QTRY_VERIFY(!sText.isEmpty());
-	QVERIFY2(sText.contains(QLatin1String("kscope_config")), qPrintable(sText));
-	QVERIFY2(sText.contains(sEmpty), qPrintable(sText));
-
-	QTRY_VERIFY(box.m_pWindow->findChild<ProgressDlg*>() != nullptr);
-	QVERIFY(box.waitBuilt());
-	QVERIFY(!box.m_pWindow->statusBar()->currentMessage().startsWith(
-		QLatin1String("Verifying")));
 }
 
 /**
@@ -5140,7 +5355,6 @@ void TestApplication::firstRun()
 			QVERIFY(pPage->m_pDotURL->url().isEmpty());
 
 			pPage->m_pGuessButton->click();
-			QTRY_COMPARE(pPage->m_pScriptText->toPlainText().count('\n'), 8);
 			sPaths = pPage->m_pCscopeURL->url() + '|' +
 				pPage->m_pCtagsURL->url() + '|' + pPage->m_pDotURL->url();
 			sScript = pPage->m_pScriptText->toPlainText();
@@ -5154,25 +5368,16 @@ void TestApplication::firstRun()
 	QCOMPARE(slShown, (QStringList{"welcome", "maximised", "preferences"}));
 
 	const QStringList slTools = sTools.split('|');
-	if (slTools.at(2).isEmpty())
+	if (QStandardPaths::findExecutable(QStringLiteral("dot")).isEmpty())
 		QSKIP("dot not installed");
 	QCOMPARE(sPaths, sTools);
-	const QStringList slScript = sScript.split('\n');
-	QCOMPARE(slScript.at(0), QStringLiteral("Looking for Cscope...") +
-		slTools.at(0));
-	QVERIFY(slScript.at(1).startsWith(
-		QLatin1String("Checking Cscope version...15.")));
-	QVERIFY(slScript.at(2).startsWith(QLatin1String(
-		"Cscope support for line mode verbose output...")));
-	QVERIFY(slScript.at(3).startsWith(QLatin1String(
-		"Cscope support slow path definitions... ")));
-	QCOMPARE(slScript.at(4), QStringLiteral("Looking for Ctags...") +
-		slTools.at(1));
-	QCOMPARE(slScript.at(5), QStringLiteral(
-		"Ctags compatibilty with ctags-exuberant...Yes"));
-	QCOMPARE(slScript.at(6), QStringLiteral("Looking for Dot...") +
-		slTools.at(2));
-	QCOMPARE(slScript.at(7), QStringLiteral("Checking -Tplain...Yes"));
+	// The course of each check, with the version of Cscope
+	for (int i = 0; i < slTools.size(); i++) {
+		const QString sLine = BaseTool::toolName(BaseTool::Kind(i)) +
+			QStringLiteral(" passed the check: ") + slTools.at(i);
+		QVERIFY2(sScript.contains(sLine), qPrintable(sScript));
+	}
+	QVERIFY2(sScript.contains(QLatin1String("version 15.")), qPrintable(sScript));
 
 	// A dialogue would block the constructor
 	int nDialogs = 0;
@@ -5190,45 +5395,633 @@ void TestApplication::firstRun()
 }
 
 /**
- * A wrong Cscope path is reported after the preferences are closed, which then
- * open again.
+ * First run with dot missing: one preferences dialogue, which shows Dot as not
+ * found; the check at start-up opens no second one.
+ */
+void TestApplication::firstRunWithoutDot()
+{
+	const QString sCscope = QStandardPaths::findExecutable(QStringLiteral("cscope"));
+	const QString sCtags = QStandardPaths::findExecutable(QStringLiteral("ctags"));
+	QTemporaryDir dirConf, dirBin;
+	QVERIFY(QFile::link(sCscope, dirBin.filePath(QStringLiteral("cscope"))));
+	QVERIFY(QFile::link(sCtags, dirBin.filePath(QStringLiteral("ctags"))));
+	const QByteArray baPath = qgetenv("PATH");
+	const QString sFile = Config().getFilePath();
+	const auto guard = qScopeGuard([&baPath, &sFile]() {
+		qputenv("PATH", baPath);
+		Config().setFilePath(sFile);
+		Config().load();
+	});
+	qputenv("PATH", dirBin.path().toLocal8Bit());
+	Config().setFilePath(dirConf.filePath(QStringLiteral("kscoperc")));
+
+	ModalRecorder recorder;
+	ToolMarks marks;
+	recorder.m_fnInspect = [&marks](QWidget* pWidget) { marks.read(pWidget); };
+	QPointer<KScope> pWindow = new KScope();
+	pWindow->verifyCscope();
+	QTRY_VERIFY_WITH_TIMEOUT(pWindow->statusBar()->currentMessage().endsWith(
+		QLatin1String("installation...Done")), TIMEOUT);
+	QTest::qWait(300);
+	QCOMPARE(recorder.m_slSeen, (QStringList{"WelcomeDlg", "PreferencesDlg"}));
+	QCOMPARE(marks.nPage, int(PreferencesDlg::Frontend));
+	QCOMPARE(marks.slTips, (QStringList{QString(), QString(), "Not found"}));
+	QVERIFY2(marks.sRed.contains(QLatin1String("Dot")), qPrintable(marks.sRed));
+	QVERIFY(!BaseTool::isAvailable(BaseTool::Dot));
+
+	QVERIFY(pWindow->close());
+	QTRY_VERIFY(pWindow.isNull());
+}
+
+/**
+ * Start-up with a wrong Cscope path: no message box, the preferences open once;
+ * after Cancel KScope runs without Cscope.
  */
 void TestApplication::cscopeVerification()
 {
-	const QString sCscope = Config().getCscopePath();
 	Sandbox box;
-	QObject context;
-	QString sText, sStatus;
-	bool bAgain = false;
+	QVERIFY(box.create());
+	const ToolPath path(BaseTool::Cscope, QStringLiteral("/no/such/cscope"));
+	ModalRecorder recorder;
+
+	box.m_pWindow = new KScope();
+	box.m_pWindow->show();
+	QVERIFY(QTest::qWaitForWindowExposed(box.m_pWindow));
+	box.m_pWindow->verifyCscope();
+	QCOMPARE(box.m_pWindow->statusBar()->currentMessage(),
+		QStringLiteral("Verifying Cscope installation..."));
+	QTRY_COMPARE(recorder.m_slSeen, QStringList{"PreferencesDlg"});
+	QTest::qWait(300);
+	QCOMPARE(recorder.m_slSeen, QStringList{"PreferencesDlg"});
+	QVERIFY(!BaseTool::isAvailable(BaseTool::Cscope));
+	QVERIFY(BaseTool::isAvailable(BaseTool::Ctags));
+	QVERIFY(BaseTool::isAvailable(BaseTool::Dot));
+
+	// KScope still runs: the project opens, without a database
+	box.m_pWindow->openProject(box.projDir());
+	QVERIFY(box.m_pWindow->windowTitle().startsWith(QLatin1String("sample")));
+	QVERIFY(box.waitChecked());
+	QTest::qWait(300);
+	QVERIFY(box.m_pWindow->findChild<ProgressDlg*>() == nullptr);
+	QVERIFY(!QFile::exists(box.projDir() + QStringLiteral("/cscope.out")));
+	QCOMPARE(recorder.m_slSeen, QStringList{"PreferencesDlg"});
+}
+
+void TestApplication::startupFailures_data()
+{
+	QTest::addColumn<QList<int>>("listFailed");
+
+	QTest::newRow("ctags") << QList<int>{BaseTool::Ctags};
+	QTest::newRow("dot") << QList<int>{BaseTool::Dot};
+	QTest::newRow("all") << QList<int>{BaseTool::Cscope, BaseTool::Ctags,
+		BaseTool::Dot};
+}
+
+/**
+ * Start-up with wrong program paths: no message box, the preferences open once,
+ * and only the failed tools are unavailable.
+ */
+void TestApplication::startupFailures()
+{
+	QFETCH(QList<int>, listFailed);
+	Sandbox box;
+	QVERIFY(box.create());
+	std::vector<std::unique_ptr<ToolPath>> vecPaths;
+	for (int nKind : listFailed) {
+		vecPaths.push_back(std::make_unique<ToolPath>(BaseTool::Kind(nKind),
+			QStringLiteral("/no/such/tool")));
+	}
+	ModalRecorder recorder;
+	ToolMarks marks;
+	recorder.m_fnInspect = [&marks](QWidget* pWidget) { marks.read(pWidget); };
+
+	box.m_pWindow = new KScope();
+	box.m_pWindow->show();
+	QVERIFY(QTest::qWaitForWindowExposed(box.m_pWindow));
+	box.m_pWindow->verifyCscope();
+	QTRY_COMPARE(recorder.m_slSeen, QStringList{"PreferencesDlg"});
+	QTest::qWait(300);
+	QCOMPARE(recorder.m_slSeen, QStringList{"PreferencesDlg"});
+
+	// The dialogue showed the failed tools; the fields hold the saved paths
+	QCOMPARE(marks.nPage, int(PreferencesDlg::Frontend));
+	for (int nKind : {BaseTool::Cscope, BaseTool::Ctags, BaseTool::Dot}) {
+		const bool bFailed = listFailed.contains(nKind);
+		const QString sName = BaseTool::toolName(BaseTool::Kind(nKind));
+		QVERIFY2(BaseTool::isAvailable(BaseTool::Kind(nKind)) != bFailed,
+			qPrintable(sName));
+		QCOMPARE(marks.slTips.value(nKind), bFailed ?
+			QStringLiteral("Not found") : QString());
+		QVERIFY2(marks.sRed.contains(sName) == bFailed, qPrintable(marks.sRed));
+		if (bFailed)
+			QCOMPARE(marks.slFields.value(nKind), QStringLiteral("/no/such/tool"));
+	}
+}
+
+/**
+ * Start-up with an empty saved Cscope path, whose candidate in PATH passes, and a
+ * wrong Ctags path: Cscope is available and not marked, its field stays empty.
+ */
+void TestApplication::startupEmptyPath()
+{
+	QTemporaryDir dirBin;
+	QVERIFY(QFile::link(s_sSourceDir +
+		QStringLiteral("/tests/fixtures/fake-cscope.sh"),
+		dirBin.filePath(QStringLiteral("cscope"))));
+	const QByteArray baPath = qgetenv("PATH");
+	const auto guard = qScopeGuard([&baPath]() { qputenv("PATH", baPath); });
+	qputenv("PATH", dirBin.path().toLocal8Bit());
+
+	Sandbox box;
+	QVERIFY(box.create());
+	const ToolPath pathCscope(BaseTool::Cscope, QString());
+	const ToolPath pathCtags(BaseTool::Ctags, QStringLiteral("/no/such/ctags"));
+	ModalRecorder recorder;
+	ToolMarks marks;
+	recorder.m_fnInspect = [&marks](QWidget* pWidget) { marks.read(pWidget); };
+
+	box.m_pWindow = new KScope();
+	box.m_pWindow->show();
+	QVERIFY(QTest::qWaitForWindowExposed(box.m_pWindow));
+	box.m_pWindow->verifyCscope();
+	QTRY_COMPARE(recorder.m_slSeen, QStringList{"PreferencesDlg"});
+	QVERIFY(BaseTool::isAvailable(BaseTool::Cscope));
+	QVERIFY(!BaseTool::isAvailable(BaseTool::Ctags));
+	QCOMPARE(marks.slTips, (QStringList{QString(), "Not found", QString()}));
+	QCOMPARE(marks.slFields.value(BaseTool::Cscope), QString());
+	QVERIFY2(!marks.sRed.contains(QLatin1String("Cscope")), qPrintable(marks.sRed));
+}
+
+/**
+ * Start-up with a wrong Ctags path and a project that restores an open file: the
+ * preferences come first, the Ctags message once after them.
+ */
+void TestApplication::startupRestoredFile()
+{
+	Sandbox box;
 	QVERIFY(box.create());
 	QVERIFY(box.openWindow());
-	const auto guard = qScopeGuard([&sCscope]() {
-		Config().setCscopePath(sCscope);
-		Config().store();
-		CscopeTool::setProgramPath(sCscope);
-	});
+	QVERIFY(box.openProject());
+	QVERIFY(box.openAt("src/main.c", 1, 1));
+	QVERIFY(box.closeProject());
+	delete box.m_pWindow;
+	box.m_pWindow = nullptr;
 
+	const ToolPath path(BaseTool::Ctags, QStringLiteral("/no/such/ctags"));
+	ModalRecorder recorder;
+
+	// As in main(): the project opens before the check of the tools ends
+	box.m_pWindow = new KScope();
+	box.m_pWindow->show();
+	QVERIFY(QTest::qWaitForWindowExposed(box.m_pWindow));
+	box.m_pWindow->openProject(box.projDir());
+	box.m_pWindow->verifyCscope();
+	QTRY_COMPARE(recorder.m_slSeen.size(), 2);
+	QTest::qWait(300);
+	QCOMPARE(recorder.m_slSeen, (QStringList{"PreferencesDlg",
+		configureFirst("Ctags")}));
+	EditorPage* pPage = box.editors()->findEditorPage(
+		box.path(QStringLiteral("src/main.c")));
+	QVERIFY(pPage != nullptr);
+	QCOMPARE(tagTexts(pPage->getTagList()), QStringList());
+}
+
+/**
+ * Start-up with a wrong Ctags path and a restored file, and the path fixed in the
+ * preferences: no Ctags message after them, as Ctags works now.
+ */
+void TestApplication::startupFixedInDialog()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.openAt("src/main.c", 1, 1));
+	QVERIFY(box.closeProject());
+	delete box.m_pWindow;
+	box.m_pWindow = nullptr;
+
+	const QString sCtags = Config().getCtagsPath();
+	const ToolPath path(BaseTool::Ctags, QStringLiteral("/no/such/ctags"));
+	ModalRecorder recorder;
+	recorder.m_fnInspect = [&sCtags](QWidget* pWidget) {
+		if (auto* pDlg = qobject_cast<PreferencesDlg*>(pWidget)) {
+			pDlg->findChild<PrefFrontend*>()->m_pCtagsURL->lineEdit()->setText(
+				sCtags);
+			pDlg->accept();
+		}
+	};
+
+	box.m_pWindow = new KScope();
+	box.m_pWindow->show();
+	QVERIFY(QTest::qWaitForWindowExposed(box.m_pWindow));
+	box.m_pWindow->openProject(box.projDir());
+	box.m_pWindow->verifyCscope();
+	QTRY_COMPARE(recorder.m_slSeen, QStringList{"PreferencesDlg"});
+	QTest::qWait(300);
+	QCOMPARE(recorder.m_slSeen, QStringList{"PreferencesDlg"});
+	QVERIFY(BaseTool::isAvailable(BaseTool::Ctags));
+}
+
+/**
+ * Start-up with a failed tool: the programs are checked once, and the preferences
+ * show the result of that check.
+ */
+void TestApplication::startupChecksOnce()
+{
+	QTemporaryDir dirBin;
+	const QString sCscope = writeCounting(dirBin.path(), QStringLiteral("cscope"),
+		Config().getCscopePath());
+	const QString sCtags = writeCounting(dirBin.path(), QStringLiteral("ctags"),
+		Config().getCtagsPath());
+	Sandbox box;
+	QVERIFY(box.create());
+	const ToolPath pathCscope(BaseTool::Cscope, sCscope);
+	const ToolPath pathCtags(BaseTool::Ctags, sCtags);
+	const ToolPath pathDot(BaseTool::Dot, QStringLiteral("/no/such/dot"));
+	ModalRecorder recorder;
+	ToolMarks marks;
+	recorder.m_fnInspect = [&marks](QWidget* pWidget) { marks.read(pWidget); };
+
+	box.m_pWindow = new KScope();
+	box.m_pWindow->show();
+	QVERIFY(QTest::qWaitForWindowExposed(box.m_pWindow));
+	box.m_pWindow->verifyCscope();
+	QTRY_COMPARE(recorder.m_slSeen, QStringList{"PreferencesDlg"});
+
+	// -V and -h of cscope, --help of ctags
+	QCOMPARE(countedRuns(sCscope), 2);
+	QCOMPARE(countedRuns(sCtags), 1);
+	QCOMPARE(marks.slTips, (QStringList{QString(), QString(), "Not found"}));
+	QVERIFY2(marks.sRed.contains(QLatin1String("Dot:")), qPrintable(marks.sRed));
+	QCOMPARE(marks.slFields.value(BaseTool::Dot), QStringLiteral("/no/such/dot"));
+}
+
+/**
+ * OK in the preferences checks each program once; the tools in use are those of
+ * that check.
+ */
+void TestApplication::okChecksOnce()
+{
+	QTemporaryDir dirBin;
+	const QString sCscope = writeCounting(dirBin.path(), QStringLiteral("cscope"),
+		Config().getCscopePath());
+	const QString sCtags = writeCounting(dirBin.path(), QStringLiteral("ctags"),
+		Config().getCtagsPath());
+	const QString sDot = writeCounting(dirBin.path(), QStringLiteral("dot"),
+		Config().getDotPath());
+	Sandbox box;
+	QVERIFY(box.create());
+	const ToolPath pathCscope(BaseTool::Cscope, sCscope);
+	const ToolPath pathCtags(BaseTool::Ctags, sCtags);
+	const ToolPath pathDot(BaseTool::Dot, sDot);
+	QVERIFY(box.openWindow());
+	for (const QString& sProgram : {sCscope, sCtags, sDot})
+		QFile::remove(sProgram + QStringLiteral(".count"));
+
+	ModalRecorder recorder;
+	recorder.m_fnInspect = [](QWidget* pWidget) {
+		if (auto* pDlg = qobject_cast<PreferencesDlg*>(pWidget))
+			pDlg->accept();
+	};
+	box.action("options_configure")->trigger();
+	QCOMPARE(recorder.m_slSeen, QStringList{"PreferencesDlg"});
+	QCOMPARE(countedRuns(sCscope), 2);
+	QCOMPARE(countedRuns(sCtags), 1);
+	QCOMPARE(countedRuns(sDot), 1);
+	for (BaseTool::Kind kind : {BaseTool::Cscope, BaseTool::Ctags, BaseTool::Dot})
+		QVERIFY2(BaseTool::isAvailable(kind), qPrintable(BaseTool::toolName(kind)));
+}
+
+/**
+ * With Cscope unavailable, the actions of the user show a message and ask for no
+ * symbol; a saved file starts no build.
+ */
+void TestApplication::cscopeUnavailableActions()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(box.setProjectEntry("AutoRebuildTime", QStringLiteral("0")));
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.openAt("src/main.c", 28, 12));
+	const ToolOff off(BaseTool::Cscope);
+	ModalRecorder recorder;
+	QStringList slExpected;
+
+	for (const char* szAction : {"cscope_definition", "cscope_quick_def",
+		"cscope_rebuild", "edit_comp_symbol"}) {
+		box.action(szAction)->trigger();
+		slExpected << configureFirst("Cscope");
+		QTRY_VERIFY2(recorder.m_slSeen.size() >= slExpected.size(), szAction);
+		QTest::qWait(100);
+		QVERIFY2(recorder.m_slSeen == slExpected,
+			qPrintable(szAction + QStringLiteral(": ") +
+			recorder.m_slSeen.join('|')));
+		QCOMPARE(shownCallLists(), 0);
+	}
+	QVERIFY(box.m_pWindow->findChild<ProgressDlg*>() == nullptr);
+
+	// The automatic build after a save is skipped silently
+	QSignalSpy spy(box.m_pWindow->statusBar(), &QStatusBar::messageChanged);
+	EditorPage* pPage = box.editors()->getCurrentPage();
+	pPage->getDocument()->insertLine(0, QString());
+	pPage->save();
+	QTest::qWait(1500);
+	QCOMPARE(recorder.m_slSeen, slExpected);
+	for (const QList<QVariant>& args : std::as_const(spy)) {
+		const QString sMsg = args.at(0).toString();
+		QVERIFY2(!sMsg.startsWith(QLatin1String("Rebuilding")),
+			qPrintable(sMsg));
+	}
+}
+
+/**
+ * With Cscope unavailable, the queries that do not pass through the check of the
+ * main window are refused: Refresh keeps the results, a call graph and a call tree
+ * stay as they are; the tree node is queried after the preferences fixed Cscope.
+ */
+void TestApplication::cscopeUnavailableQueries()
+{
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.query(CscopeTool::Reference, QStringLiteral("log_msg")));
+	auto* pPage = qobject_cast<QueryPage*>(box.queryTabs()->currentWidget());
+	QueryView* pView = box.currentView();
+	const QList<Record> listOld = box.records(pView);
+
+	CallTreeDlg* pGraphDlg = box.callTree(&context, QStringLiteral("run_app"));
+	QVERIFY(pGraphDlg != nullptr);
+	GraphWidget* pGraph = pGraphDlg->m_pGraphWidget;
+	QTRY_VERIFY(pGraph->updatesEnabled());
+
+	CallTreeDlg* pTreeDlg = box.callTree(&context,
+		QStringLiteral("process_items"));
+	QVERIFY(pTreeDlg != nullptr);
+	pTreeDlg->m_pCalledButton->click();
+	QTreeWidget* pTree = pTreeDlg->m_pCalledWidget;
+	QTRY_VERIFY(pTree->isEnabled());
+	QTreeWidgetItem* pNode = pTree->topLevelItem(0)->child(1);
+	QCOMPARE(pNode->text(0), QStringLiteral("compute_area"));
+
+	auto pOff = std::make_unique<ToolOff>(BaseTool::Cscope);
+	auto pRecorder = std::make_unique<ModalRecorder>();
+	QStringList slExpected;
+
+	// Refresh keeps the old results
+	box.queryTabs()->setCurrentWidget(pPage);
+	box.action("query_refresh")->trigger();
+	slExpected << configureFirst("Cscope");
+	QTRY_COMPARE(pRecorder->m_slSeen, slExpected);
+	QCOMPARE(box.records(pView), listOld);
+	QVERIFY(pView->isEnabled());
+	QVERIFY(!pPage->isRunning());
+
+	// No "too many results" and no multiple-call node
+	QVERIFY(nodeMenu(pGraph, QStringLiteral("run_app"), "showCalled"));
+	slExpected << configureFirst("Cscope");
+	QTRY_VERIFY(pRecorder->m_slSeen.size() >= slExpected.size());
+	QTest::qWait(300);
+	QCOMPARE(pRecorder->m_slSeen, slExpected);
+	QCOMPARE(pGraph->getNodes().keys(), QStringList{"run_app"});
+
+	// No child, and no "No results"
+	pTree->expandItem(pNode);
+	slExpected << configureFirst("Cscope");
+	QTRY_VERIFY(pRecorder->m_slSeen.size() >= slExpected.size());
+	QTest::qWait(300);
+	QCOMPARE(pRecorder->m_slSeen, slExpected);
+	QCOMPARE(pNode->childCount(), 0);
+	QVERIFY(pTree->isEnabled());
+	pTree->collapseItem(pNode);
+
+	// OK with a passing Cscope
+	pRecorder.reset();
+	pOff.reset();
+	BaseTool::setAvailable(BaseTool::Cscope, false);
 	onDialog<PreferencesDlg>(&context, [](PreferencesDlg* pDlg) {
-		pDlg->findChild<PrefFrontend*>()->m_pCscopeURL->setUrl(
-			QStringLiteral("/no/such/cscope"));
 		pDlg->accept();
 	});
 	box.action("options_configure")->trigger();
-	sStatus = box.m_pWindow->statusBar()->currentMessage();
-	QCOMPARE(sStatus, QStringLiteral("Verifying Cscope installation..."));
+	QTRY_VERIFY(BaseTool::isAvailable(BaseTool::Cscope));
+	QCOMPARE(expandNode(pNode), QStringList{"fn 20"});
+}
 
-	onDialog<QMessageBox>(&context, [&](QMessageBox* pBox) {
-		sText = pBox->text();
-		onDialog<PreferencesDlg>(&context, [&](PreferencesDlg* pDlg) {
-			bAgain = true;
-			pDlg->reject();
-		});
-		pBox->button(QMessageBox::Ok)->click();
+/**
+ * With Cscope unavailable, the entries that open a call list show a message and no
+ * list: in the menus of a graph node and of a multiple-call node, and Find
+ * Definition of a query result.
+ */
+void TestApplication::cscopeUnavailableLists()
+{
+	if (QStandardPaths::findExecutable(QStringLiteral("dot")).isEmpty())
+		QSKIP("dot not installed");
+
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.query(CscopeTool::Reference, QStringLiteral("log_msg")));
+	QCOMPARE(box.currentView()->topLevelItem(4)->text(0),
+		QStringLiteral("run_app"));
+
+	const int nDegree = GraphWidget::maxNodeDegree();
+	const auto guard = qScopeGuard([nDegree]() {
+		GraphWidget::setMaxNodeDegree(nDegree);
 	});
-	QTRY_VERIFY(bAgain);
-	QCOMPARE(sText, QStringLiteral("Cscope may not be properly installed on "
-		"this system.\nPlease check the Cscope path specified in KScope's "
-		"configuration dialogue."));
+	GraphWidget::setMaxNodeDegree(2);
+	CallTreeDlg* pDlg = box.callTree(&context, QStringLiteral("process_items"));
+	QVERIFY(pDlg != nullptr);
+	GraphWidget* pGraph = pDlg->m_pGraphWidget;
+	QTRY_VERIFY(pGraph->updatesEnabled());
+	QString sText;
+	answerMessageBox(&context, QMessageBox::Ok, &sText);
+	QVERIFY(nodeMenuDraw(pGraph, QStringLiteral("process_items"),
+		"showCalled"));
+	QTRY_VERIFY(!sText.isEmpty());
+	QTRY_VERIFY(pGraph->updatesEnabled());
+	QString sMulti;
+	for (GraphNode* pNode : pGraph->getNodes()) {
+		if (pNode->isMultiCall())
+			sMulti = pNode->getFunc();
+	}
+	QVERIFY(!sMulti.isEmpty());
+
+	const ToolOff off(BaseTool::Cscope);
+	ModalRecorder recorder;
+	QStringList slExpected;
+	const auto check = [&](const char* szWhat) {
+		slExpected << configureFirst("Cscope");
+		if (!QTest::qWaitFor([&]() {
+			return recorder.m_slSeen.size() >= slExpected.size();
+		})) {
+			return QStringLiteral("%1: no message").arg(QLatin1String(szWhat));
+		}
+
+		QTest::qWait(200);
+		if (recorder.m_slSeen != slExpected || shownCallLists() != 0) {
+			return QStringLiteral("%1: %2, %3 lists").arg(QLatin1String(szWhat),
+				recorder.m_slSeen.join('|')).arg(shownCallLists());
+		}
+
+		return QString();
+	};
+
+	for (const char* szAction : {"listCalled", "listCalling", "findDef"}) {
+		QVERIFY(nodeMenu(pGraph, QStringLiteral("process_items"), szAction));
+		const QString sError = check(szAction);
+		QVERIFY2(sError.isEmpty(), qPrintable(sError));
+	}
+
+	QVERIFY(nodeMenu(pGraph, sMulti, "multiCallList", "graphMultiCallMenu"));
+	QString sError = check("multiCallList");
+	QVERIFY2(sError.isEmpty(), qPrintable(sError));
+
+	QVERIFY(chooseEntry(box.resultMenu(4, 0),
+		QStringLiteral("Find Definition")));
+	sError = check("Find Definition");
+	QVERIFY2(sError.isEmpty(), qPrintable(sError));
+}
+
+/**
+ * An automatic build that is skipped while Cscope is unavailable runs after OK in
+ * the preferences, with a passing Cscope.
+ */
+void TestApplication::cscopeSkippedRebuild()
+{
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(box.setProjectEntry("AutoRebuildTime", QStringLiteral("0")));
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.openAt("src/main.c", 1, 1));
+	QSignalSpy spy(box.m_pWindow->statusBar(), &QStatusBar::messageChanged);
+	const auto rebuilds = [&spy]() {
+		int nCount = 0;
+		for (const QList<QVariant>& args : std::as_const(spy)) {
+			nCount += args.at(0).toString().endsWith(
+				QLatin1String("database...Done!"));
+		}
+		return nCount;
+	};
+
+	// cscope compares whole seconds
+	QTest::qWait(1100);
+	BaseTool::setAvailable(BaseTool::Cscope, false);
+	const auto guard = qScopeGuard([]() {
+		BaseTool::setAvailable(BaseTool::Cscope, true);
+	});
+	{
+		ModalRecorder recorder;
+		EditorPage* pPage = box.editors()->getCurrentPage();
+		pPage->getDocument()->insertLine(0, QString());
+		pPage->save();
+		QTest::qWait(1000);
+		QCOMPARE(recorder.m_slSeen, QStringList());
+		QCOMPARE(rebuilds(), 0);
+	}
+
+	onDialog<PreferencesDlg>(&context, [](PreferencesDlg* pDlg) {
+		pDlg->accept();
+	});
+	box.action("options_configure")->trigger();
+	QTRY_COMPARE(rebuilds(), 1);
+	QTest::qWait(1000);
+	QCOMPARE(rebuilds(), 1);
+
+	// The database knows the new line
+	QVERIFY(box.query(CscopeTool::Definition, QStringLiteral("run_app")));
+	QCOMPARE(box.currentView()->topLevelItem(0)->text(2), QStringLiteral("20"));
+}
+
+/**
+ * With Cscope unavailable and no database, an automatic build opens no progress
+ * dialogue and keeps the messages of the last build.
+ */
+void TestApplication::cscopeUnavailableNoDatabase()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(box.setProjectEntry("AutoRebuildTime", QStringLiteral("0")));
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.openAt("src/main.c", 1, 1));
+	box.messages()->addText(QStringLiteral("cscope: a message of the last build"));
+	const QString sMessages = box.messageText();
+
+	for (const char* szFile : {"cscope.out", "cscope.in.out", "cscope.po.out"})
+		QFile::remove(box.projDir() + '/' + QLatin1String(szFile));
+
+	const ToolOff off(BaseTool::Cscope);
+	ModalRecorder recorder;
+	EditorPage* pPage = box.editors()->getCurrentPage();
+	pPage->getDocument()->insertLine(0, QString());
+	pPage->save();
+	QTest::qWait(1000);
+	QVERIFY(box.m_pWindow->findChild<ProgressDlg*>() == nullptr);
+	QCOMPARE(box.messageText(), sMessages);
+	QCOMPARE(recorder.m_slSeen, QStringList());
+
+	// The same when the project opens
+	QVERIFY(box.closeProject());
+	box.m_pWindow->openProject(box.projDir());
+	QVERIFY(box.waitChecked());
+	QTest::qWait(500);
+	QVERIFY(box.m_pWindow->findChild<ProgressDlg*>() == nullptr);
+	QCOMPARE(recorder.m_slSeen, QStringList());
+}
+
+/**
+ * With Ctags unavailable, two opened files show its message once, and their tag
+ * lists stay empty.
+ */
+void TestApplication::ctagsUnavailable()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	const ToolOff off(BaseTool::Ctags);
+	ModalRecorder recorder;
+
+	QVERIFY(box.openAt("src/main.c", 1, 1));
+	CtagsList* pMain = box.editors()->getCurrentPage()->getTagList();
+	QVERIFY(box.openAt("src/shapes.c", 1, 1));
+	CtagsList* pShapes = box.editors()->getCurrentPage()->getTagList();
+	QTRY_COMPARE(recorder.m_slSeen, QStringList{configureFirst("Ctags")});
+	QTest::qWait(500);
+	QCOMPARE(recorder.m_slSeen, QStringList{configureFirst("Ctags")});
+	QCOMPARE(tagTexts(pMain), QStringList());
+	QCOMPARE(tagTexts(pShapes), QStringList());
+}
+
+/**
+ * With Dot unavailable, two call graphs show its message once.
+ */
+void TestApplication::dotUnavailable()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	const ToolOff off(BaseTool::Dot);
+	ModalRecorder recorder;
+
+	// Without the symbol prompt, which the recorder would close
+	auto* pManager = box.m_pWindow->findChild<CallTreeManager*>();
+	for (const char* szFunc : {"run_app", "log_msg"}) {
+		CallTreeDlg* pDlg = pManager->addDialog();
+		pDlg->setRoot(QLatin1String(szFunc));
+		pDlg->show();
+		QTRY_COMPARE(recorder.m_slSeen, QStringList{configureFirst("Dot")});
+	}
+	QTest::qWait(500);
+	QCOMPARE(recorder.m_slSeen, QStringList{configureFirst("Dot")});
 }
 
 /**

@@ -563,6 +563,10 @@ void QueryView::slotFindDef(const QString& sFunc)
 
 	qCDebug(lcQueryView) << "find definition of" << sFunc;
 
+	// No list without Cscope (the user is told through the handler of BaseTool)
+	if (!BaseTool::ensureAvailable(BaseTool::Cscope))
+		return;
+
 	// Create a query view dialogue
 	pDlg = new QueryViewDlg(QueryViewDlg::DestroyOnSelect, this);
 

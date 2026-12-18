@@ -30,7 +30,6 @@
 #include <QRegularExpression>
 #include <KLocalizedString>
 #include "frontends/cscopetool.h"
-#include "frontends/configfrontend.h"
 
 #define BUILD_STR		"Building symbol database %d of %d"
 #define SEARCH_STR		"Search %d of %d"
@@ -427,68 +426,6 @@ void CscopeTool::finalize()
 		m_bRebuildOnExit = false;
 		rebuild();
 	}
-}
-
-/**
- * Checks the given cscope executable with the kscope_config script and reports
- * the supported options through done(), or notRun() if the script cannot be run.
- * The object deletes itself after either signal, which is never emitted before
- * this function returns.
- * @param	sCscopePath	The cscope executable to verify
- */
-void CscopeVerifier::verify(const QString& sCscopePath)
-{
-	ConfigFrontend* pConf;
-	 
-	qCDebug(lcFrontend) << "verifying cscope:" << sCscopePath;
-	pConf = new ConfigFrontend(true);
-	connect(pConf, SIGNAL(result(uint, const QString&)), this,
-		SLOT(slotConfigResult(uint, const QString&)));
-	connect(pConf, SIGNAL(finished(uint)), this, SLOT(slotFinished()));
-	
-	if (!pConf->run(sCscopePath, "", "", true)) {
-		// A process that did not start never finishes, so the front-end does
-		// not delete itself
-		delete pConf;
-		QMetaObject::invokeMethod(this, &CscopeVerifier::slotNotRun,
-			Qt::QueuedConnection);
-	}
-}
-
-void CscopeVerifier::slotConfigResult(uint nType, const QString& sResult)
-{
-	switch (nType) {
-	case ConfigFrontend::CscopeVerbose:
-		if (sResult == "Yes")
-			m_nArgs |= CscopeTool::VerboseOut;
-		break;
-	
-	case ConfigFrontend::CscopeSlowPath:
-		if (sResult == "Yes")
-			m_nArgs |= CscopeTool::SlowPathDef;
-			
-		// If we got this far, then Cscope is configured properly
-		m_bResult = true;
-		break;
-	}
-}
-
-void CscopeVerifier::slotFinished()
-{
-	qCDebug(lcFrontend) << "cscope verification"
-		<< (m_bResult ? "passed" : "failed") << "args" << m_nArgs;
-	emit done(m_bResult, m_nArgs);
-	deleteLater();
-}
-
-/**
- * Reports that the script could not be run.
- */
-void CscopeVerifier::slotNotRun()
-{
-	qCWarning(lcFrontend) << "cscope not verified: kscope_config cannot be run";
-	emit notRun();
-	deleteLater();
 }
 
 /**

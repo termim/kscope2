@@ -143,8 +143,17 @@ KScope::KScope(QWidget* pParent) : KXmlGuiWindow(pParent)
 	// when the setting changes
 	m_toolBarStyle = Config().getToolBarStyle();
 	
-	// The tool back-ends do not read the configuration themselves
-	applyBackendSettings();
+	// The tool back-ends do not read the configuration themselves; the tools
+	// are checked here, once
+	applyBackendSettings(checkTools());
+
+	// A tool that has not passed its check is not run; tell the user (queued:
+	// the refusal may come from inside a tool's run)
+	BaseTool::setUnavailableHandler([this](BaseTool::Kind kind) {
+		QMetaObject::invokeMethod(this, [this, kind]() {
+			slotToolUnavailable(kind);
+		}, Qt::QueuedConnection);
+	});
 
 	// Neither do the item views
 	applyViewSettings();
@@ -301,7 +310,7 @@ KScope::KScope(QWidget* pParent) : KXmlGuiWindow(pParent)
 
 	// Rebuild the project database after a certain time period has elapsed
 	// since the last save
-	connect(&m_timerRebuild, &QTimer::timeout, this, &KScope::slotRebuildDB);
+	connect(&m_timerRebuild, &QTimer::timeout, this, &KScope::rebuildDB);
 
 	// Display a file at a specific line when selected in a call tree dialogue
 	connect(m_pCallTreeMgr, &CallTreeManager::lineRequested, this,
@@ -323,7 +332,7 @@ KScope::KScope(QWidget* pParent) : KXmlGuiWindow(pParent)
 			PreferencesDlg dlg(nPage == GraphPrefDlg::Colors ?
 				PreferencesDlg::Colors : PreferencesDlg::Fonts);
 			connect(&dlg, &PreferencesDlg::applyPref, this,
-				&KScope::slotApplyPref);
+				[this, &dlg]() { applyPref(dlg.toolResults()); });
 			dlg.exec();
 		});
 	
@@ -342,9 +351,12 @@ KScope::KScope(QWidget* pParent) : KXmlGuiWindow(pParent)
 	}
 
 	// If this is the first time the user has launched KScope, prompt him/her
-	// to configure the global parameters
-	if (Config().isFirstTime())
-		slotConfigure();		
+	// to configure the global parameters; the dialogue shows the tools that
+	// failed their check, so the start-up check opens no second one
+	if (Config().isFirstTime()) {
+		m_bStartupConfigShown = true;
+		configure(true);
+	}
 }
 
 /**
@@ -371,6 +383,7 @@ void KScope::releaseSharedIcons()
  */
 KScope::~KScope()
 {
+	BaseTool::setUnavailableHandler(nullptr);
 	stopDirScan();
 	delete m_pCallTreeMgr;
 	delete m_pEditMgr;
@@ -765,6 +778,9 @@ void KScope::slotQueryQuickDef()
 	bool bCase;
 	
 	// Get the requested symbol and query type
+	if (!cscopeReady("quick definition"))
+		return;
+
 	nType = SymbolDlg::Definition;
 	if (!getSymbol(nType, sSymbol, bCase, false))
 		return;
@@ -790,9 +806,40 @@ void KScope::slotCallTree()
 
 /**
  * Handles the "Cscope->Rebuild Database..." command.
- * Rebuilds Cscope's database for the current project.
+ * Rebuilds Cscope's database for the current project. Tells the user if Cscope has
+ * not passed its check.
  */
 void KScope::slotRebuildDB()
+{
+	if (!cscopeReady("rebuild"))
+		return;
+
+	buildDB();
+}
+
+/**
+ * Rebuilds the database for the automatic callers: the rebuild timer, a changed
+ * file list, the opening of a project and a saved file. If Cscope has not passed
+ * its check, the build is skipped silently and waits for the next successful
+ * check (runPostponedRebuild()). The check comes before anything is shown or
+ * cleared: a refused build reports no progress and never ends.
+ */
+void KScope::rebuildDB()
+{
+	if (!BaseTool::isAvailable(BaseTool::Cscope)) {
+		qCDebug(lcApp) << "automatic build skipped: Cscope has not passed its check";
+		m_bRebuildDB = true;
+		return;
+	}
+
+	buildDB();
+}
+
+/**
+ * Builds the database of the current project: with a progress dialogue for the
+ * first build, in the status bar otherwise.
+ */
+void KScope::buildDB()
 {
 	ProjectBase* pProj;
 	
@@ -819,17 +866,33 @@ void KScope::slotRebuildDB()
  */
 void KScope::slotConfigure()
 {
+	configure(false);
+}
+
+/**
+ * Shows the preferences dialogue. OK and Apply check the tools and apply the
+ * preferences (applyPref()). The messages of unavailable tools that arrive
+ * while the dialogue is open are shown after it closes.
+ * @param	bShowFailures	true to open the dialogue on the tools that failed
+ *							their check, marked (start-up and first run)
+ */
+void KScope::configure(bool bShowFailures)
+{
 	PreferencesDlg dlg;
 
 	// Apply the preferences if either the "Apply" or the "OK" buttons are
 	// clicked
-	connect(&dlg, &PreferencesDlg::applyPref, this, &KScope::slotApplyPref);
+	connect(&dlg, &PreferencesDlg::applyPref, this,
+		[this, &dlg]() { applyPref(dlg.toolResults()); });
 
-	// Show the dialog
-	if (dlg.exec() == QDialog::Accepted) {
-		// Verify Cscope's installation
-		verifyCscope();
-	}
+	qCDebug(lcApp) << "preferences, failed tools shown:" << bShowFailures;
+	if (bShowFailures)
+		dlg.showToolFailures(m_listToolResults);
+
+	m_bConfiguring = true;
+	dlg.exec();
+	m_bConfiguring = false;
+	showPendingToolMessages();
 }
 
 /**
@@ -859,7 +922,7 @@ void KScope::slotProjectFilesChanged()
 	
 	// Rebuild the symbol database
 	if (isAutoRebuildEnabled())
-		slotRebuildDB();
+		rebuildDB();
 }
 
 /**
@@ -879,7 +942,7 @@ void KScope::slotFilesAdded(const QStringList& slFiles)
 	
 	// Rebuild the database
 	if (isAutoRebuildEnabled())
-		slotRebuildDB();
+		rebuildDB();
 }
 
 /**
@@ -894,6 +957,10 @@ void KScope::slotQuery(uint nType, bool bPrompt)
 	CallTreeDlg* pCallTreeDlg;
 	bool bCase;
 	
+	// Ask for no symbol if Cscope cannot run
+	if (!cscopeReady("query"))
+		return;
+
 	// Get the requested symbol and query type
 	if (!getSymbol(nType, sSymbol, bCase, bPrompt))
 		return;
@@ -1017,7 +1084,7 @@ void KScope::openProject(const QString& sDir)
 	}
 	
 	qCDebug(lcApp) << "opening, step 3: build";
-	slotRebuildDB();
+	rebuildDB();
 }
 
 /**
@@ -1248,20 +1315,16 @@ void KScope::parseCmdLine(const QStringList& slArgs)
 }
 
 /**
- * Starts a shell script to ensure that Cscope is properly installed and to
- * extract the supported command-line arguments. 
+ * Delivers the result of the start-up check of the tools, which the constructor
+ * has made (checkTools()): shows the progress in the status bar, and
+ * the result through slotCscopeVerified(), from the event loop.
+ * main() calls it after the project given on the command line was opened.
  */
 void KScope::verifyCscope()
 {
-	CscopeVerifier* pVer;
-	
 	statusBar()->showMessage(i18n("Verifying Cscope installation..."));
-	
-	pVer = new CscopeVerifier();
-	connect(pVer, &CscopeVerifier::done, this, &KScope::slotCscopeVerified);
-	connect(pVer, &CscopeVerifier::notRun, this, &KScope::slotCscopeNotVerified);
-	
-	pVer->verify(Config().getCscopePath());
+	QMetaObject::invokeMethod(this, &KScope::slotCscopeVerified,
+		Qt::QueuedConnection);
 }
 
 /**
@@ -1480,7 +1543,7 @@ void KScope::slotCompleteSymbol()
 	EditorPage* pPage;
 	
 	pPage = m_pEditTabs->getCurrentPage();
-	if (pPage != nullptr)
+	if (pPage != nullptr && cscopeReady("symbol completion"))
 		pPage->slotCompleteSymbol();
 }
 
@@ -1565,52 +1628,124 @@ void KScope::slotGotoTag()
 }
 
 /**
- * Reports the results of the Cscope verification script.
- * This slot is connected to the done() signal emitted by the CscopeVerifier
- * object constructed in verifyCscope().
+ * Ends the start-up check of the tools (see verifyCscope()): builds a database
+ * that waited for it, and opens the preferences on the tools that failed, unless
+ * the first-run preferences have shown them already. Then shows the messages of
+ * tools that were refused before.
  */
-void KScope::slotCscopeVerified(bool bResult, uint nArgs)
+void KScope::slotCscopeVerified()
 {
+	bool bFailed = false;
+
 	statusBar()->showMessage(i18n("Verifying Cscope installation...Done"), 3000);
-	
-	// Mark the flag even if Cscope was not found, to avoid nagging the user
-	// (who may wish to use KScope even with Cscope disabled)
 	m_bCscopeVerified = true;
 
-	// Prompt the user in case Cscope is not properly installed
-	if (!bResult) {
-		QMessageBox::critical(this, i18n("KScope"), i18n("Cscope may not be properly installed on "
-			"this system.\nPlease check the Cscope path specified in KScope's "
-			"configuration dialogue."));
-		slotConfigure();
+	for (BaseTool::Kind kind : {BaseTool::Cscope, BaseTool::Ctags,
+		BaseTool::Dot}) {
+		const bool bAvailable = BaseTool::isAvailable(kind);
+		qCDebug(lcApp) << "start-up check:" << BaseTool::toolName(kind)
+			<< (bAvailable ? "passed" : "failed");
+		bFailed = bFailed || !bAvailable;
+	}
+
+	// Build the database, if required
+	if (BaseTool::isAvailable(BaseTool::Cscope))
+		runPostponedRebuild();
+	else if (m_bRebuildDB)
+		qCDebug(lcApp) << "postponed build skipped: Cscope has not passed its check";
+
+	if (bFailed && !m_bStartupConfigShown) {
+		configure(true);
 		return;
 	}
-		
-	// Set the discoverred supported command-line arguments
-	CscopeTool::setSupArgs(nArgs);
-	
-	// Build the database, if required
-	runPostponedRebuild();
+
+	showPendingToolMessages();
 }
 
 /**
- * Tells the user that the Cscope verification script cannot be run.
- * This slot is connected to the notRun() signal emitted by the CscopeVerifier
- * object constructed in verifyCscope(). Cscope is used all the same, with the
- * optional arguments found by an earlier check, if any.
+ * Tells the user that a tool has not passed its check, so the action that needed
+ * it did not run. Cscope is reported each time, Ctags and Dot once per run (their
+ * runs are not started by the user). The message waits while the preferences are
+ * open and until the start-up check has ended.
+ * This slot is called (queued) by the handler of BaseTool.
+ * @param	kind	The tool that was refused
  */
-void KScope::slotCscopeNotVerified()
+void KScope::slotToolUnavailable(BaseTool::Kind kind)
 {
-	statusBar()->clearMessage();
-	m_bCscopeVerified = true;
+	QString sMsg;
 
-	QMessageBox::warning(this, i18n("KScope"),
-		i18n("KScope cannot run the kscope_config script, so it did not check "
-			"Cscope.\nPlease check the installation of KScope. The script is "
-			"searched for as kscope/kscope_config in:\n%1",
-			DataFiles::directories().join(QLatin1Char('\n'))));
+	if ((kind == BaseTool::Ctags && m_bCtagsReported) ||
+		(kind == BaseTool::Dot && m_bDotReported)) {
+		return;
+	}
 
-	runPostponedRebuild();
+	if (m_bConfiguring || !m_bCscopeVerified) {
+		qCDebug(lcApp) << "message waits:" << BaseTool::toolName(kind);
+		m_nPendingTools |= 1u << kind;
+		return;
+	}
+
+	switch (kind) {
+	case BaseTool::Cscope:
+		sMsg = i18n("Configure Cscope first: Settings > Configure KScope > "
+			"Programmes.");
+		break;
+
+	case BaseTool::Ctags:
+		m_bCtagsReported = true;
+		sMsg = i18n("Configure Ctags first: Settings > Configure KScope > "
+			"Programmes.");
+		break;
+
+	case BaseTool::Dot:
+		m_bDotReported = true;
+		sMsg = i18n("Configure Dot first: Settings > Configure KScope > "
+			"Programmes.");
+		break;
+	}
+
+	QMessageBox::warning(this, i18n("KScope"), sMsg);
+}
+
+/**
+ * Shows the messages of the tools that were refused while the messages had to
+ * wait (see slotToolUnavailable()). A tool that has passed a check since then,
+ * such as one fixed in the preferences, gets no message.
+ */
+void KScope::showPendingToolMessages()
+{
+	const uint nPending = m_nPendingTools;
+
+	m_nPendingTools = 0;
+	for (BaseTool::Kind kind : {BaseTool::Cscope, BaseTool::Ctags,
+		BaseTool::Dot}) {
+		if (!(nPending & (1u << kind)))
+			continue;
+
+		if (BaseTool::isAvailable(kind)) {
+			qCDebug(lcApp) << "waiting message dropped, the tool works now:"
+				<< BaseTool::toolName(kind);
+			continue;
+		}
+
+		slotToolUnavailable(kind);
+	}
+}
+
+/**
+ * Checks whether Cscope may run for an action of the user. If not, the user is
+ * told (through the handler of BaseTool) and the action must not run.
+ * @param	szAction	The action, for the log
+ * @return	true if Cscope has passed its check, false otherwise
+ */
+bool KScope::cscopeReady(const char* szAction)
+{
+	if (BaseTool::ensureAvailable(BaseTool::Cscope))
+		return true;
+
+	qCWarning(lcApp) << "action refused, Cscope has not passed its check:"
+		<< szAction;
+	return false;
 }
 
 /**
@@ -1622,7 +1757,7 @@ void KScope::runPostponedRebuild()
 		return;
 
 	m_bRebuildDB = false;
-	slotRebuildDB();
+	rebuildDB();
 }
 
 /**
@@ -2409,21 +2544,63 @@ void KScope::slotBuildAborted()
 }
 
 /**
- * Passes configuration values to modules that do not read the configuration
- * themselves: program paths to the tool back-ends, and the system
- * profile used for new-project defaults.
+ * Checks the three tools with the saved paths: a saved path is used as it is, an
+ * empty one is looked up by the tool's names. The path found is not saved.
+ * @return	The outcome, one per tool in the order of BaseTool::Kind
  */
-void KScope::applyBackendSettings()
+QList<BaseTool::Result> KScope::checkTools()
 {
-	CscopeTool::setProgramPath(Config().getCscopePath());
-	CtagsTool::setProgramPath(Config().getCtagsPath());
-	DotTool::setProgramPath(Config().getDotPath());
+	CscopeTool cscope;
+	CtagsTool ctags;
+	DotTool dot;
+	QList<BaseTool::Result> listResults;
 
-	// All tools may run, as before their checks; replaced by the results of the
-	// checks
-	BaseTool::setAvailable(BaseTool::Cscope, true);
-	BaseTool::setAvailable(BaseTool::Ctags, true);
-	BaseTool::setAvailable(BaseTool::Dot, true);
+	const auto check = [&listResults](BaseTool& tool, const QString& sSaved) {
+		tool.setPath(sSaved);
+		tool.verify();
+		listResults << tool.result();
+	};
+
+	check(cscope, Config().getCscopePath());
+	check(ctags, Config().getCtagsPath());
+	check(dot, Config().getDotPath());
+	return listResults;
+}
+
+/**
+ * Passes configuration values to modules that do not read the configuration
+ * themselves: the checked program paths, availability and Cscope options to the
+ * tool back-ends, and the system profile used for new-project defaults.
+ * A tool that failed keeps its path (the saved one), and is not available.
+ * @param	listResults	The outcome of a check of the tools (checkTools(), or the
+ *						one of the preferences), one per tool
+ */
+void KScope::applyBackendSettings(const QList<BaseTool::Result>& listResults)
+{
+	for (const BaseTool::Result& res : listResults) {
+		const bool bPassed = res.status == BaseTool::Verified;
+
+		BaseTool::setAvailable(res.kind, bPassed);
+		qCDebug(lcApp) << "tool check:" << BaseTool::toolName(res.kind) << "->"
+			<< (bPassed ? res.sPath : res.sError);
+		switch (res.kind) {
+		case BaseTool::Cscope:
+			CscopeTool::setProgramPath(res.sPath);
+			if (bPassed)
+				CscopeTool::setSupArgs(res.nSupArgs);
+			break;
+
+		case BaseTool::Ctags:
+			CtagsTool::setProgramPath(res.sPath);
+			break;
+
+		case BaseTool::Dot:
+			DotTool::setProgramPath(res.sPath);
+			break;
+		}
+	}
+	m_listToolResults = listResults;
+
 	ProjectBase::setFastProfileDefaults(
 		Config().getSysProfile() == KScopeConfig::Fast);
 }
@@ -2519,11 +2696,18 @@ void KScope::applyToolBarStyle()
 /**
  * Applies the selected user preferences once the "Apply" or "OK" buttons in
  * the preferences dialog is clicked.
+ * @param	listResults	The check of the programmes that the dialogue has made
+ *						before (PreferencesDlg::toolResults())
  */
-void KScope::slotApplyPref()
+void KScope::applyPref(const QList<BaseTool::Result>& listResults)
 {
-	// Program paths and the system profile may have changed
-	applyBackendSettings();
+	// Program paths and the system profile may have changed; the dialogue has
+	// checked the programmes already
+	applyBackendSettings(listResults);
+
+	// A build that waited for a passing Cscope can run now
+	if (m_bCscopeVerified && BaseTool::isAvailable(BaseTool::Cscope))
+		runPostponedRebuild();
 
 	// So may the colours, fonts and sort settings of the item views
 	applyViewSettings();
@@ -2817,7 +3001,7 @@ void KScope::slotFileSaved(const QString& sPath, bool bIsNew)
 			m_pFileList->addItem(sPath);
 			
 			// Rebuild immediately
-			slotRebuildDB();
+			rebuildDB();
 			return;
 		}
 	}
@@ -2836,7 +3020,7 @@ void KScope::slotFileSaved(const QString& sPath, bool bIsNew)
 	
 	// Rebuild immediately for a time set to 0
 	if (nTime == 0) {
-		slotRebuildDB();
+		rebuildDB();
 		return;
 	}
 

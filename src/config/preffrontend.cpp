@@ -26,14 +26,28 @@
  *
  ***************************************************************************/
 
+#include <QLabel>
 #include <QLineEdit>
+#include <QTextBlock>
+#include <QTextCursor>
 #include <QTextEdit>
 #include <KLocalizedString>
 #include "config/preffrontend.h"
 #include "app/urlrequester.h"
 #include "config/kscopeconfig.h"
 #include "config/preferencesdlg.h"
-#include "frontends/configfrontend.h"
+#include "frontends/cscopetool.h"
+#include "frontends/ctagstool.h"
+#include "frontends/dottool.h"
+
+namespace
+{
+
+/** The tools in the order of the fields. */
+const BaseTool::Kind s_kinds[] = {BaseTool::Cscope, BaseTool::Ctags,
+	BaseTool::Dot};
+
+} // namespace
 
 /**
  * Class constructor.
@@ -43,20 +57,25 @@ PrefFrontend::PrefFrontend(QWidget* pParent) : QWidget(pParent)
 {
 	setupUi(this);
 
+	// The marks of failed tools are added to these texts
+	for (BaseTool::Kind kind : s_kinds)
+		m_slLabelTexts << toolLabel(kind)->text();
+
 	// Set initial values
 	load();
 
-	// Attempt to guess paths based on the user's PATH environment variable
+	// Look for the programmes, also in the user's PATH
 	connect(m_pGuessButton, &QPushButton::clicked, this,
 		&PrefFrontend::slotGuessPaths);
 		
-	// Emit the modified() signal when a new path is set
-	connect(m_pCscopeURL, &UrlRequester::textChanged, this,
-		&PrefFrontend::modified);
-	connect(m_pCtagsURL, &UrlRequester::textChanged, this,
-		&PrefFrontend::modified);
-	connect(m_pDotURL, &UrlRequester::textChanged, this,
-		&PrefFrontend::modified);
+	// Emit the modified() signal when a new path is set; an edited field
+	// loses its mark and its error
+	for (BaseTool::Kind kind : s_kinds) {
+		connect(toolField(kind), &UrlRequester::textChanged, this,
+			&PrefFrontend::modified);
+		connect(toolField(kind), &UrlRequester::textChanged, this,
+			[this, kind]() { removeFailure(kind); });
+	}
 }
 
 /**
@@ -88,146 +107,245 @@ void PrefFrontend::apply()
 }
 
 /**
- * Checks the user's PATH environment variable for a Cscope and Ctags
- * executables.
- * This is done by running the kscope_config script.
+ * Checks the programmes of the three fields. A tool that fails is marked: a red
+ * cross with a tooltip on its label, its error in red in the text area; a tool
+ * that passes loses its mark. The text area shows only the failures.
+ * A path that the user has typed is checked as it is: if it fails, it stays in
+ * its field, marked, even when PATH has a programme that would pass (Guess takes
+ * that one). Only an empty field is looked up by the names of the tool, and the
+ * programme found goes into it.
+ * @return	true if all three tools passed, false otherwise
+ */
+bool PrefFrontend::verifyTools()
+{
+	QStringList slFailed;
+
+	m_pScriptText->clear();
+	m_listResults.clear();
+	for (BaseTool::Kind kind : s_kinds) {
+		const QString sName = BaseTool::toolName(kind);
+		UrlRequester* pField = toolField(kind);
+		const QString sGiven = pField->url();
+		const std::unique_ptr<BaseTool> pTool = newTool(kind);
+
+		pTool->setPath(sGiven);
+		pTool->setSearchCandidates(false);
+		const bool bPassed = pTool->verify();
+		m_listResults << pTool->result();
+		if (!bPassed) {
+			qCDebug(lcPrefs) << sName << "failed:" << pTool->verifyError();
+			slFailed << sName;
+			showFailure(m_listResults.last());
+			continue;
+		}
+
+		qCDebug(lcPrefs) << sName << "passed:" << pTool->path();
+		if (pTool->path() != sGiven) {
+			qCDebug(lcPrefs) << sName << "empty field filled:" << pTool->path();
+			pField->lineEdit()->setText(pTool->path());
+		}
+		clearMark(kind);
+	}
+
+	if (!slFailed.isEmpty())
+		qCWarning(lcPrefs) << "programmes failed their check:" << slFailed;
+	return slFailed.isEmpty();
+}
+
+/**
+ * Shows the outcome of a check made elsewhere, as verifyTools() would, without
+ * checking the programmes again: the tools that failed are marked. The fields
+ * must hold the paths that were checked.
+ * @param	listResults	The outcome, one per tool
+ */
+void PrefFrontend::showResults(const QList<BaseTool::Result>& listResults)
+{
+	m_pScriptText->clear();
+	for (const BaseTool::Result& res : listResults) {
+		if (res.status == BaseTool::Verified)
+			clearMark(res.kind);
+		else
+			showFailure(res);
+	}
+	qCDebug(lcPrefs) << "results shown for" << listResults.size() << "tools";
+}
+
+/**
+ * Looks for the three programmes: the path in each field first, then the
+ * candidate names in the user's PATH. Shows the course of each check; a
+ * programme that passes goes into its field.
  */
 void PrefFrontend::slotGuessPaths()
 {
-	ConfigFrontend* pConf;
-	
-	// Start with an empty results text widget
 	m_pScriptText->clear();
-	
-	// Create a frontend object for the script
-	pConf = new ConfigFrontend(true);
-	
-	// Show tests and results in the text widget
-	connect(pConf, &ConfigFrontend::test, this,
-		&PrefFrontend::slotAutoConfigTest);
-	connect(pConf, &ConfigFrontend::result, this,
-		&PrefFrontend::slotAutoConfigResult);
-	
-	// Run the script
-	if (!pConf->run(m_pCscopeURL->url(), m_pCtagsURL->url(),
-		m_pDotURL->url())) {
-		m_pScriptText->insertPlainText(i18n("Cannot run the kscope_config "
-			"script. Check the installation.\n"));
-		qCWarning(lcPrefs) << "kscope_config could not be started";
-		
-		// An auto-delete front-end deletes itself only when its process
-		// finishes, and a process that did not start never finishes
-		delete pConf;
+	for (BaseTool::Kind kind : s_kinds) {
+		const QString sName = BaseTool::toolName(kind);
+		UrlRequester* pField = toolField(kind);
+		const std::unique_ptr<BaseTool> pTool = newTool(kind);
+
+		pTool->setPath(pField->url());
+		pTool->setSearchCandidates(true);
+		const bool bPassed = pTool->verify();
+		for (const QString& sLine : pTool->report())
+			addLine(sLine);
+
+		if (!bPassed) {
+			qCDebug(lcPrefs) << "guess:" << sName << "failed:"
+				<< pTool->verifyError();
+			showFailure(pTool->result());
+			continue;
+		}
+
+		qCDebug(lcPrefs) << "guess:" << sName << "found" << pTool->path();
+		pField->lineEdit()->setText(pTool->path());
+		clearMark(kind);
 	}
 }
 
 /**
- * Shows the test being executed by the script in the text widget.
- * This slot is connected to the test() signal of the ConfigFrontend object.
- * @param	nType	The type of test being executed
+ * @param	kind	A tool
+ * @return	A new object of the tool's class, for its check
  */
-void PrefFrontend::slotAutoConfigTest(uint nType)
+std::unique_ptr<BaseTool> PrefFrontend::newTool(BaseTool::Kind kind)
 {
-	switch (nType) {
-	case ConfigFrontend::CscopePath:
-		m_pScriptText->insertPlainText(i18n("Looking for Cscope..."));
-		break;
-		
-	case ConfigFrontend::CscopeVersion:
-		m_pScriptText->insertPlainText(i18n("Checking Cscope version..."));
-		break;
-		
-	case ConfigFrontend::CscopeVerbose:
-		m_pScriptText->insertPlainText(i18n("Cscope support for line mode verbose "
-			"output..."));
-		break;
-		
-	case ConfigFrontend::CscopeSlowPath:
-		m_pScriptText->insertPlainText(i18n("Cscope support slow path definitions... "));
-		break;
-			
-	case ConfigFrontend::CtagsPath:
-		m_pScriptText->insertPlainText(i18n("Looking for Ctags..."));
-		break;
-					
-	case ConfigFrontend::CtagsExub:
-		m_pScriptText->insertPlainText(i18n("Ctags compatibilty with ctags-exuberant"
-			"..."));
-		break;
-			
-	case ConfigFrontend::DotPath:
-		m_pScriptText->insertPlainText(i18n("Looking for Dot..."));
-		break;
-					
-	case ConfigFrontend::DotPlain:
-		m_pScriptText->insertPlainText(i18n("Checking -Tplain..."));
+	switch (kind) {
+	case BaseTool::Cscope:
+		return std::make_unique<CscopeTool>();
+	case BaseTool::Ctags:
+		return std::make_unique<CtagsTool>();
+	case BaseTool::Dot:
 		break;
 	}
+
+	return std::make_unique<DotTool>();
 }
 
 /**
- * Shows the result of a test executed by the configuration script, and
- * adjusts the configuration widgets accordingly.
- * @param	nType	The type of test that was executed
- * @param	sResult	The test's result
+ * @param	kind	A tool
+ * @return	The label of its field
  */
-void PrefFrontend::slotAutoConfigResult(uint nType, const QString& sResult)
+QLabel* PrefFrontend::toolLabel(BaseTool::Kind kind) const
 {
-	QString sLine;
-	
-	sLine = sResult + "\n";
-		
-	switch (nType) {
-	case ConfigFrontend::CscopePath:
-		m_pScriptText->insertPlainText(sLine);
-		if (sResult == "ERROR")
-			m_pCscopeURL->lineEdit()->setText("");
-		else
-			m_pCscopeURL->lineEdit()->setText(sResult);
-			
-		break;
-	
-	case ConfigFrontend::CscopeVersion:
-		m_pScriptText->insertPlainText(sLine);
-		if (sResult == "ERROR")
-			m_pCscopeURL->lineEdit()->setText("");
-		break;
-	
-	case ConfigFrontend::CscopeVerbose:
-		m_pScriptText->insertPlainText(sLine);
-		break;
-	
-	case ConfigFrontend::CscopeSlowPath:
-		m_pScriptText->insertPlainText(sLine);
-		break;
-		
-	case ConfigFrontend::CtagsPath:
-		m_pScriptText->insertPlainText(sLine);
-		if (sResult == "ERROR")
-			m_pCtagsURL->lineEdit()->setText("");
-		else
-			m_pCtagsURL->lineEdit()->setText(sResult);
-		break;
-	
-	case ConfigFrontend::CtagsExub:
-		m_pScriptText->insertPlainText(sLine);
-		if (sResult == "ERROR")
-			m_pCtagsURL->lineEdit()->setText("");
-		break;
-	
-	case ConfigFrontend::DotPath:
-		m_pScriptText->insertPlainText(sLine);
-		if (sResult == "ERROR")
-			m_pDotURL->lineEdit()->setText("");
-		else
-			m_pDotURL->lineEdit()->setText(sResult);
-		break;
-	
-	case ConfigFrontend::DotPlain:
-		m_pScriptText->insertPlainText(sLine);
-		if (sResult == "ERROR")
-			m_pDotURL->lineEdit()->setText("");
+	switch (kind) {
+	case BaseTool::Cscope:
+		return textLabel1;
+	case BaseTool::Ctags:
+		return textLabel2;
+	case BaseTool::Dot:
 		break;
 	}
+
+	return textLabel1_2;
 }
 
+/**
+ * @param	kind	A tool
+ * @return	Its path field
+ */
+UrlRequester* PrefFrontend::toolField(BaseTool::Kind kind) const
+{
+	switch (kind) {
+	case BaseTool::Cscope:
+		return m_pCscopeURL;
+	case BaseTool::Ctags:
+		return m_pCtagsURL;
+	case BaseTool::Dot:
+		break;
+	}
+
+	return m_pDotURL;
+}
+
+/**
+ * Puts a red cross before the label of a tool that failed its check; its
+ * tooltip tells why.
+ * @param	kind	The tool
+ * @param	status	The result of its check (NotFound or NotVerified)
+ */
+void PrefFrontend::markTool(BaseTool::Kind kind, BaseTool::Status status)
+{
+	QLabel* pLabel = toolLabel(kind);
+
+	pLabel->setTextFormat(Qt::RichText);
+	pLabel->setText(QStringLiteral("<img src=\":/kscope/pics/tool_failed.png\" "
+		"width=\"16\" height=\"16\">&nbsp;") +
+		m_slLabelTexts.at(kind).toHtmlEscaped());
+	pLabel->setToolTip(status == BaseTool::NotFound ? i18n("Not found") :
+		i18n("Could not be verified"));
+}
+
+/**
+ * Removes the mark of a tool (see markTool()).
+ * @param	kind	The tool
+ */
+void PrefFrontend::clearMark(BaseTool::Kind kind)
+{
+	QLabel* pLabel = toolLabel(kind);
+
+	if (pLabel->toolTip().isEmpty())
+		return;
+
+	pLabel->setTextFormat(Qt::AutoText);
+	pLabel->setText(m_slLabelTexts.at(kind));
+	pLabel->setToolTip(QString());
+}
+
+/**
+ * Shows a tool that failed its check: marks it and adds its error in red.
+ * @param	res	The outcome of its check
+ */
+void PrefFrontend::showFailure(const BaseTool::Result& res)
+{
+	markTool(res.kind, res.status);
+	addLine(i18n("%1: %2", BaseTool::toolName(res.kind), res.sError), res.kind);
+}
+
+/**
+ * Removes the mark of a tool and its error (see showFailure()), when its field
+ * is edited. The other lines stay.
+ * @param	kind	The tool
+ */
+void PrefFrontend::removeFailure(BaseTool::Kind kind)
+{
+	QList<std::pair<QString, int>> listLines;
+	bool bFound = false;
+
+	clearMark(kind);
+
+	// Keep the other lines, with their colours
+	for (QTextBlock block = m_pScriptText->document()->begin(); block.isValid();
+		block = block.next()) {
+		if (block.userState() == int(kind))
+			bFound = true;
+		else
+			listLines.append({block.text(), block.userState()});
+	}
+	if (!bFound)
+		return;
+
+	m_pScriptText->clear();
+	for (const auto& line : std::as_const(listLines))
+		addLine(line.first, line.second);
+	qCDebug(lcPrefs) << BaseTool::toolName(kind) << "error removed after an edit";
+}
+
+/**
+ * Adds a line to the text area.
+ * @param	sLine		The text
+ * @param	nFailedKind	(Optional) The tool whose error the line is, shown in
+ *						red; -1 (default) for a line in the normal colour
+ */
+void PrefFrontend::addLine(const QString& sLine, int nFailedKind)
+{
+	QTextCursor cursor(m_pScriptText->document());
+	QTextCharFormat format;
+
+	if (nFailedKind >= 0)
+		format.setForeground(QColor(Qt::red));
+
+	cursor.movePosition(QTextCursor::End);
+	if (!m_pScriptText->document()->isEmpty())
+		cursor.insertBlock(QTextBlockFormat(), format);
+	cursor.insertText(sLine, format);
+	cursor.block().setUserState(nFailedKind);
+}

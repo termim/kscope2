@@ -173,37 +173,4 @@ private:
 	bool run(const QStringList&);
 };
 
-class CscopeVerifier : public QObject
-{
-	Q_OBJECT
-	
-public:
-	CscopeVerifier() : m_bResult(false), m_nArgs(0) {}
-	
-	void verify(const QString& sCscopePath);
-	
-signals:
-	/**
-	 * The check ended.
-	 * @param	bResult	true if cscope works, false otherwise
-	 * @param	nArgs	The supported options (CscopeTool::Options)
-	 */
-	void done(bool bResult, uint nArgs);
-
-	/**
-	 * The kscope_config script could not be run, so nothing is known about
-	 * cscope. Emitted instead of done().
-	 */
-	void notRun();
-	
-private:
-	bool m_bResult;
-	uint m_nArgs;
-	
-private slots:
-	void slotConfigResult(uint, const QString&);
-	void slotFinished();
-	void slotNotRun();
-};
-
 #endif

@@ -32,8 +32,7 @@
 #include <QStringList>
 
 /**
- * Finds the files that are installed with KScope (the handbook and the
- * kscope_config script).
+ * Finds the files that are installed with KScope (the handbook).
  */
 namespace DataFiles
 {

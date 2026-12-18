@@ -29,12 +29,18 @@
 #ifndef PREFFRONTENDDLG_H
 #define PREFFRONTENDDLG_H
 
+#include <memory>
+#include <QStringList>
 #include <QWidget>
+#include "frontends/basetool.h"
 #include "ui_preffrontendlayout.h"
 
 /**
  * A widget for setting the paths to various programmes to which KScope
  * provides a front-end.
+ * Guess and the check on OK verify the programmes (BaseTool::verify()); a tool
+ * that fails gets a red cross with a tooltip on its label, and its error in red
+ * in the text area.
  * @author Elad Lahav
  */
 
@@ -48,6 +54,14 @@ public:
 
 	void load();
 	void apply();
+	bool verifyTools();
+	void showResults(const QList<BaseTool::Result>& listResults);
+
+	/**
+	 * @return	The outcome of the last verifyTools(), one per tool in the order
+	 *			of BaseTool::Kind; empty before it
+	 */
+	const QList<BaseTool::Result>& results() const { return m_listResults; }
 	
 signals:
 	/**
@@ -56,10 +70,25 @@ signals:
 	 */
 	void modified();
 	
+private:
+	/** The texts of the labels of the three fields, without a mark, in the
+		order of BaseTool::Kind. */
+	QStringList m_slLabelTexts;
+
+	/** The outcome of the last verifyTools(). */
+	QList<BaseTool::Result> m_listResults;
+
+	static std::unique_ptr<BaseTool> newTool(BaseTool::Kind kind);
+	QLabel* toolLabel(BaseTool::Kind kind) const;
+	UrlRequester* toolField(BaseTool::Kind kind) const;
+	void markTool(BaseTool::Kind kind, BaseTool::Status status);
+	void clearMark(BaseTool::Kind kind);
+	void showFailure(const BaseTool::Result& res);
+	void removeFailure(BaseTool::Kind kind);
+	void addLine(const QString& sLine, int nFailedKind = -1);
+
 private slots:
 	void slotGuessPaths();
-	void slotAutoConfigTest(uint);
-	void slotAutoConfigResult(uint, const QString&);
 };
 
 #endif

@@ -58,8 +58,6 @@ public:
 
 	bool run(const QString&);
 	
-	static bool verify(const QString&, QString* pError = nullptr);
-	using BaseTool::verify;
 	static void setExtraArgs(const QString&);
 	static void setProgramPath(const QString&);
 	static QStringList splitShellArgs(const QString&);

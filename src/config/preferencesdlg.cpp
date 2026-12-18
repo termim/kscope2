@@ -43,8 +43,6 @@
 #include "config/preffont.h"
 #include "config/preffrontend.h"
 #include "config/prefopt.h"
-#include "frontends/ctagstool.h"
-#include "frontends/dottool.h"
 
 Q_LOGGING_CATEGORY(lcPrefs, "kscope.config.prefs", QtInfoMsg)
 
@@ -217,26 +215,42 @@ bool PreferencesDlg::updateConfig()
 }
 
 /**
- * Tests whether the paths set for Ctags and Dot lead to executables.
- * Cscope is verified by a different process (KScope, after the dialogue
- * closes).
- * @return	true if both paths are valid, false otherwise (the user was told,
- *			and the programmes page is shown)
+ * Checks the programmes of Cscope, Ctags and Dot, with the paths as they are
+ * typed; an empty field is looked up in PATH (see PrefFrontend::verifyTools()).
+ * @return	true if all three pass, false otherwise (the programmes page is shown
+ *			with the failed tools marked)
  */
 bool PreferencesDlg::verifyPaths()
 {
-	QString sError;
+	if (m_pPrefFrontend->verifyTools())
+		return true;
 
-	// The back-ends report the problem; the dialogue shows it
-	if (!CtagsTool::verify(m_pPrefFrontend->m_pCtagsURL->url(), &sError) ||
-		!DotTool::verify(m_pPrefFrontend->m_pDotURL->url(), &sError)) {
-		qCDebug(lcPrefs) << "path check failed:" << sError;
-		m_pPageList->setCurrentRow(Frontend);
-		QMessageBox::critical(this, i18n("Preferences"), sError);
-		return false;
-	}
+	qCDebug(lcPrefs) << "OK/Apply refused: a programme failed its check";
+	m_pPageList->setCurrentRow(Frontend);
+	return false;
+}
 
-	return true;
+/**
+ * Shows the programmes page with the tools that failed a check marked, as after
+ * a refused OK. The programmes are not checked again: the outcome comes from the
+ * check at start-up, of the saved paths, which the fields hold. Called before the
+ * dialogue is shown.
+ * @param	listResults	The outcome of that check, one per tool
+ */
+void PreferencesDlg::showToolFailures(const QList<BaseTool::Result>& listResults)
+{
+	m_pPrefFrontend->showResults(listResults);
+	qCDebug(lcPrefs) << "failed tools shown";
+	m_pPageList->setCurrentRow(Frontend);
+}
+
+/**
+ * @return	The outcome of the check of the programmes on the last OK or Apply,
+ *			one per tool in the order of BaseTool::Kind (see applyPref())
+ */
+const QList<BaseTool::Result>& PreferencesDlg::toolResults() const
+{
+	return m_pPrefFrontend->results();
 }
 
 /**

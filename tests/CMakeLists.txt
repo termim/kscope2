@@ -4,8 +4,9 @@
 # them (tst_i18n sets its languages itself).
 set(_test_env "QT_FORCE_STDERR_LOGGING=1" "VERBOSE=0" "LANGUAGE=en_US")
 
-# Regenerates the cscope/ctags/dot/make/kscope_config fixtures and compares them with
-# tests/tooldata/fixtures/. Exit 2 = a required tool is missing -> reported as skipped.
+# Regenerates the cscope/ctags/dot/make fixtures and the output of the checks of the
+# tools, and compares them with tests/tooldata/fixtures/. Exit 2 = a required tool is
+# missing -> reported as skipped.
 add_test(NAME tool-output
          COMMAND ${PROJECT_SOURCE_DIR}/tests/tooldata/check-fixtures.sh)
 set_tests_properties(tool-output PROPERTIES
@@ -251,7 +252,7 @@ set_tests_properties(preferences PROPERTIES
     LABELS unit
     ENVIRONMENT "${_test_env};QT_QPA_PLATFORM=offscreen")
 
-# The program finds its script and handbook when it is started from the build directory.
+# The program finds its handbook when it is started from the build directory.
 add_test(NAME build-share
          COMMAND ${PROJECT_SOURCE_DIR}/tests/check-build-share.sh
                  ${PROJECT_BINARY_DIR}/src/share)

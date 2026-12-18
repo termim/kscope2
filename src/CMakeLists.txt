@@ -23,7 +23,7 @@ set(kscope_config_SRCS
     prefopt.cpp)
 set(kscope_frontends_SRCS
     frontend.cpp basetool.cpp cscopetool.cpp ctagstool.cpp dottool.cpp makefrontend.cpp
-    configfrontend.cpp encoder.cpp datafiles.cpp sessionfile.cpp)
+    encoder.cpp datafiles.cpp sessionfile.cpp)
 set(kscope_project_SRCS
     projectbase.cpp project.cpp projectmanager.cpp dirscanner.cpp filelist.cpp
     fileview.cpp newprojectdlg.cpp openprojectdlg.cpp projectfilesdlg.cpp
@@ -144,12 +144,10 @@ target_link_libraries(kscope PRIVATE
     KF6::XmlGui
     KF6::CoreAddons)
 
-# A program started from the build directory finds the kscope_config script and the
-# handbook of the source tree in "share" next to it (src/frontends/datafiles.cpp).
+# A program started from the build directory finds the handbook of the source tree in
+# "share" next to it (src/frontends/datafiles.cpp).
 set(_share ${CMAKE_CURRENT_BINARY_DIR}/share)
-file(MAKE_DIRECTORY ${_share}/kscope ${_share}/doc/kscope)
-file(CREATE_LINK ${CMAKE_CURRENT_SOURCE_DIR}/kscope_config
-     ${_share}/kscope/kscope_config SYMBOLIC)
+file(MAKE_DIRECTORY ${_share}/doc/kscope)
 file(CREATE_LINK ${PROJECT_SOURCE_DIR}/doc/en ${_share}/doc/kscope/handbook SYMBOLIC)
 
 if(NOT KSCOPE_BUILD_APP)
@@ -164,7 +162,6 @@ endif()
 
 # kscopeui.rc and the pictures are embedded (kscope.qrc) and not installed. The
 # application icon is both embedded and installed (for the desktop entry).
-install(PROGRAMS kscope_config DESTINATION ${KDE_INSTALL_DATADIR}/kscope)
 install(FILES io.github.termim.kscope2.desktop DESTINATION ${KDE_INSTALL_APPDIR})
 install(FILES io.github.termim.kscope2.metainfo.xml DESTINATION ${KDE_INSTALL_METAINFODIR})
 # ECM only accepts freedesktop groups ("apps") in the file names.
