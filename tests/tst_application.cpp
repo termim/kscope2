@@ -4792,7 +4792,8 @@ void TestApplication::historyPages()
 }
 
 /**
- * Read-Only Mode changes the open editors and their tabs.
+ * Read-Only Mode changes the open editors and their tabs. Other preferences keep
+ * a file read-only that the user has locked in the editor.
  */
 void TestApplication::readOnlyMode()
 {
@@ -4826,6 +4827,11 @@ void TestApplication::readOnlyMode()
 	QTest::keyClicks(box.editorFocus(), QStringLiteral("x"));
 	QCOMPARE(pDoc->text(), 'x' + sText);
 	pDoc->setModified(false);
+
+	pDoc->setReadWrite(false);
+	setOptions(&context, box.action("options_configure"),
+		[](PrefOpt* pPage) { pPage->m_pTagHlCheck->toggle(); });
+	QVERIFY(!pDoc->isReadWrite());
 }
 
 /**

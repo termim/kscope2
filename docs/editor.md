@@ -115,6 +115,9 @@ settings to static setters ([Settings flow](configuration.md#settings-flow)).
 | `EditorTabs::setIcons(EditorTabIcons)`           | No icons                                                 |
 | `TabWidget::setListIcon(QIcon)`                  | No icon; call it before the first `TabWidget` is created |
 
+`EditorPage::applyPrefs()` makes the document read-only or writable only if that setting
+has changed. Otherwise a file that the user has locked in the editor stays locked.
+
 Changes that the user makes are reported by signals, and `KScope` stores them:
 
 | Signal                                    | Emitted by   | Setting           |

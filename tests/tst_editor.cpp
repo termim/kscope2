@@ -528,6 +528,20 @@ void TestEditor::readOnly()
 		pPage->applyPrefs();
 		QVERIFY(pPage->getDocument()->isReadWrite());
 		QVERIFY(pPage->isWritable());
+
+		// Other preferences keep the mode that the user has set in the editor
+		pPage->getDocument()->setReadWrite(false);
+		EditorPage::setDefaultPrefs({false, false});
+		pPage->applyPrefs();
+		QVERIFY(!pPage->getDocument()->isReadWrite());
+
+		// The read-only preference itself still changes it
+		EditorPage::setDefaultPrefs({true, true});
+		pPage->applyPrefs();
+		QVERIFY(!pPage->getDocument()->isReadWrite());
+		EditorPage::setDefaultPrefs({false, true});
+		pPage->applyPrefs();
+		QVERIFY(pPage->getDocument()->isReadWrite());
 	}
 	{
 		// A file without write permission

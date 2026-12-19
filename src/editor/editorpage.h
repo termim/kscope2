@@ -236,6 +236,9 @@ private:
 	    otherwise. */
 	bool m_bWritable;
 
+	/** The read-only preference that was last applied to the document. */
+	bool m_bReadOnlyMode;
+
 	/** This variable is required in addition to m_pDoc->isModified() so
 		that the modified() signal is emitted only once. */
 	bool m_bModified;

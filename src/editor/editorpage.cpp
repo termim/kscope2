@@ -94,6 +94,7 @@ EditorPage::EditorPage(KTextEditor::Document* pDoc, QMenu* pMenu,
 	m_bNewFile(false),
 	m_sName(""),
 	m_bWritable(true), /* new documents are writable by default */
+	m_bReadOnlyMode(defaultPrefs().bReadOnlyMode),
 	m_bModified(false),
 	m_nLine(0),
 	m_bSaveNewSizes(false)
@@ -105,7 +106,7 @@ EditorPage::EditorPage(KTextEditor::Document* pDoc, QMenu* pMenu,
 	pLayout->setSpacing(0);
 
 	// Set read-only mode, if required
-	if (defaultPrefs().bReadOnlyMode)
+	if (m_bReadOnlyMode)
 		m_pDoc->setReadWrite(false);
 
 	// Create the child widgets
@@ -431,12 +432,19 @@ bool EditorPage::close(bool bForce)
 
 /**
  * Applies any changes to the user preferences concerning an editor window.
+ * The document only changes if the read-only preference has: the user may have
+ * locked it with the command of the editor.
  */
 void EditorPage::applyPrefs()
 {
 	// Determine whether the editor should work in a read-only mode
-	if (m_bWritable)
-		m_pDoc->setReadWrite(!defaultPrefs().bReadOnlyMode);
+	if (m_bReadOnlyMode != defaultPrefs().bReadOnlyMode) {
+		m_bReadOnlyMode = defaultPrefs().bReadOnlyMode;
+		if (m_bWritable)
+			m_pDoc->setReadWrite(!m_bReadOnlyMode);
+		qCDebug(lcEditorPage) << "read-only mode" << m_bReadOnlyMode
+			<< "applied to" << getFilePath();
+	}
 
 	// Apply preferences to the tag list of this window
 	m_pCtagsList->applyPrefs();
@@ -817,7 +825,8 @@ void EditorPage::slotFileOpened()
 	m_bWritable = fi.isWritable();
 
 	// Set read/write or read-only mode
-	m_pDoc->setReadWrite(!defaultPrefs().bReadOnlyMode && m_bWritable);
+	m_bReadOnlyMode = defaultPrefs().bReadOnlyMode;
+	m_pDoc->setReadWrite(!m_bReadOnlyMode && m_bWritable);
 
 	// Refresh the tag list
 	m_pCtagsList->clear();

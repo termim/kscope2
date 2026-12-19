@@ -107,6 +107,8 @@
 * Bug fix: Saving a file that is not the current one no longer changes the title and the
   cursor position of the window
 * Bug fix: After "Save As", the file with the old name can be opened again
+* Bug fix: OK and Apply in the preferences no longer unlock a file that was made read-only
+  in the editor
 * Translation: Chinese, not complete: new and changed messages appear in English
 
 1.6.2 (?)
