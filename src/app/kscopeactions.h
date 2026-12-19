@@ -95,11 +95,18 @@ private:
 	/** The "Show/Hide Tag List" menu command. */
 	QAction* m_pToggleTagListAction = nullptr;
 	
-	QAction* addAction(const QString& sText, const char* szIcon,
-		const char* szShortcut, const char* szName, Group group,
-		bool bToggle = false);
+	QAction* addAction(const QString& sText, const QString& sToolTip,
+		const char* szIcon, const char* szShortcut, const char* szName,
+		Group group, bool bToggle = false);
 	void addDockToggle(QAction* pAction, const QString& sText,
+		const QString& sToolTip, const char* szIcon, const char* szShortcut,
+		const char* szName);
+	void addToCollection(QAction* pAction, const QString& sToolTip,
 		const char* szIcon, const char* szShortcut, const char* szName);
+
+private slots:
+	/** Sets the tooltip of the lock action to what a click will do. */
+	void slotUpdateLockToolTip(bool bLocked);
 };
 
 #endif

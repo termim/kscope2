@@ -1,6 +1,7 @@
 /*
  * tst_mainwindow: Qt Test for the KScope main window: the
- * KF6 XMLGUI file and the actions (names, default shortcuts, project group),
+ * KF6 XMLGUI file and the actions (names, default shortcuts, tooltips, project
+ * group),
  * the dock widgets and their toggles, the saved window layout, the cursor
  * position label, command-line arguments, file drops, the embedded pictures
  * and the open-project dialogue.
@@ -32,9 +33,11 @@
 #include <QSignalSpy>
 #include <QScopeGuard>
 #include <QStatusBar>
+#include <QTabWidget>
 #include <QTemporaryDir>
 #include <QTextBrowser>
 #include <QTimer>
+#include <QToolButton>
 #include <QUrl>
 #include <QXmlStreamReader>
 #include <QtTest>
@@ -160,6 +163,11 @@ private slots:
 	void defaultShortcuts_data();
 	void defaultShortcuts();
 	void noShortcuts();
+	void toolTips_data();
+	void toolTips();
+	void toolTipsDescriptive();
+	void toolBarToolTips();
+	void lockToolTipFollowsState();
 	void projectGroup();
 	void sourceRootFollowsProject();
 	void dockObjectNames();
@@ -410,6 +418,228 @@ void TestMainWindow::noShortcuts()
 		QVERIFY2(pAction->shortcuts().isEmpty(), szName);
 	}
 
+	delete w;
+}
+
+/**
+ * The tooltips of the KScope actions that have no state.
+ */
+void TestMainWindow::toolTips_data()
+{
+	QTest::addColumn<QString>("sName");
+	QTest::addColumn<QString>("sToolTip");
+
+	const QList<std::pair<const char*, const char*>> listRows = {
+		{"file_open_file_from_list", "Move the focus to the file list of the project"},
+		{"file_save_all", "Save all modified files"},
+		{"edit_external_editor",
+			"Open the current file at the cursor line in the external editor"},
+		{"edit_goto_tag", "Move the focus to the tag list of the current file"},
+		{"edit_comp_symbol",
+			"List the symbols that complete the text left of the cursor"},
+		{"project_new", "Create a new project"},
+		{"project_open", "Open an existing project"},
+		{"project_cscope_out", "Open a cscope.out database as a temporary project"},
+		{"project_add_rem_files", "Add source files to the project or remove them"},
+		{"project_properties", "Show and change the properties of the project"},
+		{"project_make", "Open the Build dialogue to build the project"},
+		{"project_remake", "Build the project again with the last command"},
+		{"project_close", "Close the project and all its editor windows"},
+		{"cscope_references", "Find all references to a symbol"},
+		{"cscope_definition", "Find the global definition of a symbol"},
+		{"cscope_called", "Find the functions called by a function"},
+		{"cscope_calling", "Find the functions that call a function"},
+		{"cscope_text", "Find all occurrences of a text"},
+		{"cscope_pattern", "Find all text that matches an egrep pattern"},
+		{"cscope_file", "Find files by name"},
+		{"cscope_including", "Find the files that include a file"},
+		{"cscope_quick_def", "Find the definition of the symbol under the cursor"},
+		{"cscope_call_tree", "Show the call graph of a function"},
+		{"cscope_rebuild", "Rebuild the cscope database of the project"},
+		{"go_prev_result", "Go to the previous result of the current query"},
+		{"go_next_result", "Go to the next result of the current query"},
+		{"go_prev_pos", "Go back to the previous position in the history"},
+		{"go_next_pos", "Go forward to the next position in the history"},
+		{"go_history", "Show the position history in the query window"},
+		{"go_bookmarks", "Show the bookmarks of all open files"},
+		{"view_toggle_tag_list", "Show or hide the tag lists of the editors"},
+		{"view_toggle_filelist_dock", "Show or hide the file list of the project"},
+		{"view_toggle_query_dock", "Show or hide the query window"},
+		{"window_close_all", "Close all editor windows"},
+		{"window_go_left", "Go to the editor tab on the left"},
+		{"window_go_right", "Go to the editor tab on the right"},
+		{"help_welcome", "Show the welcome message of the first start"},
+		{"query_new", "Start a new query on a new page"},
+		{"query_refresh", "Run the query of the current page again"},
+		{"query_close", "Close the current query page"}};
+	QCOMPARE(listRows.size(), 40);
+	for (const auto& row : listRows) {
+		QTest::newRow(row.first) << QString::fromLatin1(row.first)
+			<< QString::fromLatin1(row.second);
+	}
+}
+
+/**
+ * Each KScope action has its tooltip.
+ */
+void TestMainWindow::toolTips()
+{
+	QFETCH(QString, sName);
+	QFETCH(QString, sToolTip);
+	QPointer<KScope> w = new KScope();
+
+	const QAction* pAction = w->actionCollection()->action(sName);
+	QVERIFY(pAction != nullptr);
+	QCOMPARE(pAction->toolTip(), sToolTip);
+	delete w;
+}
+
+/**
+ * The tooltips of all 41 KScope actions are set explicitly and say what the
+ * action does: not Qt's default from the text, no mnemonic, no final full stop
+ * and no shortcut (KXmlGui adds it). The standard actions keep KF6's tooltips.
+ */
+void TestMainWindow::toolTipsDescriptive()
+{
+	QPointer<KScope> w = new KScope();
+	const QStringList slNames = {
+		"file_open_file_from_list", "file_save_all", "edit_external_editor",
+		"edit_goto_tag", "edit_comp_symbol", "project_new", "project_open",
+		"project_cscope_out", "project_add_rem_files", "project_properties",
+		"project_make", "project_remake", "project_close", "cscope_references",
+		"cscope_definition", "cscope_called", "cscope_calling", "cscope_text",
+		"cscope_pattern", "cscope_file", "cscope_including", "cscope_quick_def",
+		"cscope_call_tree", "cscope_rebuild", "go_prev_result",
+		"go_next_result", "go_prev_pos", "go_next_pos", "go_history",
+		"go_bookmarks", "view_toggle_tag_list", "view_toggle_filelist_dock",
+		"view_toggle_query_dock", "window_close_all", "window_go_left",
+		"window_go_right", "help_welcome", "query_new", "query_refresh",
+		"query_toggle_locked", "query_close"};
+
+	// The text of the action as Qt shows it without a tooltip
+	auto plainText = [](const QAction* pAction) {
+		QString sPlain = pAction->text().remove('&');
+		if (sPlain.endsWith(QLatin1String("...")))
+			sPlain.chop(3);
+		else if (sPlain.endsWith(QChar(0x2026)))
+			sPlain.chop(1);
+		return sPlain;
+	};
+
+	QCOMPARE(slNames.size(), 41);
+	for (const QString& sName : slNames) {
+		const QAction* pAction = w->actionCollection()->action(sName);
+		const QByteArray baName = sName.toLatin1();
+		const char* szName = baName.constData();
+		QVERIFY2(pAction != nullptr, szName);
+
+		const QString sToolTip = pAction->toolTip();
+		QVERIFY2(!sToolTip.isEmpty(), szName);
+		QVERIFY2(sToolTip != plainText(pAction), szName);
+		QVERIFY2(!sToolTip.contains('&'), szName);
+		QVERIFY2(!sToolTip.endsWith('.'), szName);
+		if (!pAction->shortcut().isEmpty()) {
+			QVERIFY2(!sToolTip.contains(pAction->shortcut().toString(
+				QKeySequence::NativeText)), szName);
+		}
+	}
+
+	// KF6 gives these standard actions tooltips of their own
+	for (const char* szName : {"file_new", "file_open", "file_close",
+		"file_quit"}) {
+		const QAction* pAction = w->actionCollection()->action(
+			QLatin1String(szName));
+		QVERIFY2(pAction != nullptr, szName);
+		QVERIFY2(!pAction->toolTip().isEmpty() &&
+			pAction->toolTip() != plainText(pAction), szName);
+	}
+
+	delete w;
+}
+
+/**
+ * The buttons of KScope's toolbars show the tooltips of their actions.
+ */
+void TestMainWindow::toolBarToolTips()
+{
+	QPointer<KScope> w = new KScope();
+	int nButtons = 0;
+
+	for (const char* szBar : {"projectToolBar", "navigateToolBar",
+		"queryToolBar", "workspaceToolBar"}) {
+		auto* pBar = w->findChild<KToolBar*>(QLatin1String(szBar));
+		QVERIFY2(pBar != nullptr, szBar);
+		for (QAction* pAction : pBar->actions()) {
+			if (pAction->isSeparator() || pAction->objectName().isEmpty())
+				continue;
+
+			auto* pButton = qobject_cast<QToolButton*>(
+				pBar->widgetForAction(pAction));
+			QVERIFY2(pButton != nullptr, qPrintable(pAction->objectName()));
+			QCOMPARE(pButton->toolTip(), pAction->toolTip());
+			nButtons++;
+		}
+	}
+
+	// 2 + 4 + 6 + 3 actions in kscopeui.rc
+	QCOMPARE(nButtons, 15);
+
+	auto* pBar = w->findChild<KToolBar*>(QStringLiteral("queryToolBar"));
+	QAction* pClose = w->actionCollection()->action(
+		QStringLiteral("query_close"));
+	QVERIFY(pBar != nullptr);
+	QVERIFY(pClose != nullptr);
+	auto* pButton = qobject_cast<QToolButton*>(pBar->widgetForAction(pClose));
+	QVERIFY(pButton != nullptr);
+	QCOMPARE(pButton->toolTip(), QStringLiteral("Close the current query page"));
+	delete w;
+}
+
+/**
+ * The tooltip of Lock/Unlock says what a click does: lock the page while the
+ * action is unchecked, unlock it while it is checked. The toolbar button follows.
+ */
+void TestMainWindow::lockToolTipFollowsState()
+{
+	const QString sLock = QStringLiteral("Lock the current query page");
+	const QString sUnlock = QStringLiteral("Unlock the current query page");
+	QPointer<KScope> w = new KScope();
+
+	QAction* pAction = w->actionCollection()->action(
+		QStringLiteral("query_toggle_locked"));
+	QVERIFY(pAction != nullptr);
+	auto* pBar = w->findChild<KToolBar*>(QStringLiteral("queryToolBar"));
+	QVERIFY(pBar != nullptr);
+	auto* pButton = qobject_cast<QToolButton*>(pBar->widgetForAction(pAction));
+	QVERIFY(pButton != nullptr);
+
+	QVERIFY(!pAction->isChecked());
+	QCOMPARE(pAction->toolTip(), sLock);
+
+	// The query window sets the state when the current page changes
+	pAction->setChecked(true);
+	QCOMPARE(pAction->toolTip(), sUnlock);
+	QCOMPARE(pButton->toolTip(), sUnlock);
+	pAction->setChecked(false);
+	QCOMPARE(pAction->toolTip(), sLock);
+	QCOMPARE(pButton->toolTip(), sLock);
+
+	// No query page exists, so a click locks no page
+	auto* pQueryWidget = w->findChild<QueryWidget*>();
+	QVERIFY(pQueryWidget != nullptr);
+	auto* pTabs = pQueryWidget->findChild<QTabWidget*>(
+		QStringLiteral("m_pQueryTabs"));
+	QVERIFY(pTabs != nullptr);
+	QCOMPARE(pTabs->count(), 0);
+
+	// A click changes the state, and the tooltip with it
+	pAction->setEnabled(true);
+	pAction->trigger();
+	QVERIFY(pAction->isChecked());
+	QCOMPARE(pAction->toolTip(), sUnlock);
+	pAction->trigger();
+	QVERIFY(!pAction->isChecked());
+	QCOMPARE(pAction->toolTip(), sLock);
 	delete w;
 }
 
