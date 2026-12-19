@@ -72,15 +72,17 @@ QString unescape(const QString& sText)
 }
 
 /**
- * Looks up the Chinese translation of a message in po/zh_CN/kscope.po.
+ * Looks up the translation of a message in po/<language>/kscope.po.
  * Only single-line, not fuzzy entries without a context are used, so the test
  * never depends on the exact catalogue layout.
+ * @param	sLang	The language directory under po/
  * @param	sMsgId	The English message
  * @return	The translation, or an empty string if there is none
  */
-QString catalogueTranslation(const QString& sMsgId)
+QString catalogueTranslation(const QString& sLang, const QString& sMsgId)
 {
-	QFile file(QStringLiteral(KSCOPE_SOURCE_DIR "/po/zh_CN/kscope.po"));
+	QFile file(QStringLiteral(KSCOPE_SOURCE_DIR "/po/") + sLang +
+		QStringLiteral("/kscope.po"));
 	if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
 		qWarning() << "cannot read" << file.fileName();
 		return QString();
@@ -117,8 +119,9 @@ QString catalogueTranslation(const QString& sMsgId)
  * Returns the translation of a message, or skips the calling test.
  * @param	sMsgId	The English message
  */
-#define EXPECTED(sVar, sMsgId) \
-	const QString sVar = catalogueTranslation(QStringLiteral(sMsgId)); \
+#define EXPECTED(sVar, sLang, sMsgId) \
+	const QString sVar = catalogueTranslation(QStringLiteral(sLang), \
+		QStringLiteral(sMsgId)); \
 	if (sVar.isEmpty()) \
 		QSKIP("no translation for " sMsgId)
 
@@ -138,6 +141,7 @@ private slots:
 	void sourceString();
 	void formString();
 	void xmlguiMenu();
+	void russianCatalogue();
 	void englishFallback();
 
 private:
@@ -228,7 +232,7 @@ void TestI18n::catalogueAvailable()
  */
 void TestI18n::sourceString()
 {
-	EXPECTED(sExpected, "Call Graph");
+	EXPECTED(sExpected, "zh_CN", "Call Graph");
 
 	qDebug() << "expected" << sExpected << "actual" << i18n("Call Graph");
 	QCOMPARE(i18n("Call Graph"), sExpected);
@@ -239,7 +243,7 @@ void TestI18n::sourceString()
  */
 void TestI18n::formString()
 {
-	EXPECTED(sExpected, "Open Project");
+	EXPECTED(sExpected, "zh_CN", "Open Project");
 	QDialog dlg;
 	Ui::OpenProjectLayout ui;
 
@@ -253,7 +257,7 @@ void TestI18n::formString()
  */
 void TestI18n::xmlguiMenu()
 {
-	EXPECTED(sExpected, "&Project");
+	EXPECTED(sExpected, "zh_CN", "&Project");
 	QPointer<KScope> w = new KScope();
 	QStringList slTexts;
 	bool bFound = false;
@@ -267,6 +271,24 @@ void TestI18n::xmlguiMenu()
 	qDebug() << "expected" << sExpected << "menus" << slTexts;
 	delete w;
 	QVERIFY(bFound);
+}
+
+/**
+ * The Russian catalogue is found and used by i18n().
+ */
+void TestI18n::russianCatalogue()
+{
+	QVERIFY2(QFile::exists(QStringLiteral(KSCOPE_SOURCE_DIR "/po/ru/kscope.po")),
+		"po/ru/kscope.po is missing");
+	QVERIFY(KLocalizedString::availableDomainTranslations("kscope")
+		.contains(QStringLiteral("ru")));
+	EXPECTED(sExpected, "ru", "Call Graph");
+
+	KLocalizedString::setLanguages({QStringLiteral("ru")});
+	const QString sActual = i18n("Call Graph");
+	KLocalizedString::setLanguages({QStringLiteral("zh_CN")});
+	qDebug() << "expected" << sExpected << "actual" << sActual;
+	QCOMPARE(sActual, sExpected);
 }
 
 /**
