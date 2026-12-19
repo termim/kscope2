@@ -227,6 +227,17 @@ set_tests_properties(editortabs PROPERTIES
     LABELS unit
     ENVIRONMENT "${_test_env};QT_QPA_PLATFORM=offscreen")
 
+# The editor theme as the look of the windows (src/editor/editortheme.cpp,
+# src/app/apptheme.cpp), with the themes of the installed KTextEditor
+add_executable(tst_theme tst_theme.cpp)
+set_target_properties(tst_theme PROPERTIES AUTOMOC ON)
+target_include_directories(tst_theme PRIVATE ${PROJECT_SOURCE_DIR}/src)
+target_link_libraries(tst_theme PRIVATE kscope_core Qt6::Test KF6::TextEditor)
+add_test(NAME theme COMMAND tst_theme)
+set_tests_properties(theme PROPERTIES
+    LABELS unit
+    ENVIRONMENT "${_test_env};QT_QPA_PLATFORM=offscreen")
+
 # KScopeConfig, against the kscoperc fixtures of KDE 3
 add_executable(tst_kscopeconfig tst_kscopeconfig.cpp cfgcase.cpp)
 set_target_properties(tst_kscopeconfig PROPERTIES AUTOMOC ON)

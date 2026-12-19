@@ -17,7 +17,7 @@ set(kscope_app_SRCS
     kscope.cpp kscopeactions.cpp kscopepixmaps.cpp tabwidget.cpp
     searchlist.cpp progressdlg.cpp
     historycombo.cpp urlrequester.cpp pathcompleter.cpp welcomedlg.cpp
-    handbookdlg.cpp imageviewerdlg.cpp loaderrordlg.cpp)
+    handbookdlg.cpp imageviewerdlg.cpp loaderrordlg.cpp apptheme.cpp)
 set(kscope_config_SRCS
     kscopeconfig.cpp preferencesdlg.cpp prefcolor.cpp preffont.cpp preffrontend.cpp
     prefopt.cpp)
@@ -38,7 +38,7 @@ set(kscope_calltree_SRCS
     graphedge.cpp graphprefdlg.cpp)
 set(kscope_editor_SRCS
     editormanager.cpp editortabs.cpp editorpage.cpp ctagslist.cpp symbolcompletion.cpp
-    bookmarksdlg.cpp imagepage.cpp)
+    bookmarksdlg.cpp imagepage.cpp editortheme.cpp)
 set(kscope_make_SRCS
     makedlg.cpp)
 
