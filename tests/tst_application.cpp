@@ -424,6 +424,11 @@ void chooseFile(QObject* pContext, const QString& sPath,
 		if (pStart != nullptr)
 			*pStart = pDlg->directory().absolutePath();
 
+		// The name field completes a typed name in the directory of the
+		// dialogue: a file with the same name there, such as a cscope.out in
+		// the home directory, would be selected, too
+		pDlg->setDirectory(QFileInfo(sPath).absolutePath());
+
 		// selectFile() leaves the name alone while it has the focus. A file
 		// selected in the list, such as the old name in Save As, would win
 		// over the name
