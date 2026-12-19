@@ -63,6 +63,7 @@ kscope/
 | src/app/kscope.h/.cpp              | Main window (`KXmlGuiWindow`, `QDockWidget`s), connects all parts           |
 | src/app/kscopeactions.h/.cpp       | Menu and toolbar `QAction`s in the XMLGUI action collection                 |
 | src/app/kscopepixmaps.h/.cpp       | Embedded pictures (`kscope.qrc`) and theme icons                            |
+| src/app/apptheme.h/.cpp            | Colours of all windows from the editor theme: palette, KDE colour scheme    |
 | src/query/querywidget.h/.cpp       | Query window: query pages on tabs, page menu, lock and close                |
 | src/frontends/frontend.h/.cpp      | `QProcess`-based base class of the tool front-ends                          |
 | src/frontends/basetool.h/.cpp      | Base of cscope, ctags, dot: checks of the programs, availability            |
@@ -77,7 +78,7 @@ kscope/
 | src/query/cscopemsgdlg.h/.cpp      | Shows all other messages of Cscope                                          |
 | src/config/kscopeconfig.h/.cpp     | Global configuration (`Config()` accessor)                                  |
 | src/config/configutil.h            | `syncConfig()`: writes a KConfig file, for all KConfig versions             |
-| src/config/preferencesdlg.h/.cpp   | Preferences dialogue with four pages                                        |
+| src/config/preferencesdlg.h/.cpp   | Preferences dialogue with three pages                                       |
 | src/app/urlrequester.h/.cpp        | Path field with a file dialogue button                                      |
 | src/app/pathcompleter.h/.cpp       | Completion list of the path fields                                          |
 | src/app/historycombo.h/.cpp        | Combo box with a history                                                    |
@@ -85,6 +86,7 @@ kscope/
 | src/calltree/graphwidget.h/.cpp    | Call-graph view on `QGraphicsView`, layout by dot                           |
 | src/editor/editortabs.h/.cpp       | Editor tab widget, Window menu, bookmarks                                   |
 | src/editor/editorpage.h/.cpp       | One KTextEditor document + view with its tag list                           |
+| src/editor/editortheme.h/.cpp      | Reads the colour theme of KTextEditor, tells when it changes                |
 | src/editor/imagepage.h/.cpp        | One image, read only, in an editor tab                                      |
 | src/app/handbookdlg.h/.cpp         | Handbook viewer for Help > KScope Handbook                                  |
 | src/app/imageviewerdlg.h/.cpp      | Asks which program should open images                                       |

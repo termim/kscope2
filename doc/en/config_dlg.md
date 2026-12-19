@@ -63,32 +63,25 @@ database, without Ctags no tag lists, and without Dot no call graphs. An action 
 such a programme tells you "Configure Cscope first: Settings > Configure KScope >
 Programmes." (for Ctags and Dot only once).
 
-## The Colours Page
-
-![The Colours page](pref_clrs.png)
-
-The Colours page allows you to configure KScope to look the way you want it to, by changing the foreground and background colours of some of KScope's GUI elements. The elements that can be modified are:
-
-- The project's file list (to the right of the editing area)
-- The editor's symbol (or tag) list (to the left of each editor window)
-- The query results window
-- The call graph's background and nodes
-
-To change the colour of a GUI element, double-click over the element's entry in the list (or select this element and click Enter).
-
-> **Note:** The editor's own colours are determined by the settings of the embedded editor, and are not controlled by KScope.
-
 ## The Fonts Page
 
 ![The Fonts page](pref_fonts.png)
 
-The Fonts page allows you to determine the fonts used by any of KScope's windows (see [The Colours Page](#the-colours-page) section for a description of these windows.)
+The Fonts page sets the fonts of these windows:
 
-To change the colour of a GUI element, double-click over the element's entry in the list (or select this element and click Enter).
+- The project's file list (to the right of the editing area)
+- The editor's symbol (or tag) list (to the left of each editor window)
+- The query results window
+- The nodes of the call graph
 
-> **Note:** As with the colour scheme, the fonts used by the embedded editor are not
-> determined by KScope. The Make dialogue shows its output in the fixed-width font of the
-> desktop.
+To change the font of a window, double-click its entry in the list, or select the entry
+and press Enter.
+
+> **Note:** The font of the embedded editor is set in the settings of the editor. The
+> Make dialogue shows its output in the fixed-width font of the desktop.
+
+The colours of these windows are those of the editor, see
+[The Colour Theme](editing.md#the-colour-theme).
 
 ## The Options Page
 

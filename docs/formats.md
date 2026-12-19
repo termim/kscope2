@@ -98,7 +98,6 @@ only an editor can write:
 | Int, unsigned                         | Text gives the default, and so does a negative number for an unsigned value                                                                            |
 | Int list `150,650`                    | An item that is not a number gives 0                                                                                                                   |
 | `$HOME/x`                             | Not expanded                                                                                                                                           |
-| Colour `16,32,48`, `#102030` or `red` | Written as `R,G,B`                                                                                                                                     |
 | Font `Sans Serif,9,-1,5,75,0,0,0,0,0` | The form of `QFont::toString()`. Files of KScope 1.6 have the ten fields of Qt 3, with other numbers for the weight (75 is bold), which Qt understands |
 
 KScope adds these rules:
@@ -107,8 +106,6 @@ KScope adds these rules:
   string and split; empty parts are dropped.
 - Empty entries are dropped from the lists of the session (`,/a.c:1:2`, `q1,`) and from
   `Recent`.
-- A colour that cannot be used, such as `invalid`, `#zzzzzz`, `300,0,0` or an empty value,
-  gives the default.
 - A damaged font has no check of its own: Qt uses what it understands, or the font of the
   application.
 
@@ -150,7 +147,7 @@ describes how the settings of KScope 1.6 are taken over. Values follow the
 | `Geometry`      | `ShowTagList`                               | bool     | `true`              | Show the tag list beside the editor                                                     |
 | `Geometry`      | `Editor`                                    | int list | `200,800`           | Widths of the tag list and the editor                                                   |
 | `Projects`      | `Recent`                                    | list     | empty               | Recent project directories and `cscope.out` files, newest first                         |
-| `Colors`        | see below                                   | colour   | see below           | Colours of lists and graphs                                                             |
+| `Colors`        |                                             |          |                     | Colours of KScope 1.6; not used and kept as they are                                    |
 | `Fonts`         | `FileList`, `TagList`, `QueryList`, `Graph` | font     | System font         | Written only if a font was changed                                                      |
 | `Options`       | `CtagSortOrder`                             | enum     | 0                   | Sorting of the tag list: 0 and 1 by name, 2 and 3 by line, 4 and 5 by type, up and down |
 | `Options`       | `ReadOnlyMode`                              | bool     | `false`             | Open files read-only                                                                    |
@@ -174,16 +171,9 @@ describes how the settings of KScope 1.6 are taken over. Values follow the
 | `Workspace`     | `Qt6State`                                  | base64   | empty               | Layout of the docks                                                                     |
 | `Qt6MainWindow` |                                             |          |                     | Written by KDE Frameworks: toolbar, menu bar, status bar                                |
 
-Colours are black on white, except for graphs:
-
-| Key                                            | Default   |
-|------------------------------------------------|-----------|
-| `FileListFore`, `TagListFore`, `QueryListFore` | black     |
-| `FileListBack`, `TagListBack`, `QueryListBack` | white     |
-| `GraphBack`                                    | `#c0c0c0` |
-| `GraphNode`                                    | `#c0ff80` |
-| `GraphText`                                    | black     |
-| `GraphMultiCall`                               | `#ff8000` |
+KTextEditor keeps its settings in the same file, in groups that start with `KTextEditor`.
+The [colours of all windows](main-window.md#colour-theme) come from the theme in
+`KTextEditor Renderer`. KScope only reads the key `Auto Color Theme Selection` of it.
 
 ## 4. Saved query pages
 
@@ -334,7 +324,7 @@ the tree of calling functions and the graph:
   a file is read.
 - The node of several calls that are not shown has a name such as `00a1`: 0 and three
   hexadecimal digits. Its calls have neither file, line nor text.
-- Colours, font and orientation come from the settings.
+- Colours come from the theme of the editor, font and orientation from the settings.
 
 Save As writes the graph for [dot](#63-dot), without the information about the calls.
 KScope does not read such files.

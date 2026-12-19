@@ -7,6 +7,7 @@ KScope embeds KTextEditor, the editor component of Kate.
 | `EditorTabs`       | The tabs with the open files, the Window menu, bookmarks of all files           |
 | `EditorPage`       | One file: a KTextEditor document and view with the tag list beside it           |
 | `EditorManager`    | Creates and deletes the documents                                               |
+| `EditorTheme`      | Reads the colour theme of the editor, for all windows                           |
 | `ImagePage`        | One image, read only, on a tab of its own                                       |
 | `SymbolCompletion` | Completes symbols with a cscope query                                           |
 | `TabWidget`        | A `QTabWidget` with a button that lists the tabs; also used by the query window |
@@ -79,6 +80,28 @@ finished.
 - `EditorPage` must create the model **after** the view. The model is then deleted last;
   otherwise the view disconnects from an object that no longer exists and crashes.
 
+## Colour theme
+
+`EditorTheme` (`src/editor/editortheme.h`) is the only class that asks KTextEditor for the
+theme. `colors()` returns the `ThemeColors` that were read last. `AppTheme` makes the
+[colours of the windows](main-window.md#colour-theme) from them.
+
+- KTextEditor stores the theme and restores it at start-up. KScope stores nothing.
+- `changed()` is emitted if any colour, the name or the automatic selection has changed.
+  `Editor::configChanged()`, to which the class listens, is emitted for other settings,
+  too, twice for a new theme, and with a delay.
+- `refresh()` reads the theme again without a signal. With automatic selection
+  KTextEditor selects a theme for each new palette, but tells so only later.
+- The class looks up the key `Auto Color Theme Selection` in the settings of KTextEditor,
+  as there is no public function for it. If the key is missing, the selection is
+  automatic.
+- Colours with transparency are mixed with the background. If the theme leaves a colour
+  out, another colour of the theme replaces it.
+- The theme that is chosen for one view (View > Editor Color Theme) is not read. It
+  applies to this editor only.
+- `showConfigDialog()` opens the settings of the editor while no editor is open
+  ([menu entry](main-window.md#actions)).
+
 ## Settings
 
 These classes do not read the configuration. `KScope::applyViewSettings()` passes the
@@ -102,14 +125,15 @@ Changes that the user makes are reported by signals, and `KScope` stores them:
 
 ## Logging
 
-| Category                   | Messages                                                   |
-|----------------------------|------------------------------------------------------------|
-| `kscope.editor.manager`    | Documents created and removed; no editor component         |
-| `kscope.editor.page`       | Open, save and close, bookmarks, layout, cursor, tab width |
-| `kscope.editor.tabs`       | Pages, paths, tab menu, moves, closing, bookmarks, menus   |
-| `kscope.editor.completion` | Queries, filtering, insertion, automatic completion        |
-| `kscope.editor.image`      | Images loaded, files that cannot be read                   |
-| `kscope.app.tabwidget`     | List button, drags with Ctrl, scrolling to a moved tab     |
+| Category                   | Messages                                                       |
+|----------------------------|----------------------------------------------------------------|
+| `kscope.editor.manager`    | Documents created and removed; no editor component             |
+| `kscope.editor.page`       | Open, save and close, bookmarks, layout, cursor, tab width     |
+| `kscope.editor.tabs`       | Pages, paths, tab menu, moves, closing, bookmarks, menus       |
+| `kscope.editor.completion` | Queries, filtering, insertion, automatic completion            |
+| `kscope.editor.image`      | Images loaded, files that cannot be read                       |
+| `kscope.editor.theme`      | Theme at start-up, new themes, skipped changes of the settings |
+| `kscope.app.tabwidget`     | List button, drags with Ctrl, scrolling to a moved tab         |
 
 The text of documents is never logged.
 
@@ -120,7 +144,8 @@ The text of documents is never logged.
 | `editor`     | `tests/tst_editor.cpp`     | Documents, positions, bookmarks, read-only mode, saving, tag list, context menu, completion, drops                                               |
 | `editortabs` | `tests/tst_editortabs.cpp` | Tab list, dragging, tab menu and its icons, scrolling to a moved tab, captions and icons, Window menu, closing, saving, bookmarks, drops, images |
 
-Both use real KTextEditor documents. `tests/fixtures/fake-ctags.sh` stands in for ctags
+Both use real KTextEditor documents. The theme has a test of its own, `theme`
+([main window](main-window.md#tests)). `tests/fixtures/fake-ctags.sh` stands in for ctags
 and prints the file named by `KSCOPE_FAKE_CTAGS_OUT`. Completion queries run
 `fake-cscope.sh` on the files in `tests/fixtures/editor/`. The fakes also answer the
 [checks of the tools](front-ends.md#checks-of-the-tools). The tests make the tools

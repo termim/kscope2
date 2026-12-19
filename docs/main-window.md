@@ -5,6 +5,7 @@
 | `KScope`                  | The main window, a `KXmlGuiWindow`; connects all other parts |
 | `KScopeActions`           | The actions of the menus and the toolbar                     |
 | `KScopePixmaps`           | KScope's own pictures, and icons of the icon theme           |
+| `AppTheme`                | Gives all windows the colours of the editor theme            |
 | `QueryWidget`, `FileView` | The contents of the two docks                                |
 | `OpenProjectDlg`          | Opens a project or removes it from the recent projects       |
 | `src/kscopeui.rc`         | The structure of the menus and the toolbar                   |
@@ -63,8 +64,52 @@ tooltip is logged as a warning.
   checked state when the current page changes, so the tooltip follows it.
 - `view_toggle_tag_list` reacts to `triggered`, not to `toggled`: its state is set from
   the configuration at start-up, which must not toggle the tag list again.
+- `options_configure_editor` (Settings > Configure Editor) is shown only while the menus
+  of no editor are merged, as each editor brings the same entry.
+  `KScope::updateConfigureEditor()` decides it when the current editor changes. Both
+  entries open the same dialogue. The entry of the editor also gets the shortcut that the
+  user has set for the one of KScope, as hidden actions do not react to shortcuts.
 - The query page menu also opens where there is no page. It then disables all actions
   except `query_new` while it is open.
+
+## Colour theme
+
+All windows have the colours of the [editor theme](editor.md#colour-theme). `AppTheme`
+(`src/app/apptheme.h`) applies them:
+
+1. The constructor of `KScope` creates `EditorTheme` and `AppTheme` after the settings
+   were loaded and before any widget with colours. KTextEditor may create `kscoperc`,
+   and the settings of KScope 1.6 are copied only if that file does not exist.
+2. `AppTheme::apply()` sets the palette of the application and a KDE colour scheme. With
+   automatic selection it restores the colours of the desktop instead.
+3. `KScope::applyViewSettings()` passes the colours to the lists and graphs, whose
+   palettes do not follow the application.
+4. `EditorTheme::changed()` calls `KScope::slotThemeChanged()`, which does steps 2 and 3
+   again and updates the open views. It calls `EditorTheme::refresh()` between them: once
+   the colours of the desktop are back, the automatic selection has another theme. The
+   preferences are not applied, so the tools are not checked again. Of the editor pages
+   only the tag lists change (`EditorTabs::applyTagListPrefs()`).
+
+- **Colour scheme.** The Breeze style draws menu bars and toolbars with the KDE colour
+  scheme, not with the palette. `AppTheme` writes one to a temporary directory and names
+  it in the property `KDE_COLOR_SCHEME_PATH` of the application. The property is set
+  before the palette, because widgets read the scheme when the palette changes. Each
+  theme gets a new file name, as KConfig keeps the contents of a file that it has read.
+- **Contrast.** `AppTheme` corrects fill colours and selected text until the contrast with
+  the text is at least 4.5 (WCAG 2, level AA), as far as the theme allows it.
+- **Own colours.** A widget that sets colours itself must use its palette and follow
+  `QEvent::PaletteChange`, as `HandbookDlg` and `MakeDlg` do: a `QTextBrowser` gives links
+  their colour when the text is added. `MakeDlg` has two greens and two reds for the
+  result, for light and for dark backgrounds.
+- **Progress bars** have the selection colour (`QPalette::Accent`), as editor themes have
+  no colour for them.
+- **Icons** are drawn in the colours of the theme only with the KDE platform theme of Qt.
+  Other desktops show them as they are, so dark icons are hard to see on a dark theme.
+- **Toolbar arrows.** Breeze and Fusion make the arrow at the end of a long toolbar once,
+  in the colours of the desktop at the start of the program. So it is hard to see if the
+  theme is dark and the desktop light, or the other way round.
+- `AppTheme` must live as long as the windows. Its destructor restores the colours and
+  deletes the scheme.
 
 ## Saved state
 
@@ -264,25 +309,27 @@ is nothing to change, and calls `Project::updateFileList()` after OK.
 |-----------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `kscope.app`          | Menus built, dock layout restored or default, session restored, saved pages that were not restored or not reported, files opened as image or in an editor, image program and folders opened, steps of opening a project, start and result of the check of the file list and of Update Directory, files that a cscope run did not find, results of the checks of the tools, refused actions, skipped automatic builds and waiting messages |
 | `kscope.app.actions`  | Actions created, state of the action groups                                                                                                                                                                                                                                                                                                                                                                                               |
+| `kscope.app.theme`    | Themes applied, colours of the desktop restored, corrected colours, colour schemes written or not written                                                                                                                                                                                                                                                                                                                                 |
 | `kscope.app.pixmaps`  | Pictures and icons loaded, missing icons                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `kscope.app.main`     | Command line, languages, last project                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `kscope.project.open` | Recent projects listed and removed                                                                                                                                                                                                                                                                                                                                                                                                        |
 
 ## Tests
 
-| Test          | Source                      | Checks                                                                                                                                                                                                                                                                                                                      |
-|---------------|-----------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `mainwindow`  | `tests/tst_mainwindow.cpp`  | Menus, actions, shortcuts, tooltips, docks, saved layout, command line, drops, icons, external editor, handbook                                                                                                                                                                                                             |
-| `application` | `tests/tst_application.cpp` | The whole program on the sample project with the real cscope, ctags, dot and make: queries, call graphs, editor, images, make, sessions, projects, the steps of opening a project, missing files reported by cscope, the menu of the file tree, start-up with failed tools, actions and automatic runs of unavailable tools |
+| Test          | Source                      | Checks                                                                                                                                                                                                                                                                                                                                                |
+|---------------|-----------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `mainwindow`  | `tests/tst_mainwindow.cpp`  | Menus, actions, shortcuts, tooltips, docks, saved layout, command line, drops, icons, external editor, handbook                                                                                                                                                                                                                                       |
+| `application` | `tests/tst_application.cpp` | The whole program on the sample project with the real cscope, ctags, dot and make: queries, call graphs, editor, images, make, sessions, projects, the steps of opening a project, missing files reported by cscope, the menu of the file tree, start-up with failed tools, actions and automatic runs of unavailable tools, the theme in all windows |
+| `theme`       | `tests/tst_theme.cpp`       | Reading the theme of the editor, the signal, palette, colour scheme and contrast for all installed themes                                                                                                                                                                                                                                             |
 
-Both start with an own `kscoperc` and own `XDG_*` directories, and delete the saved window
-state after each test. Otherwise a layout from an earlier test would hide docks in the
-next one. `application` is skipped if cscope or ctags is missing. Without dot, it uses
-`tests/fixtures/fake-dot.sh`, so that the start-up check passes, and skips the tests that
-draw graphs.
+`mainwindow` and `application` start with an own `kscoperc` and own `XDG_*` directories,
+and delete the saved window state after each test. Otherwise a layout from an earlier test
+would hide docks in the next one. `application` is skipped if cscope or ctags is missing.
+Without dot, it uses `tests/fixtures/fake-dot.sh`, so that the start-up check passes, and
+skips the tests that draw graphs.
 
 ## See also
 
 - [Configuration](configuration.md): settings and their flow
-- [Editor](editor.md): the tabs, the context menu and drops
+- [Editor](editor.md): the tabs, the context menu, drops and the theme
 - [Translations and packaging](packaging.md): the handbook and the desktop entry

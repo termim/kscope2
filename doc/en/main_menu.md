@@ -53,6 +53,9 @@ Other file operations such as **Save** and **Print** are not integral KScope act
   Shows or hides the tag lists attached to the editor windows. Dragging the divider
   between a tag list and its editor changes their widths, but does not hide them.
 
+While an editor is open, this menu also has the commands of the editor. One of them is
+**View → Editor Color Theme**, which changes the colours of the current editor only.
+
 ## The Project Menu
 
 - **Project → New...**
@@ -215,7 +218,10 @@ This menu displays the full path of each file edited in an open window. Clicking
 
   Displays the KScope configuration dialogue
 
-A menu item to configure the embedded editor may also appear under this menu.
+- **Settings → Configure Editor...**
+
+  Displays the settings of the embedded editor. Its **Color Themes** page also sets the
+  [colours of all windows](editing.md#the-colour-theme) of KScope.
 
 ## The Help Menu
 

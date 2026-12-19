@@ -8,6 +8,8 @@ and KDE 3 to Qt 6 and KDE Frameworks 6.
 - Projects of KScope 1.6 open with their files and bookmarks, but without their locked
   queries, history pages and call trees. Your settings are copied on the first start.
   Window layout, toolbars and changed shortcuts start with the defaults.
+- All windows have the colours of the editor's theme (Settings > Configure Editor). The
+  Colours page of the preferences is gone, and your colours from 1.6 are not used.
 - If your external editor command has quotes around %F, remove them: KScope now quotes
   the file name itself.
 - The build uses CMake; see the file INSTALL.

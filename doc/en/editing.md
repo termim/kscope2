@@ -4,10 +4,28 @@
 
 KScope does not provide its own editor. Instead, it embeds the KTextEditor component of
 KDE Frameworks 6, the editor that Kate and KWrite also use. The editor's own settings,
-such as colours, fonts and indentation, belong to the editor and are not controlled by
-KScope.
+such as fonts and indentation, belong to the editor and are not controlled by KScope.
 
 In any matter related to operating or configuring the editor, please refer to the manual of the editor itself.
+
+## The Colour Theme
+
+All windows of KScope have the colours of the editor's colour theme: the menus, the
+lists, the query results, the call graphs, the dialogues and this handbook. To choose a
+theme, use **Settings → Configure Editor...**, open the **Color Themes** page and select
+the theme on its **Default Theme** tab. The windows change when you click **OK** or
+**Apply**. KScope remembers the theme.
+
+- With automatic selection, the first entry of the list, KScope keeps the colours of the
+  desktop, and the editor uses a theme that fits them. This is the default.
+- **View → Editor Color Theme** changes the colours of the current editor only, until its
+  file is closed. The other editors and windows keep theirs.
+- Icons get the colours of a theme only if Qt uses the settings of the KDE desktop, as it
+  does in a Plasma session. On other desktops the icons keep the colours of the icon
+  theme, and dark icons are hard to see on a dark theme. Choose a theme that is as light
+  or as dark as your desktop there.
+- The arrow at the end of a toolbar that is too long for the window always keeps the
+  colour of the desktop.
 
 ## Opening Files for Editing
 

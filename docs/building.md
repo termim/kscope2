@@ -68,7 +68,7 @@ KScope links these libraries of five KDE frameworks directly:
 |-------------------|--------------------------------------------------------|
 | `KF6::TextEditor` | The embedded editor                                    |
 | `KF6::ConfigCore` | `cscope.proj` and `kscoperc`                           |
-| `KF6::ConfigGui`  | Colours and fonts in `kscoperc`                        |
+| `KF6::ConfigGui`  | Fonts in `kscoperc`                                    |
 | `KF6::I18n`       | `i18n()` and the gettext catalogues in `po/`           |
 | `KF6::XmlGui`     | `KXmlGuiWindow`, `kscopeui.rc`, the shortcuts dialogue |
 | `KF6::CoreAddons` | `KAboutData`, which the Help menu of XmlGui needs      |
@@ -122,6 +122,7 @@ The tests are Qt Tests and scripts in `tests/`. Those that show widgets run on Q
 | `calltree`       | `unit`      | The call tree window, saved call trees, graph preferences                               |
 | `editor`         | `unit`      | Editor pages and symbol completion on a real KTextEditor document                       |
 | `editortabs`     | `unit`      | Tabs, moving them, their menu, Window menu, bookmarks, closing, saving                  |
+| `theme`          | `unit`      | The colour theme of the editor and the colours made from it                             |
 | `kscopeconfig`   | `unit`      | Settings, also those written by KScope 1.6                                              |
 | `preferences`    | `unit`      | The preferences dialogue                                                                |
 | `mainwindow`     | `unit`      | Menus, actions, shortcuts, window state, command line                                   |

@@ -1,6 +1,6 @@
 # Forms and dialogs
 
-KScope has 25 Qt Designer forms, `src/<module>/*.ui`, each in the directory of the class
+KScope has 24 Qt Designer forms, `src/<module>/*.ui`, each in the directory of the class
 that uses it. That class inherits the generated `Ui::` class. The generated `ui_*.h` are
 all in the build directory of `src/`, so they are included without a directory. In a
 form, the header of a custom widget names the module, too:
@@ -29,8 +29,8 @@ XDlg::XDlg(QWidget* pParent) : QDialog(pParent)
 }
 ```
 
-- The base class is that of the form: `QDialog` (17 forms) or `QWidget` (8 forms:
-  `calltree`, `fileview`, `make`, `prefcolor`, `preffont`, `preffrontend`, `prefopt` and
+- The base class is that of the form: `QDialog` (17 forms) or `QWidget` (7 forms:
+  `calltree`, `fileview`, `make`, `preffont`, `preffrontend`, `prefopt` and
   `querywidget`).
 - The `Ui::` class is inherited publicly, because other classes use some widgets of a
   form. For example, `PreferencesDlg` reads `m_pPrefFrontend->m_pCtagsURL`.

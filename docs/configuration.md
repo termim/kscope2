@@ -36,17 +36,21 @@ file. `KScopeConfig::store()` writes the file when the main window is closed.
 ## Values
 
 The values are read and written with the typed functions of KConfig; see
-[Value rules](formats.md#value-rules). Two kinds of values are checked: a number that
-stands for no option, such as `CtagSortOrder=17`, and a colour that cannot be used. Both
-give the default and a warning.
+[Value rules](formats.md#value-rules). A number that stands for no option, such as
+`CtagSortOrder=17`, gives the default and a warning.
+
+KScope has no colours of its own: all windows use the
+[theme of the editor](editor.md#colour-theme). The group `Colors` of older files is
+neither read nor written. The groups `KTextEditor *` belong to the editor, which stores
+its settings and the theme in the same file.
 
 `syncConfig()` in `src/config/configutil.h` writes a file to disk. It hides that the
 function of KConfig for this has another name since version 6.33. `Project` uses it, too.
 
 ## Preferences dialogue
 
-`PreferencesDlg` is a `QDialog` with a list of four pages: `PrefFrontend` (Programmes),
-`PrefColor`, `PrefFont` and `PrefOpt` (Options).
+`PreferencesDlg` is a `QDialog` with a list of three pages: `PrefFrontend` (Programmes),
+`PrefFont` and `PrefOpt` (Options).
 
 - OK and Apply first check Cscope, Ctags and Dot with `PrefFrontend::verifyTools()`
   ([checks](front-ends.md#checks-of-the-tools)). A typed path is checked as it is: if it
@@ -79,17 +83,18 @@ function of KConfig for this has another name since version 6.33. `Project` uses
 
 ## Tests
 
-| Test           | Source                       | Checks                                                                                                                     |
-|----------------|------------------------------|----------------------------------------------------------------------------------------------------------------------------|
-| `kscopeconfig` | `tests/tst_kscopeconfig.cpp` | Native values, files of KScope 1.6, defaults, recent projects, fonts, invalid numbers, copying the old file, window layout |
-| `preferences`  | `tests/tst_preferences.cpp`  | Start page, Apply, checks of the tools and their marks, Guess, colour and font lists, Defaults, options                    |
+| Test           | Source                       | Checks                                                                                                                                        |
+|----------------|------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------|
+| `kscopeconfig` | `tests/tst_kscopeconfig.cpp` | Native values, files of KScope 1.6, unchanged colours, defaults, recent projects, fonts, invalid numbers, copying the old file, window layout |
+| `preferences`  | `tests/tst_preferences.cpp`  | Start page, Apply, checks of the tools and their marks, Guess, font list, Defaults, options                                                   |
 
-`tests/fixtures/kscoperc/` has four cases in the same layout as the
-[project fixtures](project.md#tests): `cases/<case>.in` describes the settings,
+`tests/fixtures/kscoperc/` has four cases in the same layout as the [project
+fixtures](project.md#tests): `cases/<case>.in` describes the settings,
 `kde3/<case>/kscoperc` is the file that KScope 1.6.2 wrote for them, and `kde3/<case>.out`
 the values that it read back. The last two cannot be generated again without KScope 1.6.2,
-so do not change them. `native/<case>.out` replaces `kde3/<case>.out` for a case with odd
-values, which KF6 KConfig reads in another way than KDE 3 did.
+so do not change them. Their colours are skipped. `native/<case>.out` replaces
+`kde3/<case>.out` for a case with odd values, which KF6 KConfig reads in another way than
+KDE 3 did.
 
 The tests use Qt's test paths and an empty `KDEHOME`, and never touch `~/.config` or
 `~/.kde`.

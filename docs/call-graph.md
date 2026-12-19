@@ -47,26 +47,32 @@ The menus and their actions have object names, which the tests use:
 ## Settings
 
 These classes do not read the configuration. `KScope::applyViewSettings()` passes the
-settings to static setters ([Settings flow](configuration.md#settings-flow)). Colours and
-fonts apply to open graphs at their next draw.
+settings to static setters ([Settings flow](configuration.md#settings-flow)). The colours
+are those of the [theme](main-window.md#colour-theme); `AppTheme::graphPrefs()` selects
+them.
 
-| Setter                                     | Default                                                                       |
-|--------------------------------------------|-------------------------------------------------------------------------------|
-| `GraphWidget::setDefaultPrefs(GraphPrefs)` | Background `#c0c0c0`, nodes `#c0ff80`, text black, multi-call nodes `#ff8000` |
-| `GraphWidget::setOrientation(QString)`     | `TB` (top to bottom); also `LR`, `BT` and `RL`                                |
-| `GraphWidget::setMaxNodeDegree(int)`       | 10                                                                            |
-| `CallTreeDlg::setDefaultView(int)`         | 0: graph; 1: called functions; 2: calling functions                           |
-| `CallTreeDlg::setIcons(CallTreeIcons)`     | No icons                                                                      |
+- `GraphWidget::applyPrefs()` gives an open graph the new colours without a new layout,
+  so it neither starts dot nor moves anything. `CallTreeManager::applyPrefs()` calls it
+  for all windows when the theme changes.
+- The font applies to open graphs at their next draw, as it changes the size of the nodes.
+
+| Setter                                     | Default                                                                                 |
+|--------------------------------------------|-----------------------------------------------------------------------------------------|
+| `GraphWidget::setDefaultPrefs(GraphPrefs)` | Background `#c0c0c0`, nodes `#c0ff80`, text and lines black, multi-call nodes `#ff8000` |
+| `GraphWidget::setOrientation(QString)`     | `TB` (top to bottom); also `LR`, `BT` and `RL`                                          |
+| `GraphWidget::setMaxNodeDegree(int)`       | 10                                                                                      |
+| `CallTreeDlg::setDefaultView(int)`         | 0: graph; 1: called functions; 2: calling functions                                     |
+| `CallTreeDlg::setIcons(CallTreeIcons)`     | No icons                                                                                |
 
 Changes that the user makes in a window are reported by signals. `CallTreeManager`
 forwards them and `KScope` stores the new values:
 
-| Signal                                     | Stored with                                        |
-|--------------------------------------------|----------------------------------------------------|
-| `defaultViewChanged(int)`                  | `Config().setDefGraphView()`                       |
-| `maxNodeDegreeChanged(int)`                | `Config().setGraphMaxNodeDegree()`                 |
-| `orientationChanged(QString)`              | `Config().setGraphOrientation()`                   |
-| `preferencesRequested(GraphPrefDlg::Page)` | Opens the preferences on the Colours or Fonts page |
+| Signal                        | Stored with                             |
+|-------------------------------|-----------------------------------------|
+| `defaultViewChanged(int)`     | `Config().setDefGraphView()`            |
+| `maxNodeDegreeChanged(int)`   | `Config().setGraphMaxNodeDegree()`      |
+| `orientationChanged(QString)` | `Config().setGraphOrientation()`        |
+| `fontsRequested()`            | Opens the preferences on the Fonts page |
 
 ## Saved call trees
 
@@ -106,10 +112,10 @@ Save As writes the graph as a dot file, which KScope does not read again.
 
 ## Tests
 
-| Test        | Source                    | Checks                                                                                                                 |
-|-------------|---------------------------|------------------------------------------------------------------------------------------------------------------------|
-| `callgraph` | `tests/tst_callgraph.cpp` | Items, layout from recorded and real dot output, menus, tooltips, zoom, rotation, export, saved graphs, colours        |
-| `calltree`  | `tests/tst_calltree.cpp`  | Saving and loading any name and text, old and bad files, opening restored trees, views, windows, preferences, progress |
+| Test        | Source                    | Checks                                                                                                                                        |
+|-------------|---------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------|
+| `callgraph` | `tests/tst_callgraph.cpp` | Items, layout from recorded and real dot output, menus, tooltips, zoom, rotation, export, saved graphs, colours, new colours without a layout |
+| `calltree`  | `tests/tst_calltree.cpp`  | Saving and loading any name and text, old and bad files, opening restored trees, views, windows, preferences, progress                        |
 
 `tests/fixtures/fake-dot.sh` stands in for dot and prints the file named by
 `KSCOPE_FAKE_DOT_OUT`. `tests/fixtures/calltree/main1.json` is the example of the format
