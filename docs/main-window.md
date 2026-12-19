@@ -51,6 +51,16 @@ that the user can change the shortcuts with Settings > Configure Keyboard Shortc
 
 Standard actions, such as New and Quit, come from `KStandardAction`.
 
+Every action that `KScopeActions` creates gets a tooltip that says what it does, as the
+second argument of `addAction()` (third of `addDockToggle()`). Write it without the
+shortcut and without a final full stop: `KToolTipHelper`, which `KMainWindow` installs,
+adds the shortcut, and shows the tooltip in the menus too, because it differs from the
+text. The standard actions keep the tooltips of KDE Frameworks. An action without a
+tooltip is logged as a warning.
+
+- `query_toggle_locked` changes its tooltip on `toggled`: "Lock the current query page"
+  while unchecked, "Unlock the current query page" while checked. `QueryWidget` sets the
+  checked state when the current page changes, so the tooltip follows it.
 - `view_toggle_tag_list` reacts to `triggered`, not to `toggled`: its state is set from
   the configuration at start-up, which must not toggle the tag list again.
 - The query page menu also opens where there is no page. It then disables all actions
@@ -262,7 +272,7 @@ is nothing to change, and calls `Project::updateFileList()` after OK.
 
 | Test          | Source                      | Checks                                                                                                                                                                                                                                                                                                                      |
 |---------------|-----------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `mainwindow`  | `tests/tst_mainwindow.cpp`  | Menus, actions, shortcuts, docks, saved layout, command line, drops, icons, external editor, handbook                                                                                                                                                                                                                       |
+| `mainwindow`  | `tests/tst_mainwindow.cpp`  | Menus, actions, shortcuts, tooltips, docks, saved layout, command line, drops, icons, external editor, handbook                                                                                                                                                                                                             |
 | `application` | `tests/tst_application.cpp` | The whole program on the sample project with the real cscope, ctags, dot and make: queries, call graphs, editor, images, make, sessions, projects, the steps of opening a project, missing files reported by cscope, the menu of the file tree, start-up with failed tools, actions and automatic runs of unavailable tools |
 
 Both start with an own `kscoperc` and own `XDG_*` directories, and delete the saved window

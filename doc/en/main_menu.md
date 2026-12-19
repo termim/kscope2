@@ -2,6 +2,8 @@
 
 This section describes the menu entries declared by KScope only. Additional entries may be added to the main menu by the embedded editor (e.g., **Edit**, **View** or **Tools**.) Please refer to the editor's manual for a description of the commands under these sub-menus.
 
+Each command has a tooltip that says what it does. It appears when the mouse rests on a toolbar button or on a menu entry, together with the shortcut of the command. The tooltip of the Lock/Unlock button of the query window says whether a click locks or unlocks the current query page.
+
 ## The File Menu
 
 - **File → New** (Ctrl+N)

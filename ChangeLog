@@ -16,6 +16,8 @@
 * New: Option to show only icons, or icons and text, in all toolbars
 * New: Bookmarks menu with the bookmark commands of the editor, the bookmarks of the
   current file and the global bookmarks
+* New: Each command has a tooltip that says what it does. The tooltip of the lock button
+  says whether it locks or unlocks the query page
 * New: Drag the tabs of the editors into another order, which the project keeps. A menu
   on each tab moves it; closes it, all other tabs, the tabs on one side of it or all tabs;
   saves files; and copies the path of the file
