@@ -126,8 +126,9 @@ The tests are Qt Tests and scripts in `tests/`. Those that show widgets run on Q
 | `preferences`    | `unit`      | The preferences dialogue                                                                |
 | `mainwindow`     | `unit`      | Menus, actions, shortcuts, window state, command line                                   |
 | `application`    | `unit`      | The whole program on the sample project, with the real tools                            |
-| `i18n`           | `unit`      | The Chinese catalogue is used by code, forms and menus                                  |
-| `i18n-catalog`   | `packaging` | The translation template is current and the catalogues compile                          |
+| `i18n`           | `unit`      | The Chinese catalogue is used by code, forms and menus; the Russian one is found        |
+| `i18n-catalog`   | `packaging` | The template is current, the catalogues compile, desktop entry and metainfo are current |
+| `i18n-tools`     | `packaging` | Translation tools: `init`, `stats`, desktop entry and metainfo                          |
 | `desktop-file`   | `packaging` | `desktop-file-validate` accepts the desktop entry                                       |
 | `appstream`      | `packaging` | `appstreamcli` accepts the metainfo file                                                |
 | `handbook-links` | `packaging` | Links, anchors and pictures of the handbook                                             |

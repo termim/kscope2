@@ -7,34 +7,17 @@ KScope uses gettext catalogues through KI18n.
 | Path                          | What it is                                                             |
 |-------------------------------|------------------------------------------------------------------------|
 | `po/kscope.pot`               | The template with all strings                                          |
-| `po/<lang>/kscope.po`         | The catalogue of a language; so far only `zh_CN`                       |
-| `tools/i18n/messages.sh`      | Extracts the strings, merges and checks the catalogues                 |
+| `po/<lang>/kscope.po`         | The catalogue of a language: `zh_CN`, `ru`                             |
+| `tools/i18n/messages.sh`      | Extracts the strings; creates, merges, checks and counts catalogues    |
 | `tools/i18n/extract_ui_rc.py` | Used by `messages.sh` for the strings of `.ui` files and `kscopeui.rc` |
+| `tools/i18n/desktop_i18n.py`  | Used by `messages.sh` for the desktop entry and the metainfo           |
 
-After changing a string, update the template and the catalogues, then translate:
-
-```sh
-tools/i18n/messages.sh extract merge
-$EDITOR po/zh_CN/kscope.po                    # translate, remove the "fuzzy" flags
-msgfmt --check --statistics -o /dev/null po/zh_CN/kscope.po
-tools/i18n/messages.sh check
-```
-
-To add a language:
-
-```sh
-mkdir po/<lang>
-msginit -i po/kscope.pot -l <lang> -o po/<lang>/kscope.po
-```
-
-`ki18n_install(po)` finds the new directory when CMake runs again. `VERBOSE=1` makes
-`messages.sh` print each command.
+[Translations](translations.md) describes how to add and update a language.
+`ki18n_install(po)` builds and installs every catalogue. `VERBOSE=1` makes `messages.sh`
+print each command.
 
 - Strings in the code use `i18n()`, those in forms `tr2i18n()`. `src/CMakeLists.txt`
   defines the catalogue name with `TRANSLATION_DOMAIN`, so the tests use it, too.
-- The Chinese catalogue has 353 translated, 31 fuzzy and 44 untranslated messages.
-- To try a catalogue without installing it, use the build directory:
-  `XDG_DATA_DIRS=build:/usr/share LANGUAGE=zh_CN build/src/kscope`
 
 ## Handbook
 
@@ -100,7 +83,8 @@ the editor.
 | Test             | What it checks                                                                    |
 |------------------|-----------------------------------------------------------------------------------|
 | `i18n-catalog`   | `tools/i18n/messages.sh check`: the template is current, every catalogue compiles |
-| `i18n`           | The Chinese catalogue is used by code, forms and menus                            |
+| `i18n-tools`     | Translation tools: `init`, `stats`, desktop entry and metainfo                    |
+| `i18n`           | The Chinese catalogue is used by code, forms and menus; the Russian one is found  |
 | `desktop-file`   | `desktop-file-validate` prints nothing                                            |
 | `appstream`      | `appstreamcli validate --no-net` passes                                           |
 | `handbook-links` | Links, anchors and pictures of the handbook                                       |

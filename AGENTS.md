@@ -41,8 +41,9 @@ kscope/
 ├── tests/                # Qt Tests (tst_*.cpp) and check scripts (check-*)
 │   ├── fixtures/         # Project and settings files, saved pages, fake tools
 │   └── tooldata/         # Sample C project and recorded tool output
-├── tools/i18n/           # Message extraction (messages.sh, extract_ui_rc.py)
-├── po/                   # gettext catalogues (kscope.pot, zh_CN/kscope.po)
+├── tools/i18n/           # Message extraction (messages.sh, extract_ui_rc.py,
+│                         #   desktop_i18n.py)
+├── po/                   # gettext catalogues (kscope.pot, zh_CN, ru)
 ├── templates/            # File header templates (cpp, h) for new sources
 ├── libgraph/             # Empty placeholder directory
 ├── CMakeLists.txt        # Top-level CMake + ECM build
@@ -110,6 +111,7 @@ kscope/
 | Configuration              | docs/configuration.md | Settings, their flow, preferences             |
 | Main window                | docs/main-window.md   | Window, actions, saved state, start-up        |
 | Translations and packaging | docs/packaging.md     | Catalogues, handbook, installed files         |
+| Translations               | docs/translations.md  | Adding and updating languages                 |
 | ChangeLog                  | ChangeLog             | Release notes                                 |
 | TODO                       | TODO                  | Planned features list                         |
 | Handbook                   | doc/en/index.md       | Markdown user manual                          |
