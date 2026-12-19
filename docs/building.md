@@ -131,6 +131,7 @@ The tests are Qt Tests and scripts in `tests/`. Those that show widgets run on Q
 | `desktop-file`   | `packaging` | `desktop-file-validate` accepts the desktop entry                                       |
 | `appstream`      | `packaging` | `appstreamcli` accepts the metainfo file                                                |
 | `handbook-links` | `packaging` | Links, anchors and pictures of the handbook                                             |
+| `readme-links`   | `packaging` | Links and screenshots of `README.md`                                                    |
 | `install-layout` | `packaging` | Exactly the expected files are installed                                                |
 
 A test is reported as skipped when a tool that it needs is missing. Run a group with

@@ -104,6 +104,7 @@ the editor.
 | `desktop-file`   | `desktop-file-validate` prints nothing                                            |
 | `appstream`      | `appstreamcli validate --no-net` passes                                           |
 | `handbook-links` | Links, anchors and pictures of the handbook                                       |
+| `readme-links`   | Links and screenshots of `README.md`                                              |
 | `install-layout` | The installed files are those listed above                                        |
 
 All tests run with `LANGUAGE=en_US`, so that an installed catalogue does not translate the

@@ -47,7 +47,8 @@ kscope/
 ├── libgraph/             # Empty placeholder directory
 ├── CMakeLists.txt        # Top-level CMake + ECM build
 ├── config.h.cmake        # Template for the generated config.h (VERSION)
-├── README, INSTALL, NEWS # Overview, build commands, release summary
+├── README.md             # Overview with screenshots, requirements, build, homepage
+├── INSTALL, NEWS         # Build commands, release summary
 ├── Doxyfile              # Doxygen configuration
 ├── ChangeLog, TODO       # Release history and open feature ideas
 └── .ai-factory/          # AI Factory context (config, description, rules, architecture)
@@ -95,7 +96,7 @@ kscope/
 
 | Document                   | Path                  | Description                                   |
 |----------------------------|-----------------------|-----------------------------------------------|
-| README                     | README                | What KScope is, requirements, build, homepage |
+| README                     | README.md             | What KScope is, screenshots, build, homepage  |
 | INSTALL                    | INSTALL               | Configure, build, test and install commands   |
 | Index                      | docs/README.md        | Index of the developer documentation          |
 | Building and testing       | docs/building.md      | Build, options, dependencies, tests           |
