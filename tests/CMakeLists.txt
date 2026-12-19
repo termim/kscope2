@@ -273,7 +273,12 @@ add_test(NAME handbook-links
 add_test(NAME readme-links
          COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tests/check-readme.py
                  ${PROJECT_SOURCE_DIR})
-set_tests_properties(i18n-catalog desktop-file appstream handbook-links readme-links
+# Translation tools: new catalogues, statistics, desktop entry and metainfo.
+add_test(NAME i18n-tools
+         COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tests/check-i18n-tools.py
+                 ${PROJECT_SOURCE_DIR})
+set_tests_properties(i18n-catalog i18n-tools desktop-file appstream handbook-links
+    readme-links
     PROPERTIES
     LABELS packaging SKIP_RETURN_CODE 2 TIMEOUT 120 ENVIRONMENT "${_test_env}")
 # Install rules: exact list of installed files (packaging contract).

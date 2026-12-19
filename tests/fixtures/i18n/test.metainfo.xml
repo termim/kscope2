@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.example.test</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>BSD-2-Clause</project_license>
+  <name>Test</name>
+  <summary>Edits sources</summary>
+  <description>
+    <p>Test edits sources of C &amp; C++
+    projects.</p>
+    <ul>
+      <li>Queries</li>
+      <li>Call graphs</li>
+    </ul>
+  </description>
+  <url type="homepage">https://example.org</url>
+  <launchable type="desktop-id">org.example.test.desktop</launchable>
+  <developer id="org.example"><name>Example</name></developer>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="1.0" date="2026-01-01">
+      <description><p>First release.</p></description>
+    </release>
+  </releases>
+</component>

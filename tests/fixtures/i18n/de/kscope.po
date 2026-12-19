@@ -1,0 +1,41 @@
+# German test catalogue for tests/check-i18n-tools.py.
+msgid ""
+msgstr ""
+"Project-Id-Version: kscope-test\n"
+"PO-Revision-Date: 2026-12-18 12:00+0000\n"
+"Last-Translator: Test\n"
+"Language-Team: German\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgctxt "desktop entry GenericName"
+msgid "Source editor"
+msgstr "Quelltexteditor"
+
+#, fuzzy
+msgctxt "desktop entry Comment"
+msgid "Edits sources"
+msgstr "Bearbeitet Quelltexte"
+
+msgctxt "desktop entry Keywords"
+msgid "source;editor;"
+msgstr "Quelltext;Editor"
+
+msgctxt "AppStream summary"
+msgid "Edits sources"
+msgstr "Bearbeitet Quelltexte"
+
+msgctxt "AppStream description"
+msgid "Test edits sources of C & C++ projects."
+msgstr "Test bearbeitet Quelltexte von C- & C++-Projekten."
+
+msgctxt "AppStream description"
+msgid "Queries"
+msgstr "Abfragen"
+
+msgctxt "AppStream description"
+msgid "Call graphs"
+msgstr ""

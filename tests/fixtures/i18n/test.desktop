@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Test
+GenericName=Source editor
+GenericName[fr]=Editeur
+Comment=Edits sources
+Exec=test
+Icon=test
+Categories=Development;
+Keywords=source;editor;

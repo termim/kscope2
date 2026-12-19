@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kscope 2.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/termim/kscope2/issues\n"
-"POT-Creation-Date: 2026-12-18 19:43-0500\n"
+"POT-Creation-Date: 2026-12-18 21:10-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1401,6 +1401,88 @@ msgstr ""
 #: rc.cpp:498
 #, kde-format
 msgid "Workspace"
+msgstr ""
+
+#. i18n: file: src/io.github.termim.kscope2.desktop
+#: desktop.cpp:2
+#, kde-format
+msgctxt "desktop entry GenericName"
+msgid "Source editing environment"
+msgstr ""
+
+#. i18n: file: src/io.github.termim.kscope2.desktop
+#: desktop.cpp:4
+#, kde-format
+msgctxt "desktop entry Comment"
+msgid "Source-editing environment for large C projects"
+msgstr ""
+
+#. i18n: file: src/io.github.termim.kscope2.desktop
+#: desktop.cpp:6
+#, kde-format
+msgctxt "desktop entry Keywords"
+msgid "cscope;ctags;source;browser;call graph;C;"
+msgstr ""
+
+#. i18n: file: src/io.github.termim.kscope2.metainfo.xml
+#: desktop.cpp:8
+#, kde-format
+msgctxt "AppStream summary"
+msgid "Source-editing environment for large C projects"
+msgstr ""
+
+#. i18n: file: src/io.github.termim.kscope2.metainfo.xml
+#: desktop.cpp:10
+#, kde-format
+msgctxt "AppStream description"
+msgid ""
+"KScope is a source-editing environment for C and C-style languages. It "
+"combines the Kate editor component with Cscope, Ctags and Graphviz."
+msgstr ""
+
+#. i18n: file: src/io.github.termim.kscope2.metainfo.xml
+#: desktop.cpp:12
+#, kde-format
+msgctxt "AppStream description"
+msgid "Features:"
+msgstr ""
+
+#. i18n: file: src/io.github.termim.kscope2.metainfo.xml
+#: desktop.cpp:14
+#, kde-format
+msgctxt "AppStream description"
+msgid ""
+"Cscope queries: symbol references, definitions, callers, called functions, "
+"text, egrep patterns, files and including files"
+msgstr ""
+
+#. i18n: file: src/io.github.termim.kscope2.metainfo.xml
+#: desktop.cpp:16
+#, kde-format
+msgctxt "AppStream description"
+msgid "Query results and call trees in tabbed views, with filters"
+msgstr ""
+
+#. i18n: file: src/io.github.termim.kscope2.metainfo.xml
+#: desktop.cpp:18
+#, kde-format
+msgctxt "AppStream description"
+msgid "Call graphs drawn with Graphviz dot"
+msgstr ""
+
+#. i18n: file: src/io.github.termim.kscope2.metainfo.xml
+#: desktop.cpp:20
+#, kde-format
+msgctxt "AppStream description"
+msgid "Projects with incremental database rebuilds"
+msgstr ""
+
+#. i18n: file: src/io.github.termim.kscope2.metainfo.xml
+#: desktop.cpp:22
+#, kde-format
+msgctxt "AppStream description"
+msgid ""
+"Editor with symbol lists, bookmarks, position history and auto-completion"
 msgstr ""
 
 #: src/app/handbookdlg.cpp:71 src/app/kscope.cpp:1604
