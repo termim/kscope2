@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kscope 2.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/termim/kscope2/issues\n"
-"POT-Creation-Date: 2026-12-17 23:54-0500\n"
+"POT-Creation-Date: 2026-12-18 19:43-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -525,7 +525,7 @@ msgid "Alt+S"
 msgstr ""
 
 #. i18n: file: src/make/makelayout.ui:130
-#: rc.cpp:174 src/app/kscopeactions.cpp:250 src/editor/editortabs.cpp:944
+#: rc.cpp:174 src/app/kscopeactions.cpp:290 src/editor/editortabs.cpp:944
 #, kde-format
 msgid "&Close"
 msgstr ""
@@ -1619,199 +1619,409 @@ msgstr ""
 msgid "Go to File List"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:90 src/editor/editortabs.cpp:974
+#: src/app/kscopeactions.cpp:86
+#, kde-format
+msgid "Move the focus to the file list of the project"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:91 src/editor/editortabs.cpp:974
 #, kde-format
 msgid "Save Al&l"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:95
+#: src/app/kscopeactions.cpp:92
+#, kde-format
+msgid "Save all modified files"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:97
 #, kde-format
 msgid "Edit in E&xternal Editor"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:99
+#: src/app/kscopeactions.cpp:98
+#, kde-format
+msgid "Open the current file at the cursor line in the external editor"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:102
 #, kde-format
 msgid "Go To Tag"
 msgstr ""
 
 #: src/app/kscopeactions.cpp:103
 #, kde-format
-msgid "Complete Symbol"
+msgid "Move the focus to the tag list of the current file"
 msgstr ""
 
 #: src/app/kscopeactions.cpp:107
 #, kde-format
+msgid "Complete Symbol"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:108
+#, kde-format
+msgid "List the symbols that complete the text left of the cursor"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:112
+#, kde-format
 msgid "&New Project..."
 msgstr ""
 
-#: src/app/kscopeactions.cpp:111
+#: src/app/kscopeactions.cpp:113
+#, kde-format
+msgid "Create a new project"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:117
 #, kde-format
 msgid "&Open Project..."
 msgstr ""
 
-#: src/app/kscopeactions.cpp:115
+#: src/app/kscopeactions.cpp:118
+#, kde-format
+msgid "Open an existing project"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:122
 #, kde-format
 msgid "Open &Cscope.out..."
 msgstr ""
 
-#: src/app/kscopeactions.cpp:119
-#, kde-format
-msgid "Add/Remove &Files..."
-msgstr ""
-
 #: src/app/kscopeactions.cpp:123
 #, kde-format
-msgid "&Properties..."
+msgid "Open a cscope.out database as a temporary project"
 msgstr ""
 
 #: src/app/kscopeactions.cpp:127
 #, kde-format
+msgid "Add/Remove &Files..."
+msgstr ""
+
+#: src/app/kscopeactions.cpp:128
+#, kde-format
+msgid "Add source files to the project or remove them"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:132
+#, kde-format
+msgid "&Properties..."
+msgstr ""
+
+#: src/app/kscopeactions.cpp:133
+#, kde-format
+msgid "Show and change the properties of the project"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:137
+#, kde-format
 msgid "&Make Project"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:131
+#: src/app/kscopeactions.cpp:138
+#, kde-format
+msgid "Open the Build dialogue to build the project"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:142
 #, kde-format
 msgid "&Remake Project"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:135
+#: src/app/kscopeactions.cpp:143
+#, kde-format
+msgid "Build the project again with the last command"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:147
 #, kde-format
 msgid "&Close Project"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:140
+#: src/app/kscopeactions.cpp:148
+#, kde-format
+msgid "Close the project and all its editor windows"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:153
 #, kde-format
 msgid "&References..."
 msgstr ""
 
-#: src/app/kscopeactions.cpp:144
+#: src/app/kscopeactions.cpp:154
+#, kde-format
+msgid "Find all references to a symbol"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:158
 #, kde-format
 msgid "&Definition..."
 msgstr ""
 
-#: src/app/kscopeactions.cpp:148
+#: src/app/kscopeactions.cpp:159
+#, kde-format
+msgid "Find the global definition of a symbol"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:163
 #, kde-format
 msgid "&Called Functions..."
 msgstr ""
 
-#: src/app/kscopeactions.cpp:152
-#, kde-format
-msgid "C&alling Functions..."
-msgstr ""
-
-#: src/app/kscopeactions.cpp:156
-#, kde-format
-msgid "Find &Text..."
-msgstr ""
-
-#: src/app/kscopeactions.cpp:160
-#, kde-format
-msgid "Find &EGrep Pattern..."
-msgstr ""
-
 #: src/app/kscopeactions.cpp:164
 #, kde-format
-msgid "Find &File..."
+msgid "Find the functions called by a function"
 msgstr ""
 
 #: src/app/kscopeactions.cpp:168
 #, kde-format
-msgid "&Including Files..."
+msgid "C&alling Functions..."
 msgstr ""
 
-#: src/app/kscopeactions.cpp:172
+#: src/app/kscopeactions.cpp:169
 #, kde-format
-msgid "&Quick Definition"
+msgid "Find the functions that call a function"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:176
+#: src/app/kscopeactions.cpp:173
 #, kde-format
-msgid "Call &Graph..."
+msgid "Find &Text..."
 msgstr ""
 
-#: src/app/kscopeactions.cpp:180
+#: src/app/kscopeactions.cpp:174
 #, kde-format
-msgid "Re&build database"
+msgid "Find all occurrences of a text"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:178
+#, kde-format
+msgid "Find &EGrep Pattern..."
+msgstr ""
+
+#: src/app/kscopeactions.cpp:179
+#, kde-format
+msgid "Find all text that matches an egrep pattern"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:183
+#, kde-format
+msgid "Find &File..."
 msgstr ""
 
 #: src/app/kscopeactions.cpp:184
 #, kde-format
-msgid "P&revious Result"
+msgid "Find files by name"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:188
+#, kde-format
+msgid "&Including Files..."
 msgstr ""
 
 #: src/app/kscopeactions.cpp:189
 #, kde-format
-msgid "N&ext Result"
+msgid "Find the files that include a file"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:193
+#, kde-format
+msgid "&Quick Definition"
 msgstr ""
 
 #: src/app/kscopeactions.cpp:194
 #, kde-format
-msgid "&Previous Position"
+msgid "Find the definition of the symbol under the cursor"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:198
+#, kde-format
+msgid "Call &Graph..."
 msgstr ""
 
 #: src/app/kscopeactions.cpp:199
 #, kde-format
-msgid "&Next Position"
+msgid "Show the call graph of a function"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:203
+#, kde-format
+msgid "Re&build database"
 msgstr ""
 
 #: src/app/kscopeactions.cpp:204
 #, kde-format
-msgid "Position &History"
+msgid "Rebuild the cscope database of the project"
 msgstr ""
 
 #: src/app/kscopeactions.cpp:208
 #, kde-format
-msgid "&Global Bookmarks"
+msgid "P&revious Result"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:212
+#: src/app/kscopeactions.cpp:209
 #, kde-format
-msgid "Toggle Tag List"
+msgid "Go to the previous result of the current query"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:217 src/editor/editortabs.cpp:959
+#: src/app/kscopeactions.cpp:214
 #, kde-format
-msgid "Close &All"
+msgid "N&ext Result"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:215
+#, kde-format
+msgid "Go to the next result of the current query"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:220
+#, kde-format
+msgid "&Previous Position"
 msgstr ""
 
 #: src/app/kscopeactions.cpp:221
 #, kde-format
-msgid "Go &Left"
+msgid "Go back to the previous position in the history"
 msgstr ""
 
 #: src/app/kscopeactions.cpp:226
 #, kde-format
+msgid "&Next Position"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:227
+#, kde-format
+msgid "Go forward to the next position in the history"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:232
+#, kde-format
+msgid "Position &History"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:233
+#, kde-format
+msgid "Show the position history in the query window"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:237
+#, kde-format
+msgid "&Global Bookmarks"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:238
+#, kde-format
+msgid "Show the bookmarks of all open files"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:242
+#, kde-format
+msgid "Toggle Tag List"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:243
+#, kde-format
+msgid "Show or hide the tag lists of the editors"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:248 src/editor/editortabs.cpp:959
+#, kde-format
+msgid "Close &All"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:249
+#, kde-format
+msgid "Close all editor windows"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:253
+#, kde-format
+msgid "Go &Left"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:254
+#, kde-format
+msgid "Go to the editor tab on the left"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:259
+#, kde-format
 msgid "Go &Right"
-msgstr ""
-
-#: src/app/kscopeactions.cpp:231
-#, kde-format
-msgid "Show &Welcome Message..."
-msgstr ""
-
-#: src/app/kscopeactions.cpp:235
-#, kde-format
-msgid "&New"
-msgstr ""
-
-#: src/app/kscopeactions.cpp:240
-#, kde-format
-msgid "&Refresh"
-msgstr ""
-
-#: src/app/kscopeactions.cpp:245
-#, kde-format
-msgid "&Lock/Unlock"
-msgstr ""
-
-#: src/app/kscopeactions.cpp:257
-#, kde-format
-msgid "Toggle File List"
 msgstr ""
 
 #: src/app/kscopeactions.cpp:260
 #, kde-format
+msgid "Go to the editor tab on the right"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:265
+#, kde-format
+msgid "Show &Welcome Message..."
+msgstr ""
+
+#: src/app/kscopeactions.cpp:266
+#, kde-format
+msgid "Show the welcome message of the first start"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:270
+#, kde-format
+msgid "&New"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:271
+#, kde-format
+msgid "Start a new query on a new page"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:276
+#, kde-format
+msgid "&Refresh"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:277
+#, kde-format
+msgid "Run the query of the current page again"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:282
+#, kde-format
+msgid "&Lock/Unlock"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:283 src/app/kscopeactions.cpp:361
+#, kde-format
+msgid "Lock the current query page"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:291
+#, kde-format
+msgid "Close the current query page"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:298
+#, kde-format
+msgid "Toggle File List"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:299
+#, kde-format
+msgid "Show or hide the file list of the project"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:302
+#, kde-format
 msgid "Toggle Query Window"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:303
+#, kde-format
+msgid "Show or hide the query window"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:360
+#, kde-format
+msgid "Unlock the current query page"
 msgstr ""
 
 #: src/app/loaderrordlg.cpp:61
@@ -1965,17 +2175,17 @@ msgstr ""
 msgid "Sample"
 msgstr ""
 
-#: src/config/preffrontend.cpp:274
+#: src/config/preffrontend.cpp:273
 #, kde-format
 msgid "Not found"
 msgstr ""
 
-#: src/config/preffrontend.cpp:275
+#: src/config/preffrontend.cpp:274
 #, kde-format
 msgid "Could not be verified"
 msgstr ""
 
-#: src/config/preffrontend.cpp:301
+#: src/config/preffrontend.cpp:300
 #, kde-format
 msgid "%1: %2"
 msgstr ""

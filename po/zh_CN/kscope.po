@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kscope\n"
 "Report-Msgid-Bugs-To: https://github.com/termim/kscope2/issues\n"
-"POT-Creation-Date: 2026-12-17 23:54-0500\n"
+"POT-Creation-Date: 2026-12-18 19:43-0500\n"
 "PO-Revision-Date: 2007-07-29 11:45+0800\n"
 "Last-Translator: Roy Qu <royqh1979@gmail.com>\n"
 "Language-Team: Simplified Chinese\n"
@@ -560,7 +560,7 @@ msgid "Alt+S"
 msgstr "Alt+S"
 
 #. i18n: file: src/make/makelayout.ui:130
-#: rc.cpp:174 src/app/kscopeactions.cpp:250 src/editor/editortabs.cpp:944
+#: rc.cpp:174 src/app/kscopeactions.cpp:290 src/editor/editortabs.cpp:944
 #, kde-format
 msgid "&Close"
 msgstr "关闭(&C)"
@@ -1683,200 +1683,423 @@ msgstr "没有新增或缺失的文件"
 msgid "Go to File List"
 msgstr "转到文件列表"
 
-#: src/app/kscopeactions.cpp:90 src/editor/editortabs.cpp:974
+#: src/app/kscopeactions.cpp:86
+#, fuzzy, kde-format
+#| msgid "Remove the selected file type from the project."
+msgid "Move the focus to the file list of the project"
+msgstr "从工程中删除选中类型的文件。"
+
+#: src/app/kscopeactions.cpp:91 src/editor/editortabs.cpp:974
 #, kde-format
 msgid "Save Al&l"
 msgstr "全部保存(&L)"
 
-#: src/app/kscopeactions.cpp:95
+#: src/app/kscopeactions.cpp:92
+#, kde-format
+msgid "Save all modified files"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:97
 #, kde-format
 msgid "Edit in E&xternal Editor"
 msgstr "在外部编辑器中编辑(&X)"
 
-#: src/app/kscopeactions.cpp:99
+#: src/app/kscopeactions.cpp:98
+#, kde-format
+msgid "Open the current file at the cursor line in the external editor"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:102
 #, kde-format
 msgid "Go To Tag"
 msgstr "转到标签"
 
 #: src/app/kscopeactions.cpp:103
 #, kde-format
+msgid "Move the focus to the tag list of the current file"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:107
+#, kde-format
 msgid "Complete Symbol"
 msgstr "完整符号"
 
-#: src/app/kscopeactions.cpp:107
+#: src/app/kscopeactions.cpp:108
+#, kde-format
+msgid "List the symbols that complete the text left of the cursor"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:112
 #, kde-format
 msgid "&New Project..."
 msgstr "新建工程(&N)..."
 
-#: src/app/kscopeactions.cpp:111
+#: src/app/kscopeactions.cpp:113
+#, fuzzy, kde-format
+#| msgid "Create Project"
+msgid "Create a new project"
+msgstr "新建工程"
+
+#: src/app/kscopeactions.cpp:117
 #, kde-format
 msgid "&Open Project..."
 msgstr "打开工程(&O)..."
 
-#: src/app/kscopeactions.cpp:115
+#: src/app/kscopeactions.cpp:118
+#, fuzzy, kde-format
+msgid "Open an existing project"
+msgstr "打开工程"
+
+#: src/app/kscopeactions.cpp:122
 #, kde-format
 msgid "Open &Cscope.out..."
 msgstr "打开Cscope.out(&C)..."
 
-#: src/app/kscopeactions.cpp:119
+#: src/app/kscopeactions.cpp:123
+#, kde-format
+msgid "Open a cscope.out database as a temporary project"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:127
 #, kde-format
 msgid "Add/Remove &Files..."
 msgstr "添加/删除文件(&F)..."
 
-#: src/app/kscopeactions.cpp:123
+#: src/app/kscopeactions.cpp:128
+#, fuzzy, kde-format
+#| msgid "Add one new file to the project"
+#| msgid_plural "Add %1 new files to the project"
+msgid "Add source files to the project or remove them"
+msgstr "将 %1 个新文件添加到工程"
+
+#: src/app/kscopeactions.cpp:132
 #, kde-format
 msgid "&Properties..."
 msgstr "偏好设置(&P)..."
 
-#: src/app/kscopeactions.cpp:127
+#: src/app/kscopeactions.cpp:133
+#, fuzzy, kde-format
+#| msgid "Add one new file to the project"
+#| msgid_plural "Add %1 new files to the project"
+msgid "Show and change the properties of the project"
+msgstr "将 %1 个新文件添加到工程"
+
+#: src/app/kscopeactions.cpp:137
 #, kde-format
 msgid "&Make Project"
 msgstr "Make工程(&M)"
 
-#: src/app/kscopeactions.cpp:131
+#: src/app/kscopeactions.cpp:138
+#, kde-format
+msgid "Open the Build dialogue to build the project"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:142
 #, kde-format
 msgid "&Remake Project"
 msgstr "重新Make工程(&R)"
 
-#: src/app/kscopeactions.cpp:135
+#: src/app/kscopeactions.cpp:143
+#, kde-format
+msgid "Build the project again with the last command"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:147
 #, kde-format
 msgid "&Close Project"
 msgstr "关闭工程(&C)"
 
-#: src/app/kscopeactions.cpp:140
+#: src/app/kscopeactions.cpp:148
+#, kde-format
+msgid "Close the project and all its editor windows"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:153
 #, kde-format
 msgid "&References..."
 msgstr "引用(&R)..."
 
-#: src/app/kscopeactions.cpp:144
+#: src/app/kscopeactions.cpp:154
+#, kde-format
+msgid "Find all references to a symbol"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:158
 #, kde-format
 msgid "&Definition..."
 msgstr "定义(&D)..."
 
-#: src/app/kscopeactions.cpp:148
+#: src/app/kscopeactions.cpp:159
+#, kde-format
+msgid "Find the global definition of a symbol"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:163
 #, kde-format
 msgid "&Called Functions..."
 msgstr "调用的函数(&C)..."
 
-#: src/app/kscopeactions.cpp:152
+#: src/app/kscopeactions.cpp:164
+#, fuzzy, kde-format
+#| msgid "Functions called by"
+msgid "Find the functions called by a function"
+msgstr "被它调用的函数"
+
+#: src/app/kscopeactions.cpp:168
 #, kde-format
 msgid "C&alling Functions..."
 msgstr "调用它的函数(&A)..."
 
-#: src/app/kscopeactions.cpp:156
+#: src/app/kscopeactions.cpp:169
+#, kde-format
+msgid "Find the functions that call a function"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:173
 #, kde-format
 msgid "Find &Text..."
 msgstr "查找文字(&T)..."
 
-#: src/app/kscopeactions.cpp:160
+#: src/app/kscopeactions.cpp:174
+#, kde-format
+msgid "Find all occurrences of a text"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:178
 #, kde-format
 msgid "Find &EGrep Pattern..."
 msgstr "查找EGrep模式(&E)..."
 
-#: src/app/kscopeactions.cpp:164
+#: src/app/kscopeactions.cpp:179
+#, kde-format
+msgid "Find all text that matches an egrep pattern"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:183
 #, kde-format
 msgid "Find &File..."
 msgstr "查找文件(&F)..."
 
-#: src/app/kscopeactions.cpp:168
+#: src/app/kscopeactions.cpp:184
+#, fuzzy, kde-format
+#| msgid "Find file"
+msgid "Find files by name"
+msgstr "查找文件"
+
+#: src/app/kscopeactions.cpp:188
 #, kde-format
 msgid "&Including Files..."
 msgstr "包含的文件(&I)..."
 
-#: src/app/kscopeactions.cpp:172
+#: src/app/kscopeactions.cpp:189
+#, kde-format
+msgid "Find the files that include a file"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:193
 #, kde-format
 msgid "&Quick Definition"
 msgstr "快速查找定义(&Q)"
 
-#: src/app/kscopeactions.cpp:176
+#: src/app/kscopeactions.cpp:194
+#, kde-format
+msgid "Find the definition of the symbol under the cursor"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:198
 #, kde-format
 msgid "Call &Graph..."
 msgstr "调用图(&G)..."
 
-#: src/app/kscopeactions.cpp:180
+#: src/app/kscopeactions.cpp:199
+#, kde-format
+msgid "Show the call graph of a function"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:203
 #, kde-format
 msgid "Re&build database"
 msgstr "重建数据库(&B)"
 
-#: src/app/kscopeactions.cpp:184
+#: src/app/kscopeactions.cpp:204
+#, fuzzy, kde-format
+#| msgid "Rebuilding the cross reference database...Done!"
+msgid "Rebuild the cscope database of the project"
+msgstr "正在重建反向索引...完成！"
+
+#: src/app/kscopeactions.cpp:208
 #, kde-format
 msgid "P&revious Result"
 msgstr "前一个结果(&R)"
 
-#: src/app/kscopeactions.cpp:189
+#: src/app/kscopeactions.cpp:209
+#, kde-format
+msgid "Go to the previous result of the current query"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:214
 #, kde-format
 msgid "N&ext Result"
 msgstr "下一个结果(&E)"
 
-#: src/app/kscopeactions.cpp:194
+#: src/app/kscopeactions.cpp:215
+#, kde-format
+msgid "Go to the next result of the current query"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:220
 #, kde-format
 msgid "&Previous Position"
 msgstr "前一次定位(&P)"
 
-#: src/app/kscopeactions.cpp:199
+#: src/app/kscopeactions.cpp:221
+#, kde-format
+msgid "Go back to the previous position in the history"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:226
 #, kde-format
 msgid "&Next Position"
 msgstr "后一次定位(&N)"
 
-#: src/app/kscopeactions.cpp:204
+#: src/app/kscopeactions.cpp:227
+#, kde-format
+msgid "Go forward to the next position in the history"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:232
 #, kde-format
 msgid "Position &History"
 msgstr "定位历史"
 
-#: src/app/kscopeactions.cpp:208
+#: src/app/kscopeactions.cpp:233
+#, kde-format
+msgid "Show the position history in the query window"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:237
 #, kde-format
 msgid "&Global Bookmarks"
 msgstr "全局书签(&G)"
 
-#: src/app/kscopeactions.cpp:212
+#: src/app/kscopeactions.cpp:238
+#, fuzzy, kde-format
+#| msgid "Shows a list of all open tabs"
+msgid "Show the bookmarks of all open files"
+msgstr "显示包含全部已打开标签页的列表"
+
+#: src/app/kscopeactions.cpp:242
 #, kde-format
 msgid "Toggle Tag List"
 msgstr "切换标签列表"
 
-#: src/app/kscopeactions.cpp:217 src/editor/editortabs.cpp:959
+#: src/app/kscopeactions.cpp:243
+#, kde-format
+msgid "Show or hide the tag lists of the editors"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:248 src/editor/editortabs.cpp:959
 #, kde-format
 msgid "Close &All"
 msgstr "全部关闭(&A)"
 
-#: src/app/kscopeactions.cpp:221
+#: src/app/kscopeactions.cpp:249
+#, fuzzy, kde-format
+#| msgid "Close Make Window"
+msgid "Close all editor windows"
+msgstr "关闭Make窗口"
+
+#: src/app/kscopeactions.cpp:253
 #, kde-format
 msgid "Go &Left"
 msgstr "转到左边(&L)"
 
-#: src/app/kscopeactions.cpp:226
+#: src/app/kscopeactions.cpp:254
+#, kde-format
+msgid "Go to the editor tab on the left"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:259
 #, kde-format
 msgid "Go &Right"
 msgstr "转到右边(&R)"
 
-#: src/app/kscopeactions.cpp:231
+#: src/app/kscopeactions.cpp:260
+#, kde-format
+msgid "Go to the editor tab on the right"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:265
 #, kde-format
 msgid "Show &Welcome Message..."
 msgstr "显示欢迎信息(&W)..."
 
-#: src/app/kscopeactions.cpp:235
+#: src/app/kscopeactions.cpp:266
+#, kde-format
+msgid "Show the welcome message of the first start"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:270
 #, kde-format
 msgid "&New"
 msgstr "新建(&N)"
 
-#: src/app/kscopeactions.cpp:240
+#: src/app/kscopeactions.cpp:271
+#, kde-format
+msgid "Start a new query on a new page"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:276
 #, kde-format
 msgid "&Refresh"
 msgstr "刷新(&R)"
 
-#: src/app/kscopeactions.cpp:245
+#: src/app/kscopeactions.cpp:277
+#, kde-format
+msgid "Run the query of the current page again"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:282
 #, kde-format
 msgid "&Lock/Unlock"
 msgstr "锁定/解锁(&L)"
 
-#: src/app/kscopeactions.cpp:257
+#: src/app/kscopeactions.cpp:283 src/app/kscopeactions.cpp:361
+#, kde-format
+msgid "Lock the current query page"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:291
+#, kde-format
+msgid "Close the current query page"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:298
 #, kde-format
 msgid "Toggle File List"
 msgstr "切换文件列表"
 
-#: src/app/kscopeactions.cpp:260
+#: src/app/kscopeactions.cpp:299
+#, fuzzy, kde-format
+#| msgid "Add one new file to the project"
+#| msgid_plural "Add %1 new files to the project"
+msgid "Show or hide the file list of the project"
+msgstr "将 %1 个新文件添加到工程"
+
+#: src/app/kscopeactions.cpp:302
 #, kde-format
 msgid "Toggle Query Window"
 msgstr "切换查询窗口"
+
+#: src/app/kscopeactions.cpp:303
+#, kde-format
+msgid "Show or hide the query window"
+msgstr ""
+
+#: src/app/kscopeactions.cpp:360
+#, kde-format
+msgid "Unlock the current query page"
+msgstr ""
 
 #: src/app/loaderrordlg.cpp:61
 #, kde-format
@@ -2035,17 +2258,17 @@ msgstr "这将会重设您的全部配置设定。要继续吗？"
 msgid "Sample"
 msgstr "例子"
 
-#: src/config/preffrontend.cpp:274
+#: src/config/preffrontend.cpp:273
 #, kde-format
 msgid "Not found"
 msgstr ""
 
-#: src/config/preffrontend.cpp:275
+#: src/config/preffrontend.cpp:274
 #, kde-format
 msgid "Could not be verified"
 msgstr ""
 
-#: src/config/preffrontend.cpp:301
+#: src/config/preffrontend.cpp:300
 #, kde-format
 msgid "%1: %2"
 msgstr ""
@@ -2818,10 +3041,6 @@ msgstr "建议的符号"
 
 #~ msgid "<b>Calling Functions</b>"
 #~ msgstr "<b>调用它的函数</b>"
-
-#, fuzzy
-#~ msgid "Opens a KScope project"
-#~ msgstr "打开工程"
 
 #, no-c-format
 #~ msgid "Cre&ate"
