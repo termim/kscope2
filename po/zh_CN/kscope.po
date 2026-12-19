@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kscope\n"
 "Report-Msgid-Bugs-To: https://github.com/termim/kscope2/issues\n"
-"POT-Creation-Date: 2026-12-18 23:21-0500\n"
+"POT-Creation-Date: 2026-12-19 12:52-0500\n"
 "PO-Revision-Date: 2026-12-18 21:10-0500\n"
 "Last-Translator: Roy Qu <royqh1979@gmail.com>\n"
 "Language-Team: Simplified Chinese\n"
@@ -22,7 +22,7 @@ msgstr ""
 
 #. i18n: file: src/app/imageviewerlayout.ui:17
 #. i18n: file: src/config/prefoptlayout.ui:60
-#: rc.cpp:2 rc.cpp:104
+#: rc.cpp:2 rc.cpp:94
 #, kde-format
 msgid "Image Program"
 msgstr "图像程序"
@@ -41,7 +41,7 @@ msgstr "用哪个程序打开图像？KScope 会记住它；您可以在首选�
 #. i18n: file: src/project/updatedirlayout.ui:89
 #. i18n: file: src/query/searchresultslayout.ui:156
 #. i18n: file: src/query/symbollayout.ui:188
-#: rc.cpp:6 rc.cpp:186 rc.cpp:366 rc.cpp:378 rc.cpp:422 rc.cpp:456
+#: rc.cpp:6 rc.cpp:176 rc.cpp:356 rc.cpp:368 rc.cpp:412 rc.cpp:446
 #: src/project/newprojectdlg.cpp:87
 #, kde-format
 msgid "OK"
@@ -54,7 +54,7 @@ msgstr "确定"
 #. i18n: file: src/project/updatedirlayout.ui:99
 #. i18n: file: src/query/searchresultslayout.ui:163
 #. i18n: file: src/query/symbollayout.ui:202
-#: rc.cpp:8 rc.cpp:188 rc.cpp:368 rc.cpp:374 rc.cpp:380 rc.cpp:424 rc.cpp:460
+#: rc.cpp:8 rc.cpp:178 rc.cpp:358 rc.cpp:364 rc.cpp:370 rc.cpp:414 rc.cpp:450
 #, kde-format
 msgid "Cancel"
 msgstr "取消"
@@ -67,7 +67,7 @@ msgstr "加载页面错误"
 
 #. i18n: file: src/app/loaderrorlayout.ui:54
 #. i18n: file: src/project/filequestionlayout.ui:57
-#: rc.cpp:12 rc.cpp:192 src/app/loaderrordlg.cpp:136
+#: rc.cpp:12 rc.cpp:182 src/app/loaderrordlg.cpp:136
 #: src/project/filequestiondlg.cpp:74
 #, kde-format
 msgid "Show Details..."
@@ -84,7 +84,7 @@ msgstr "删除所选"
 #. i18n: file: src/editor/bookmarkslayout.ui:54
 #. i18n: file: src/project/missingfileslayout.ui:65
 #. i18n: file: src/query/cscopemsglayout.ui:48
-#: rc.cpp:16 rc.cpp:22 rc.cpp:154 rc.cpp:208 rc.cpp:384
+#: rc.cpp:16 rc.cpp:22 rc.cpp:144 rc.cpp:198 rc.cpp:374
 #, kde-format
 msgid "Close"
 msgstr "关闭"
@@ -99,7 +99,7 @@ msgstr "欢迎"
 #: rc.cpp:20
 #, kde-format
 msgid ""
-"<h1>Welcome to <font color=\"#c00000\">KScope</font>!</h1>\n"
+"<h1>Welcome to KScope!</h1>\n"
 "\n"
 "If this is the first time you are running Kscope, please follow these steps "
 "(click on the links for detailed instructions):\n"
@@ -131,7 +131,7 @@ msgid ""
 "font>\n"
 "</p>"
 msgstr ""
-"<h1>欢迎使用 <font color=\"#c00000\">KScope</font>!</h1>\n"
+"<h1>欢迎使用 KScope!</h1>\n"
 "\n"
 "如果这是您第一次使用KScope，请按照下面的步骤做(点击连接可以获取更详细 的指"
 "示)：\n"
@@ -163,7 +163,7 @@ msgstr ""
 
 #. i18n: file: src/calltree/calltreelayout.ui:17
 #. i18n: file: src/calltree/calltreelayout.ui:43
-#: rc.cpp:24 rc.cpp:28 src/calltree/calltreedlg.cpp:411
+#: rc.cpp:24 rc.cpp:28 src/calltree/calltreedlg.cpp:419
 #, kde-format
 msgid "Call Graph"
 msgstr "调用图"
@@ -172,20 +172,19 @@ msgstr "调用图"
 #. i18n: file: src/calltree/calltreelayout.ui:50
 #. i18n: file: src/calltree/calltreelayout.ui:66
 #. i18n: file: src/calltree/graphpreflayout.ui:87
-#. i18n: file: src/calltree/graphpreflayout.ui:124
-#: rc.cpp:26 rc.cpp:30 rc.cpp:34 rc.cpp:66 rc.cpp:70
+#: rc.cpp:26 rc.cpp:30 rc.cpp:34 rc.cpp:66
 #, kde-format
 msgid "..."
 msgstr "..."
 
 #. i18n: file: src/calltree/calltreelayout.ui:59
-#: rc.cpp:32 src/calltree/calltreedlg.cpp:419
+#: rc.cpp:32 src/calltree/calltreedlg.cpp:427
 #, kde-format
 msgid "Called Functions Tree"
 msgstr "函数调用情况树"
 
 #. i18n: file: src/calltree/calltreelayout.ui:75
-#: rc.cpp:36 src/calltree/calltreedlg.cpp:428
+#: rc.cpp:36 src/calltree/calltreedlg.cpp:436
 #, kde-format
 msgid "Calling Functions Tree"
 msgstr "被其它函数调用情况树"
@@ -225,7 +224,7 @@ msgid "Rotate"
 msgstr "旋转"
 
 #. i18n: file: src/calltree/calltreelayout.ui:180
-#: rc.cpp:56 src/config/preferencesdlg.cpp:61 src/config/preferencesdlg.cpp:288
+#: rc.cpp:56 src/config/preferencesdlg.cpp:60 src/config/preferencesdlg.cpp:279
 #, kde-format
 msgid "Preferences"
 msgstr "偏好设置"
@@ -249,90 +248,76 @@ msgid "Maximal In/Out Node Degree"
 msgstr "最大出/入节点数"
 
 #. i18n: file: src/calltree/graphpreflayout.ui:61
-#: rc.cpp:64 src/config/preferencesdlg.cpp:85
-#, kde-format
-msgid "Colours"
-msgstr "配色"
-
-#. i18n: file: src/calltree/graphpreflayout.ui:98
-#: rc.cpp:68 src/config/preferencesdlg.cpp:88
+#: rc.cpp:64 src/config/preferencesdlg.cpp:84
 #, kde-format
 msgid "Fonts"
 msgstr "字体"
 
-#. i18n: file: src/calltree/graphpreflayout.ui:167
+#. i18n: file: src/calltree/graphpreflayout.ui:130
 #. i18n: file: src/query/queryviewlayout.ui:81
-#: rc.cpp:72 rc.cpp:390
+#: rc.cpp:68 rc.cpp:380
 #, kde-format
 msgid "&OK"
 msgstr "确定(&O)"
 
-#. i18n: file: src/calltree/graphpreflayout.ui:183
+#. i18n: file: src/calltree/graphpreflayout.ui:146
 #. i18n: file: src/query/queryviewlayout.ui:97
-#: rc.cpp:74 rc.cpp:392
+#: rc.cpp:70 rc.cpp:382
 #, kde-format
 msgid "&Cancel"
 msgstr "取消(&C)"
 
-#. i18n: file: src/config/prefcolorlayout.ui:17
 #. i18n: file: src/config/preffontlayout.ui:17
 #. i18n: file: src/config/prefoptlayout.ui:17
-#: rc.cpp:76 rc.cpp:82 rc.cpp:98
+#: rc.cpp:72 rc.cpp:88
 #, kde-format
 msgid "Form4"
 msgstr "Form4"
 
-#. i18n: file: src/config/prefcolorlayout.ui:24
 #. i18n: file: src/config/preffontlayout.ui:24
-#: rc.cpp:78 rc.cpp:84
+#: rc.cpp:74
 #, kde-format
 msgid "GUI Element"
 msgstr "图形界面元素"
 
-#. i18n: file: src/config/prefcolorlayout.ui:29
-#: rc.cpp:80
-#, kde-format
-msgid "Colour"
-msgstr "颜色"
-
 #. i18n: file: src/config/preffontlayout.ui:29
-#: rc.cpp:86
+#: rc.cpp:76
 #, kde-format
 msgid "Font"
 msgstr "字体"
 
 #. i18n: file: src/config/preffrontendlayout.ui:17
-#: rc.cpp:88
+#: rc.cpp:78
 #, kde-format
 msgid "Form3"
 msgstr "Form3"
 
 #. i18n: file: src/config/preffrontendlayout.ui:35
-#: rc.cpp:90
+#: rc.cpp:80
 #, kde-format
 msgid "Cscope path:"
 msgstr "Cscope路径:"
 
 #. i18n: file: src/config/preffrontendlayout.ui:53
-#: rc.cpp:92
+#: rc.cpp:82
 #, kde-format
 msgid "Ctags path:"
 msgstr "Ctags路径:"
 
 #. i18n: file: src/config/preffrontendlayout.ui:63
-#: rc.cpp:94
+#: rc.cpp:84
 #, kde-format
 msgid "Dot path:"
 msgstr "Dot路径:"
 
 #. i18n: file: src/config/preffrontendlayout.ui:127
-#: rc.cpp:96
+#: rc.cpp:86
 #, kde-format
 msgid "G&uess"
 msgstr "猜测(&U)"
 
 #. i18n: file: src/config/prefoptlayout.ui:20
-#: rc.cpp:100
+#: rc.cpp:90
 #, kde-format
 msgid ""
 "Determines whether KScope should automatically load the last project when "
@@ -340,13 +325,13 @@ msgid ""
 msgstr "决定当KScope启动时，是否自动载入上次的工程。"
 
 #. i18n: file: src/config/prefoptlayout.ui:31
-#: rc.cpp:102
+#: rc.cpp:92
 #, kde-format
 msgid "External Editor"
 msgstr "外部编辑器"
 
 #. i18n: file: src/config/prefoptlayout.ui:78
-#: rc.cpp:106
+#: rc.cpp:96
 #, kde-format
 msgid ""
 "The program that opens images from the menu of the file tree. Enter a path "
@@ -354,19 +339,19 @@ msgid ""
 msgstr "从文件树菜单中打开图像所用的程序。请输入路径或名称，不带选项。"
 
 #. i18n: file: src/config/prefoptlayout.ui:87
-#: rc.cpp:108
+#: rc.cpp:98
 #, kde-format
 msgid "Read-Onl&y Mode"
 msgstr "只读模式(&Y)"
 
 #. i18n: file: src/config/prefoptlayout.ui:90
-#: rc.cpp:110
+#: rc.cpp:100
 #, kde-format
 msgid "Alt+Y"
 msgstr "Alt+Y"
 
 #. i18n: file: src/config/prefoptlayout.ui:93
-#: rc.cpp:112
+#: rc.cpp:102
 #, kde-format
 msgid ""
 "Forces all editor windows to work in a read-only mode, so that the user "
@@ -374,19 +359,19 @@ msgid ""
 msgstr "强制全部编辑窗口在只读模式下工作，以确保用户无法修改显示的文件。"
 
 #. i18n: file: src/config/prefoptlayout.ui:100
-#: rc.cpp:114
+#: rc.cpp:104
 #, kde-format
 msgid "Open Last Project on Start-Up"
 msgstr "启动时打开上次的工程"
 
 #. i18n: file: src/config/prefoptlayout.ui:107
-#: rc.cpp:116
+#: rc.cpp:106
 #, kde-format
 msgid "Automatic Tag Highlighting"
 msgstr "自动高亮标签"
 
 #. i18n: file: src/config/prefoptlayout.ui:110
-#: rc.cpp:118
+#: rc.cpp:108
 #, kde-format
 msgid ""
 "Determines whether the tag list should highlight the relevant tag based on "
@@ -394,13 +379,13 @@ msgid ""
 msgstr "决定在标签列表中是否高亮显示与当前光标位置对应的标签"
 
 #. i18n: file: src/config/prefoptlayout.ui:117
-#: rc.cpp:120
+#: rc.cpp:110
 #, kde-format
 msgid "Brief Tab Captions for &Query Pages"
 msgstr "在查询页面中简写标签页标题(&Q)"
 
 #. i18n: file: src/config/prefoptlayout.ui:120
-#: rc.cpp:122
+#: rc.cpp:112
 #, kde-format
 msgid ""
 "If set, the tab captions for query pages will be shortened, by using aliases "
@@ -408,13 +393,13 @@ msgid ""
 msgstr "如果设置了此选项，在查询页中将会使用查询类型的别名来简写标签页标题。"
 
 #. i18n: file: src/config/prefoptlayout.ui:127
-#: rc.cpp:124
+#: rc.cpp:114
 #, kde-format
 msgid "Warn When a File is Modified Outside KScope"
 msgstr "当文件在KScope外面被修改时发出警告"
 
 #. i18n: file: src/config/prefoptlayout.ui:130
-#: rc.cpp:126
+#: rc.cpp:116
 #, kde-format
 msgid ""
 "If set, the user is prompted whenever the currently edited file is changed "
@@ -422,13 +407,13 @@ msgid ""
 msgstr "如果设置了此选项，当有外部程序改动了当前正在编辑的文件时，会提示用户。"
 
 #. i18n: file: src/config/prefoptlayout.ui:137
-#: rc.cpp:128
+#: rc.cpp:118
 #, kde-format
 msgid "Automatically Sort Files in the File List"
 msgstr "自动对文件列表中的文件进行排序"
 
 #. i18n: file: src/config/prefoptlayout.ui:143
-#: rc.cpp:130
+#: rc.cpp:120
 #, kde-format
 msgid ""
 "Sorts files in the project's file list when a project is loaded. This may be "
@@ -438,163 +423,163 @@ msgstr ""
 "大的项目，这可能会导致响应变慢。"
 
 #. i18n: file: src/config/prefoptlayout.ui:152
-#: rc.cpp:132
+#: rc.cpp:122
 #, kde-format
 msgid "System Profile"
 msgstr "系统偏好文件"
 
 #. i18n: file: src/config/prefoptlayout.ui:163
-#: rc.cpp:134
+#: rc.cpp:124
 #, kde-format
 msgid "Fast"
 msgstr "快"
 
 #. i18n: file: src/config/prefoptlayout.ui:168
-#: rc.cpp:136
+#: rc.cpp:126
 #, kde-format
 msgid "Slow"
 msgstr "慢"
 
 #. i18n: file: src/config/prefoptlayout.ui:180
-#: rc.cpp:138
+#: rc.cpp:128
 #, kde-format
 msgid "Editor Popup Menu"
 msgstr "编辑器弹出菜单"
 
 #. i18n: file: src/config/prefoptlayout.ui:191
-#: rc.cpp:140
+#: rc.cpp:130
 #, kde-format
 msgid "Embedded"
 msgstr "嵌入"
 
 #. i18n: file: src/config/prefoptlayout.ui:196
-#: rc.cpp:142
+#: rc.cpp:132
 #, kde-format
 msgid "KScope Only"
 msgstr "仅KScope"
 
 #. i18n: file: src/config/prefoptlayout.ui:208
-#: rc.cpp:144
+#: rc.cpp:134
 #, kde-format
 msgid "Toolbar Buttons"
 msgstr "工具栏按钮"
 
 #. i18n: file: src/config/prefoptlayout.ui:219
-#: rc.cpp:146
+#: rc.cpp:136
 #, kde-format
 msgid "Desktop Default"
 msgstr "桌面默认"
 
 #. i18n: file: src/config/prefoptlayout.ui:224
-#: rc.cpp:148
+#: rc.cpp:138
 #, kde-format
 msgid "Icons Only"
 msgstr "仅图标"
 
 #. i18n: file: src/config/prefoptlayout.ui:229
-#: rc.cpp:150
+#: rc.cpp:140
 #, kde-format
 msgid "Icons and Text"
 msgstr "图标和文字"
 
 #. i18n: file: src/editor/bookmarkslayout.ui:17
-#: rc.cpp:152
+#: rc.cpp:142
 #, kde-format
 msgid "Global Bookmarks"
 msgstr "全局书签"
 
 #. i18n: file: src/make/makelayout.ui:17
-#: rc.cpp:156
+#: rc.cpp:146
 #, kde-format
 msgid "KScope - Make"
 msgstr "KScope - Make"
 
 #. i18n: file: src/make/makelayout.ui:25
-#: rc.cpp:158
+#: rc.cpp:148
 #, kde-format
 msgid "Root Directory:"
 msgstr "根目录:"
 
 #. i18n: file: src/make/makelayout.ui:50
-#: rc.cpp:160
+#: rc.cpp:150
 #, kde-format
 msgid "Command:"
 msgstr "命令:"
 
 #. i18n: file: src/make/makelayout.ui:63
-#: rc.cpp:162
+#: rc.cpp:152
 #, kde-format
 msgid "Output"
 msgstr "输出"
 
 #. i18n: file: src/make/makelayout.ui:73
-#: rc.cpp:164
+#: rc.cpp:154
 #, kde-format
 msgid "Errors a&nd Warnings"
 msgstr "错误与警告(&N)"
 
 #. i18n: file: src/make/makelayout.ui:104
-#: rc.cpp:166
+#: rc.cpp:156
 #, kde-format
 msgid "&Make"
 msgstr "&Make"
 
 #. i18n: file: src/make/makelayout.ui:107
-#: rc.cpp:168
+#: rc.cpp:158
 #, kde-format
 msgid "Alt+M"
 msgstr "Alt+M"
 
 #. i18n: file: src/make/makelayout.ui:120
-#: rc.cpp:170
+#: rc.cpp:160
 #, kde-format
 msgid "&Stop"
 msgstr "停止(&S)"
 
 #. i18n: file: src/make/makelayout.ui:123
-#: rc.cpp:172
+#: rc.cpp:162
 #, kde-format
 msgid "Alt+S"
 msgstr "Alt+S"
 
 #. i18n: file: src/make/makelayout.ui:130
-#: rc.cpp:174 src/app/kscopeactions.cpp:290 src/editor/editortabs.cpp:944
+#: rc.cpp:164 src/app/kscopeactions.cpp:297 src/editor/editortabs.cpp:945
 #, kde-format
 msgid "&Close"
 msgstr "关闭(&C)"
 
 #. i18n: file: src/make/makelayout.ui:133
-#: rc.cpp:176
+#: rc.cpp:166
 #, kde-format
 msgid "Alt+C"
 msgstr "Alt+C"
 
 #. i18n: file: src/project/autocompletionlayout.ui:17
-#: rc.cpp:178
+#: rc.cpp:168
 #, kde-format
 msgid "Auto-Completion Properties"
 msgstr "自动补全属性"
 
 #. i18n: file: src/project/autocompletionlayout.ui:25
-#: rc.cpp:180
+#: rc.cpp:170
 #, kde-format
 msgid "Minimum Characters"
 msgstr "最短字符数"
 
 #. i18n: file: src/project/autocompletionlayout.ui:58
-#: rc.cpp:182
+#: rc.cpp:172
 #, kde-format
 msgid "Delay (ms)"
 msgstr "延迟(毫秒)"
 
 #. i18n: file: src/project/autocompletionlayout.ui:98
-#: rc.cpp:184
+#: rc.cpp:174
 #, kde-format
 msgid "Maximum Entries"
 msgstr "最大条目数"
 
 #. i18n: file: src/project/filequestionlayout.ui:9
-#: rc.cpp:190 src/editor/editortabs.cpp:355 src/project/projectfilesdlg.cpp:243
+#: rc.cpp:180 src/editor/editortabs.cpp:355 src/project/projectfilesdlg.cpp:243
 #: src/project/projectfilesdlg.cpp:423 src/project/projectfilesdlg.cpp:490
 #: src/project/projectfilesdlg.cpp:515
 #, kde-format
@@ -602,67 +587,67 @@ msgid "Question"
 msgstr "问题"
 
 #. i18n: file: src/project/filequestionlayout.ui:83
-#: rc.cpp:194
+#: rc.cpp:184
 #, kde-format
 msgid "&Yes"
 msgstr "是(&Y)"
 
 #. i18n: file: src/project/filequestionlayout.ui:90
-#: rc.cpp:196
+#: rc.cpp:186
 #, kde-format
 msgid "&No"
 msgstr "否(&N)"
 
 #. i18n: file: src/project/fileviewlayout.ui:17
-#: rc.cpp:198
+#: rc.cpp:188
 #, kde-format
 msgid "Form1"
 msgstr "Form1"
 
 #. i18n: file: src/project/fileviewlayout.ui:45
-#: rc.cpp:200
+#: rc.cpp:190
 #, kde-format
 msgid "Project File List"
 msgstr "工程文件列表"
 
 #. i18n: file: src/project/fileviewlayout.ui:84
-#: rc.cpp:202
+#: rc.cpp:192
 #, kde-format
 msgid "File Tree"
 msgstr "文件树"
 
 #. i18n: file: src/project/missingfileslayout.ui:29
-#: rc.cpp:204
+#: rc.cpp:194
 #, kde-format
 msgid "Remove Missing Files"
 msgstr "移除缺失的文件"
 
 #. i18n: file: src/project/missingfileslayout.ui:39
-#: rc.cpp:206
+#: rc.cpp:196
 #, kde-format
 msgid "Add New Files"
 msgstr "添加新文件"
 
 #. i18n: file: src/project/newprojectlayout.ui:17
-#: rc.cpp:210
+#: rc.cpp:200
 #, kde-format
 msgid "Create Project"
 msgstr "新建工程"
 
 #. i18n: file: src/project/newprojectlayout.ui:24
-#: rc.cpp:212
+#: rc.cpp:202
 #, kde-format
 msgid "Detai&ls"
 msgstr "详细信息(&L)"
 
 #. i18n: file: src/project/newprojectlayout.ui:32
-#: rc.cpp:214 src/project/filelist.cpp:166
+#: rc.cpp:204 src/project/filelist.cpp:166
 #, kde-format
 msgid "Path"
 msgstr "路径"
 
 #. i18n: file: src/project/newprojectlayout.ui:42
-#: rc.cpp:216
+#: rc.cpp:206
 #, kde-format
 msgid ""
 "Enter a name for this project.\n"
@@ -673,13 +658,13 @@ msgstr ""
 "此名称的格式必须遵循文件系统对目录名的格式要求(例如:不包含空格、特殊符号等)。"
 
 #. i18n: file: src/project/newprojectlayout.ui:50
-#: rc.cpp:218 src/editor/ctagslist.cpp:96
+#: rc.cpp:208 src/editor/ctagslist.cpp:96
 #, kde-format
 msgid "Name"
 msgstr "名称"
 
 #. i18n: file: src/project/newprojectlayout.ui:60
-#: rc.cpp:220
+#: rc.cpp:210
 #, kde-format
 msgid ""
 "The path to hold this project.\n"
@@ -693,26 +678,26 @@ msgstr ""
 "此路径不需要和项目源文件所在的目录路径相同。"
 
 #. i18n: file: src/project/newprojectlayout.ui:71
-#: rc.cpp:222
+#: rc.cpp:212
 #, kde-format
 msgid "&Use a hidden folder under the source root directory"
 msgstr "使用源代码根目录下的隐藏文件夹(&U)"
 
 #. i18n: file: src/project/newprojectlayout.ui:74
 #. i18n: file: src/project/newprojectlayout.ui:431
-#: rc.cpp:224 rc.cpp:308
+#: rc.cpp:214 rc.cpp:298
 #, kde-format
 msgid "Alt+U"
 msgstr "Alt+U"
 
 #. i18n: file: src/project/newprojectlayout.ui:83
-#: rc.cpp:226
+#: rc.cpp:216
 #, kde-format
 msgid "Source Root (Optional)"
 msgstr "源文件根目录(可选)"
 
 #. i18n: file: src/project/newprojectlayout.ui:98
-#: rc.cpp:228
+#: rc.cpp:218
 #, kde-format
 msgid ""
 "<blockquote>A project consists of several files located in a directory\n"
@@ -728,190 +713,190 @@ msgstr ""
 "必须的。</blockquote>"
 
 #. i18n: file: src/project/newprojectlayout.ui:132
-#: rc.cpp:230
+#: rc.cpp:220
 #, kde-format
 msgid "File T&ypes"
 msgstr "文件类型(&Y)"
 
 #. i18n: file: src/project/newprojectlayout.ui:138
-#: rc.cpp:232
+#: rc.cpp:222
 #, kde-format
 msgid "This Project"
 msgstr "此工程"
 
 #. i18n: file: src/project/newprojectlayout.ui:144
-#: rc.cpp:234
+#: rc.cpp:224
 #, kde-format
 msgid ""
 "KScope uses these filters to locate source files to include in this project."
 msgstr "KScope使用这些过滤器来定位包含在此工程中的源文件。"
 
 #. i18n: file: src/project/newprojectlayout.ui:172
-#: rc.cpp:236
+#: rc.cpp:226
 #, kde-format
 msgid "<< &Add"
 msgstr "<< 添加(&A)"
 
 #. i18n: file: src/project/newprojectlayout.ui:175
 #. i18n: file: src/query/symbollayout.ui:146
-#: rc.cpp:238 rc.cpp:452
+#: rc.cpp:228 rc.cpp:442
 #, kde-format
 msgid "Alt+A"
 msgstr "Alt+A"
 
 #. i18n: file: src/project/newprojectlayout.ui:178
-#: rc.cpp:240
+#: rc.cpp:230
 #, kde-format
 msgid "Adds the selected file type to the current project."
 msgstr "将选中类型的文件添加到当前项目中。"
 
 #. i18n: file: src/project/newprojectlayout.ui:185
-#: rc.cpp:242
+#: rc.cpp:232
 #, kde-format
 msgid ">> &Remove"
 msgstr ">> 删除(&R)"
 
 #. i18n: file: src/project/newprojectlayout.ui:188
-#: rc.cpp:244
+#: rc.cpp:234
 #, kde-format
 msgid "Alt+R"
 msgstr "Alt+R"
 
 #. i18n: file: src/project/newprojectlayout.ui:191
-#: rc.cpp:246
+#: rc.cpp:236
 #, kde-format
 msgid "Remove the selected file type from the project."
 msgstr "从工程中删除选中类型的文件。"
 
 #. i18n: file: src/project/newprojectlayout.ui:216
-#: rc.cpp:248
+#: rc.cpp:238
 #, kde-format
 msgid "Available Types"
 msgstr "可用类型"
 
 #. i18n: file: src/project/newprojectlayout.ui:222
-#: rc.cpp:250
+#: rc.cpp:240
 #, kde-format
 msgid "You can enter custom file types here."
 msgstr "您可以在这里输入自定义文件类型。"
 
 #. i18n: file: src/project/newprojectlayout.ui:229
-#: rc.cpp:252
+#: rc.cpp:242
 #, kde-format
 msgid "A list of standard file types."
 msgstr "标准文件类型列表"
 
 #. i18n: file: src/project/newprojectlayout.ui:233
-#: rc.cpp:254
+#: rc.cpp:244
 #, kde-format
 msgid "*.c"
 msgstr "*.c"
 
 #. i18n: file: src/project/newprojectlayout.ui:238
-#: rc.cpp:256
+#: rc.cpp:246
 #, kde-format
 msgid "*.h"
 msgstr "*.h"
 
 #. i18n: file: src/project/newprojectlayout.ui:243
-#: rc.cpp:258
+#: rc.cpp:248
 #, kde-format
 msgid "*.l"
 msgstr "*.l"
 
 #. i18n: file: src/project/newprojectlayout.ui:248
-#: rc.cpp:260
+#: rc.cpp:250
 #, kde-format
 msgid "*.y"
 msgstr "*.y"
 
 #. i18n: file: src/project/newprojectlayout.ui:253
-#: rc.cpp:262
+#: rc.cpp:252
 #, kde-format
 msgid "*.S"
 msgstr "*.S"
 
 #. i18n: file: src/project/newprojectlayout.ui:258
-#: rc.cpp:264
+#: rc.cpp:254
 #, kde-format
 msgid "*.cc"
 msgstr "*.cc"
 
 #. i18n: file: src/project/newprojectlayout.ui:263
-#: rc.cpp:266
+#: rc.cpp:256
 #, kde-format
 msgid "*.cpp"
 msgstr "*.cpp"
 
 #. i18n: file: src/project/newprojectlayout.ui:268
-#: rc.cpp:268
+#: rc.cpp:258
 #, kde-format
 msgid "*.cxx"
 msgstr "*.cxx"
 
 #. i18n: file: src/project/newprojectlayout.ui:273
-#: rc.cpp:270
+#: rc.cpp:260
 #, kde-format
 msgid "*.C"
 msgstr "*.C"
 
 #. i18n: file: src/project/newprojectlayout.ui:278
-#: rc.cpp:272
+#: rc.cpp:262
 #, kde-format
 msgid "*.hh"
 msgstr "*.hh"
 
 #. i18n: file: src/project/newprojectlayout.ui:283
-#: rc.cpp:274
+#: rc.cpp:264
 #, kde-format
 msgid "*.hpp"
 msgstr "*.hpp"
 
 #. i18n: file: src/project/newprojectlayout.ui:288
-#: rc.cpp:276
+#: rc.cpp:266
 #, kde-format
 msgid "*.hxx"
 msgstr "*.hxx"
 
 #. i18n: file: src/project/newprojectlayout.ui:293
-#: rc.cpp:278
+#: rc.cpp:268
 #, kde-format
 msgid "*.H"
 msgstr "*.H"
 
 #. i18n: file: src/project/newprojectlayout.ui:321
-#: rc.cpp:280
+#: rc.cpp:270
 #, kde-format
 msgid "&Options"
 msgstr "选项(&O)"
 
 #. i18n: file: src/project/newprojectlayout.ui:327
-#: rc.cpp:282
+#: rc.cpp:272
 #, kde-format
 msgid "Kernel project (-k)"
 msgstr "内核工程(-k)"
 
 #. i18n: file: src/project/newprojectlayout.ui:333
-#: rc.cpp:284
+#: rc.cpp:274
 #, kde-format
 msgid ""
 "For kernel projects, symbols are not looked up in the standard include path."
 msgstr "对于内核工程，不在标准的包含路径中寻找符号声明。"
 
 #. i18n: file: src/project/newprojectlayout.ui:340
-#: rc.cpp:286
+#: rc.cpp:276
 #, kde-format
 msgid "Build inverted inde&x (-q)"
 msgstr "建立反向索引(-q)(&X)"
 
 #. i18n: file: src/project/newprojectlayout.ui:343
-#: rc.cpp:288
+#: rc.cpp:278
 #, kde-format
 msgid "Alt+X"
 msgstr "Alt+X"
 
 #. i18n: file: src/project/newprojectlayout.ui:346
-#: rc.cpp:290
+#: rc.cpp:280
 #, kde-format
 msgid ""
 "An inverted index may greatly speed up searches in a large project. The "
@@ -921,43 +906,43 @@ msgstr ""
 "时间。"
 
 #. i18n: file: src/project/newprojectlayout.ui:353
-#: rc.cpp:292
+#: rc.cpp:282
 #, kde-format
 msgid "Do not compress the database (-c)"
 msgstr "不压缩数据库(-c)"
 
 #. i18n: file: src/project/newprojectlayout.ui:363
-#: rc.cpp:294
+#: rc.cpp:284
 #, kde-format
 msgid "Slower, but more accurate, function definition detection (-D)"
 msgstr "更慢，但是更准确，检测函数定义(-D)"
 
 #. i18n: file: src/project/newprojectlayout.ui:372
-#: rc.cpp:296
+#: rc.cpp:286
 #, kde-format
 msgid "Refresh data&base automatically"
 msgstr "自动更新数据库(&B)"
 
 #. i18n: file: src/project/newprojectlayout.ui:375
-#: rc.cpp:298
+#: rc.cpp:288
 #, kde-format
 msgid "Alt+B"
 msgstr "Alt+B"
 
 #. i18n: file: src/project/newprojectlayout.ui:378
-#: rc.cpp:300
+#: rc.cpp:290
 #, kde-format
 msgid "Rebuild the database after changed files are saved to disk."
 msgstr "当被修改的文件保存到磁盘上之后，重建数据库。"
 
 #. i18n: file: src/project/newprojectlayout.ui:404
-#: rc.cpp:302
+#: rc.cpp:292
 #, kde-format
 msgid "(Seconds)"
 msgstr "(秒)"
 
 #. i18n: file: src/project/newprojectlayout.ui:417
-#: rc.cpp:304
+#: rc.cpp:294
 #, kde-format
 msgid ""
 "Wait this number of seconds after the last save before rebuilding the "
@@ -965,485 +950,485 @@ msgid ""
 msgstr "在最后一次保存后，等待这些秒数再开始重建数据库。"
 
 #. i18n: file: src/project/newprojectlayout.ui:428
-#: rc.cpp:306
+#: rc.cpp:296
 #, kde-format
 msgid "&Use symbol auto-completion"
 msgstr "使用符号自动补全(&U)"
 
 #. i18n: file: src/project/newprojectlayout.ui:434
-#: rc.cpp:310
+#: rc.cpp:300
 #, kde-format
 msgid "As-you-type symbol completion."
 msgstr "输入符号时自动补全。"
 
 #. i18n: file: src/project/newprojectlayout.ui:460
-#: rc.cpp:312
+#: rc.cpp:302
 #, kde-format
 msgid "Options..."
 msgstr "选项..."
 
 #. i18n: file: src/project/newprojectlayout.ui:471
-#: rc.cpp:314
+#: rc.cpp:304
 #, kde-format
 msgid "Override default tab width (Kate only)"
 msgstr "覆盖缺省制表符宽度(只用于Kate)"
 
 #. i18n: file: src/project/newprojectlayout.ui:474
-#: rc.cpp:316
+#: rc.cpp:306
 #, kde-format
 msgid "Overrides the editor's configured tab width"
 msgstr "覆盖编辑器中配置的制表符宽度"
 
 #. i18n: file: src/project/newprojectlayout.ui:523
-#: rc.cpp:318
+#: rc.cpp:308
 #, kde-format
 msgid "&Advanced"
 msgstr "高级(&A)"
 
 #. i18n: file: src/project/newprojectlayout.ui:529
-#: rc.cpp:320
+#: rc.cpp:310
 #, kde-format
 msgid "Ctags command line (Do not change unless you know what you are doing!)"
 msgstr "Ctags 命令行（除非您清楚自己在做什么，否则请勿修改！）"
 
 #. i18n: file: src/project/newprojectlayout.ui:565
-#: rc.cpp:322
+#: rc.cpp:312
 #, kde-format
 msgid "&Create"
 msgstr "创建(&C)"
 
 #. i18n: file: src/project/newprojectlayout.ui:575
-#: rc.cpp:324
+#: rc.cpp:314
 #, kde-format
 msgid "Ca&ncel"
 msgstr "取消(&N)"
 
 #. i18n: file: src/project/openprojectlayout.ui:17
-#: rc.cpp:326
+#: rc.cpp:316
 #, kde-format
 msgid "Open Project"
 msgstr "打开工程"
 
 #. i18n: file: src/project/openprojectlayout.ui:23
-#: rc.cpp:328
+#: rc.cpp:318
 #, kde-format
 msgid "Project Path"
 msgstr "工程路径"
 
 #. i18n: file: src/project/openprojectlayout.ui:35
-#: rc.cpp:330
+#: rc.cpp:320
 #, kde-format
 msgid "Recent Projects"
 msgstr "最近的工程"
 
 #. i18n: file: src/project/openprojectlayout.ui:62
 #. i18n: file: src/project/projectfileslayout.ui:83
-#: rc.cpp:332 rc.cpp:354 src/calltree/graphwidget.cpp:184
+#: rc.cpp:322 rc.cpp:344 src/calltree/graphwidget.cpp:184
 #: src/calltree/graphwidget.cpp:195
 #, kde-format
 msgid "Remove"
 msgstr "删除"
 
 #. i18n: file: src/project/openprojectlayout.ui:92
-#: rc.cpp:334
+#: rc.cpp:324
 #, kde-format
 msgid "&Open"
 msgstr "打开(&O)"
 
 #. i18n: file: src/project/openprojectlayout.ui:95
-#: rc.cpp:336
+#: rc.cpp:326
 #, kde-format
 msgid "Alt+O"
 msgstr "Alt+O"
 
 #. i18n: file: src/project/openprojectlayout.ui:105
-#: rc.cpp:338
+#: rc.cpp:328
 #, kde-format
 msgid "C&ancel"
 msgstr "取消(&A)"
 
 #. i18n: file: src/project/projectfileslayout.ui:17
-#: rc.cpp:340 src/app/kscope.cpp:198
+#: rc.cpp:330 src/app/kscope.cpp:210
 #, kde-format
 msgid "Project Files"
 msgstr "工程文件"
 
 #. i18n: file: src/project/projectfileslayout.ui:30
-#: rc.cpp:342
+#: rc.cpp:332
 #, kde-format
 msgid "Filter"
 msgstr "过滤"
 
 #. i18n: file: src/project/projectfileslayout.ui:37
-#: rc.cpp:344
+#: rc.cpp:334
 #, kde-format
 msgid "Show All"
 msgstr "显示全部"
 
 #. i18n: file: src/project/projectfileslayout.ui:53
-#: rc.cpp:346
+#: rc.cpp:336
 #, kde-format
 msgid "Add"
 msgstr "添加"
 
 #. i18n: file: src/project/projectfileslayout.ui:59
-#: rc.cpp:348
+#: rc.cpp:338
 #, kde-format
 msgid "Files..."
 msgstr "文件..."
 
 #. i18n: file: src/project/projectfileslayout.ui:66
 #. i18n: file: src/project/projectfileslayout.ui:96
-#: rc.cpp:350 rc.cpp:358
+#: rc.cpp:340 rc.cpp:348
 #, kde-format
 msgid "Directory..."
 msgstr "目录..."
 
 #. i18n: file: src/project/projectfileslayout.ui:73
 #. i18n: file: src/project/projectfileslayout.ui:103
-#: rc.cpp:352 rc.cpp:360
+#: rc.cpp:342 rc.cpp:350
 #, kde-format
 msgid "Tree..."
 msgstr "树..."
 
 #. i18n: file: src/project/projectfileslayout.ui:89
-#: rc.cpp:356
+#: rc.cpp:346
 #, kde-format
 msgid "Selected"
 msgstr "已有选择"
 
 #. i18n: file: src/project/projectfileslayout.ui:113
-#: rc.cpp:362
+#: rc.cpp:352
 #, kde-format
 msgid "Find missing and new files in the source root of the project"
 msgstr "在工程的源代码根目录中查找缺失的文件和新文件"
 
 #. i18n: file: src/project/projectfileslayout.ui:116
-#: rc.cpp:364
+#: rc.cpp:354
 #, kde-format
 msgid "Update"
 msgstr "更新"
 
 #. i18n: file: src/project/scanprogresslayout.ui:17
-#: rc.cpp:370
+#: rc.cpp:360
 #, kde-format
 msgid "Scanning Directory"
 msgstr "正在扫描目录"
 
 #. i18n: file: src/project/scanprogresslayout.ui:25
-#: rc.cpp:372
+#: rc.cpp:362
 #, kde-format
 msgid "Scanned 0 files..."
 msgstr "已扫描0个文件..."
 
 #. i18n: file: src/project/updatedirlayout.ui:17
-#: rc.cpp:376
+#: rc.cpp:366
 #, kde-format
 msgid "Update Directory"
 msgstr "更新目录"
 
 #. i18n: file: src/query/cscopemsglayout.ui:17
-#: rc.cpp:382
+#: rc.cpp:372
 #, kde-format
 msgid "Cscope Error Messages"
 msgstr "Cscope错误信息"
 
 #. i18n: file: src/query/queryviewlayout.ui:17
-#: rc.cpp:386
+#: rc.cpp:376
 #, kde-format
 msgid "Query Results"
 msgstr "查询结果"
 
 #. i18n: file: src/query/queryviewlayout.ui:37
-#: rc.cpp:388
+#: rc.cpp:378
 #, kde-format
 msgid "Right-click inside the list for more options."
 msgstr "在列表内右击以获取更多选项。"
 
 #. i18n: file: src/query/querywidgetlayout.ui:17
-#: rc.cpp:394
+#: rc.cpp:384
 #, kde-format
 msgid "Form2"
 msgstr "Form2"
 
 #. i18n: file: src/query/searchresultslayout.ui:17
-#: rc.cpp:396
+#: rc.cpp:386
 #, kde-format
 msgid "Filter Query Results"
 msgstr "过滤查询结果"
 
 #. i18n: file: src/query/searchresultslayout.ui:25
-#: rc.cpp:398
+#: rc.cpp:388
 #, kde-format
 msgid "Search For:"
 msgstr "查找:"
 
 #. i18n: file: src/query/searchresultslayout.ui:42
-#: rc.cpp:400
+#: rc.cpp:390
 #, kde-format
 msgid "Search In:"
 msgstr "在...中查找:"
 
 #. i18n: file: src/query/searchresultslayout.ui:69
-#: rc.cpp:402 src/editor/ctagslist.cpp:216 src/query/queryview.cpp:155
+#: rc.cpp:392 src/editor/ctagslist.cpp:216 src/query/queryview.cpp:155
 #, kde-format
 msgid "Function"
 msgstr "函数"
 
 #. i18n: file: src/query/searchresultslayout.ui:74
-#: rc.cpp:404 src/project/filelist.cpp:165 src/query/queryview.cpp:155
+#: rc.cpp:394 src/project/filelist.cpp:165 src/query/queryview.cpp:155
 #, kde-format
 msgid "File"
 msgstr "文件"
 
 #. i18n: file: src/query/searchresultslayout.ui:79
-#: rc.cpp:406 src/editor/ctagslist.cpp:96 src/query/queryview.cpp:156
+#: rc.cpp:396 src/editor/ctagslist.cpp:96 src/query/queryview.cpp:156
 #, kde-format
 msgid "Line"
 msgstr "行号"
 
 #. i18n: file: src/query/searchresultslayout.ui:84
-#: rc.cpp:408 src/query/queryview.cpp:156
+#: rc.cpp:398 src/query/queryview.cpp:156
 #, kde-format
 msgid "Text"
 msgstr "文字"
 
 #. i18n: file: src/query/searchresultslayout.ui:94
-#: rc.cpp:410
+#: rc.cpp:400
 #, kde-format
 msgid "Search Type"
 msgstr "查找类型"
 
 #. i18n: file: src/query/searchresultslayout.ui:100
-#: rc.cpp:412
+#: rc.cpp:402
 #, kde-format
 msgid "Plain Text"
 msgstr "纯文本"
 
 #. i18n: file: src/query/searchresultslayout.ui:107
-#: rc.cpp:414
+#: rc.cpp:404
 #, kde-format
 msgid "RegE&xp"
 msgstr "正则表达式(&X)"
 
 #. i18n: file: src/query/searchresultslayout.ui:114
-#: rc.cpp:416
+#: rc.cpp:406
 #, kde-format
 msgid "Simplified RegExp"
 msgstr "简化的正则表达式"
 
 #. i18n: file: src/query/searchresultslayout.ui:124
-#: rc.cpp:418
+#: rc.cpp:408
 #, kde-format
 msgid "Case Sensitive"
 msgstr "大小写敏感"
 
 #. i18n: file: src/query/searchresultslayout.ui:131
-#: rc.cpp:420
+#: rc.cpp:410
 #, kde-format
 msgid "Negate Search"
 msgstr "反转查找"
 
 #. i18n: file: src/query/symbollayout.ui:17
-#: rc.cpp:426
+#: rc.cpp:416
 #, kde-format
 msgid "KScope Query"
 msgstr "KScope查询"
 
 #. i18n: file: src/query/symbollayout.ui:35
-#: rc.cpp:428 src/editor/ctagslist.cpp:97
+#: rc.cpp:418 src/editor/ctagslist.cpp:97
 #, kde-format
 msgid "Type"
 msgstr "类型"
 
 #. i18n: file: src/query/symbollayout.ui:53
-#: rc.cpp:430
+#: rc.cpp:420
 #, kde-format
 msgid "Symbol"
 msgstr "符号"
 
 #. i18n: file: src/query/symbollayout.ui:76
-#: rc.cpp:432
+#: rc.cpp:422
 #, kde-format
 msgid "References to"
 msgstr "对它的引用"
 
 #. i18n: file: src/query/symbollayout.ui:81
-#: rc.cpp:434
+#: rc.cpp:424
 #, kde-format
 msgid "Definition of"
 msgstr "定义"
 
 #. i18n: file: src/query/symbollayout.ui:86
-#: rc.cpp:436
+#: rc.cpp:426
 #, kde-format
 msgid "Functions called by"
 msgstr "被它调用的函数"
 
 #. i18n: file: src/query/symbollayout.ui:91
-#: rc.cpp:438
+#: rc.cpp:428
 #, kde-format
 msgid "Functions calling"
 msgstr "调用它的函数"
 
 #. i18n: file: src/query/symbollayout.ui:96
-#: rc.cpp:440
+#: rc.cpp:430
 #, kde-format
 msgid "Find text"
 msgstr "查找文字"
 
 #. i18n: file: src/query/symbollayout.ui:101
-#: rc.cpp:442
+#: rc.cpp:432
 #, kde-format
 msgid "Find EGrep pattern"
 msgstr "查找EGrep模式"
 
 #. i18n: file: src/query/symbollayout.ui:106
-#: rc.cpp:444
+#: rc.cpp:434
 #, kde-format
 msgid "Find file"
 msgstr "查找文件"
 
 #. i18n: file: src/query/symbollayout.ui:111
-#: rc.cpp:446
+#: rc.cpp:436
 #, kde-format
 msgid "Files #including"
 msgstr "#include它的文件"
 
 #. i18n: file: src/query/symbollayout.ui:116
-#: rc.cpp:448
+#: rc.cpp:438
 #, kde-format
 msgid "Call graph for"
 msgstr "调用图"
 
 #. i18n: file: src/query/symbollayout.ui:143
-#: rc.cpp:450
+#: rc.cpp:440
 #, kde-format
 msgid "Search for &a Sub-String"
 msgstr "查找子字符串(&A)"
 
 #. i18n: file: src/query/symbollayout.ui:153
-#: rc.cpp:454
+#: rc.cpp:444
 #, kde-format
 msgid "Case Insensitive"
 msgstr "不区分大小写"
 
 #. i18n: file: src/query/symbollayout.ui:195
-#: rc.cpp:458
+#: rc.cpp:448
 #, kde-format
 msgid "Hi&nt"
 msgstr "提示(&N)"
 
 #. i18n: file: src/query/symbollayout.ui:214
-#: rc.cpp:462
+#: rc.cpp:452
 #, kde-format
 msgid "Hint Options"
 msgstr "提示选项"
 
 #. i18n: file: src/query/symbollayout.ui:220
-#: rc.cpp:464
+#: rc.cpp:454
 #, kde-format
 msgid "S&ymbols Beginning With..."
 msgstr "以...开头的符号(&Y)..."
 
 #. i18n: file: src/query/symbollayout.ui:227
-#: rc.cpp:466
+#: rc.cpp:456
 #, kde-format
 msgid "Sym&bols Containing..."
 msgstr "包含...的符号(&B)..."
 
 #. i18n: file: src/kscopeui.rc:4
-#: rc.cpp:468
+#: rc.cpp:458
 #, kde-format
 msgid "&File"
 msgstr "文件(&F)"
 
 #. i18n: file: src/kscopeui.rc:7
-#: rc.cpp:470
+#: rc.cpp:460
 #, kde-format
 msgid "&Edit"
 msgstr "编辑(&E)"
 
 #. i18n: file: src/kscopeui.rc:14
-#: rc.cpp:472
+#: rc.cpp:462
 #, kde-format
 msgid "&View"
 msgstr "查看(&V)"
 
 #. i18n: file: src/kscopeui.rc:21
-#: rc.cpp:474
+#: rc.cpp:464
 #, kde-format
 msgid "&Project"
 msgstr "工程(&P)"
 
 #. i18n: file: src/kscopeui.rc:33
-#: rc.cpp:476
+#: rc.cpp:466
 #, kde-format
 msgid "&Cscope"
 msgstr "&Cscope"
 
 #. i18n: file: src/kscopeui.rc:48
-#: rc.cpp:478
+#: rc.cpp:468
 #, kde-format
 msgid "&Go"
 msgstr "跳转(&G)"
 
 #. i18n: file: src/kscopeui.rc:58
-#: rc.cpp:480
+#: rc.cpp:470
 #, kde-format
 msgid "&Bookmarks"
 msgstr "书签(&B)"
 
 #. i18n: file: src/kscopeui.rc:62
-#: rc.cpp:482
+#: rc.cpp:472
 #, kde-format
 msgid "&Window"
 msgstr "窗口(&W)"
 
 #. i18n: file: src/kscopeui.rc:68
-#: rc.cpp:484
+#: rc.cpp:474
 #, kde-format
 msgid "&Settings"
 msgstr "设置(&S)"
 
-#. i18n: file: src/kscopeui.rc:71
-#: rc.cpp:486
+#. i18n: file: src/kscopeui.rc:73
+#: rc.cpp:476
 #, kde-format
 msgid "&Help"
 msgstr "帮助(&H)"
 
-#. i18n: file: src/kscopeui.rc:76
-#: rc.cpp:488
+#. i18n: file: src/kscopeui.rc:78
+#: rc.cpp:478
 #, kde-format
 msgid "&Query"
 msgstr "查询(&Q)"
 
-#. i18n: file: src/kscopeui.rc:85
-#: rc.cpp:490
+#. i18n: file: src/kscopeui.rc:87
+#: rc.cpp:480
 #, kde-format
 msgid "Cscope"
 msgstr "Cscope"
 
-#. i18n: file: src/kscopeui.rc:120
-#: rc.cpp:492
+#. i18n: file: src/kscopeui.rc:122
+#: rc.cpp:482
 #, kde-format
 msgid "Project"
 msgstr "工程"
 
-#. i18n: file: src/kscopeui.rc:124
-#: rc.cpp:494
+#. i18n: file: src/kscopeui.rc:126
+#: rc.cpp:484
 #, kde-format
 msgid "Navigation"
 msgstr "导航"
 
-#. i18n: file: src/kscopeui.rc:130
-#: rc.cpp:496
+#. i18n: file: src/kscopeui.rc:132
+#: rc.cpp:486
 #, kde-format
 msgid "Query"
 msgstr "查询"
 
-#. i18n: file: src/kscopeui.rc:139
-#: rc.cpp:498
+#. i18n: file: src/kscopeui.rc:141
+#: rc.cpp:488
 #, kde-format
 msgid "Workspace"
 msgstr "工作空间"
@@ -1534,51 +1519,51 @@ msgid ""
 "Editor with symbol lists, bookmarks, position history and auto-completion"
 msgstr "带有符号列表、书签、定位历史和自动补全的编辑器"
 
-#: src/app/handbookdlg.cpp:71 src/app/kscope.cpp:1604
+#: src/app/handbookdlg.cpp:73 src/app/kscope.cpp:1618
 #, kde-format
 msgid "KScope Handbook"
 msgstr "KScope 手册"
 
-#: src/app/handbookdlg.cpp:75
+#: src/app/handbookdlg.cpp:77
 #, kde-format
 msgid "Back"
 msgstr "后退"
 
-#: src/app/handbookdlg.cpp:76
+#: src/app/handbookdlg.cpp:78
 #, kde-format
 msgid "Forward"
 msgstr "前进"
 
-#: src/app/handbookdlg.cpp:77
+#: src/app/handbookdlg.cpp:79
 #, kde-format
 msgid "Contents"
 msgstr "目录"
 
-#: src/app/kscope.cpp:194
+#: src/app/kscope.cpp:206
 #, kde-format
 msgid "Query Window"
 msgstr "查询窗口"
 
-#: src/app/kscope.cpp:406 src/app/kscope.cpp:2287
+#: src/app/kscope.cpp:420 src/app/kscope.cpp:2316
 #, kde-format
 msgid " Line: N/A Col: N/A "
 msgstr "行: N/A 列: N/A "
 
-#: src/app/kscope.cpp:503 src/app/kscope.cpp:543 src/app/kscope.cpp:589
-#: src/app/kscope.cpp:626 src/app/kscope.cpp:851 src/app/kscope.cpp:1011
-#: src/app/kscope.cpp:1109 src/app/kscope.cpp:1707 src/app/kscope.cpp:1989
-#: src/app/kscope.cpp:2220 src/app/kscope.cpp:2253 src/app/kscope.cpp:2270
-#: src/app/kscope.cpp:2533 src/app/kscope.cpp:2922 src/app/kscope.cpp:2930
-#: src/app/kscope.cpp:2961 src/app/kscope.cpp:2990 src/app/kscope.cpp:2996
-#: src/app/kscope.cpp:3072 src/app/kscope.cpp:3151 src/app/kscope.cpp:3186
-#: src/calltree/graphwidget.cpp:402 src/calltree/graphwidget.cpp:1049
+#: src/app/kscope.cpp:517 src/app/kscope.cpp:557 src/app/kscope.cpp:603
+#: src/app/kscope.cpp:640 src/app/kscope.cpp:865 src/app/kscope.cpp:1025
+#: src/app/kscope.cpp:1123 src/app/kscope.cpp:1721 src/app/kscope.cpp:2003
+#: src/app/kscope.cpp:2249 src/app/kscope.cpp:2282 src/app/kscope.cpp:2299
+#: src/app/kscope.cpp:2562 src/app/kscope.cpp:2977 src/app/kscope.cpp:2985
+#: src/app/kscope.cpp:3016 src/app/kscope.cpp:3045 src/app/kscope.cpp:3051
+#: src/app/kscope.cpp:3127 src/app/kscope.cpp:3206 src/app/kscope.cpp:3241
+#: src/calltree/graphwidget.cpp:437 src/calltree/graphwidget.cpp:1076
 #: src/main.cpp:55 src/project/newprojectdlg.cpp:223
 #: src/project/newprojectdlg.cpp:228
 #, kde-format
 msgid "KScope"
 msgstr "KScope"
 
-#: src/app/kscope.cpp:504
+#: src/app/kscope.cpp:518
 #, kde-format
 msgid ""
 "The current project needs to be closed before a new one is created.\n"
@@ -1587,33 +1572,33 @@ msgstr ""
 "为了创建新工程，必须关闭当前工程。\n"
 "您要关闭当前工程吗？"
 
-#: src/app/kscope.cpp:589
+#: src/app/kscope.cpp:603
 #, kde-format
 msgid "The Add/Remove Files dialogue is not available for temporary projects."
 msgstr "在临时工程中不能使用添加/删除文件对话框。"
 
-#: src/app/kscope.cpp:626
+#: src/app/kscope.cpp:640
 #, kde-format
 msgid ""
 "The Project Properties dialogue is not available for temporary projects."
 msgstr "在临时工程中不能使用工程属性对话框。"
 
-#: src/app/kscope.cpp:678
+#: src/app/kscope.cpp:692
 #, kde-format
 msgid "Open Cscope.out"
 msgstr "打开 Cscope.out"
 
-#: src/app/kscope.cpp:851
+#: src/app/kscope.cpp:865
 #, kde-format
 msgid "Please wait while KScope builds the database"
 msgstr "KScope正在建立数据库，请等待"
 
-#: src/app/kscope.cpp:1325
+#: src/app/kscope.cpp:1339
 #, kde-format
 msgid "Verifying Cscope installation..."
 msgstr "正在验证Cscope安装..."
 
-#: src/app/kscope.cpp:1605
+#: src/app/kscope.cpp:1619
 #, kde-format
 msgid ""
 "The KScope handbook is not installed.\n"
@@ -1624,27 +1609,27 @@ msgstr ""
 "在以下位置查找 doc/kscope/handbook/index.md：\n"
 "%1"
 
-#: src/app/kscope.cpp:1640
+#: src/app/kscope.cpp:1654
 #, kde-format
 msgid "Verifying Cscope installation...Done"
 msgstr "正在验证Cscope安装...完成"
 
-#: src/app/kscope.cpp:1690
+#: src/app/kscope.cpp:1704
 #, kde-format
 msgid "Configure Cscope first: Settings > Configure KScope > Programmes."
 msgstr "请先配置 Cscope：设置 > 配置 KScope > 程序。"
 
-#: src/app/kscope.cpp:1696
+#: src/app/kscope.cpp:1710
 #, kde-format
 msgid "Configure Ctags first: Settings > Configure KScope > Programmes."
 msgstr "请先配置 Ctags：设置 > 配置 KScope > 程序。"
 
-#: src/app/kscope.cpp:1702
+#: src/app/kscope.cpp:1716
 #, kde-format
 msgid "Configure Dot first: Settings > Configure KScope > Programmes."
 msgstr "请先配置 Dot：设置 > 配置 KScope > 程序。"
 
-#: src/app/kscope.cpp:1990
+#: src/app/kscope.cpp:2004
 #, kde-format
 msgid ""
 "Files cannot be opened: no text editor component is available.\n"
@@ -1653,47 +1638,47 @@ msgstr ""
 "无法打开文件：没有可用的文本编辑器组件。\n"
 "请检查 KTextEditor (Kate) 的安装。"
 
-#: src/app/kscope.cpp:2221
+#: src/app/kscope.cpp:2250
 #, kde-format
 msgid "The image cannot be shown: %1"
 msgstr "无法显示图像：%1"
 
-#: src/app/kscope.cpp:2254
+#: src/app/kscope.cpp:2283
 #, kde-format
 msgid "Cannot start the program %1."
 msgstr "无法启动程序 %1。"
 
-#: src/app/kscope.cpp:2271
+#: src/app/kscope.cpp:2300
 #, kde-format
 msgid "Cannot open the folder %1."
 msgstr "无法打开文件夹 %1。"
 
-#: src/app/kscope.cpp:2351
+#: src/app/kscope.cpp:2380
 #, kde-format
 msgid "Open Files"
 msgstr "打开文件"
 
-#: src/app/kscope.cpp:2412
+#: src/app/kscope.cpp:2441
 #, kde-format
 msgid "Rebuilding the cross reference database..."
 msgstr "正在重建交叉引用数据库..."
 
-#: src/app/kscope.cpp:2425
+#: src/app/kscope.cpp:2454
 #, kde-format
 msgid "Please wait while KScope builds the inverted index"
 msgstr "KScope正在建立反向索引，请等待"
 
-#: src/app/kscope.cpp:2431
+#: src/app/kscope.cpp:2460
 #, kde-format
 msgid "Rebuilding inverted index..."
 msgstr "正在重建反向索引..."
 
-#: src/app/kscope.cpp:2450
+#: src/app/kscope.cpp:2479
 #, kde-format
 msgid "Rebuilding the cross reference database...Done!"
 msgstr "正在重建交叉引用数据库...完成！"
 
-#: src/app/kscope.cpp:2533
+#: src/app/kscope.cpp:2562
 #, kde-format
 msgid ""
 "The database could not be built.\n"
@@ -1705,461 +1690,471 @@ msgstr ""
 "在此工程中将无法使用交叉引用信息。\n"
 "请检查\"设置\"对话框中的Cscope参数设置是否正确。"
 
-#: src/app/kscope.cpp:2542
+#: src/app/kscope.cpp:2571
 #, kde-format
 msgid "Rebuilding the cross reference database...Failed"
 msgstr "正在重建交叉引用数据库...失败"
 
-#: src/app/kscope.cpp:2806
+#: src/app/kscope.cpp:2861
 #, kde-format
 msgid "Looking for missing and new files..."
 msgstr "正在查找缺失的文件和新文件..."
 
-#: src/app/kscope.cpp:2903 src/app/kscope.cpp:3171
+#: src/app/kscope.cpp:2958 src/app/kscope.cpp:3226
 #, kde-format
 msgid "The missing files exist again"
 msgstr "缺失的文件已重新出现"
 
-#: src/app/kscope.cpp:2911
+#: src/app/kscope.cpp:2966
 #, kde-format
 msgid "Would you like to remove the missing file from the project?"
 msgid_plural "Would you like to remove %1 missing files from the project?"
 msgstr[0] "您想要从工程中删除 %1 个缺失的文件吗？"
 
-#: src/app/kscope.cpp:2917
+#: src/app/kscope.cpp:2972
 #, kde-format
 msgid ""
 "None of the files of the project was found. Please check first that the disk "
 "with the files is available."
 msgstr "找不到工程中的任何文件。请先检查存放这些文件的磁盘是否可用。"
 
-#: src/app/kscope.cpp:2931 src/app/kscope.cpp:2962 src/app/kscope.cpp:2996
-#: src/app/kscope.cpp:3187
+#: src/app/kscope.cpp:2986 src/app/kscope.cpp:3017 src/app/kscope.cpp:3051
+#: src/app/kscope.cpp:3242
 #, kde-format
 msgid "Failed to write the file list."
 msgstr "写文件列表失败。"
 
-#: src/app/kscope.cpp:2991
+#: src/app/kscope.cpp:3046
 #, kde-format
 msgid "Whould you like to add this file to the active project?"
 msgstr "您想要把此文件加入当前工程吗？"
 
-#: src/app/kscope.cpp:3073
+#: src/app/kscope.cpp:3128
 #, kde-format
 msgid "Failed to read the file list."
 msgstr "读取文件列表失败。"
 
-#: src/app/kscope.cpp:3152
+#: src/app/kscope.cpp:3207
 #, kde-format
 msgid "No new or missing files"
 msgstr "没有新增或缺失的文件"
 
-#: src/app/kscopeactions.cpp:85
+#: src/app/kscopeactions.cpp:86
+#, kde-format
+msgid "Configure &Editor..."
+msgstr "配置编辑器(&E)..."
+
+#: src/app/kscopeactions.cpp:87
+#, kde-format
+msgid "Set up the editor and choose the colour theme of all windows"
+msgstr "配置编辑器并选择所有窗口的颜色主题"
+
+#: src/app/kscopeactions.cpp:92
 #, kde-format
 msgid "Go to File List"
 msgstr "转到文件列表"
 
-#: src/app/kscopeactions.cpp:86
+#: src/app/kscopeactions.cpp:93
 #, kde-format
 msgid "Move the focus to the file list of the project"
 msgstr "将焦点移到工程的文件列表"
 
-#: src/app/kscopeactions.cpp:91 src/editor/editortabs.cpp:974
+#: src/app/kscopeactions.cpp:98 src/editor/editortabs.cpp:975
 #, kde-format
 msgid "Save Al&l"
 msgstr "全部保存(&L)"
 
-#: src/app/kscopeactions.cpp:92
+#: src/app/kscopeactions.cpp:99
 #, kde-format
 msgid "Save all modified files"
 msgstr "保存所有已修改的文件"
 
-#: src/app/kscopeactions.cpp:97
+#: src/app/kscopeactions.cpp:104
 #, kde-format
 msgid "Edit in E&xternal Editor"
 msgstr "在外部编辑器中编辑(&X)"
 
-#: src/app/kscopeactions.cpp:98
+#: src/app/kscopeactions.cpp:105
 #, kde-format
 msgid "Open the current file at the cursor line in the external editor"
 msgstr "在外部编辑器中打开当前文件并定位到光标所在行"
 
-#: src/app/kscopeactions.cpp:102
+#: src/app/kscopeactions.cpp:109
 #, kde-format
 msgid "Go To Tag"
 msgstr "转到标签"
 
-#: src/app/kscopeactions.cpp:103
+#: src/app/kscopeactions.cpp:110
 #, kde-format
 msgid "Move the focus to the tag list of the current file"
 msgstr "将焦点移到当前文件的标签列表"
 
-#: src/app/kscopeactions.cpp:107
+#: src/app/kscopeactions.cpp:114
 #, kde-format
 msgid "Complete Symbol"
 msgstr "补全符号"
 
-#: src/app/kscopeactions.cpp:108
+#: src/app/kscopeactions.cpp:115
 #, kde-format
 msgid "List the symbols that complete the text left of the cursor"
 msgstr "列出可以补全光标左侧文本的符号"
 
-#: src/app/kscopeactions.cpp:112
+#: src/app/kscopeactions.cpp:119
 #, kde-format
 msgid "&New Project..."
 msgstr "新建工程(&N)..."
 
-#: src/app/kscopeactions.cpp:113
+#: src/app/kscopeactions.cpp:120
 #, kde-format
 msgid "Create a new project"
 msgstr "新建一个工程"
 
-#: src/app/kscopeactions.cpp:117
+#: src/app/kscopeactions.cpp:124
 #, kde-format
 msgid "&Open Project..."
 msgstr "打开工程(&O)..."
 
-#: src/app/kscopeactions.cpp:118
+#: src/app/kscopeactions.cpp:125
 #, kde-format
 msgid "Open an existing project"
 msgstr "打开一个已有的工程"
 
-#: src/app/kscopeactions.cpp:122
+#: src/app/kscopeactions.cpp:129
 #, kde-format
 msgid "Open &Cscope.out..."
 msgstr "打开Cscope.out(&C)..."
 
-#: src/app/kscopeactions.cpp:123
+#: src/app/kscopeactions.cpp:130
 #, kde-format
 msgid "Open a cscope.out database as a temporary project"
 msgstr "将 cscope.out 数据库作为临时工程打开"
 
-#: src/app/kscopeactions.cpp:127
+#: src/app/kscopeactions.cpp:134
 #, kde-format
 msgid "Add/Remove &Files..."
 msgstr "添加/删除文件(&F)..."
 
-#: src/app/kscopeactions.cpp:128
+#: src/app/kscopeactions.cpp:135
 #, kde-format
 msgid "Add source files to the project or remove them"
 msgstr "向工程添加源文件或从中删除"
 
-#: src/app/kscopeactions.cpp:132
+#: src/app/kscopeactions.cpp:139
 #, kde-format
 msgid "&Properties..."
 msgstr "属性(&P)..."
 
-#: src/app/kscopeactions.cpp:133
+#: src/app/kscopeactions.cpp:140
 #, kde-format
 msgid "Show and change the properties of the project"
 msgstr "显示并修改工程的属性"
 
-#: src/app/kscopeactions.cpp:137
+#: src/app/kscopeactions.cpp:144
 #, kde-format
 msgid "&Make Project"
 msgstr "Make工程(&M)"
 
-#: src/app/kscopeactions.cpp:138
+#: src/app/kscopeactions.cpp:145
 #, kde-format
 msgid "Open the Build dialogue to build the project"
 msgstr "打开构建对话框以构建工程"
 
-#: src/app/kscopeactions.cpp:142
+#: src/app/kscopeactions.cpp:149
 #, kde-format
 msgid "&Remake Project"
 msgstr "重新Make工程(&R)"
 
-#: src/app/kscopeactions.cpp:143
+#: src/app/kscopeactions.cpp:150
 #, kde-format
 msgid "Build the project again with the last command"
 msgstr "使用上一次的命令再次构建工程"
 
-#: src/app/kscopeactions.cpp:147
+#: src/app/kscopeactions.cpp:154
 #, kde-format
 msgid "&Close Project"
 msgstr "关闭工程(&C)"
 
-#: src/app/kscopeactions.cpp:148
+#: src/app/kscopeactions.cpp:155
 #, kde-format
 msgid "Close the project and all its editor windows"
 msgstr "关闭工程及其所有编辑器窗口"
 
-#: src/app/kscopeactions.cpp:153
+#: src/app/kscopeactions.cpp:160
 #, kde-format
 msgid "&References..."
 msgstr "引用(&R)..."
 
-#: src/app/kscopeactions.cpp:154
+#: src/app/kscopeactions.cpp:161
 #, kde-format
 msgid "Find all references to a symbol"
 msgstr "查找对某个符号的所有引用"
 
-#: src/app/kscopeactions.cpp:158
+#: src/app/kscopeactions.cpp:165
 #, kde-format
 msgid "&Definition..."
 msgstr "定义(&D)..."
 
-#: src/app/kscopeactions.cpp:159
+#: src/app/kscopeactions.cpp:166
 #, kde-format
 msgid "Find the global definition of a symbol"
 msgstr "查找某个符号的全局定义"
 
-#: src/app/kscopeactions.cpp:163
+#: src/app/kscopeactions.cpp:170
 #, kde-format
 msgid "&Called Functions..."
 msgstr "调用的函数(&C)..."
 
-#: src/app/kscopeactions.cpp:164
+#: src/app/kscopeactions.cpp:171
 #, kde-format
 msgid "Find the functions called by a function"
 msgstr "查找某个函数调用的函数"
 
-#: src/app/kscopeactions.cpp:168
+#: src/app/kscopeactions.cpp:175
 #, kde-format
 msgid "C&alling Functions..."
 msgstr "调用它的函数(&A)..."
 
-#: src/app/kscopeactions.cpp:169
+#: src/app/kscopeactions.cpp:176
 #, kde-format
 msgid "Find the functions that call a function"
 msgstr "查找调用某个函数的函数"
 
-#: src/app/kscopeactions.cpp:173
+#: src/app/kscopeactions.cpp:180
 #, kde-format
 msgid "Find &Text..."
 msgstr "查找文字(&T)..."
 
-#: src/app/kscopeactions.cpp:174
+#: src/app/kscopeactions.cpp:181
 #, kde-format
 msgid "Find all occurrences of a text"
 msgstr "查找某段文本的所有出现位置"
 
-#: src/app/kscopeactions.cpp:178
+#: src/app/kscopeactions.cpp:185
 #, kde-format
 msgid "Find &EGrep Pattern..."
 msgstr "查找EGrep模式(&E)..."
 
-#: src/app/kscopeactions.cpp:179
+#: src/app/kscopeactions.cpp:186
 #, kde-format
 msgid "Find all text that matches an egrep pattern"
 msgstr "查找与 egrep 模式匹配的所有文本"
 
-#: src/app/kscopeactions.cpp:183
+#: src/app/kscopeactions.cpp:190
 #, kde-format
 msgid "Find &File..."
 msgstr "查找文件(&F)..."
 
-#: src/app/kscopeactions.cpp:184
+#: src/app/kscopeactions.cpp:191
 #, kde-format
 msgid "Find files by name"
 msgstr "按名称查找文件"
 
-#: src/app/kscopeactions.cpp:188
+#: src/app/kscopeactions.cpp:195
 #, kde-format
 msgid "&Including Files..."
 msgstr "包含的文件(&I)..."
 
-#: src/app/kscopeactions.cpp:189
+#: src/app/kscopeactions.cpp:196
 #, kde-format
 msgid "Find the files that include a file"
 msgstr "查找包含某个文件的文件"
 
-#: src/app/kscopeactions.cpp:193
+#: src/app/kscopeactions.cpp:200
 #, kde-format
 msgid "&Quick Definition"
 msgstr "快速查找定义(&Q)"
 
-#: src/app/kscopeactions.cpp:194
+#: src/app/kscopeactions.cpp:201
 #, kde-format
 msgid "Find the definition of the symbol under the cursor"
 msgstr "查找光标下符号的定义"
 
-#: src/app/kscopeactions.cpp:198
+#: src/app/kscopeactions.cpp:205
 #, kde-format
 msgid "Call &Graph..."
 msgstr "调用图(&G)..."
 
-#: src/app/kscopeactions.cpp:199
+#: src/app/kscopeactions.cpp:206
 #, kde-format
 msgid "Show the call graph of a function"
 msgstr "显示某个函数的调用图"
 
-#: src/app/kscopeactions.cpp:203
+#: src/app/kscopeactions.cpp:210
 #, kde-format
 msgid "Re&build database"
 msgstr "重建数据库(&B)"
 
-#: src/app/kscopeactions.cpp:204
+#: src/app/kscopeactions.cpp:211
 #, kde-format
 msgid "Rebuild the cscope database of the project"
 msgstr "重建工程的 cscope 数据库"
 
-#: src/app/kscopeactions.cpp:208
+#: src/app/kscopeactions.cpp:215
 #, kde-format
 msgid "P&revious Result"
 msgstr "前一个结果(&R)"
 
-#: src/app/kscopeactions.cpp:209
+#: src/app/kscopeactions.cpp:216
 #, kde-format
 msgid "Go to the previous result of the current query"
 msgstr "转到当前查询的上一个结果"
 
-#: src/app/kscopeactions.cpp:214
+#: src/app/kscopeactions.cpp:221
 #, kde-format
 msgid "N&ext Result"
 msgstr "下一个结果(&E)"
 
-#: src/app/kscopeactions.cpp:215
+#: src/app/kscopeactions.cpp:222
 #, kde-format
 msgid "Go to the next result of the current query"
 msgstr "转到当前查询的下一个结果"
 
-#: src/app/kscopeactions.cpp:220
+#: src/app/kscopeactions.cpp:227
 #, kde-format
 msgid "&Previous Position"
 msgstr "前一次定位(&P)"
 
-#: src/app/kscopeactions.cpp:221
+#: src/app/kscopeactions.cpp:228
 #, kde-format
 msgid "Go back to the previous position in the history"
 msgstr "后退到历史中的上一个位置"
 
-#: src/app/kscopeactions.cpp:226
+#: src/app/kscopeactions.cpp:233
 #, kde-format
 msgid "&Next Position"
 msgstr "后一次定位(&N)"
 
-#: src/app/kscopeactions.cpp:227
+#: src/app/kscopeactions.cpp:234
 #, kde-format
 msgid "Go forward to the next position in the history"
 msgstr "前进到历史中的下一个位置"
 
-#: src/app/kscopeactions.cpp:232
+#: src/app/kscopeactions.cpp:239
 #, kde-format
 msgid "Position &History"
 msgstr "定位历史(&H)"
 
-#: src/app/kscopeactions.cpp:233
+#: src/app/kscopeactions.cpp:240
 #, kde-format
 msgid "Show the position history in the query window"
 msgstr "在查询窗口中显示定位历史"
 
-#: src/app/kscopeactions.cpp:237
+#: src/app/kscopeactions.cpp:244
 #, kde-format
 msgid "&Global Bookmarks"
 msgstr "全局书签(&G)"
 
-#: src/app/kscopeactions.cpp:238
+#: src/app/kscopeactions.cpp:245
 #, kde-format
 msgid "Show the bookmarks of all open files"
 msgstr "显示所有已打开文件的书签"
 
-#: src/app/kscopeactions.cpp:242
+#: src/app/kscopeactions.cpp:249
 #, kde-format
 msgid "Toggle Tag List"
 msgstr "切换标签列表"
 
-#: src/app/kscopeactions.cpp:243
+#: src/app/kscopeactions.cpp:250
 #, kde-format
 msgid "Show or hide the tag lists of the editors"
 msgstr "显示或隐藏编辑器的标签列表"
 
-#: src/app/kscopeactions.cpp:248 src/editor/editortabs.cpp:959
+#: src/app/kscopeactions.cpp:255 src/editor/editortabs.cpp:960
 #, kde-format
 msgid "Close &All"
 msgstr "全部关闭(&A)"
 
-#: src/app/kscopeactions.cpp:249
+#: src/app/kscopeactions.cpp:256
 #, kde-format
 msgid "Close all editor windows"
 msgstr "关闭所有编辑器窗口"
 
-#: src/app/kscopeactions.cpp:253
+#: src/app/kscopeactions.cpp:260
 #, kde-format
 msgid "Go &Left"
 msgstr "转到左边(&L)"
 
-#: src/app/kscopeactions.cpp:254
+#: src/app/kscopeactions.cpp:261
 #, kde-format
 msgid "Go to the editor tab on the left"
 msgstr "转到左侧的编辑器标签页"
 
-#: src/app/kscopeactions.cpp:259
+#: src/app/kscopeactions.cpp:266
 #, kde-format
 msgid "Go &Right"
 msgstr "转到右边(&R)"
 
-#: src/app/kscopeactions.cpp:260
+#: src/app/kscopeactions.cpp:267
 #, kde-format
 msgid "Go to the editor tab on the right"
 msgstr "转到右侧的编辑器标签页"
 
-#: src/app/kscopeactions.cpp:265
+#: src/app/kscopeactions.cpp:272
 #, kde-format
 msgid "Show &Welcome Message..."
 msgstr "显示欢迎信息(&W)..."
 
-#: src/app/kscopeactions.cpp:266
+#: src/app/kscopeactions.cpp:273
 #, kde-format
 msgid "Show the welcome message of the first start"
 msgstr "显示首次启动时的欢迎信息"
 
-#: src/app/kscopeactions.cpp:270
+#: src/app/kscopeactions.cpp:277
 #, kde-format
 msgid "&New"
 msgstr "新建(&N)"
 
-#: src/app/kscopeactions.cpp:271
+#: src/app/kscopeactions.cpp:278
 #, kde-format
 msgid "Start a new query on a new page"
 msgstr "在新页面中开始新的查询"
 
-#: src/app/kscopeactions.cpp:276
+#: src/app/kscopeactions.cpp:283
 #, kde-format
 msgid "&Refresh"
 msgstr "刷新(&R)"
 
-#: src/app/kscopeactions.cpp:277
+#: src/app/kscopeactions.cpp:284
 #, kde-format
 msgid "Run the query of the current page again"
 msgstr "再次运行当前页面的查询"
 
-#: src/app/kscopeactions.cpp:282
+#: src/app/kscopeactions.cpp:289
 #, kde-format
 msgid "&Lock/Unlock"
 msgstr "锁定/解锁(&L)"
 
-#: src/app/kscopeactions.cpp:283 src/app/kscopeactions.cpp:361
+#: src/app/kscopeactions.cpp:290 src/app/kscopeactions.cpp:378
 #, kde-format
 msgid "Lock the current query page"
 msgstr "锁定当前查询页面"
 
-#: src/app/kscopeactions.cpp:291
+#: src/app/kscopeactions.cpp:298
 #, kde-format
 msgid "Close the current query page"
 msgstr "关闭当前查询页面"
 
-#: src/app/kscopeactions.cpp:298
+#: src/app/kscopeactions.cpp:305
 #, kde-format
 msgid "Toggle File List"
 msgstr "切换文件列表"
 
-#: src/app/kscopeactions.cpp:299
+#: src/app/kscopeactions.cpp:306
 #, kde-format
 msgid "Show or hide the file list of the project"
 msgstr "显示或隐藏工程的文件列表"
 
-#: src/app/kscopeactions.cpp:302
+#: src/app/kscopeactions.cpp:309
 #, kde-format
 msgid "Toggle Query Window"
 msgstr "切换查询窗口"
 
-#: src/app/kscopeactions.cpp:303
+#: src/app/kscopeactions.cpp:310
 #, kde-format
 msgid "Show or hide the query window"
 msgstr "显示或隐藏查询窗口"
 
-#: src/app/kscopeactions.cpp:360
+#: src/app/kscopeactions.cpp:377
 #, kde-format
 msgid "Unlock the current query page"
 msgstr "解锁当前查询页面"
@@ -2207,12 +2202,12 @@ msgstr "显示包含全部已打开标签页的列表"
 msgid "Open file dialog"
 msgstr "打开文件对话框"
 
-#: src/calltree/calltreedlg.cpp:413
+#: src/calltree/calltreedlg.cpp:421
 #, kde-format
 msgid "Right-click a function node or an arrow head for more options."
 msgstr "右击函数节点或箭头以获取更多选项。"
 
-#: src/calltree/calltreedlg.cpp:421 src/calltree/calltreedlg.cpp:430
+#: src/calltree/calltreedlg.cpp:429 src/calltree/calltreedlg.cpp:438
 #, kde-format
 msgid "Right-click a tree item for more options."
 msgstr "右击树中的节点以获取更多选项。"
@@ -2262,12 +2257,12 @@ msgstr "列表..."
 msgid "Open Call"
 msgstr "打开调用"
 
-#: src/calltree/graphwidget.cpp:403
+#: src/calltree/graphwidget.cpp:438
 #, kde-format
 msgid "Generating graph, please wait"
 msgstr "正在生成图形，请等待"
 
-#: src/calltree/graphwidget.cpp:1050
+#: src/calltree/graphwidget.cpp:1077
 #, kde-format
 msgid ""
 "The query produced too many results.\n"
@@ -2279,37 +2274,32 @@ msgstr ""
 "将在图形中使用多重调用节点来替代。\n"
 "提示：可以通过点击对话框的\"偏好设置\"按扭来调整出/入边的最大数量。"
 
-#: src/config/preferencesdlg.cpp:82
+#: src/config/preferencesdlg.cpp:81
 #, kde-format
 msgid "Programmes"
 msgstr "程序"
 
-#: src/config/preferencesdlg.cpp:83
+#: src/config/preferencesdlg.cpp:82
 #, kde-format
 msgid "Paths to back-end programmes"
 msgstr "后台程序路径"
 
-#: src/config/preferencesdlg.cpp:85
-#, kde-format
-msgid "Window colours"
-msgstr "窗口颜色"
-
-#: src/config/preferencesdlg.cpp:88
+#: src/config/preferencesdlg.cpp:84
 #, kde-format
 msgid "Window fonts"
 msgstr "窗口字体"
 
-#: src/config/preferencesdlg.cpp:91
+#: src/config/preferencesdlg.cpp:87
 #, kde-format
 msgid "Options"
 msgstr "选项"
 
-#: src/config/preferencesdlg.cpp:91
+#: src/config/preferencesdlg.cpp:87
 #, kde-format
 msgid "Misc. Options"
 msgstr "杂项"
 
-#: src/config/preferencesdlg.cpp:288
+#: src/config/preferencesdlg.cpp:279
 #, kde-format
 msgid "This would reset all your configuration settings! Continue?"
 msgstr "这将会重设您的全部配置设定。要继续吗？"
@@ -2418,52 +2408,52 @@ msgstr "无标题"
 msgid "New unsaved file"
 msgstr "新未保存的文件"
 
-#: src/editor/editortabs.cpp:933
+#: src/editor/editortabs.cpp:934
 #, kde-format
 msgid "&Move Left"
 msgstr "左移(&M)"
 
-#: src/editor/editortabs.cpp:935
+#: src/editor/editortabs.cpp:936
 #, kde-format
 msgid "Move &Right"
 msgstr "右移(&R)"
 
-#: src/editor/editortabs.cpp:937
+#: src/editor/editortabs.cpp:938
 #, kde-format
 msgid "Move &First"
 msgstr "移到最前(&F)"
 
-#: src/editor/editortabs.cpp:939
+#: src/editor/editortabs.cpp:940
 #, kde-format
 msgid "Move Las&t"
 msgstr "移到最后(&T)"
 
-#: src/editor/editortabs.cpp:946
+#: src/editor/editortabs.cpp:947
 #, kde-format
 msgid "Close &Others"
 msgstr "关闭其他(&O)"
 
-#: src/editor/editortabs.cpp:951
+#: src/editor/editortabs.cpp:952
 #, kde-format
 msgid "Close L&eft"
 msgstr "关闭左边(&E)"
 
-#: src/editor/editortabs.cpp:955
+#: src/editor/editortabs.cpp:956
 #, kde-format
 msgid "Close Ri&ght"
 msgstr "关闭右边(&G)"
 
-#: src/editor/editortabs.cpp:964
+#: src/editor/editortabs.cpp:965
 #, kde-format
 msgid "&Save"
 msgstr "保存(&S)"
 
-#: src/editor/editortabs.cpp:969
+#: src/editor/editortabs.cpp:970
 #, kde-format
 msgid "Sa&ve As..."
 msgstr "另存为(&V)..."
 
-#: src/editor/editortabs.cpp:979
+#: src/editor/editortabs.cpp:980
 #, kde-format
 msgid "Copy &Path"
 msgstr "复制路径(&P)"
