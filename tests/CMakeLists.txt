@@ -269,7 +269,11 @@ add_test(NAME appstream COMMAND ${PROJECT_SOURCE_DIR}/tests/check-packaging.sh a
 add_test(NAME handbook-links
          COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tests/check-handbook.py
                  ${PROJECT_SOURCE_DIR}/doc/en)
-set_tests_properties(i18n-catalog desktop-file appstream handbook-links
+# README.md: links and screenshots of the landing page.
+add_test(NAME readme-links
+         COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tests/check-readme.py
+                 ${PROJECT_SOURCE_DIR})
+set_tests_properties(i18n-catalog desktop-file appstream handbook-links readme-links
     PROPERTIES
     LABELS packaging SKIP_RETURN_CODE 2 TIMEOUT 120 ENVIRONMENT "${_test_env}")
 # Install rules: exact list of installed files (packaging contract).

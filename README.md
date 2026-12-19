@@ -1,5 +1,4 @@
-KScope
-======
+# KScope
 
 KScope is a source-browsing and editing environment for C and C-style languages. It
 combines the KDE text editor (Kate) component with Cscope, Ctags and Graphviz:
@@ -11,49 +10,50 @@ combines the KDE text editor (Kate) component with Cscope, Ctags and Graphviz:
 - An editor with tag lists, bookmarks, a position history and symbol completion
 - Make output with links to the errors
 
-Requirements
-------------
+![The KScope main window with the tag list, an editor, the file list and the query window](doc/en/main_window.png)
 
-To build:   CMake 3.16, a C++17 compiler, Qt 6.6, KDE Frameworks 6 (TextEditor, Config,
-            I18n, XmlGui, CoreAddons), Extra CMake Modules
-To run:     cscope, ctags (Exuberant or Universal Ctags), dot (Graphviz), make
+The call graph of a function, laid out by Graphviz:
 
-Build and install
------------------
+![A call graph in KScope](doc/en/call_graph.png)
+
+## Requirements
+
+- To build: CMake 3.16, a C++17 compiler, Qt 6.6, KDE Frameworks 6 (TextEditor,
+  Config, I18n, XmlGui, CoreAddons), Extra CMake Modules
+- To run: cscope, ctags (Exuberant or Universal Ctags), dot (Graphviz), make
+
+## Build and install
 
     cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
     cmake --build build
     sudo cmake --install build
 
-More in the file INSTALL and in docs/building.md.
+More in the file [INSTALL](INSTALL) and in [docs/building.md](docs/building.md).
 
-Getting started
----------------
+## Getting started
 
-Start "kscope" and follow the Welcome message: check the paths of the tools, then create
+Start `kscope` and follow the Welcome message: check the paths of the tools, then create
 a project with Project > New Project. The handbook is under Help > KScope Handbook; its
-pages are also in doc/en/index.md.
+pages are also in [doc/en/index.md](doc/en/index.md).
 
 You can also pass a project directory, a cscope.proj file, a cscope.out file or source
 files on the command line.
 
-Coming from KScope 1.6
-----------------------
+## Coming from KScope 1.6
 
 Projects open with their files and bookmarks, and the settings are copied on the first
-start. Saved queries, history pages and call trees are not restored. The files ChangeLog
-and NEWS list what is different.
+start. Saved queries, history pages and call trees are not restored. The files
+[ChangeLog](ChangeLog) and [NEWS](NEWS) list what is different.
 
-KScope 1.6.2, the last version for Qt 3 and KDE 3, is kept in the git tag v1.6.2.
+KScope 1.6.2, the last version for Qt 3 and KDE 3, is kept in the git tag `v1.6.2`.
 
-Homepage and bug reports
-------------------------
+## Homepage and bug reports
 
-    https://github.com/termim/kscope2
-    https://github.com/termim/kscope2/issues
+- Homepage: <https://github.com/termim/kscope2>
+- Bug reports: <https://github.com/termim/kscope2/issues>
 
-Licence
--------
+## Licence
 
-The program is under the 2-clause BSD licence (file LICENSE), the handbook under the GNU
-Free Documentation License. Authors are listed in the file AUTHORS.
+The program is under the 2-clause BSD licence (file [LICENSE](LICENSE)), the handbook
+under the GNU Free Documentation License. Authors are listed in the file
+[AUTHORS](AUTHORS).
