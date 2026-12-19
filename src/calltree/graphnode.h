@@ -77,7 +77,12 @@ public:
 	/**
 	 * @param	clr	The colour to use for drawing the text
 	 */
-	void setTextColor(const QColor& clr) { m_clrText = clr; }
+	void setTextColor(const QColor& clr) { m_clrText = clr; update(); }
+
+	/**
+	 * @return	The colour used for drawing the text
+	 */
+	const QColor& textColor() const { return m_clrText; }
 	
 	/**
 	 * @return	The bounding rectangle of the node, in scene coordinates

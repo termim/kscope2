@@ -59,6 +59,8 @@ class MakeDlg;
 class CallTreeManager;
 class KScopeActions;
 class HandbookDlg;
+class AppTheme;
+class EditorTheme;
 
 /**
  * Defines the main window of KScope.
@@ -108,6 +110,12 @@ private:
 	void applyToolBarStyle();
 	void applyTreeSettings();
 	
+	/** The colour theme of the editor, which all windows use. */
+	EditorTheme* m_pEditorTheme = nullptr;
+
+	/** Applies the theme to the application. */
+	AppTheme* m_pAppTheme = nullptr;
+
 	/** A project manager used to load projects and read their properties. */
 	ProjectManager* m_pProjMgr = nullptr;
 	
@@ -350,6 +358,7 @@ private slots:
 	void slotDropEvent(QDropEvent*);
 	void slotCscopeVerified();
 	void slotToolUnavailable(BaseTool::Kind);
+	void slotThemeChanged();
 };
 
 #endif

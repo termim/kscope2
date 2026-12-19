@@ -324,6 +324,15 @@ bool CallTreeDlg::store(const QString& sProjPath)
 }
 
 /**
+ * Applies the shared colours of call graphs to the graph of this dialogue,
+ * without a new layout.
+ */
+void CallTreeDlg::applyPrefs()
+{
+	m_pGraphWidget->applyPrefs();
+}
+
+/**
  * Saves the graph to a dot file.
  * The user is prompted for a name to use for the file, and then graph
  * widget writes its information to this file (using the dot language).

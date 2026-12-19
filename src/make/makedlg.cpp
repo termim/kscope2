@@ -28,10 +28,13 @@
 
 #include <QCloseEvent>
 #include <QCompleter>
+#include <QEvent>
 #include <QFontDatabase>
 #include <QLoggingCategory>
 #include <QMessageBox>
+#include <QTextBlock>
 #include <QTextBrowser>
+#include <QTextCursor>
 #include <KLocalizedString>
 #include "make/makedlg.h"
 #include "app/historycombo.h"
@@ -175,6 +178,81 @@ void MakeDlg::closeEvent(QCloseEvent* pEvent)
 }
 
 /**
+ * Gives the output the new colours when the palette has changed, for example
+ * with another theme.
+ * @param	pEvent	The event
+ */
+void MakeDlg::changeEvent(QEvent* pEvent)
+{
+	QWidget::changeEvent(pEvent);
+
+	// The front-end is created after the widgets of the form
+	if (pEvent->type() == QEvent::PaletteChange && m_pMake != nullptr)
+		recolorOutput();
+}
+
+/**
+ * Finds the colour of the result line.
+ * The usual green and red are hard to read on a dark background.
+ * @param	nState	SuccessState or ErrorState
+ * @return	The colour for the current background
+ */
+QColor MakeDlg::resultColor(int nState) const
+{
+	const bool bDark = palette().color(QPalette::Base).lightness() < 128;
+
+	if (nState == SuccessState)
+		return bDark ? QColor(0x60, 0xc0, 0x60) : QColor(0x00, 0x80, 0x00);
+	return bDark ? QColor(0xff, 0x80, 0x80) : QColor(0xff, 0x00, 0x00);
+}
+
+/**
+ * Colours the links and the result in the output again: the browser gives them
+ * a fixed colour when the text is added. Everything else follows the palette.
+ */
+void MakeDlg::recolorOutput()
+{
+	struct Part
+	{
+		int nPos;
+		int nLength;
+		QColor clr;
+	};
+	QList<Part> listParts;
+	QTextDocument* pDoc = m_pOutputBrowser->document();
+
+	// Collect the parts first, as new colours can merge the fragments
+	for (QTextBlock block = pDoc->begin(); block.isValid();
+		block = block.next()) {
+		const int nState = block.userState();
+		const bool bResult = nState == SuccessState || nState == ErrorState;
+
+		for (auto itr = block.begin(); !itr.atEnd(); ++itr) {
+			const QTextFragment frag = itr.fragment();
+			if (bResult || frag.charFormat().isAnchor()) {
+				listParts.append({frag.position(), frag.length(), bResult ?
+					resultColor(nState) : palette().color(QPalette::Link)});
+			}
+		}
+	}
+
+	QTextCursor cursor(pDoc);
+	cursor.beginEditBlock();
+	for (const Part& part : std::as_const(listParts)) {
+		QTextCharFormat fmt;
+
+		fmt.setForeground(part.clr);
+		cursor.setPosition(part.nPos);
+		cursor.setPosition(part.nPos + part.nLength, QTextCursor::KeepAnchor);
+		cursor.mergeCharFormat(fmt);
+	}
+	cursor.endEditBlock();
+
+	qCDebug(lcMake) << "colours applied to" << listParts.size()
+		<< "links and results";
+}
+
+/**
  * Starts a make process using the user-supplied command.
  * This slot is connected to the clicked() signal of the "Make" button.
  */
@@ -240,13 +318,11 @@ void MakeDlg::slotFinished(uint)
 		<< m_pMake->exitStatus();
 
 	// Add "Success" or "Error" at the end of the output
-	if (bSuccess) {
-		m_pOutputBrowser->append("<font color=\"#008000\"><b>Success</b>"
-			"</font>");
-	}
-	else {
-		m_pOutputBrowser->append("<font color=\"#ff0000\"><b>Error</b></font>");
-	}
+	const ResultState state = bSuccess ? SuccessState : ErrorState;
+	m_pOutputBrowser->append(QStringLiteral("<font color=\"%1\"><b>%2</b></font>")
+		.arg(resultColor(state).name(), bSuccess ? QStringLiteral("Success") :
+		QStringLiteral("Error")));
+	m_pOutputBrowser->document()->lastBlock().setUserState(state);
 	
 	// Re-enable the "Make" button
 	m_pMakeButton->setEnabled(true);

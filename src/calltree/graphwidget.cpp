@@ -235,12 +235,47 @@ GraphWidget::~GraphWidget()
 }
 
 /**
- * Applies the shared background colour to the view.
+ * Applies the shared colours to the view, and to the nodes and edges that are
+ * already there. The graph is not laid out again, so a new font only applies at
+ * the next draw.
  */
 void GraphWidget::applyPrefs()
 {
 	setBackgroundBrush(defaultPrefs().clrBack);
 	m_pScene->setBackgroundBrush(defaultPrefs().clrBack);
+
+	for (GraphNode* pNode : std::as_const(m_dictNodes)) {
+		colorNode(pNode);
+		for (GraphEdge* pEdge : std::as_const(pNode->getOutEdges()))
+			colorEdge(pEdge);
+	}
+
+	qCDebug(lcGraph) << "colours applied to" << m_dictNodes.size() << "nodes";
+}
+
+/**
+ * Gives a node the shared colours.
+ * @param	pNode	The node
+ */
+void GraphWidget::colorNode(GraphNode* pNode)
+{
+	const GraphPrefs& prefs = defaultPrefs();
+
+	pNode->setPen(QPen(prefs.clrLine));
+	pNode->setTextColor(prefs.clrText);
+	pNode->setBrush(pNode->isMultiCall() ? prefs.clrMultiCall : prefs.clrNode);
+}
+
+/**
+ * Gives an edge the shared colour.
+ * @param	pEdge	The edge
+ */
+void GraphWidget::colorEdge(GraphEdge* pEdge)
+{
+	const GraphPrefs& prefs = defaultPrefs();
+
+	pEdge->setPen(QPen(prefs.clrLine));
+	pEdge->setBrush(QBrush(prefs.clrLine));
 }
 
 /**
@@ -580,22 +615,15 @@ void GraphWidget::setGraphSize(int nWidth, int nHeight)
 void GraphWidget::drawNode(const QString& sFunc, const QRect& rect)
 {
 	GraphNode* pNode;
-	const GraphPrefs& prefs = defaultPrefs();
-	
+
 	// Find the node
 	pNode = addNode(sFunc);
 	
 	// Set the visual aspects of the node
 	pNode->setRect(rect);
 	pNode->setZValue(2.0);
-	pNode->setPen(QPen(Qt::black));
-	pNode->setFont(prefs.font);
-	pNode->setTextColor(prefs.clrText);
-	
-	if (pNode->isMultiCall())
-		pNode->setBrush(prefs.clrMultiCall);
-	else
-		pNode->setBrush(prefs.clrNode);
+	pNode->setFont(defaultPrefs().font);
+	colorNode(pNode);
 	
 	// Draw the node
 	pNode->show();
@@ -622,8 +650,7 @@ void GraphWidget::drawEdge(const QString& sCaller, const QString& sCallee,
 	// Set the visual aspects of the edge
 	pEdge->setPoints(arrCurve, arrowInfo());
 	pEdge->setZValue(1.0);
-	pEdge->setPen(QPen(Qt::black));
-	pEdge->setBrush(QBrush(Qt::black));
+	colorEdge(pEdge);
 	
 	// Draw the edge
 	pEdge->show();
@@ -659,7 +686,7 @@ const ArrowInfo& GraphWidget::arrowInfo()
 
 /**
  * Sets the colours and font used by all graphs.
- * They apply at the next draw.
+ * They apply at the next draw; applyPrefs() applies the colours at once.
  * @param	prefs	The new colours and font
  */
 void GraphWidget::setDefaultPrefs(const GraphPrefs& prefs)

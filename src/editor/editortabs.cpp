@@ -43,6 +43,7 @@
 #include <KLocalizedString>
 #include <KTextEditor/Document>
 #include "editor/editortabs.h"
+#include "editor/ctagslist.h"
 #include "editor/imagepage.h"
 #include "query/queryview.h"
 
@@ -561,8 +562,23 @@ void EditorTabs::applyPrefs()
 			continue;
 
 		pPage->applyPrefs();
-		setTabIcon(i, pPage->isWritable() ? icons().rw : icons().ro);
+		if (!pPage->isModified())
+			setTabIcon(i, pPage->isWritable() ? icons().rw : icons().ro);
 	}
+}
+
+/**
+ * Applies the shared colours and font of tag lists to all pages. Unlike
+ * applyPrefs(), this does not touch the documents and the icons of the tabs.
+ */
+void EditorTabs::applyTagListPrefs()
+{
+	for (int i = 0; i < count(); i++) {
+		if (EditorPage* pPage = pageAt(i))
+			pPage->getTagList()->applyPrefs();
+	}
+	qCDebug(lcEditorTabs) << "tag list colours applied to" << count()
+		<< "tabs";
 }
 
 /**

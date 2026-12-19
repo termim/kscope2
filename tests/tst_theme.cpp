@@ -262,6 +262,7 @@ void TestTheme::paletteRoles()
 	QCOMPARE(graph.clrNode, colors.clrIconBorder);
 	QCOMPARE(graph.clrMultiCall, colors.clrSearch);
 	QCOMPARE(graph.clrText, colors.clrText);
+	QCOMPARE(graph.clrLine, colors.clrText);
 	QCOMPARE(graph.font, font);
 }
 

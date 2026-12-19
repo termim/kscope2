@@ -174,7 +174,19 @@ void CallTreeManager::closeAll()
 	m_lstDialogs.clear();
 }
 
-/** 
+/**
+ * Applies the shared colours of call graphs to all open dialogues.
+ */
+void CallTreeManager::applyPrefs()
+{
+	for (CallTreeDlg* pDlg : std::as_const(m_lstDialogs))
+		pDlg->applyPrefs();
+
+	qCDebug(lcCallTreeMgr) << "colours applied to" << m_lstDialogs.size()
+		<< "call trees";
+}
+
+/**
  * Removes a Call Tree dialogue from the list of open Call Trees.
  * This slot is connected to the closed() signal emitted by the dialogue. The
  * dialogue is deleted once control returns to the event loop, since the

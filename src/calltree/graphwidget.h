@@ -68,6 +68,9 @@ struct GraphPrefs
 	/** The fill colour of multi-call nodes. */
 	QColor clrMultiCall = QColor(0xff, 0x80, 0x00);
 
+	/** The colour of the arrows and of the frames of nodes. */
+	QColor clrLine = Qt::black;
+
 	/** The font for node text (the application font by default). */
 	QFont font;
 };
@@ -129,6 +132,7 @@ public:
 	void addCall(const CallData&);
 	void addMultiCall(const QString&, bool);
 	void draw();
+	void applyPrefs();
 	void save(const QString&);
 	void zoom(bool);
 	QJsonObject toJson() const;
@@ -242,7 +246,8 @@ private:
 		again when Dot finishes. */
 	bool m_bRedrawPending = false;
 	
-	void applyPrefs();
+	static void colorNode(GraphNode*);
+	static void colorEdge(GraphEdge*);
 	void write(QTextStream&, const QString&, const QString&);
 	void removeEdges(GraphNode*, bool);
 	void removeDisconnected(GraphNode*);

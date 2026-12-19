@@ -64,6 +64,7 @@ signals:
 	
 protected:
 	virtual void closeEvent(QCloseEvent*);
+	void changeEvent(QEvent*) override;
 	
 protected slots:
 	void slotStop();
@@ -73,8 +74,15 @@ protected slots:
 	void slotAddError(const QString&, const QString&, const QString&);
 	
 private:
+	/** Marks the line with the result in the output (the user state of its
+		text block). */
+	enum ResultState : int { SuccessState = 1, ErrorState };
+
 	/** Handles the make process. */
-	MakeFrontend* m_pMake;
+	MakeFrontend* m_pMake = nullptr;
+
+	QColor resultColor(int nState) const;
+	void recolorOutput();
 };
 
 #endif

@@ -20,6 +20,7 @@
 #include <QFileInfo>
 #include <QListWidget>
 #include <QRegularExpression>
+#include <QScopeGuard>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTimer>
@@ -816,8 +817,22 @@ void TestForms::fileQuestion()
 
 void TestForms::welcome()
 {
+	// The message has the colours of the application
+	const auto guard = qScopeGuard([]() {
+		QApplication::setPalette(QPalette());
+	});
+	QPalette pal = QApplication::palette();
+	pal.setColor(QPalette::Base, QColor(0x10, 0x10, 0x10));
+	pal.setColor(QPalette::Text, QColor(0xf0, 0xf0, 0xf0));
+	QApplication::setPalette(pal);
+
 	WelcomeDlg dlg;
-	QCOMPARE(dlg.m_pBrowser->palette().color(QPalette::Base), QColor(Qt::white));
+	QCOMPARE(dlg.m_pBrowser->palette().color(QPalette::Base),
+		pal.color(QPalette::Base));
+	QCOMPARE(dlg.m_pBrowser->palette().color(QPalette::Text),
+		pal.color(QPalette::Text));
+	QVERIFY(dlg.m_pBrowser->toPlainText().startsWith(
+		QStringLiteral("Welcome to KScope!")));
 	dlg.m_pCloseButton->click();
 	QCOMPARE(dlg.result(), int(QDialog::Accepted));
 }

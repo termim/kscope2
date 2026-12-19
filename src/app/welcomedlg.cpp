@@ -28,26 +28,18 @@
 #include <QDesktopServices>
 #include <QHash>
 #include <QLoggingCategory>
-#include <QPalette>
 #include "app/welcomedlg.h"
 
 Q_LOGGING_CATEGORY(lcWelcome, "kscope.app.welcome", QtInfoMsg)
 
 /**
  * Class constructor.
- * Builds the dialog from the form and gives the message browser a white
- * background; the text is forced black so the message stays readable under dark
- * themes.
+ * Builds the dialog from the form.
  * @param	pParent	The parent widget
  */
 WelcomeDlg::WelcomeDlg(QWidget* pParent) : QDialog(pParent)
 {
 	setupUi(this);
-
-	QPalette pal = m_pBrowser->palette();
-	pal.setColor(QPalette::Base, Qt::white);
-	pal.setColor(QPalette::Text, Qt::black);
-	m_pBrowser->setPalette(pal);
 
 	// The browser cannot load the links itself: it would replace the message
 	// with an empty page

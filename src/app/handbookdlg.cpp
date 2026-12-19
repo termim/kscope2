@@ -27,9 +27,11 @@
 
 
 #include <QDialogButtonBox>
+#include <QEvent>
 #include <QHBoxLayout>
 #include <QIcon>
 #include <QLoggingCategory>
+#include <QScrollBar>
 #include <QTextBrowser>
 #include <QToolButton>
 #include <QUrl>
@@ -118,6 +120,27 @@ void HandbookDlg::showPage(const QString& sPage)
 {
 	// All pages are in one directory
 	m_pBrowser->setSource(m_pBrowser->source().resolved(QUrl(sPage)));
+}
+
+/**
+ * Loads the page again when the palette has changed, for example with another
+ * theme: the browser gives the links their colour when it loads a page. The page
+ * stays where it was scrolled to.
+ * @param	pEvent	The event
+ */
+void HandbookDlg::changeEvent(QEvent* pEvent)
+{
+	QDialog::changeEvent(pEvent);
+
+	// Also called before the constructor has finished
+	if (pEvent->type() != QEvent::PaletteChange || m_pBrowser == nullptr ||
+		m_pBrowser->source().isEmpty()) {
+		return;
+	}
+
+	const int nPos = m_pBrowser->verticalScrollBar()->value();
+	m_pBrowser->reload();
+	m_pBrowser->verticalScrollBar()->setValue(nPos);
 }
 
 /**

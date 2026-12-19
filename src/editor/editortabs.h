@@ -91,6 +91,7 @@ public:
 	void removeCurrentPage();
 	bool removeAllPages();
 	void applyPrefs();
+	void applyTagListPrefs();
 	void getOpenFiles(FileLocationList&);
 	void getBookmarks(FileLocationList&);
 	void setBookmarks(FileLocationList&);

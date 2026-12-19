@@ -117,6 +117,7 @@ private slots:
 	void viewSwitch();
 	void closeDeletesFileAndDialog();
 	void managerSaveLoad();
+	void managerAppliesPrefs();
 	void prefDialog();
 	void progressDlg();
 	void saveAnyName_data();
@@ -613,6 +614,30 @@ void TestCallTree::managerSaveLoad()
 
 	mgr.closeAll();
 	QVERIFY(visibleCallTrees().isEmpty());
+}
+
+/**
+ * New colours reach the graphs of all open dialogues.
+ */
+void TestCallTree::managerAppliesPrefs()
+{
+	CallTreeManager mgr(nullptr);
+	const QList<CallTreeDlg*> list = { mgr.addDialog(), mgr.addDialog() };
+	GraphPrefs prefs;
+	prefs.clrBack = QColor(0x10, 0x20, 0x30);
+	prefs.clrNode = QColor(0x40, 0x50, 0x60);
+
+	for (CallTreeDlg* pDlg : list)
+		pDlg->m_pGraphWidget->addNode(QStringLiteral("main"));
+	GraphWidget::setDefaultPrefs(prefs);
+	mgr.applyPrefs();
+
+	for (const CallTreeDlg* pDlg : list) {
+		const GraphWidget* pGraph = pDlg->m_pGraphWidget;
+		QCOMPARE(pGraph->backgroundBrush().color(), prefs.clrBack);
+		QCOMPARE(pGraph->getNodes().value(QStringLiteral("main"))->brush()
+			.color(), prefs.clrNode);
+	}
 }
 
 void TestCallTree::prefDialog()

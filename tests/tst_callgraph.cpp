@@ -34,6 +34,7 @@
 #include <QtTest>
 #include <KLocalizedString>
 
+#include "app/progressdlg.h"
 #include "calltree/graphedge.h"
 #include "calltree/graphnode.h"
 #include "calltree/graphwidget.h"
@@ -110,6 +111,7 @@ private slots:
 	void loadBadGraph();
 	void loadBadZoom();
 	void prefsApplied();
+	void openGraphRecoloured();
 
 private:
 	QString writePlain(const QStringList& slNodes, const EdgeList& edges);
@@ -843,6 +845,69 @@ void TestCallGraph::prefsApplied()
 	QVERIFY(sl.size() > 2);
 	QVERIFY2(sl.at(2).contains(QStringLiteral("fillcolor=\"#405060\", "
 		"fontcolor=\"#708090\"")), qPrintable(sl.at(2)));
+}
+
+/**
+ * New colours apply to a graph that is already drawn, without a new layout.
+ */
+void TestCallGraph::openGraphRecoloured()
+{
+	GraphWidget::setDefaultPrefs(GraphPrefs());
+	GraphWidget& g = *newGraph();
+	g.addCall({ QStringLiteral("main"), QStringLiteral("init"), {}, {}, {} });
+	g.addMultiCall(QStringLiteral("main"), true);
+
+	// The name of the multi-call node is given by the graph
+	QString sMulti;
+	for (const GraphNode* pNode : g.getNodes()) {
+		if (pNode->isMultiCall())
+			sMulti = pNode->getFunc();
+	}
+	QVERIFY(!sMulti.isEmpty());
+	useFakeDot(writePlain({ "main", "init", sMulti },
+		{ { "main", "init" }, { "main", sMulti } }));
+	QVERIFY(drawAndWait(g));
+
+	// A node that dot has not placed yet
+	const GraphNode* pHidden = g.addNode(QStringLiteral("hidden"));
+	QVERIFY(!pHidden->isVisible());
+
+	GraphNode* pMain = g.getNodes().value(QStringLiteral("main"));
+	const GraphNode* pMulti = g.getNodes().value(sMulti);
+	const GraphEdge* pEdge = pMain->getOutEdges().value(QStringLiteral("init"));
+	const QRect rcMain = pMain->rect();
+	const QRectF rcEdge = pEdge->boundingRect();
+	QCOMPARE(pMain->pen().color(), QColor(Qt::black));
+	QCOMPARE(pEdge->pen().color(), QColor(Qt::black));
+
+	GraphPrefs prefs;
+	prefs.clrBack = QColor(0x10, 0x20, 0x30);
+	prefs.clrNode = QColor(0x40, 0x50, 0x60);
+	prefs.clrMultiCall = QColor(0x60, 0x10, 0x10);
+	prefs.clrText = QColor(0xe0, 0xf0, 0xe0);
+	prefs.clrLine = QColor(0xd0, 0xd0, 0xf0);
+	GraphWidget::setDefaultPrefs(prefs);
+	QSignalSpy spy(&g, &GraphWidget::drawn);
+	g.applyPrefs();
+
+	QCOMPARE(g.backgroundBrush().color(), prefs.clrBack);
+	QCOMPARE(g.scene()->backgroundBrush().color(), prefs.clrBack);
+	QCOMPARE(pMain->brush().color(), prefs.clrNode);
+	QCOMPARE(pMain->textColor(), prefs.clrText);
+	QCOMPARE(pMain->pen().color(), prefs.clrLine);
+	QCOMPARE(pMulti->brush().color(), prefs.clrMultiCall);
+	QCOMPARE(pEdge->pen().color(), prefs.clrLine);
+	QCOMPARE(pEdge->brush().color(), prefs.clrLine);
+
+	// No progress dialogue: dot was not started
+	QVERIFY(g.findChild<ProgressDlg*>() == nullptr);
+	QVERIFY(!spy.wait(200));
+	QCOMPARE(pMain->rect(), rcMain);
+	QCOMPARE(pEdge->boundingRect(), rcEdge);
+	QVERIFY(pMain->isVisible());
+	QVERIFY(!pHidden->isVisible());
+
+	GraphWidget::setDefaultPrefs(GraphPrefs());
 }
 
 QTEST_MAIN(TestCallGraph)

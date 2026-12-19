@@ -32,9 +32,11 @@
 #include <QPushButton>
 #include <QSignalSpy>
 #include <QScopeGuard>
+#include <QScrollBar>
 #include <QStatusBar>
 #include <QTabWidget>
 #include <QTemporaryDir>
+#include <QTextBlock>
 #include <QTextBrowser>
 #include <QTimer>
 #include <QToolButton>
@@ -182,6 +184,7 @@ private slots:
 	void openProjectDlg();
 	void helpContentsOpensHandbook();
 	void helpContentsMissing();
+	void handbookFollowsPalette();
 	void welcomeLinks();
 
 private:
@@ -1043,6 +1046,52 @@ void TestMainWindow::helpContentsMissing()
 	QVERIFY(w->findChild<HandbookDlg*>() == nullptr);
 
 	delete w;
+}
+
+/**
+ * A new link colour reaches the page that the handbook shows. The page, its
+ * position and the history stay.
+ */
+void TestMainWindow::handbookFollowsPalette()
+{
+	const auto guard = qScopeGuard([]() {
+		QApplication::setPalette(QPalette());
+	});
+	const auto linkColours = [](const QTextBrowser* pBrowser) {
+		QSet<QRgb> set;
+		for (QTextBlock block = pBrowser->document()->begin(); block.isValid();
+			block = block.next()) {
+			for (auto itr = block.begin(); !itr.atEnd(); ++itr) {
+				const QTextCharFormat fmt = itr.fragment().charFormat();
+				if (fmt.isAnchor() && !fmt.anchorHref().isEmpty())
+					set += fmt.foreground().color().rgb();
+			}
+		}
+		return set;
+	};
+
+	HandbookDlg dlg(s_sSourceDir + QStringLiteral("/doc/en/index.md"));
+	dlg.setAttribute(Qt::WA_DeleteOnClose, false);
+	dlg.show();
+	QTextBrowser* pBrowser = dlg.browser();
+	dlg.showPage(QStringLiteral("editing.md"));
+	QScrollBar* pBar = pBrowser->verticalScrollBar();
+	QTRY_VERIFY(pBar->maximum() > 100);
+	const int nPos = pBar->maximum() / 2;
+	pBar->setValue(nPos);
+	const QUrl url = pBrowser->source();
+
+	const QColor clrLink(0x12, 0xab, 0xcd);
+	QVERIFY(!linkColours(pBrowser).isEmpty());
+	QVERIFY(!linkColours(pBrowser).contains(clrLink.rgb()));
+
+	QPalette pal = QApplication::palette();
+	pal.setColor(QPalette::Link, clrLink);
+	QApplication::setPalette(pal);
+	QTRY_COMPARE(linkColours(pBrowser), QSet<QRgb>{clrLink.rgb()});
+	QCOMPARE(pBrowser->source(), url);
+	QCOMPARE(pBar->value(), nPos);
+	QCOMPARE(pBrowser->backwardHistoryCount(), 1);
 }
 
 /**

@@ -20,7 +20,7 @@
    <item>
     <widget class="QTextBrowser" name="m_pBrowser">
      <property name="text">
-      <string>&lt;h1&gt;Welcome to &lt;font color="#c00000"&gt;KScope&lt;/font&gt;!&lt;/h1&gt;
+      <string>&lt;h1&gt;Welcome to KScope!&lt;/h1&gt;
 
 If this is the first time you are running Kscope, please follow these steps (click on the links for detailed instructions):
 &lt;p&gt;

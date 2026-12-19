@@ -96,6 +96,7 @@ public:
 	void setRoot(const QString&);
 	bool load(const QString&, const QString&);
 	bool store(const QString&);
+	void applyPrefs();
 	
 	/**
 	 * @return	The name of the file that holds this call tree, empty if it was

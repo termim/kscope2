@@ -54,6 +54,7 @@
 #include <KXMLGUIFactory>
 #include <KTextEditor/View>
 #include "app/kscope.h"
+#include "app/apptheme.h"
 #include "app/handbookdlg.h"
 #include "app/imageviewerdlg.h"
 #include "app/kscopeactions.h"
@@ -71,6 +72,7 @@
 #include "editor/ctagslist.h"
 #include "editor/editormanager.h"
 #include "editor/editortabs.h"
+#include "editor/editortheme.h"
 #include "editor/symbolcompletion.h"
 #include "frontends/cscopetool.h"
 #include "frontends/ctagstool.h"
@@ -155,7 +157,17 @@ KScope::KScope(QWidget* pParent) : KXmlGuiWindow(pParent)
 		}, Qt::QueuedConnection);
 	});
 
-	// Neither do the item views
+	// Use the theme of the editor for all windows. Not before the settings were
+	// loaded: those of KScope 1.6 are only copied if there is no settings file
+	// yet, which KTextEditor may write.
+	m_pEditorTheme = new EditorTheme(this);
+	m_pAppTheme = new AppTheme();
+	m_pAppTheme->apply(m_pEditorTheme->colors());
+	connect(m_pEditorTheme, &EditorTheme::changed, this,
+		&KScope::slotThemeChanged);
+	qCDebug(lcApp) << "theme at the start:" << m_pEditorTheme->colors().sName;
+
+	// The item views do not read the configuration, either
 	applyViewSettings();
 
 	// Initialise the icon manager
@@ -392,6 +404,9 @@ KScope::~KScope()
 	
 	if (m_pMakeDlg != nullptr)
 		delete m_pMakeDlg;
+
+	// Restores the colours of the desktop
+	delete m_pAppTheme;
 }
 
 /**
@@ -2607,35 +2622,29 @@ void KScope::applyBackendSettings(const QList<BaseTool::Result>& listResults)
 
 /**
  * Passes configuration values to the item views, which do not read the
- * configuration themselves: colours and fonts, the file list
- * auto-sort flag, the tag list sort order, the system profile, the call
- * graph settings and the editor settings.
+ * configuration themselves: fonts, the file list auto-sort flag, the tag list
+ * sort order, the system profile, the call graph settings and the editor
+ * settings. The colours are those of the editor theme.
  */
 void KScope::applyViewSettings()
 {
+	const ThemeColors& colors = m_pEditorTheme->colors();
 	int nColumn;
 	Qt::SortOrder order;
 
-	::FileList::setDefaultPrefs({Config().getColor(KScopeConfig::FileListFore),
-		Config().getColor(KScopeConfig::FileListBack),
-		Config().getFont(KScopeConfig::FileList)});
+	::FileList::setDefaultPrefs(AppTheme::listPrefs(colors,
+		Config().getFont(KScopeConfig::FileList)));
 	::FileList::setAutoSortFiles(Config().getAutoSortFiles());
-	CtagsList::setDefaultPrefs({Config().getColor(KScopeConfig::TagListFore),
-		Config().getColor(KScopeConfig::TagListBack),
-		Config().getFont(KScopeConfig::TagList)});
+	CtagsList::setDefaultPrefs(AppTheme::listPrefs(colors,
+		Config().getFont(KScopeConfig::TagList)));
 	KScopeConfig::ctagSortToColumn(Config().getCtagSortOrder(), nColumn, order);
 	CtagsList::setDefaultSortOrder(nColumn, order);
-	QueryPageBase::setDefaultPrefs({
-		Config().getColor(KScopeConfig::QueryWindowFore),
-		Config().getColor(KScopeConfig::QueryWindowBack),
-		Config().getFont(KScopeConfig::QueryWindow)});
+	QueryPageBase::setDefaultPrefs(AppTheme::listPrefs(colors,
+		Config().getFont(KScopeConfig::QueryWindow)));
 	QueryWidget::setBriefCaptions(Config().getUseBriefQueryCaptions());
 	SymbolDlg::setFastProfile(Config().getSysProfile() == KScopeConfig::Fast);
-	GraphWidget::setDefaultPrefs({Config().getColor(KScopeConfig::GraphBack),
-		Config().getColor(KScopeConfig::GraphNode),
-		Config().getColor(KScopeConfig::GraphText),
-		Config().getColor(KScopeConfig::GraphMultiCall),
-		Config().getFont(KScopeConfig::Graph)});
+	GraphWidget::setDefaultPrefs(AppTheme::graphPrefs(colors,
+		Config().getFont(KScopeConfig::Graph)));
 	GraphWidget::setOrientation(Config().getGraphOrientation());
 	GraphWidget::setMaxNodeDegree(Config().getGraphMaxNodeDegree());
 	CallTreeDlg::setDefaultView(Config().getDefGraphView());
@@ -2709,7 +2718,7 @@ void KScope::applyPref(const QList<BaseTool::Result>& listResults)
 	if (m_bCscopeVerified && BaseTool::isAvailable(BaseTool::Cscope))
 		runPostponedRebuild();
 
-	// So may the colours, fonts and sort settings of the item views
+	// So may the fonts and sort settings of the item views
 	applyViewSettings();
 	
 	m_pQueryWidget->applyPrefs();
@@ -2724,6 +2733,28 @@ void KScope::applyPref(const QList<BaseTool::Result>& listResults)
 
 	applyToolBarStyle();
 	applyTreeSettings();
+}
+
+/**
+ * Gives all windows the new theme of the editor.
+ * This slot is connected to the changed() signal of the EditorTheme object. The
+ * settings have not changed, so the tools are not checked again.
+ */
+void KScope::slotThemeChanged()
+{
+	m_pAppTheme->apply(m_pEditorTheme->colors());
+
+	// With automatic selection the editor has selected a theme for the colours
+	// of the old one; now that those of the desktop are back, it has another
+	m_pEditorTheme->refresh();
+	qCDebug(lcApp) << "theme changed:" << m_pEditorTheme->colors().sName
+		<< "automatic:" << m_pEditorTheme->colors().bAutomatic;
+
+	applyViewSettings();
+	m_pQueryWidget->applyPrefs();
+	m_pFileList->applyPrefs();
+	m_pEditTabs->applyTagListPrefs();
+	m_pCallTreeMgr->applyPrefs();
 }
 
 /**

@@ -56,6 +56,7 @@ public:
 	QStringList loadOpenDialogs(const QString&, const QStringList&);
 	CallTreeDlg* addDialog();
 	void closeAll();
+	void applyPrefs();
 	
 signals:
 	/**

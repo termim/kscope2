@@ -295,6 +295,7 @@ GraphPrefs AppTheme::graphPrefs(const ThemeColors& colors, const QFont& font)
 	prefs.clrNode = readableFill(colors.clrIconBorder, colors);
 	prefs.clrMultiCall = readableFill(colors.clrSearch, colors);
 	prefs.clrText = colors.clrText;
+	prefs.clrLine = colors.clrText;
 	prefs.font = font;
 	return prefs;
 }

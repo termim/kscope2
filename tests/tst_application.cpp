@@ -15,7 +15,6 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QClipboard>
-#include <QColorDialog>
 #include <QDockWidget>
 #include <QDir>
 #include <QElapsedTimer>
@@ -45,6 +44,7 @@
 #include <QRadioButton>
 #include <QScopeGuard>
 #include <QSemaphore>
+#include <QScrollBar>
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QStatusBar>
@@ -67,6 +67,7 @@
 #include <KTextEditor/Document>
 #include <KTextEditor/View>
 #include <KToolBar>
+#include <KSyntaxHighlighting/Theme>
 #include <functional>
 #include <memory>
 #include <vector>
@@ -121,6 +122,7 @@
 #include "query/querywidget.h"
 #include "query/searchresultsdlg.h"
 #include "query/symboldlg.h"
+#include "themepage.h"
 
 #ifndef KSCOPE_SOURCE_DIR
 #error "KSCOPE_SOURCE_DIR must be defined by the build"
@@ -1812,7 +1814,11 @@ private slots:
 	void cscopeUnavailableNoDatabase();
 	void ctagsUnavailable();
 	void dotUnavailable();
-	void queryColoursAndFonts();
+	void queryFonts();
+	void themeChange();
+	void themeOfNextWindow();
+	void themeOfMakeWindow();
+	void themeOfOneEditor();
 	void unsortedFileList();
 	void slowProfile();
 	void editorPopupMenu();
@@ -1895,7 +1901,6 @@ void TestApplication::init()
 	Config().setSysProfile(KScopeConfig::Fast);
 	ProjectBase::setFastProfileDefaults(true);
 	Config().setEditorPopup(KScopeConfig::Embedded);
-	Config().setColor(KScopeConfig::QueryWindowBack, Qt::white);
 	Config().setFont(KScopeConfig::QueryWindow,
 		QFontDatabase::systemFont(QFontDatabase::GeneralFont));
 	Config().setWorkspaceState(QByteArray());
@@ -1914,6 +1919,12 @@ void TestApplication::init()
 #else
 	QVERIFY(pConf->sync());
 #endif
+
+	// The theme of the editor, which is the one of all windows
+	if (!pConf->group(QStringLiteral("KTextEditor Renderer")).readEntry(
+		"Auto Color Theme Selection", true)) {
+		QVERIFY(chooseTheme(QString()));
+	}
 }
 
 /**
@@ -3216,8 +3227,10 @@ void TestApplication::callGraph()
 
 	QCOMPARE(pGraph->getNodes().keys(), QStringList{"run_app"});
 	QTRY_VERIFY(node("run_app")->isVisible() && pGraph->updatesEnabled());
-	QCOMPARE(node("run_app")->brush().color(), QColor(0xc0, 0xff, 0x80));
-	QCOMPARE(pGraph->backgroundBrush().color(), QColor(0xc0, 0xc0, 0xc0));
+	QCOMPARE(node("run_app")->brush().color(),
+		GraphWidget::defaultPrefs().clrNode);
+	QCOMPARE(pGraph->backgroundBrush().color(),
+		GraphWidget::defaultPrefs().clrBack);
 	QStringList slMenu;
 	for (const QAction* pAction : pGraph->findChild<QMenu*>(
 		QStringLiteral("graphNodeMenu"))->actions()) {
@@ -3372,7 +3385,7 @@ void TestApplication::callGraphLimit()
 	QVERIFY(pGraph->getNodes().value(sMulti)->isMultiCall());
 	QTRY_VERIFY(pGraph->updatesEnabled());
 	QCOMPARE(pGraph->getNodes().value(sMulti)->brush().color(),
-		QColor(0xff, 0x80, 0x00));
+		GraphWidget::defaultPrefs().clrMultiCall);
 
 	onDialog<QueryViewDlg>(&context, [](QueryViewDlg* pListDlg) {
 		QTRY_COMPARE(pListDlg->m_pView->topLevelItemCount(), 4);
@@ -6030,10 +6043,9 @@ void TestApplication::dotUnavailable()
 }
 
 /**
- * A new colour and font of the query window apply to the open query and history
- * pages.
+ * A new font of the query window applies to the open query and history pages.
  */
-void TestApplication::queryColoursAndFonts()
+void TestApplication::queryFonts()
 {
 	Sandbox box;
 	QObject context;
@@ -6049,16 +6061,7 @@ void TestApplication::queryColoursAndFonts()
 	font.setPointSize(font.pointSize() + 6);
 	onDialog<PreferencesDlg>(&context, [&](PreferencesDlg* pDlg) {
 		auto* pPages = pDlg->findChild<QListWidget*>();
-		QTreeWidget* pColors = pDlg->findChild<PrefColor*>()->m_pList;
 		QTreeWidget* pFonts = pDlg->findChild<PrefFont*>()->m_pList;
-
-		pPages->setCurrentRow(PreferencesDlg::Colors);
-		onDialog<QColorDialog>(&context, [](QColorDialog* pColorDlg) {
-			pColorDlg->setCurrentColor(Qt::yellow);
-			static_cast<QDialog*>(pColorDlg)->accept();
-		});
-		QVERIFY(doubleClickText(pColors,
-			QStringLiteral("Query Window (Background)"), 0));
 
 		pPages->setCurrentRow(PreferencesDlg::Fonts);
 		onDialog<QFontDialog>(&context, [&font](QFontDialog* pFontDlg) {
@@ -6070,15 +6073,247 @@ void TestApplication::queryColoursAndFonts()
 		// Apply is enough
 		pDlg->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Apply)
 			->click();
-		for (int i = 0; i < 2; i++) {
-			QCOMPARE(box.view(i)->palette().color(QPalette::Base),
-				QColor(Qt::yellow));
+		for (int i = 0; i < 2; i++)
 			QCOMPARE(box.view(i)->font().pointSize(), font.pointSize());
-		}
 		pDlg->reject();
 	});
 	box.action("options_configure")->trigger();
-	QCOMPARE(box.view(0)->palette().color(QPalette::Base), QColor(Qt::yellow));
+	QCOMPARE(box.view(0)->font().pointSize(), font.pointSize());
+}
+
+/**
+ * Another theme of the editor reaches all open windows and those that are opened
+ * afterwards. With automatic selection the colours of the desktop return.
+ */
+void TestApplication::themeChange()
+{
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.query(CscopeTool::Definition, QStringLiteral("main")));
+	QVERIFY(box.openAt("src/main.c", 3, 1));
+	CallTreeDlg* pDlg = box.callTree(&context, QStringLiteral("run_app"));
+	QVERIFY(pDlg != nullptr);
+	QTRY_VERIFY(pDlg->m_pGraphWidget->updatesEnabled());
+
+	// The backgrounds of all views, by name
+	const auto colours = [&]() {
+		const auto base = [](const QWidget* pWidget) {
+			return pWidget->palette().color(QPalette::Base).name();
+		};
+		QMap<QString, QString> map;
+		map.insert("application",
+			QApplication::palette().color(QPalette::Base).name());
+		for (int i = 0; i < box.queryTabs()->count(); i++)
+			map.insert(QStringLiteral("query %1").arg(i), base(box.view(i)));
+		map.insert("file list",
+			base(box.m_pWindow->findChild<FileList*>()->getList()));
+		for (const char* szFile : {"src/main.c", "src/util/log.c"}) {
+			EditorPage* pPage = box.editors()->findEditorPage(
+				box.path(szFile));
+			if (pPage != nullptr) {
+				map.insert(QStringLiteral("tags of ") + szFile,
+					base(pPage->findChild<CtagsList*>()->getList()));
+			}
+		}
+		map.insert("graph",
+			pDlg->m_pGraphWidget->backgroundBrush().color().name());
+		return map;
+	};
+	const auto differing = [&colours](const QString& sColour) {
+		QStringList sl;
+		const QMap<QString, QString> map = colours();
+		for (auto itr = map.begin(); itr != map.end(); ++itr) {
+			if (itr.value() != sColour)
+				sl << itr.key() + ' ' + itr.value();
+		}
+		return sl;
+	};
+	const auto themeColour = []() {
+		return QColor::fromRgb(KTextEditor::Editor::instance()->theme()
+			.editorColor(KSyntaxHighlighting::Theme::BackgroundColor)).name();
+	};
+	const QPalette palDesktop = QApplication::palette();
+
+	QVERIFY(chooseTheme(QStringLiteral("Dracula")));
+	const QString sDark = themeColour();
+	QTRY_COMPARE(differing(sDark), QStringList());
+	const GraphNode* pNode = pDlg->m_pGraphWidget->getNodes().value(
+		QStringLiteral("run_app"));
+	QCOMPARE(pNode->brush().color(), GraphWidget::defaultPrefs().clrNode);
+	QCOMPARE(pNode->textColor(), QApplication::palette().color(QPalette::Text));
+	QVERIFY(!qApp->property("KDE_COLOR_SCHEME_PATH").toString().isEmpty());
+
+	// New pages
+	box.queries()->slotLockCurrent(true);
+	QVERIFY(box.query(CscopeTool::Definition, QStringLiteral("run_app")));
+	QVERIFY(box.openAt("src/util/log.c", 3, 1));
+	QVERIFY(box.queryTabs()->count() > 1);
+	QCOMPARE(colours().size(), box.queryTabs()->count() + 5);
+	QCOMPARE(differing(sDark), QStringList());
+
+	// The views have the colours of the theme for this desktop, which may differ
+	// from the palette of the desktop
+	QVERIFY(chooseTheme(QString()));
+	QTRY_COMPARE(QApplication::palette(), palDesktop);
+	QVERIFY(!qApp->property("KDE_COLOR_SCHEME_PATH").isValid());
+	QVERIFY(QColor(themeColour()).lightness() > 128);
+	const QString sDesktop = palDesktop.color(QPalette::Base).name();
+	QStringList slExpected;
+	if (themeColour() != sDesktop)
+		slExpected << QStringLiteral("application ") + sDesktop;
+	QCOMPARE(differing(themeColour()), slExpected);
+}
+
+/**
+ * The chosen theme is there when the next window opens. When it changes, the tabs
+ * of modified files keep their icon, and locked files stay locked.
+ */
+void TestApplication::themeOfNextWindow()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	const QString sDesktop = QApplication::palette().color(QPalette::Base)
+		.name();
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.openAt("src/main.c", 3, 1));
+	EditorPage* pPage = box.editors()->findEditorPage(box.path("src/main.c"));
+	QVERIFY(pPage->getDocument()->insertText({0, 0}, QStringLiteral("x")));
+	const qint64 nIcon = box.editors()->tabIcon(0).cacheKey();
+
+	// The user has locked the file with the command of the editor
+	pPage->getDocument()->setReadWrite(false);
+
+	QVERIFY(chooseTheme(QStringLiteral("Dracula")));
+	QTRY_VERIFY(QApplication::palette().color(QPalette::Base).name() !=
+		sDesktop);
+	const QString sDark = QApplication::palette().color(QPalette::Base).name();
+	QCOMPARE(box.editors()->tabIcon(0).cacheKey(), nIcon);
+	QVERIFY(!pPage->getDocument()->isReadWrite());
+
+	// New preferences keep the icon, too
+	box.editors()->applyPrefs();
+	QCOMPARE(box.editors()->tabIcon(0).cacheKey(), nIcon);
+
+	// Without a window the application has the colours of the desktop
+	delete box.m_pWindow;
+	box.m_pWindow = nullptr;
+	QCOMPARE(QApplication::palette().color(QPalette::Base).name(), sDesktop);
+
+	QVERIFY(box.openWindow());
+	QCOMPARE(QApplication::palette().color(QPalette::Base).name(), sDark);
+	QCOMPARE(box.m_pWindow->findChild<FileList*>()->getList()->palette()
+		.color(QPalette::Base).name(), sDark);
+}
+
+/**
+ * Another theme reaches the links and the result in the Make window, which can
+ * stay open. The output itself and its position stay.
+ */
+void TestApplication::themeOfMakeWindow()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(box.copyMakefiles());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	MakeDlg* pDlg = box.makeWindow();
+	QVERIFY(pDlg != nullptr);
+	QTextBrowser* pOutput = pDlg->m_pOutputBrowser;
+
+	const auto run = [pDlg](const QString& sCmd) {
+		pDlg->m_pCommandHistory->setCurrentText(sCmd);
+		pDlg->m_pMakeButton->click();
+		return QTest::qWaitFor([pDlg]() {
+			return pDlg->m_pMakeButton->isEnabled(); }, TIMEOUT);
+	};
+	const auto linkColours = [pOutput]() {
+		QSet<QString> set;
+		for (QTextBlock block = pOutput->document()->begin(); block.isValid();
+			block = block.next()) {
+			for (auto itr = block.begin(); !itr.atEnd(); ++itr) {
+				const QTextCharFormat fmt = itr.fragment().charFormat();
+				if (fmt.isAnchor())
+					set += fmt.foreground().color().name();
+			}
+		}
+		return set;
+	};
+	const auto paletteLink = []() {
+		return QSet<QString>{QApplication::palette().color(QPalette::Link)
+			.name()};
+	};
+	const auto resultColour = [pOutput]() {
+		return pOutput->document()->lastBlock().begin().fragment().charFormat()
+			.foreground().color().name();
+	};
+
+	QVERIFY(run(QStringLiteral("make broken")));
+	const QString sText = pOutput->toPlainText();
+	QVERIFY(sText.endsWith(QLatin1String("Error")));
+	QCOMPARE(linkColours(), paletteLink());
+	QCOMPARE(resultColour(), QStringLiteral("#ff0000"));
+	pOutput->verticalScrollBar()->setValue(
+		pOutput->verticalScrollBar()->maximum() / 2);
+	const int nPos = pOutput->verticalScrollBar()->value();
+
+	const QSet<QString> setDesktop = paletteLink();
+	QVERIFY(chooseTheme(QStringLiteral("Dracula")));
+	QTRY_VERIFY(paletteLink() != setDesktop);
+	QTRY_COMPARE(linkColours(), paletteLink());
+	QCOMPARE(resultColour(), QStringLiteral("#ff8080"));
+	QCOMPARE(pOutput->toPlainText(), sText);
+	QCOMPARE(pOutput->verticalScrollBar()->value(), nPos);
+
+	// The other result, in a build that starts with the dark theme
+	QVERIFY(run(QStringLiteral("make")));
+	QVERIFY(pOutput->toPlainText().endsWith(QLatin1String("Success")));
+	QCOMPARE(resultColour(), QStringLiteral("#60c060"));
+	QVERIFY(chooseTheme(QString()));
+	QTRY_COMPARE(paletteLink(), setDesktop);
+	QTRY_COMPARE(resultColour(), QStringLiteral("#008000"));
+}
+
+/**
+ * The theme that the menu of one editor sets is for this editor only.
+ */
+void TestApplication::themeOfOneEditor()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.openAt("src/util/log.c", 3, 1));
+	QVERIFY(box.openAt("src/main.c", 3, 1));
+	KTextEditor::View* pOther = box.editors()->findEditorPage(
+		box.path("src/util/log.c"))->getView();
+	KTextEditor::View* pView = box.editors()->findEditorPage(
+		box.path("src/main.c"))->getView();
+	const QString sGlobal = KTextEditor::Editor::instance()->theme().name();
+	const QPalette pal = QApplication::palette();
+
+	QAction* pMenuAction = pView->actionCollection()->action(
+		QStringLiteral("view_schemas"));
+	QVERIFY(pMenuAction != nullptr && pMenuAction->menu() != nullptr);
+	emit pMenuAction->menu()->aboutToShow();
+	QAction* pDracula = nullptr;
+	for (QAction* pAction : pMenuAction->menu()->actions()) {
+		if (pAction->data().toString() == QLatin1String("Dracula"))
+			pDracula = pAction;
+	}
+	QVERIFY(pDracula != nullptr);
+	pDracula->trigger();
+	QCOMPARE(pView->theme().name(), QStringLiteral("Dracula"));
+
+	// KTextEditor reports changes later
+	QTest::qWait(100);
+	QCOMPARE(pOther->theme().name(), sGlobal);
+	QCOMPARE(KTextEditor::Editor::instance()->theme().name(), sGlobal);
+	QCOMPARE(QApplication::palette(), pal);
+	QVERIFY(!qApp->property("KDE_COLOR_SCHEME_PATH").isValid());
 }
 
 /**

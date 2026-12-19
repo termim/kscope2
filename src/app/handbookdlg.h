@@ -56,9 +56,12 @@ public:
 	 */
 	QTextBrowser* browser() const { return m_pBrowser; }
 
+protected:
+	void changeEvent(QEvent*) override;
+
 private:
 	/** Shows the current page and keeps the navigation history. */
-	QTextBrowser* m_pBrowser;
+	QTextBrowser* m_pBrowser = nullptr;
 };
 
 #endif
