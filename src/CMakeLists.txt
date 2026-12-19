@@ -19,7 +19,7 @@ set(kscope_app_SRCS
     historycombo.cpp urlrequester.cpp pathcompleter.cpp welcomedlg.cpp
     handbookdlg.cpp imageviewerdlg.cpp loaderrordlg.cpp apptheme.cpp)
 set(kscope_config_SRCS
-    kscopeconfig.cpp preferencesdlg.cpp prefcolor.cpp preffont.cpp preffrontend.cpp
+    kscopeconfig.cpp preferencesdlg.cpp preffont.cpp preffrontend.cpp
     prefopt.cpp)
 set(kscope_frontends_SRCS
     frontend.cpp basetool.cpp cscopetool.cpp ctagstool.cpp dottool.cpp makefrontend.cpp
@@ -90,7 +90,7 @@ message(STATUS "kscope: ${_n_unique} sources in the module directories of "
 # module directory of the form.
 set(KSCOPE_UI_FORMS
     app/imageviewerlayout.ui app/loaderrorlayout.ui app/welcomelayout.ui
-    config/prefcolorlayout.ui config/preffontlayout.ui config/preffrontendlayout.ui
+    config/preffontlayout.ui config/preffrontendlayout.ui
     config/prefoptlayout.ui
     project/autocompletionlayout.ui project/filequestionlayout.ui
     project/fileviewlayout.ui project/missingfileslayout.ui project/newprojectlayout.ui
@@ -118,7 +118,7 @@ target_include_directories(kscope_core PUBLIC
 # in the tests (which do not call setApplicationDomain()).
 target_compile_definitions(kscope_core PUBLIC HAVE_CONFIG_H TRANSLATION_DOMAIN="kscope")
 # Direct dependencies: no others without a good reason (docs/building.md).
-# ConfigGui: KConfig needs it to read and write colours and fonts.
+# ConfigGui: KConfig needs it to read and write fonts.
 target_link_libraries(kscope_core PUBLIC
     Qt6::Widgets
     KF6::TextEditor

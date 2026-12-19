@@ -32,7 +32,6 @@
 #include <QIcon>
 #include <QLoggingCategory>
 #include <QWidget>
-#include "calltree/graphprefdlg.h"
 #include "ui_calltreelayout.h"
 
 class QButtonGroup;
@@ -147,10 +146,9 @@ signals:
 	void orientationChanged(const QString& sOrient);
 	
 	/**
-	 * Emitted when the user asks to edit the graph colours or fonts.
-	 * @param	nPage	The requested preferences page
+	 * Emitted when the user asks to edit the graph font.
 	 */
-	void preferencesRequested(GraphPrefDlg::Page nPage);
+	void fontsRequested();
 
 protected:
 	void showEvent(QShowEvent*) override;

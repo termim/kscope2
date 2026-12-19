@@ -317,14 +317,15 @@ void TestMainWindow::rcActionsResolve()
 }
 
 /**
- * All 47 actions exist under their names.
+ * All 48 actions exist under their names.
  */
 void TestMainWindow::actionsCreated()
 {
 	QPointer<KScope> w = new KScope();
 	const QStringList slNames = {
 		"file_new", "file_open", "file_close", "file_quit", "options_configure",
-		"options_configure_keybinding", "file_open_file_from_list",
+		"options_configure_keybinding", "options_configure_editor",
+		"file_open_file_from_list",
 		"file_save_all", "edit_external_editor", "edit_goto_tag",
 		"edit_comp_symbol", "project_new", "project_open", "project_cscope_out",
 		"project_add_rem_files", "project_properties", "project_make",
@@ -338,7 +339,7 @@ void TestMainWindow::actionsCreated()
 		"window_go_right", "help_welcome", "query_new", "query_refresh",
 		"query_toggle_locked", "query_close"};
 
-	QCOMPARE(slNames.size(), 47);
+	QCOMPARE(slNames.size(), 48);
 	for (const QString& sName : slNames)
 		QVERIFY2(w->actionCollection()->action(sName) != nullptr, qPrintable(sName));
 
@@ -414,7 +415,8 @@ void TestMainWindow::noShortcuts()
 	for (const char* szName : {"cscope_rebuild", "project_new", "project_open",
 		"project_cscope_out", "project_add_rem_files", "project_properties",
 		"project_close", "window_close_all", "query_new", "query_refresh",
-		"query_toggle_locked", "query_close", "help_welcome"}) {
+		"query_toggle_locked", "query_close", "help_welcome",
+		"options_configure_editor"}) {
 		const QAction* pAction = w->actionCollection()->action(
 			QLatin1String(szName));
 		QVERIFY2(pAction != nullptr, szName);
@@ -433,6 +435,8 @@ void TestMainWindow::toolTips_data()
 	QTest::addColumn<QString>("sToolTip");
 
 	const QList<std::pair<const char*, const char*>> listRows = {
+		{"options_configure_editor",
+			"Set up the editor and choose the colour theme of all windows"},
 		{"file_open_file_from_list", "Move the focus to the file list of the project"},
 		{"file_save_all", "Save all modified files"},
 		{"edit_external_editor",
@@ -475,7 +479,7 @@ void TestMainWindow::toolTips_data()
 		{"query_new", "Start a new query on a new page"},
 		{"query_refresh", "Run the query of the current page again"},
 		{"query_close", "Close the current query page"}};
-	QCOMPARE(listRows.size(), 40);
+	QCOMPARE(listRows.size(), 41);
 	for (const auto& row : listRows) {
 		QTest::newRow(row.first) << QString::fromLatin1(row.first)
 			<< QString::fromLatin1(row.second);
@@ -498,7 +502,7 @@ void TestMainWindow::toolTips()
 }
 
 /**
- * The tooltips of all 41 KScope actions are set explicitly and say what the
+ * The tooltips of all 42 KScope actions are set explicitly and say what the
  * action does: not Qt's default from the text, no mnemonic, no final full stop
  * and no shortcut (KXmlGui adds it). The standard actions keep KF6's tooltips.
  */
@@ -506,8 +510,9 @@ void TestMainWindow::toolTipsDescriptive()
 {
 	QPointer<KScope> w = new KScope();
 	const QStringList slNames = {
-		"file_open_file_from_list", "file_save_all", "edit_external_editor",
-		"edit_goto_tag", "edit_comp_symbol", "project_new", "project_open",
+		"options_configure_editor", "file_open_file_from_list",
+		"file_save_all", "edit_external_editor", "edit_goto_tag",
+		"edit_comp_symbol", "project_new", "project_open",
 		"project_cscope_out", "project_add_rem_files", "project_properties",
 		"project_make", "project_remake", "project_close", "cscope_references",
 		"cscope_definition", "cscope_called", "cscope_calling", "cscope_text",
@@ -529,7 +534,7 @@ void TestMainWindow::toolTipsDescriptive()
 		return sPlain;
 	};
 
-	QCOMPARE(slNames.size(), 41);
+	QCOMPARE(slNames.size(), 42);
 	for (const QString& sName : slNames) {
 		const QAction* pAction = w->actionCollection()->action(sName);
 		const QByteArray baName = sName.toLatin1();

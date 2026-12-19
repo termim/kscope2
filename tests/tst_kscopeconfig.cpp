@@ -55,11 +55,17 @@ void writeEntry(const QString& sFile, const QString& sGroup, const char* pKey,
 	syncConfig(&conf);
 }
 
-/** Compares two dumps line by line, for a readable failure. */
+/**
+ * Compares two dumps line by line, for a readable failure. The recorded dumps
+ * have the colours of KScope 1.6, which KScope does not read any more.
+ */
 void compareDumps(const QString& sActual, const QString& sExpected)
 {
 	const QStringList slActual = sActual.split(QLatin1Char('\n'));
-	const QStringList slExpected = sExpected.split(QLatin1Char('\n'));
+	QStringList slExpected = sExpected.split(QLatin1Char('\n'));
+	slExpected.removeIf([](const QString& sLine) {
+		return sLine.startsWith(QLatin1String("color."));
+	});
 	for (int i = 0; i < qMin(slActual.count(), slExpected.count()); i++)
 		QCOMPARE(slActual[i], slExpected[i]);
 	QCOMPARE(slActual.count(), slExpected.count());
@@ -81,6 +87,7 @@ private slots:
 	void portRoundTrip();
 	void defaultsOnEmptyFile();
 	void loadDefault();
+	void colorsKept();
 	void recentProjects();
 	void fontsWrittenOnlyWhenChanged();
 	void invalidEnums_data();
@@ -120,28 +127,6 @@ void TestKScopeConfig::nativeValues()
 	QTemporaryDir dir;
 	const QString sFile = dir.filePath(QStringLiteral("kscoperc"));
 	const QString sFonts = QStringLiteral("Fonts");
-	
-	// Colours; unusable ones give the default of the element
-	const QColor clrDef(0xc0, 0xc0, 0xc0);
-	const QList<QPair<QString, QColor>> colors = {
-		{ QStringLiteral("16,32,48"), QColor(16, 32, 48) },
-		{ QStringLiteral("#102030"), QColor(0x10, 0x20, 0x30) },
-		{ QStringLiteral("red"), QColor(Qt::red) },
-		{ QStringLiteral("invalid"), clrDef },
-		{ QStringLiteral("300,0,0"), clrDef },
-		{ QStringLiteral("#zzzzzz"), clrDef },
-		{ QStringLiteral("1,2"), clrDef },
-		{ QStringLiteral("a,b,c"), clrDef },
-		{ QString(), clrDef }
-	};
-	for (const auto& c : colors) {
-		writeEntry(sFile, QStringLiteral("Colors"), "GraphBack", c.first);
-		KScopeConfig conf;
-		conf.setFilePath(sFile);
-		conf.load();
-		QVERIFY2(conf.getColor(KScopeConfig::GraphBack) == c.second,
-			qPrintable(QStringLiteral("GraphBack=") + c.first));
-	}
 	
 	// Fonts: Qt 3 form, Qt 6 form, damaged ones. The application font differs
 	// from the default of KScope, to tell the two apart.
@@ -192,7 +177,6 @@ void TestKScopeConfig::nativeValues()
 	fontOut.setBold(true);
 	fontOut.setItalic(true);
 	conf.setFont(KScopeConfig::Graph, fontOut);
-	conf.setColor(KScopeConfig::GraphBack, QColor(16, 32, 48));
 	conf.store();
 	KScopeConfig confRead;
 	confRead.setFilePath(sFile);
@@ -202,10 +186,6 @@ void TestKScopeConfig::nativeValues()
 	QCOMPARE(font.pointSize(), 9);
 	QVERIFY(font.bold());
 	QVERIFY(font.italic());
-	QCOMPARE(confRead.getColor(KScopeConfig::GraphBack), QColor(16, 32, 48));
-	KConfig file(sFile, KConfig::SimpleConfig);
-	QCOMPARE(file.group(QStringLiteral("Colors")).readEntry("GraphBack",
-		QString()), QStringLiteral("16,32,48"));
 }
 
 void TestKScopeConfig::readKde3Fixture_data()
@@ -284,14 +264,6 @@ void TestKScopeConfig::defaultsOnEmptyFile()
 		QVERIFY(conf.getShowTagList());
 		QCOMPARE(conf.getEditorSizes(), SPLIT_SIZES({ 200, 800 }));
 		QVERIFY(conf.getRecentProjects().isEmpty());
-		QCOMPARE(conf.getColor(KScopeConfig::FileListFore), QColor(Qt::black));
-		QCOMPARE(conf.getColor(KScopeConfig::FileListBack), QColor(Qt::white));
-		QCOMPARE(conf.getColor(KScopeConfig::GraphBack),
-			QColor(0xc0, 0xc0, 0xc0));
-		QCOMPARE(conf.getColor(KScopeConfig::GraphNode),
-			QColor(0xc0, 0xff, 0x80));
-		QCOMPARE(conf.getColor(KScopeConfig::GraphMultiCall),
-			QColor(0xff, 0x80, 0x00));
 		QCOMPARE(conf.getCtagSortOrder(), KScopeConfig::NameAsc);
 		QVERIFY(!conf.getReadOnlyMode());
 		QVERIFY(conf.getLoadLastProj());
@@ -319,6 +291,41 @@ void TestKScopeConfig::defaultsOnEmptyFile()
 	conf.load();
 	QVERIFY(!conf.isFirstTime());
 	QVERIFY(!conf.showWelcomeDlg());
+}
+
+/**
+ * The colours of older versions stay in the file as they are, also one that is
+ * not a colour.
+ */
+void TestKScopeConfig::colorsKept()
+{
+	QTemporaryDir dir;
+	const QString sFile = dir.filePath(QStringLiteral("kscoperc"));
+	const auto colors = [&sFile]() {
+		static const QRegularExpression re(
+			QStringLiteral("\\[Colors\\]\n([^\\[]+\n)"));
+		return re.match(readFile(sFile)).captured(1).trimmed();
+	};
+
+	QVERIFY(QFile::copy(s_sFixtures + QStringLiteral("/kde3/custom/kscoperc"),
+		sFile));
+	writeEntry(sFile, QStringLiteral("Colors"), "GraphNode",
+		QStringLiteral("#zzzzzz"));
+	const QString sBefore = colors();
+	QCOMPARE(sBefore.count(QLatin1Char('=')), 10);
+	QVERIFY(sBefore.contains(QLatin1String("GraphNode=#zzzzzz")));
+
+	KScopeConfig conf;
+	conf.setFilePath(sFile);
+	conf.load();
+	conf.setGraphMaxNodeDegree(7);
+	conf.store();
+	QVERIFY(readFile(sFile).contains(QLatin1String("GraphMaxNodeDegree=7")));
+	QCOMPARE(colors(), sBefore);
+
+	conf.loadDefault();
+	conf.store();
+	QCOMPARE(colors(), sBefore);
 }
 
 void TestKScopeConfig::loadDefault()

@@ -82,6 +82,13 @@ void KScopeActions::init()
 	KStandardAction::keyBindings(m_pWindow->guiFactory(),
 		&KXMLGUIFactory::showConfigureShortcutsDialog, m_pCollection);
 
+	// The current editor has the same entry: see showConfigureEditor()
+	m_pConfEditorAction = addAction(i18n("Configure &Editor..."),
+		i18n("Set up the editor and choose the colour theme of all windows"),
+		"preferences-other", nullptr, "options_configure_editor", Group::None);
+	connect(m_pConfEditorAction, &QAction::triggered, m_pWindow,
+		&KScope::slotConfigureEditor);
+
 	pAction = addAction(i18n("Go to File List"),
 		i18n("Move the focus to the file list of the project"),
 		nullptr, "Ctrl+Shift+O", "file_open_file_from_list", Group::Project);
@@ -314,6 +321,16 @@ void KScopeActions::init()
 void KScopeActions::initLayoutActions()
 {
 	m_pToggleTagListAction->setChecked(Config().getShowTagList());
+}
+
+/**
+ * Shows or hides the "Configure Editor" command of KScope. The menus of an
+ * editor have the same command, so the one of KScope is only needed without them.
+ * @param	bShow	true to show the command, false to hide it
+ */
+void KScopeActions::showConfigureEditor(bool bShow)
+{
+	m_pConfEditorAction->setVisible(bShow);
 }
 
 /**

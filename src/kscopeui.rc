@@ -1,5 +1,5 @@
 <!DOCTYPE gui>
-<gui name="kscope" version="3" translationDomain="kscope">
+<gui name="kscope" version="4" translationDomain="kscope">
 <MenuBar>
 	<Menu name="file"><text>&amp;File</text>
 		<Merge/>
@@ -66,6 +66,8 @@
 		<Separator/>
 	</Menu>
 	<Menu name="settings"><text>&amp;Settings</text>
+		<!-- Hidden while an editor brings its own entry -->
+		<Action name="options_configure_editor"/>
 		<Merge/>
 	</Menu>
 	<Menu name="help"><text>&amp;Help</text>

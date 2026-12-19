@@ -647,12 +647,9 @@ void TestCallTree::prefDialog()
 		QCOMPARE(dlg.m_pMaxDegSpin->value(), 5);
 		QCOMPARE(dlg.getMaxNodeDegree(), 5);
 
-		QSignalSpy spy(&dlg, &GraphPrefDlg::preferencesRequested);
-		dlg.m_pColorButton->click();
+		QSignalSpy spy(&dlg, &GraphPrefDlg::fontsRequested);
 		dlg.m_pFontButton->click();
-		QCOMPARE(spy.count(), 2);
-		QCOMPARE(spy.at(0).at(0).value<GraphPrefDlg::Page>(), GraphPrefDlg::Colors);
-		QCOMPARE(spy.at(1).at(0).value<GraphPrefDlg::Page>(), GraphPrefDlg::Fonts);
+		QCOMPARE(spy.size(), 1);
 	}
 
 	// Through the call tree dialogue: the new degree is applied and reported

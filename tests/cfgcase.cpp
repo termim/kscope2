@@ -5,7 +5,6 @@
  * Copyright (C) 2026 Mikhail Terekhov
  */
 
-#include <QColor>
 #include <QFile>
 #include <QFont>
 #include <QTextStream>
@@ -17,13 +16,6 @@
 
 namespace
 {
-
-/** Colour keys, in KScopeConfig::ColorElement order. */
-const char* const s_aszColors[] = {
-	"FileListFore", "FileListBack", "TagListFore", "TagListBack",
-	"QueryListFore", "QueryListBack", "GraphBack", "GraphNode", "GraphText",
-	"GraphMultiCall"
-};
 
 /** Font keys, in KScopeConfig::FontElement order. */
 const char* const s_aszFonts[] = { "FileList", "TagList", "QueryList", "Graph" };
@@ -115,13 +107,6 @@ QString optionValue(const KScopeConfig& conf, const QString& sKey)
 	if (sKey == QLatin1String("DefGraphView"))
 		return QString::number(conf.getDefGraphView());
 	return QString();
-}
-
-QString colorValue(const QColor& clr)
-{
-	if (!clr.isValid())
-		return QStringLiteral("invalid");
-	return clr.name(QColor::HexRgb);
 }
 
 } // namespace
@@ -238,12 +223,7 @@ bool apply(const QString& sCaseFile, KScopeConfig& conf, QStringList& slRaw,
 		else if (sKey == QLatin1String("recent[]"))
 			slRecent.append(sVal);
 		else if (sKey.startsWith(QLatin1String("color."))) {
-			int i = findKey(s_aszColors, KScopeConfig::LAST_COLOR + 1,
-				sKey.mid(6));
-			bOk = (i >= 0);
-			if (bOk)
-				conf.setColor(KScopeConfig::ColorElement(i),
-					QColor::fromString(sVal));
+			// Ignored: KScope has no colours of its own any more
 		}
 		else if (sKey.startsWith(QLatin1String("font."))) {
 			int i = findKey(s_aszFonts, KScopeConfig::LAST_FONT + 1,
@@ -328,7 +308,8 @@ QString expectedPath(const QString& sFixtures, const QString& sCase)
 }
 
 /**
- * Dumps a loaded configuration in the format of the KDE 3 dumps.
+ * Dumps a loaded configuration in the format of the KDE 3 dumps, without their
+ * color. lines.
  * @param	conf	The configuration object (loaded from sFile)
  * @param	sFile	The configuration file (to tell default fonts)
  * @return	The dump
@@ -354,11 +335,6 @@ QString dump(KScopeConfig& conf, const QString& sFile)
 		QString::number(conf.getRecentProjects().count()) + '\n';
 	for (const QString& sProj : conf.getRecentProjects())
 		s += QStringLiteral("recent[]=") + escapeValue(sProj) + '\n';
-
-	for (i = 0; i <= KScopeConfig::LAST_COLOR; i++) {
-		s += QStringLiteral("color.") + QLatin1String(s_aszColors[i]) + '=' +
-			colorValue(conf.getColor(KScopeConfig::ColorElement(i))) + '\n';
-	}
 
 	for (i = 0; i <= KScopeConfig::LAST_FONT; i++) {
 		const QFont& font = conf.getFont(KScopeConfig::FontElement(i));

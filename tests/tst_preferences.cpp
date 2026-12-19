@@ -29,7 +29,6 @@
 #include <KLocalizedString>
 #include "app/urlrequester.h"
 #include "config/kscopeconfig.h"
-#include "config/prefcolor.h"
 #include "config/preferencesdlg.h"
 #include "config/preffont.h"
 #include "config/preffrontend.h"
@@ -243,7 +242,6 @@ void TestPreferences::startPage_data()
 {
 	QTest::addColumn<int>("nPage");
 	QTest::newRow("Frontend") << int(PreferencesDlg::Frontend);
-	QTest::newRow("Colors") << int(PreferencesDlg::Colors);
 	QTest::newRow("Fonts") << int(PreferencesDlg::Fonts);
 	QTest::newRow("Options") << int(PreferencesDlg::Options);
 }
@@ -256,7 +254,7 @@ void TestPreferences::startPage()
 	QCOMPARE(int(dlg.currentPage()), nPage);
 	QCOMPARE(dlg.findChild<QListWidget*>()->currentRow(), nPage);
 	QCOMPARE(dlg.findChild<QStackedWidget*>()->currentIndex(), nPage);
-	QCOMPARE(dlg.findChild<QListWidget*>()->count(), 4);
+	QCOMPARE(dlg.findChild<QListWidget*>()->count(), 3);
 }
 
 void TestPreferences::applyButtonState()
@@ -514,22 +512,13 @@ void TestPreferences::guessThenCancel()
 }
 
 /**
- * The colour and font lists are sorted by name and show the names in full.
+ * The font list is sorted by name and shows the names in full.
  */
 void TestPreferences::elementLists()
 {
-	const QStringList slColors = {"Call Graph (Background)",
-		"Call Graph (Multi-Call Nodes)", "Call Graph (Nodes)",
-		"Call Graph (Text)", "File List (Background)",
-		"File List (Foreground)", "Query Window (Background)",
-		"Query Window (Foreground)", "Tag List (Background)",
-		"Tag List (Foreground)"};
-	const QStringList slValues = {"#c0c0c0", "#ff8000", "#c0ff80", "#000000",
-		"#ffffff", "#000000", "#ffffff", "#000000", "#ffffff", "#000000"};
 	const QStringList slFonts = {"Call Graph", "File List", "Query Page",
 		"Tag List"};
-	PreferencesDlg dlg(PreferencesDlg::Colors);
-	QTreeWidget* pColors = dlg.findChild<PrefColor*>()->m_pList;
+	PreferencesDlg dlg(PreferencesDlg::Fonts);
 	QTreeWidget* pFonts = dlg.findChild<PrefFont*>()->m_pList;
 	
 	const auto column = [](const QTreeWidget* pList, int nCol) {
@@ -538,24 +527,17 @@ void TestPreferences::elementLists()
 			slTexts << pList->topLevelItem(i)->text(nCol);
 		return slTexts;
 	};
-	QCOMPARE(column(pColors, 0), slColors);
-	for (int i = 0; i < slValues.size(); i++) {
-		QCOMPARE(pColors->topLevelItem(i)->background(1).color().name(),
-			slValues.at(i));
-	}
 	QCOMPARE(column(pFonts, 0), slFonts);
 	QCOMPARE(column(pFonts, 1), QStringList(4, QStringLiteral("Sample")));
 	
 	dlg.show();
 	QVERIFY(QTest::qWaitForWindowExposed(&dlg));
-	for (QTreeWidget* pList : {pColors, pFonts}) {
-		for (int i = 0; i < pList->topLevelItemCount(); i++) {
-			const QTreeWidgetItem* pItem = pList->topLevelItem(i);
-			QVERIFY2(pList->visualItemRect(pItem).isValid() &&
-				pList->columnWidth(0) >=
-				pList->fontMetrics().horizontalAdvance(pItem->text(0)),
-				qPrintable(pItem->text(0)));
-		}
+	for (int i = 0; i < pFonts->topLevelItemCount(); i++) {
+		const QTreeWidgetItem* pItem = pFonts->topLevelItem(i);
+		QVERIFY2(pFonts->visualItemRect(pItem).isValid() &&
+			pFonts->columnWidth(0) >=
+			pFonts->fontMetrics().horizontalAdvance(pItem->text(0)),
+			qPrintable(pItem->text(0)));
 	}
 }
 
@@ -578,7 +560,6 @@ void TestPreferences::defaultsApplied()
 	const bool bToolsOk = slFailed.isEmpty();
 	QStringList slTexts;
 	
-	Config().setColor(KScopeConfig::GraphBack, QColor(Qt::red));
 	Config().setReadOnlyMode(true);
 	Config().setLoadLastProj(false);
 	Config().setAutoTagHl(false);
@@ -610,9 +591,6 @@ void TestPreferences::defaultsApplied()
 	QCOMPARE(pFrontend->m_pCtagsURL->url(), QStringLiteral("/usr/bin/ctags"));
 	QCOMPARE(pFrontend->m_pDotURL->url(), QStringLiteral("/usr/bin/dot"));
 	checkDefaultOptions(dlg.findChild<PrefOpt*>());
-	QCOMPARE(Config().getColor(KScopeConfig::GraphBack),
-		QColor(0xc0, 0xc0, 0xc0));
-	QCOMPARE(dlg.findChild<PrefColor*>()->m_pList->topLevelItemCount(), 10);
 	QCOMPARE(dlg.findChild<PrefFont*>()->m_pList->topLevelItemCount(), 4);
 	QCOMPARE(spy.count(), bToolsOk ? 1 : 0);
 	QCOMPARE(dialogButton(dlg, QDialogButtonBox::Apply)->isEnabled(),

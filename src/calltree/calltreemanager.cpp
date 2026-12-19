@@ -150,8 +150,8 @@ CallTreeDlg* CallTreeManager::addDialog()
 		&CallTreeManager::maxNodeDegreeChanged);
 	connect(pDlg, &CallTreeDlg::orientationChanged, this,
 		&CallTreeManager::orientationChanged);
-	connect(pDlg, &CallTreeDlg::preferencesRequested, this,
-		&CallTreeManager::preferencesRequested);
+	connect(pDlg, &CallTreeDlg::fontsRequested, this,
+		&CallTreeManager::fontsRequested);
 
 	// Track the closing of the call tree dialog
 	connect(pDlg, &CallTreeDlg::closed, this,

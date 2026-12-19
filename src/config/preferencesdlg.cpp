@@ -39,7 +39,6 @@
 #include "config/preferencesdlg.h"
 #include "app/urlrequester.h"
 #include "config/kscopeconfig.h"
-#include "config/prefcolor.h"
 #include "config/preffont.h"
 #include "config/preffrontend.h"
 #include "config/prefopt.h"
@@ -81,9 +80,6 @@ PreferencesDlg::PreferencesDlg(Page nPage, QWidget* pParent) :
 	m_pPrefFrontend = new PrefFrontend();
 	addPage(m_pPrefFrontend, i18n("Programmes"),
 		i18n("Paths to back-end programmes"), QStringLiteral("system-run"));
-	m_pPrefColor = new PrefColor();
-	addPage(m_pPrefColor, i18n("Colours"), i18n("Window colours"),
-		QStringLiteral("preferences-desktop-color"));
 	m_pPrefFont = new PrefFont();
 	addPage(m_pPrefFont, i18n("Fonts"), i18n("Window fonts"),
 		QStringLiteral("preferences-desktop-font"));
@@ -110,8 +106,6 @@ PreferencesDlg::PreferencesDlg(Page nPage, QWidget* pParent) :
 	pApply->setEnabled(false);
 	
 	connect(m_pPrefFrontend, &PrefFrontend::modified, this,
-		&PreferencesDlg::slotModified);
-	connect(m_pPrefColor, &PrefColor::modified, this,
 		&PreferencesDlg::slotModified);
 	connect(m_pPrefFont, &PrefFont::modified, this,
 		&PreferencesDlg::slotModified);
@@ -181,7 +175,6 @@ void PreferencesDlg::addPage(QWidget* pPage, const QString& sName,
 void PreferencesDlg::loadConfig()
 {
 	m_pPrefFrontend->load();
-	m_pPrefColor->load();
 	m_pPrefFont->load();
 	m_pPrefOpt->load();
 }
@@ -202,8 +195,6 @@ bool PreferencesDlg::updateConfig()
 	// Apply the changes
 	m_pPrefFrontend->apply();
 	qCDebug(lcPrefs) << "applied the programmes page";
-	m_pPrefColor->apply();
-	qCDebug(lcPrefs) << "applied the colours page";
 	m_pPrefFont->apply();
 	qCDebug(lcPrefs) << "applied the fonts page";
 	m_pPrefOpt->apply();

@@ -31,7 +31,6 @@
 
 #include <memory>
 #include <QByteArray>
-#include <QColor>
 #include <QFont>
 #include <QList>
 #include <QString>
@@ -46,6 +45,8 @@ typedef QList<int> SPLIT_SIZES;
  * The parameters live in the file kscoperc (KF6 KConfig). By default the file
  * is ~/.config/kscoperc; on first use, ~/.kde/share/config/kscoperc of KScope
  * 1.6 is copied there (and never changed).
+ * The group Colors of older files is neither read nor written: all windows have
+ * the colours of the editor theme.
  * @author Elad Lahav
  */
 class KScopeConfig
@@ -54,11 +55,6 @@ public:
 	KScopeConfig();
 	~KScopeConfig();
 
-	/** GUI elements whose colours can be set. */
-	enum ColorElement { FileListFore = 0, FileListBack, TagListFore, 
-		TagListBack, QueryWindowFore, QueryWindowBack, GraphBack,
-		GraphNode, GraphText, GraphMultiCall, LAST_COLOR = GraphMultiCall };
-	
 	/** GUI elements whose fonts can be set. */
 	enum FontElement { FileList = 0, TagList, QueryWindow, Graph,
 		LAST_FONT = Graph };
@@ -108,9 +104,6 @@ public:
 	void setShowTagList(bool);
 	const SPLIT_SIZES& getEditorSizes() const;
 	void setEditorSizes(const SPLIT_SIZES&);
-	const QColor& getColor(ColorElement) const;
-	QString getColorName(ColorElement) const;
-	void setColor(ColorElement, const QColor&);
 	const QFont& getFont(FontElement) const;
 	QString getFontName(FontElement) const;
 	void setFont(FontElement, const QFont&);
@@ -187,9 +180,6 @@ private:
 		/** The widths of the tag list and editor panes inside an editor
 			page. */
 		SPLIT_SIZES siEditor;
-		
-		/** Colours for GUI elements. */
-		QColor clrs[LAST_COLOR + 1];
 		
 		/** Fonts for GUI elements. */
 		QFont fonts[LAST_FONT + 1];

@@ -337,12 +337,11 @@ KScope::KScope(QWidget* pParent) : KXmlGuiWindow(pParent)
 	connect(m_pCallTreeMgr, &CallTreeManager::orientationChanged, this,
 		[](const QString& sOrient) { Config().setGraphOrientation(sOrient); });
 	
-	// Show the colours or fonts preferences page requested by the graph
-	// preferences dialogue
-	connect(m_pCallTreeMgr, &CallTreeManager::preferencesRequested, this,
-		[this](GraphPrefDlg::Page nPage) {
-			PreferencesDlg dlg(nPage == GraphPrefDlg::Colors ?
-				PreferencesDlg::Colors : PreferencesDlg::Fonts);
+	// Show the fonts preferences page requested by the graph preferences
+	// dialogue
+	connect(m_pCallTreeMgr, &CallTreeManager::fontsRequested, this,
+		[this]() {
+			PreferencesDlg dlg(PreferencesDlg::Fonts);
 			connect(&dlg, &PreferencesDlg::applyPref, this,
 				[this, &dlg]() { applyPref(dlg.toolResults()); });
 			dlg.exec();
@@ -2079,6 +2078,7 @@ void KScope::slotDeleteEditor(EditorPage* pPage)
 	guiFactory()->removeClient(pPage->getView());
 	m_pEditMgr->remove(pPage->getDocument());
 	delete pPage;
+	updateConfigureEditor();
 }
 
 /**
@@ -2115,6 +2115,44 @@ void KScope::dropEditorShortcuts(KXMLGUIClient* pClient)
 }
 
 /**
+ * Gives the "Configure Editor" command of an editor the shortcut that the user
+ * has set for the one of KScope, which is hidden while the menus of the editor
+ * are merged. Hidden commands do not react to their shortcuts.
+ * @param	pClient	The GUI client of the editor, after dropEditorShortcuts()
+ */
+void KScope::shareConfigureShortcut(KXMLGUIClient* pClient)
+{
+	const QAction* pOwn = actionCollection()->action(
+		QStringLiteral("options_configure_editor"));
+	QAction* pEditor = pClient->actionCollection()->action(
+		QStringLiteral("set_confdlg"));
+
+	if (pOwn == nullptr || pEditor == nullptr) {
+		qCWarning(lcApp) << "no command to configure the editor";
+		return;
+	}
+	if (pOwn->shortcuts().isEmpty())
+		return;
+
+	pEditor->setShortcuts(pOwn->shortcuts() + pEditor->shortcuts());
+	qCDebug(lcApp) << "shortcuts to configure the editor:"
+		<< pEditor->shortcuts();
+}
+
+/**
+ * Shows the "Configure Editor" command of KScope if the menus of no editor are
+ * merged, which have their own one: there is no current editor, or its menus are
+ * not merged yet (m_bUpdateGUI).
+ */
+void KScope::updateConfigureEditor()
+{
+	EditorPage* pPage = m_pEditTabs->getCurrentPage();
+
+	m_pActions->showConfigureEditor(pPage == nullptr ||
+		!guiFactory()->clients().contains(pPage->getView()));
+}
+
+/**
  * Sets an editor part as active when its owner tab is chosen.
  * Whenever a different editor tab is chosen, its editor part should become
  * the active part. This means that this part's GUI is merged with the
@@ -2137,6 +2175,7 @@ void KScope::slotChangeEditor(EditorPage* pOldPage, EditorPage* pNewPage)
 	if (m_bUpdateGUI && pNewPage) {
 		pFactory->addClient(pNewPage->getView());
 		dropEditorShortcuts(pNewPage->getView());
+		shareConfigureShortcut(pNewPage->getView());
 		m_sCurFilePath = pNewPage->getFilePath();
 		setCaption(m_pProjMgr->getProjName() + " - " + m_sCurFilePath);
 	}
@@ -2148,6 +2187,7 @@ void KScope::slotChangeEditor(EditorPage* pOldPage, EditorPage* pNewPage)
 		m_pActions->slotEnableFileActions(true);
 		m_pActions->enableExtEditor(Config().useExtEditor());
 	}
+	updateConfigureEditor();
 }
 
 /**
@@ -2733,6 +2773,16 @@ void KScope::applyPref(const QList<BaseTool::Result>& listResults)
 
 	applyToolBarStyle();
 	applyTreeSettings();
+}
+
+/**
+ * Handles the "Settings->Configure Editor..." menu command of KScope, which is
+ * shown while no editor offers the same one.
+ */
+void KScope::slotConfigureEditor()
+{
+	qCDebug(lcApp) << "editor configuration without an editor";
+	m_pEditorTheme->showConfigDialog(this);
 }
 
 /**

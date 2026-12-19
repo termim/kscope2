@@ -25,7 +25,7 @@ fi
 SRC=$1
 UIC=$2
 GEN=$3
-NFORMS=25
+NFORMS=24
 FAILED=0
 
 fail() {

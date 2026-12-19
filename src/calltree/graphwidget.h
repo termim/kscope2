@@ -51,8 +51,8 @@ Q_DECLARE_LOGGING_CATEGORY(lcGraph)
 
 /**
  * Colours and font used for drawing call graphs.
- * The defaults are those of KScopeConfig. The application passes the
- * configured values to GraphWidget::setDefaultPrefs().
+ * The application passes the colours of the editor theme and the configured
+ * font to GraphWidget::setDefaultPrefs(); the defaults here hold until then.
  */
 struct GraphPrefs
 {

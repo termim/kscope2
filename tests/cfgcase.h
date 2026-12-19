@@ -7,7 +7,7 @@
  *
  * Case file (one "key=value" per line, '#' comments, values escaped with
  * \\ \n \t \s): cscope=, ctags=, dot=, showtaglist=0|1, editor=a,b,
- * recent[]= (newest first), color.<Key>=#rrggbb,
+ * recent[]= (newest first), color.<Key>=#rrggbb (colours of KScope 1.6, ignored),
  * font.<Key>=family|pointSize|bold|italic, opt.<Key>= (Options group keys,
  * booleans 0|1), raw.<Group>/<Key>= (written to the file after store()).
  *

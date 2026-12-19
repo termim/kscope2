@@ -50,7 +50,6 @@
 #include "ui_missingfileslayout.h"
 #include "ui_newprojectlayout.h"
 #include "ui_openprojectlayout.h"
-#include "ui_prefcolorlayout.h"
 #include "ui_preffontlayout.h"
 #include "ui_preffrontendlayout.h"
 #include "ui_prefoptlayout.h"
@@ -216,9 +215,6 @@ void TestForms::setupAll_data()
 		<< form<QDialog, Ui::OpenProjectLayout>() << "OpenProjectLayout"
 		<< QStringList({"m_pRecentList:QListWidget",
 			"m_pProjPathRequester:UrlRequester"});
-	QTest::newRow("prefcolor")
-		<< form<QWidget, Ui::PrefColorLayout>() << "PrefColorLayout"
-		<< QStringList({"m_pList:QTreeWidget"});
 	QTest::newRow("preffont")
 		<< form<QWidget, Ui::PrefFontLayout>() << "PrefFontLayout"
 		<< QStringList({"m_pList:QTreeWidget"});
@@ -278,7 +274,7 @@ void TestForms::setupAll()
 			qPrintable(sKey));
 	}
 
-	if (formClass == "PrefColorLayout") {
+	if (formClass == "PrefFontLayout") {
 		auto* pList = pForm->findChild<QTreeWidget*>("m_pList");
 		QCOMPARE(pList->columnCount(), 2);
 	}

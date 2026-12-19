@@ -67,6 +67,7 @@
 #include <KTextEditor/Document>
 #include <KTextEditor/View>
 #include <KToolBar>
+#include <KXMLGUIFactory>
 #include <KSyntaxHighlighting/Theme>
 #include <functional>
 #include <memory>
@@ -87,7 +88,6 @@
 #include "calltree/graphwidget.h"
 #include "calltree/treewidget.h"
 #include "config/kscopeconfig.h"
-#include "config/prefcolor.h"
 #include "config/preferencesdlg.h"
 #include "config/preffont.h"
 #include "config/preffrontend.h"
@@ -1819,6 +1819,7 @@ private slots:
 	void themeOfNextWindow();
 	void themeOfMakeWindow();
 	void themeOfOneEditor();
+	void configureEditorEntry();
 	void unsortedFileList();
 	void slowProfile();
 	void editorPopupMenu();
@@ -3336,18 +3337,13 @@ void TestApplication::callGraphLimit()
 		QCOMPARE(pPrefDlg->windowTitle(),
 			QStringLiteral("Call Graph Preferences"));
 		QCOMPARE(pPrefDlg->m_pMaxDegSpin->value(), 10);
-		const struct { QPushButton* pButton; PreferencesDlg::Page nPage; }
-			pages[] = {{pPrefDlg->m_pColorButton, PreferencesDlg::Colors},
-			{pPrefDlg->m_pFontButton, PreferencesDlg::Fonts}};
-		for (const auto& page : pages) {
-			int nPage = -1;
-			onDialog<PreferencesDlg>(&context, [&nPage](PreferencesDlg* p) {
-				nPage = p->currentPage();
-				p->reject();
-			});
-			page.pButton->click();
-			QCOMPARE(nPage, int(page.nPage));
-		}
+		int nPage = -1;
+		onDialog<PreferencesDlg>(&context, [&nPage](PreferencesDlg* p) {
+			nPage = p->currentPage();
+			p->reject();
+		});
+		pPrefDlg->m_pFontButton->click();
+		QCOMPARE(nPage, int(PreferencesDlg::Fonts));
 
 		pPrefDlg->m_pMaxDegSpin->setValue(2);
 		pPrefDlg->accept();
@@ -6314,6 +6310,103 @@ void TestApplication::themeOfOneEditor()
 	QCOMPARE(KTextEditor::Editor::instance()->theme().name(), sGlobal);
 	QCOMPARE(QApplication::palette(), pal);
 	QVERIFY(!qApp->property("KDE_COLOR_SCHEME_PATH").isValid());
+}
+
+/**
+ * The Settings menu always has one entry to configure the editor: that of the
+ * current editor, or that of KScope if there is none.
+ */
+void TestApplication::configureEditorEntry()
+{
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(saveImage(box.path("logo.png")));
+	QVERIFY(box.openWindow());
+	const auto entries = [&box]() {
+		QStringList slNames;
+		auto* pMenu = qobject_cast<QMenu*>(box.m_pWindow->guiFactory()
+			->container(QStringLiteral("settings"), box.m_pWindow));
+		for (const QAction* pAction : pMenu->actions()) {
+			if (pAction->isVisible() && pAction->text().remove('&').startsWith(
+				QLatin1String("Configure Editor"))) {
+				slNames << pAction->objectName();
+			}
+		}
+		return slNames;
+	};
+	const QStringList slOwn{"options_configure_editor"};
+	const QStringList slEditor{"set_confdlg"};
+
+	// No project, no file
+	QCOMPARE(entries(), slOwn);
+	bool bShown = false;
+	onDialog<QDialog>(&context, [&bShown](QDialog* pDlg) {
+		bShown = !pDlg->findChildren<KTextEditor::ConfigPage*>().isEmpty();
+		pDlg->reject();
+	});
+	box.action("options_configure_editor")->trigger();
+	QVERIFY(bShown);
+
+	QVERIFY(box.openProject());
+	QCOMPARE(entries(), slOwn);
+	QVERIFY(box.openAt("src/main.c", 3, 1));
+	QCOMPARE(entries(), slEditor);
+	QVERIFY(box.openAt("src/util/log.c", 3, 1));
+	QCOMPARE(entries(), slEditor);
+
+	// An image has no menus
+	QVERIFY(box.activateInTree("logo.png"));
+	QCOMPARE(entries(), slOwn);
+	QVERIFY(box.openAt("src/main.c", 3, 1));
+	QCOMPARE(entries(), slEditor);
+
+	// The session of the project opens the files again
+	QVERIFY(box.closeProject());
+	QCOMPARE(entries(), slOwn);
+	QVERIFY(box.openProject());
+	QCOMPARE(box.editors()->count() > 1, true);
+	QCOMPARE(entries(), slEditor);
+	box.action("window_close_all")->trigger();
+	QCOMPARE(box.editors()->count(), 0);
+	QCOMPARE(entries(), slOwn);
+
+	// Closing the last file
+	QVERIFY(box.openAt("src/main.c", 3, 1));
+	QCOMPARE(entries(), slEditor);
+	box.action("file_close")->trigger();
+	QCOMPARE(entries(), slOwn);
+
+	// A shortcut of the user opens the dialogue with and without an editor
+	const auto shownByKey = [&]() {
+		bShown = false;
+		onDialog<QDialog>(&context, [&bShown](QDialog* pDlg) {
+			bShown = !pDlg->findChildren<KTextEditor::ConfigPage*>().isEmpty();
+			pDlg->reject();
+		});
+		QWidget* pTarget = box.m_pWindow;
+		box.m_pWindow->activateWindow();
+		if (!QTest::qWaitForWindowActive(box.m_pWindow))
+			return false;
+		if (box.editors()->getCurrentPage() != nullptr)
+			pTarget = box.editorFocus();
+		QTest::keyClick(pTarget, Qt::Key_J,
+			Qt::ControlModifier | Qt::AltModifier);
+		return bShown;
+	};
+	box.action("options_configure_editor")->setShortcut(
+		QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_J));
+	QVERIFY(shownByKey());
+	QVERIFY(box.openAt("src/main.c", 3, 1));
+	QCOMPARE(entries(), slEditor);
+	QVERIFY(shownByKey());
+	QVERIFY(box.openAt("src/util/log.c", 3, 1));
+	QVERIFY(shownByKey());
+	QVERIFY(box.openAt("src/main.c", 3, 1));
+	QVERIFY(shownByKey());
+	box.action("window_close_all")->trigger();
+	QCOMPARE(entries(), slOwn);
+	QVERIFY(shownByKey());
 }
 
 /**

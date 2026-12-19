@@ -43,10 +43,10 @@
  */
 struct ListPrefs
 {
-	/** Text colour (KScopeConfig default for every list: black). */
+	/** Text colour (from the editor theme, see AppTheme::listPrefs()). */
 	QColor clrFore = Qt::black;
 
-	/** Background colour (KScopeConfig default for every list: white). */
+	/** Background colour (from the editor theme). */
 	QColor clrBack = Qt::white;
 
 	/** List font; default-constructed means the application font. */

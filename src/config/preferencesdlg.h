@@ -37,7 +37,6 @@ class QDialogButtonBox;
 class QListWidget;
 class QStackedWidget;
 class PrefFrontend;
-class PrefColor;
 class PrefFont;
 class PrefOpt;
 
@@ -46,7 +45,7 @@ Q_DECLARE_LOGGING_CATEGORY(lcPrefs)
 /**
  * The main configuration dialog for KScope.
  * This dialog displays a set of configuration pages, each dedicated to a
- * different subject (frontend programme paths, colours, etc.): a list of
+ * different subject (frontend programme paths, fonts, etc.): a list of
  * pages on the left, the selected page on the right, and the Defaults, OK,
  * Apply and Cancel buttons below.
  * The pages write to Config(); the dialogue never stores the configuration
@@ -59,7 +58,7 @@ class PreferencesDlg : public QDialog
 
 public:
 	/** Available pages. */
-	enum Page { Frontend = 0, Colors, Fonts, Options };
+	enum Page : int { Frontend = 0, Fonts, Options };
 
 	explicit PreferencesDlg(Page nPage = Frontend, QWidget* pParent = nullptr);
 	~PreferencesDlg() override;
@@ -95,9 +94,6 @@ private:
 	
 	/** The front-end programmes page. */
 	PrefFrontend* m_pPrefFrontend;
-	
-	/** The colours preference page. */
-	PrefColor* m_pPrefColor;
 	
 	/** The fonts preference page. */
 	PrefFont* m_pPrefFont;

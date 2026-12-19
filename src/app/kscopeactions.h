@@ -52,6 +52,7 @@ public:
 	
 	void init();
 	void initLayoutActions();
+	void showConfigureEditor(bool bShow);
 	void enableExtEditor(bool);
 	
 	/**
@@ -88,6 +89,9 @@ private:
 	
 	/** A toggle menu item for locking/unlocking query pages. */
 	QAction* m_pLockAction = nullptr;
+
+	/** The "Configure Editor" menu command of KScope. */
+	QAction* m_pConfEditorAction = nullptr;
 
 	/** The "Edit in External Editor" menu command. */
 	QAction* m_pExtEditAction = nullptr;

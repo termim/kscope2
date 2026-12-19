@@ -64,22 +64,6 @@ struct ElementInfo
 };
 
 /**
- * A list of GUI elements for which the colour can be configured.
- */
-const ElementInfo eiColors[] = {
-	{ "File List (Foreground)", "FileListFore" },
-	{ "File List (Background)", "FileListBack" },
-	{ "Tag List (Foreground)", "TagListFore" },
-	{ "Tag List (Background)", "TagListBack" },
-	{ "Query Window (Foreground)", "QueryListFore" },
-	{ "Query Window (Background)", "QueryListBack" },
-	{ "Call Graph (Background)", "GraphBack" },
-	{ "Call Graph (Nodes)", "GraphNode" },
-	{ "Call Graph (Text)", "GraphText" },
-	{ "Call Graph (Multi-Call Nodes)", "GraphMultiCall" } 
-};
-
-/**
  * A list of GUI elements for which the font can be configured.
  */
 const ElementInfo eiFonts[] = {
@@ -89,8 +73,6 @@ const ElementInfo eiFonts[] = {
 	{ "Call Graph", "Graph" }
 };
 
-#define COLOR_NAME(_i)	eiColors[_i].szName
-#define COLOR_ENTRY(_i)	eiColors[_i].szEntry
 #define FONT_NAME(_i)	eiFonts[_i].szName
 #define FONT_ENTRY(_i)	eiFonts[_i].szEntry
 
@@ -100,18 +82,6 @@ KScopeConfig::ConfParams KScopeConfig::s_cpDef = {
 	"/usr/bin/dot", // Dot path
 	true, // Show the tag list
 	SPLIT_SIZES(), // Tag list width
-	{
-		QColor(Qt::black), // File list foreground
-		QColor(Qt::white), // File list background
-		QColor(Qt::black), // Tag list foreground
-		QColor(Qt::white), // Tag list background
-		QColor(Qt::black), // Query page foreground
-		QColor(Qt::white), // Query page background
-		QColor("#c0c0c0"), // Call graph background
-		QColor("#c0ff80"), // Call graph nodes
-		QColor(Qt::black), // Call graph text
-		QColor("#ff8000")
-	},
 	{
 		QFont(), // Font definitions are overriden in load()
 		QFont(),
@@ -270,28 +240,6 @@ uint readEnum(const KConfigGroup& g, const char* pKey, uint nDefault, uint nMax)
 	return nDefault;
 }
 
-/**
- * Reads a colour.
- * KConfig returns an invalid colour for some unusable values, such as
- * "invalid", an unknown name or an empty one; these give the default, too.
- * @param	g			The group to read from
- * @param	pKey		The entry key
- * @param	clrDefault	The colour of a missing or unusable entry
- * @return	The colour
- */
-QColor readColor(const KConfigGroup& g, const char* pKey,
-	const QColor& clrDefault)
-{
-	QColor clr = g.readEntry(pKey, clrDefault);
-	
-	if (clr.isValid())
-		return clr;
-	
-	qCWarning(lcConfig) << "invalid colour for" << pKey
-		<< "using the default" << clrDefault.name();
-	return clrDefault;
-}
-
 } // namespace
 
 /**
@@ -321,11 +269,6 @@ void KScopeConfig::load()
 	grp = conf()->group(QStringLiteral("Projects"));
 	m_slProjects = grp.readEntry("Recent", QStringList());
 	m_slProjects.removeAll(QString());
-
-	// Read colour settings
-	grp = conf()->group(QStringLiteral("Colors"));
-	for (i = 0; i <= LAST_COLOR; i++)
-		m_cp.clrs[i] = readColor(grp, COLOR_ENTRY(i), s_cpDef.clrs[i]);
 
 	// Read font settings
 	grp = conf()->group(QStringLiteral("Fonts"));
@@ -403,11 +346,6 @@ void KScopeConfig::store()
 	// Write the recent projects list
 	grp = conf()->group(QStringLiteral("Projects"));
 	grp.writeEntry("Recent", m_slProjects);
-
-	// Write colour settings
-	grp = conf()->group(QStringLiteral("Colors"));
-	for (i = 0; i <= LAST_COLOR; i++)
-		grp.writeEntry(COLOR_ENTRY(i), m_cp.clrs[i]);
 
 	// Write font settings
 	if (m_bFontsChanged) {
@@ -638,36 +576,6 @@ const SPLIT_SIZES& KScopeConfig::getEditorSizes() const
 void KScopeConfig::setEditorSizes(const SPLIT_SIZES& siEditor)
 {
 	m_cp.siEditor = siEditor;
-}
-
-/**
- * Finds a colour to use for a GUI element.
- * @param	ce		Identifies the GUI element
- * @return	A reference to the colour object to use
- */
-const QColor& KScopeConfig::getColor(ColorElement ce) const
-{
-	return m_cp.clrs[ce];
-}
-
-/**
- * Returns the display name of a GUI element whose colour can be configured.
- * @param	ce	The GUI element
- * @return	A name used in the colour configuration page
- */
-QString KScopeConfig::getColorName(ColorElement ce) const
-{
-	return COLOR_NAME(ce);
-}
-
-/**
- * Sets a new colour to a GUI element.
- * @param	ce		Identifies the GUI element
- * @param	clr		The colour to use
- */ 
-void KScopeConfig::setColor(ColorElement ce, const QColor& clr)
-{
-	m_cp.clrs[ce] = clr;
 }
 
 /**

@@ -274,6 +274,8 @@ private:
 	void activateMainWindow();
 	void startExtEditor(const QString& sPath, int nLine);
 	void dropEditorShortcuts(KXMLGUIClient*);
+	void shareConfigureShortcut(KXMLGUIClient*);
+	void updateConfigureEditor();
 	inline bool isAutoRebuildEnabled();
 	void restoreSession();
 	void toggleQueryWindow(bool);
@@ -322,6 +324,7 @@ private slots:
 	void slotRebuildDB();
 	void slotHistoryShow();
 	void slotConfigure();
+	void slotConfigureEditor();
 	void slotCloseAllWindows();
 	void slotExtEdit();
 	void slotCompleteSymbol();

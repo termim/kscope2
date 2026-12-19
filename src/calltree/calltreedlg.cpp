@@ -384,9 +384,8 @@ void CallTreeDlg::slotRotateClicked()
 
 /**
  * Opens the call graph preferences dialogue.
- * Requests for the colours and fonts pages are forwarded through
- * preferencesRequested(); a new maximal node degree is reported through
- * maxNodeDegreeChanged().
+ * A request for the fonts page is forwarded through fontsRequested(); a new
+ * maximal node degree is reported through maxNodeDegreeChanged().
  * This slot is connected to the clicked() signal of the "Preferences" button.
  */
 void CallTreeDlg::slotPrefClicked()
@@ -394,8 +393,8 @@ void CallTreeDlg::slotPrefClicked()
 	GraphPrefDlg dlg(GraphWidget::maxNodeDegree(), this);
 	int nMaxNodeDegree;
 	
-	connect(&dlg, &GraphPrefDlg::preferencesRequested, this,
-		&CallTreeDlg::preferencesRequested);
+	connect(&dlg, &GraphPrefDlg::fontsRequested, this,
+		&CallTreeDlg::fontsRequested);
 	
 	if (dlg.exec() != QDialog::Accepted)
 		return;

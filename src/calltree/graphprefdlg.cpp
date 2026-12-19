@@ -40,10 +40,8 @@ GraphPrefDlg::GraphPrefDlg(int nMaxNodeDegree, QWidget* pParent) :
 	setupUi(this);
 	setModal(true);
 
-	connect(m_pColorButton, &QPushButton::clicked, this,
-		&GraphPrefDlg::slotColorClicked);
 	connect(m_pFontButton, &QPushButton::clicked, this,
-		&GraphPrefDlg::slotFontClicked);
+		&GraphPrefDlg::fontsRequested);
 
 	m_pMaxDegSpin->setValue(nMaxNodeDegree);
 }
@@ -61,22 +59,4 @@ GraphPrefDlg::~GraphPrefDlg()
 int GraphPrefDlg::getMaxNodeDegree() const
 {
 	return m_pMaxDegSpin->value();
-}
-
-/**
- * Requests the general preferences dialogue, showing the "Fonts" page.
- * This slot is connected to the clicked() signal of the fonts button.
- */
-void GraphPrefDlg::slotFontClicked()
-{
-	emit preferencesRequested(Fonts);
-}
-
-/**
- * Requests the general preferences dialogue, showing the "Colours" page.
- * This slot is connected to the clicked() signal of the colours button.
- */
-void GraphPrefDlg::slotColorClicked()
-{
-	emit preferencesRequested(Colors);
 }
