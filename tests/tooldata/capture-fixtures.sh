@@ -188,7 +188,7 @@ while read -r file; do
 	rel=$(echo "$file" | sed "s|^$PROJ/||")
 	safe=$(echo "$rel" | sed 's|/|_|g')
 	run_case ctags "$safe" "$CTAGS" --excmd=n -u -f - \
-		'--regex-c=/^[ \t]*([_a-zA-Z][_a-zA-Z0-9]*):/\1/l,label/' \
+		'--regex-c=/^[ \t]*([_a-zA-Z][_a-zA-Z0-9]*):/\1/b,label/' \
 		'--regex-c=/^[ \t]*#[ \t]*include[ \t]*["<]([_a-zA-Z0-9\.\/]*)[">]/\1/i,include/' \
 		'--regex-c++=/^[ \t]*#[ \t]*include[ \t]*["<]([_a-zA-Z0-9\.\/]*)[">]/\1/i,include/' \
 		"$file"

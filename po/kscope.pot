@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kscope 2.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/termim/kscope2/issues\n"
-"POT-Creation-Date: 2026-12-18 21:10-0500\n"
+"POT-Creation-Date: 2026-12-18 23:21-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2284,37 +2284,57 @@ msgstr ""
 
 #: src/editor/ctagslist.cpp:231
 #, kde-format
-msgid "Macro"
+msgid "Class"
 msgstr ""
 
 #: src/editor/ctagslist.cpp:236
 #, kde-format
-msgid "Member"
+msgid "Union"
 msgstr ""
 
 #: src/editor/ctagslist.cpp:241
 #, kde-format
-msgid "Enum"
+msgid "Namespace"
 msgstr ""
 
 #: src/editor/ctagslist.cpp:246
 #, kde-format
-msgid "Enumerator"
+msgid "Macro"
 msgstr ""
 
 #: src/editor/ctagslist.cpp:251
 #, kde-format
-msgid "Typedef"
+msgid "Member"
 msgstr ""
 
 #: src/editor/ctagslist.cpp:256
 #, kde-format
-msgid "Label"
+msgid "Enum"
 msgstr ""
 
 #: src/editor/ctagslist.cpp:261
 #, kde-format
+msgid "Enumerator"
+msgstr ""
+
+#: src/editor/ctagslist.cpp:266
+#, kde-format
+msgid "Typedef"
+msgstr ""
+
+#: src/editor/ctagslist.cpp:274
+#, kde-format
+msgid "Label"
+msgstr ""
+
+#: src/editor/ctagslist.cpp:279
+#, kde-format
 msgid "Include"
+msgstr ""
+
+#: src/editor/ctagslist.cpp:285
+#, kde-format
+msgid "Unknown"
 msgstr ""
 
 #: src/editor/editortabs.cpp:356

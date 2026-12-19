@@ -50,6 +50,10 @@ directory with the sources.
 - If `CtagsCommand` is missing, `DEF_CTAGS_COMMAND` in `src/project/projectbase.h` is
   used, which adds labels and include files to the tag list. A new project has an empty
   `CtagsCommand=`, which means no extra arguments.
+- The default of KScope 1.6 (`OLD_DEF_CTAGS_COMMAND`) gave labels the kind letter `l`,
+  which Universal Ctags rejects because it is the letter of local variables in C. A
+  project that stores exactly this command reads it as `DEF_CTAGS_COMMAND`, which uses
+  `b`; other commands are kept.
 - Lines and columns in `OpenFiles` start at 1. The line of a bookmark starts at 0 and its
   column is always 0.
 - A path that contains `:` is not restored correctly.
@@ -406,16 +410,20 @@ the shell. Each line of the output is a tag:
 KScope uses the name, the line and the first letter of the kind. Lines that start with
 `ctags:` are skipped.
 
-| Kind | Shown as | Kind | Shown as   |
-|------|----------|------|------------|
-| `f`  | Function | `g`  | Enum       |
-| `v`  | Variable | `e`  | Enumerator |
-| `s`  | Struct   | `t`  | Typedef    |
-| `d`  | Macro    | `l`  | Label      |
-| `m`  | Member   | `i`  | Include    |
+| Kind | Shown as  | Kind     | Shown as   |
+|------|-----------|----------|------------|
+| `f`  | Function  | `g`      | Enum       |
+| `v`  | Variable  | `e`      | Enumerator |
+| `s`  | Struct    | `t`      | Typedef    |
+| `c`  | Class     | `u`      | Union      |
+| `n`  | Namespace | `b`, `l` | Label      |
+| `d`  | Macro     | `i`      | Include    |
+| `m`  | Member    |          |            |
 
-Other letters are shown as Unknown. `l` and `i` come from `DEF_CTAGS_COMMAND`. The name of
-the program must contain `ctags`.
+Other letters are shown as Unknown. `b` and `i` come from `DEF_CTAGS_COMMAND`, `l` from the
+label regex of KScope 1.6 with Exuberant Ctags. The letters are the same for all languages,
+so a kind of another language with one of these letters gets its name. The name of the
+program must contain `ctags`.
 
 ### 6.3 dot
 

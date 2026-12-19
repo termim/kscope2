@@ -25,6 +25,7 @@
 #include <QtTest>
 #include <KLocalizedString>
 
+#include "ctagscheck.h"
 #include "frontends/cscopetool.h"
 #include "frontends/ctagstool.h"
 #include "frontends/datafiles.h"
@@ -153,6 +154,7 @@ private Q_SLOTS:
 	void ctags_data();
 	void ctags();
 	void ctagsSplitDefaultCommand();
+	void ctagsDefaultCommandLabels();
 	void ctagsArguments();
 
 	void dot_data();
@@ -364,14 +366,15 @@ void TestFrontends::ctags()
 	QCOMPARE(records, expectedCtags(baData));
 }
 
-void TestFrontends::ctagsSplitDefaultCommand()
+// DEF_CTAGS_COMMAND (src/project/projectbase.h); read from the source so the
+// tests follow any change to the default.
+static QString defaultCtagsCommand()
 {
-	// DEF_CTAGS_COMMAND (src/project/projectbase.h); read from the
-	// source so the test follows any change to the default.
 	const QString sHeader = QString::fromUtf8(readFile(sSourceDir
 		+ QStringLiteral("/src/project/projectbase.h")));
 	const int nStart = sHeader.indexOf(QLatin1String("#define DEF_CTAGS_COMMAND"));
-	QVERIFY(nStart >= 0);
+	if (nStart < 0)
+		return QString();
 	QString sMacro = sHeader.mid(nStart);
 	sMacro = sMacro.left(sMacro.indexOf(QLatin1String("\n\n")));
 	// Concatenate the C string literals of the macro body.
@@ -384,11 +387,18 @@ void TestFrontends::ctagsSplitDefaultCommand()
 		sPart.replace(QLatin1String("\x01"), QLatin1String("\\"));
 		sCommand += sPart;
 	}
+	return sCommand;
+}
+
+void TestFrontends::ctagsSplitDefaultCommand()
+{
+	const QString sCommand = defaultCtagsCommand();
+	QVERIFY(!sCommand.isEmpty());
 
 	// The three arguments after shell splitting (identical to the
 	// ones tests/tooldata/capture-fixtures.sh passes to ctags).
 	const QStringList expected {
-		QStringLiteral("--regex-c=/^[ \\t]*([_a-zA-Z][_a-zA-Z0-9]*):/\\1/l,label/"),
+		QStringLiteral("--regex-c=/^[ \\t]*([_a-zA-Z][_a-zA-Z0-9]*):/\\1/b,label/"),
 		QStringLiteral("--regex-c=/^[ \\t]*#[ \\t]*include[ \\t]*[\"<]"
 			"([_a-zA-Z0-9\\.\\/]*)[\">]/\\1/i,include/"),
 		QStringLiteral("--regex-c++=/^[ \\t]*#[ \\t]*include[ \\t]*[\"<]"
@@ -397,6 +407,41 @@ void TestFrontends::ctagsSplitDefaultCommand()
 
 	// QProcess::splitCommand() does not handle the backslash escapes.
 	QVERIFY(QProcess::splitCommand(sCommand) != expected);
+}
+
+// The installed ctags accepts the default command and finds labels with it
+// (Universal Ctags rejects a regex kind with a letter of its own kinds)
+void TestFrontends::ctagsDefaultCommandLabels()
+{
+	const QString sCtags = findSupportedCtags();
+	if (sCtags.isEmpty())
+		QSKIP("Exuberant or Universal Ctags not installed");
+
+	QTemporaryDir dir;
+	QVERIFY(dir.isValid());
+	QFile file(dir.path() + QStringLiteral("/label.c"));
+	QVERIFY(file.open(QIODevice::WriteOnly));
+	file.write("#include <stdio.h>\n"
+		"int f(int n)\n{\n\tif (n)\n\t\tgoto out;\n\treturn 1;\nout:\n"
+		"\treturn 0;\n}\n");
+	file.close();
+
+	QProcess ctags;
+	ctags.setWorkingDirectory(dir.path());
+	ctags.start(sCtags, CtagsTool::splitShellArgs(defaultCtagsCommand()) +
+		QStringList{QStringLiteral("--excmd=n"), QStringLiteral("-u"),
+		QStringLiteral("-f"), QStringLiteral("-"), QStringLiteral("label.c")});
+	QVERIFY(ctags.waitForFinished());
+	QCOMPARE(ctags.exitCode(), 0);
+	const QString sErr = QString::fromLocal8Bit(ctags.readAllStandardError());
+	QVERIFY2(sErr.isEmpty(), qPrintable(sErr));
+	const QString sOut = QString::fromLocal8Bit(ctags.readAllStandardOutput());
+	QVERIFY2(sOut.contains(QLatin1String("stdio.h\tlabel.c\t1;\"\ti")),
+		qPrintable(sOut));
+	static const QRegularExpression reLabel(
+		QStringLiteral("^out\\tlabel\\.c\\t7;\"\\t[a-zA-Z]$"),
+		QRegularExpression::MultilineOption);
+	QVERIFY2(reLabel.match(sOut).hasMatch(), qPrintable(sOut));
 }
 
 void TestFrontends::ctagsArguments()

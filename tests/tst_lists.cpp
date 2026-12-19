@@ -31,6 +31,7 @@
 #include <QtTest>
 #include <KLocalizedString>
 
+#include "ctagscheck.h"
 #include "app/historycombo.h"
 #include "editor/ctagslist.h"
 #include "frontends/cscopetool.h"
@@ -197,6 +198,8 @@ private slots:
 	void projectFilesRemove();
 	void projectFilesFilter();
 	void ctagsListFromFixture();
+	void ctagsListKinds();
+	void ctagsListCppFile();
 	void ctagsSortRemembered();
 	void symbolHints();
 };
@@ -1209,6 +1212,109 @@ void TestLists::ctagsListFromFixture()
 	QCOMPARE(spy.at(0).at(0).toUInt(), 2u);
 
 	CtagsList::setTypeIcons({});
+}
+
+// The kinds of Universal Ctags for C and C++ and the label kind of the default
+// command have names; other kinds show as unknown
+void TestLists::ctagsListKinds()
+{
+	const QList<QIcon> icons = makeIcons(11);
+	CtagsList::setTypeIcons(icons);
+	CtagsList list;
+	TCtags ctags;
+
+	QObject::connect(&ctags, &Frontend::dataReady, &list,
+		&CtagsList::slotDataReady);
+	QObject::connect(&ctags, &Frontend::finished, &list,
+		&CtagsList::slotCtagsFinished);
+	ctags.run(QStringLiteral("shape.cpp"));
+	ctags.feedStdout("geo\tshape.h\t3;\"\tn\n"
+		"Shape\tshape.h\t4;\"\tc\tnamespace:geo\n"
+		"value\tshape.h\t9;\"\tu\tnamespace:geo\n"
+		"done\tshape.h\t12;\"\tb\n"
+		"size\tshape.h\t14;\"\tz\n");
+	if (ctags.isRunning())
+		ctags.waitForFinished(5000);
+	QTRY_VERIFY(!ctags.isRunning());
+	QCoreApplication::processEvents();
+
+	QTreeWidget* pList = list.getList();
+	QCOMPARE(pList->topLevelItemCount(), 5);
+	const QList<std::pair<QString, QString>> types = {
+		{QStringLiteral("geo"), QStringLiteral("Namespace")},
+		{QStringLiteral("Shape"), QStringLiteral("Class")},
+		{QStringLiteral("value"), QStringLiteral("Union")},
+		{QStringLiteral("done"), QStringLiteral("Label")},
+		{QStringLiteral("size"), QStringLiteral("Unknown")}};
+	for (const auto& type : types) {
+		QList<QTreeWidgetItem*> found = pList->findItems(type.first,
+			Qt::MatchExactly, 0);
+		QCOMPARE(found.size(), 1);
+		QCOMPARE(found.at(0)->text(2), type.second);
+	}
+	QList<QTreeWidgetItem*> found = pList->findItems(QStringLiteral("done"),
+		Qt::MatchExactly, 0);
+	QCOMPARE(found.at(0)->icon(0).cacheKey(),
+		icons.at(CtagsList::Label).cacheKey());
+
+	CtagsList::setTypeIcons({});
+}
+
+// The installed ctags with the default command: the classes and namespaces of
+// a C++ file have names in the tag list
+void TestLists::ctagsListCppFile()
+{
+	const QString sCtags = findSupportedCtags();
+	if (sCtags.isEmpty())
+		QSKIP("Exuberant or Universal Ctags not installed");
+
+	QTemporaryDir dir;
+	QVERIFY(dir.isValid());
+	const QString sFile = dir.path() + QStringLiteral("/shape.h");
+	QFile file(sFile);
+	QVERIFY(file.open(QIODevice::WriteOnly));
+	file.write("#include <string>\n"
+		"namespace geo {\n"
+		"class Shape {\n"
+		"public:\n"
+		"\tstd::string name() const { return m_name; }\n"
+		"private:\n"
+		"\tstd::string m_name;\n"
+		"};\n"
+		"}\n");
+	file.close();
+
+	CtagsTool::setProgramPath(sCtags);
+	CtagsTool::setExtraArgs(QStringLiteral(DEF_CTAGS_COMMAND));
+	auto restore = qScopeGuard([] {
+		CtagsTool::setProgramPath(sTrue);
+		CtagsTool::setExtraArgs(QString());
+	});
+	CtagsList list;
+	CtagsTool ctags;
+	QObject::connect(&ctags, &Frontend::dataReady, &list,
+		&CtagsList::slotDataReady);
+	QObject::connect(&ctags, &Frontend::finished, &list,
+		&CtagsList::slotCtagsFinished);
+	QVERIFY(ctags.run(sFile));
+	QTRY_VERIFY(!ctags.isRunning());
+	QCoreApplication::processEvents();
+
+	QTreeWidget* pList = list.getList();
+	const QList<std::pair<QString, QString>> types = {
+		{QStringLiteral("string"), QStringLiteral("Include")},
+		{QStringLiteral("geo"), QStringLiteral("Namespace")},
+		{QStringLiteral("Shape"), QStringLiteral("Class")},
+		{QStringLiteral("name"), QStringLiteral("Function")},
+		{QStringLiteral("m_name"), QStringLiteral("Member")}};
+	for (const auto& type : types) {
+		QList<QTreeWidgetItem*> found = pList->findItems(type.first,
+			Qt::MatchExactly, 0);
+		QVERIFY2(found.size() == 1, qPrintable(type.first));
+		QCOMPARE(found.at(0)->text(2), type.second);
+	}
+	QVERIFY(pList->findItems(QStringLiteral("Unknown"), Qt::MatchExactly,
+		2).isEmpty());
 }
 
 void TestLists::ctagsSortRemembered()

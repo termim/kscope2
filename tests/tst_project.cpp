@@ -19,8 +19,11 @@
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QtTest>
+#include <KConfig>
+#include <KConfigGroup>
 #include <KLocalizedString>
 
+#include "config/configutil.h"
 #include "project/dirscanner.h"
 #include "projcase.h"
 #include "project/project.h"
@@ -127,6 +130,8 @@ private slots:
 	void readKde3Fixture();
 	void portRoundTrip_data();
 	void portRoundTrip();
+	void ctagsCommandMigrated();
+	void ctagsCommandCustomKept();
 	void sessionRoundTrip();
 	void versionAtTop();
 	void openErrors();
@@ -218,7 +223,7 @@ void TestProject::readKde3Fixture()
 	QVERIFY(QFile::copy(sFixtures + "/kde3/" + sCase + "/cscope.proj",
 		sDir + "/cscope.proj"));
 
-	QString sExpected = readFile(expectedDump(sFixtures, sCase));
+	QString sExpected = migrateDump(readFile(expectedDump(sFixtures, sCase)));
 	QVERIFY(!sExpected.isEmpty());
 	QCOMPARE(dumpProject(sDir).split('\n'), sExpected.split('\n'));
 }
@@ -246,7 +251,47 @@ void TestProject::portRoundTrip()
 	QCOMPARE(readFile(sDir + "/cscope.proj").split('\n'),
 		readFile(sFixtures + "/kde3/" + sCase + "/cscope.proj").split('\n'));
 	QCOMPARE(dumpProject(sDir).split('\n'),
-		readFile(expectedDump(sFixtures, sCase)).split('\n'));
+		migrateDump(readFile(expectedDump(sFixtures, sCase))).split('\n'));
+}
+
+// A project written by KScope 1.6 with its default ctags command gets the
+// current default: Universal Ctags rejects the label kind letter of the old one
+void TestProject::ctagsCommandMigrated()
+{
+	QTemporaryDir tmp;
+	QVERIFY(tmp.isValid());
+	QVERIFY(QFile::copy(sFixtures + "/kde3/new-slow-ctags/cscope.proj",
+		tmp.path() + "/cscope.proj"));
+
+	Project proj;
+	ProjectBase::Options opt;
+	QVERIFY(proj.open(tmp.path()));
+	proj.getOptions(opt);
+	QCOMPARE(opt.sCtagsCmd, QStringLiteral(DEF_CTAGS_COMMAND));
+	QVERIFY(!opt.sCtagsCmd.contains(QLatin1String("/l,label/")));
+}
+
+// Only the exact default of KScope 1.6 is replaced: a command that adds to it
+// is the user's and stays as it is
+void TestProject::ctagsCommandCustomKept()
+{
+	QTemporaryDir tmp;
+	QVERIFY(tmp.isValid());
+	const QString sFile = tmp.path() + "/cscope.proj";
+	QVERIFY(QFile::copy(sFixtures + "/kde3/new-slow-ctags/cscope.proj", sFile));
+	QVERIFY(QFile::setPermissions(sFile, QFile::ReadOwner | QFile::WriteOwner));
+	const QString sCustom = QStringLiteral(OLD_DEF_CTAGS_COMMAND " --c-kinds=+p");
+	{
+		KConfig conf(sFile, KConfig::SimpleConfig);
+		conf.group(QStringLiteral("Project")).writeEntry("CtagsCommand", sCustom);
+		QVERIFY(syncConfig(&conf));
+	}
+
+	Project proj;
+	ProjectBase::Options opt;
+	QVERIFY(proj.open(tmp.path()));
+	proj.getOptions(opt);
+	QCOMPARE(opt.sCtagsCmd, sCustom);
 }
 
 // Separators and backslashes in the lists of a session are kept, empty entries

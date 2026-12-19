@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kscope 2.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/termim/kscope2/issues\n"
-"POT-Creation-Date: 2026-12-18 21:10-0500\n"
+"POT-Creation-Date: 2026-12-18 23:21-0500\n"
 "PO-Revision-Date: 2026-12-18 21:19-0500\n"
 "Last-Translator: Claude\n"
 "Language-Team: Russian\n"
@@ -15,7 +15,8 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
 #. i18n: file: src/app/imageviewerlayout.ui:17
 #. i18n: file: src/config/prefoptlayout.ui:60
@@ -100,17 +101,24 @@ msgstr "Добро пожаловать"
 msgid ""
 "<h1>Welcome to <font color=\"#c00000\">KScope</font>!</h1>\n"
 "\n"
-"If this is the first time you are running Kscope, please follow these steps (click on the links for detailed instructions):\n"
+"If this is the first time you are running Kscope, please follow these steps "
+"(click on the links for detailed instructions):\n"
 "<p>\n"
-"1. <a href=\"help:/kscope/configuration.html#config-progs\">Configure</a> paths to the required back-end executables<br>\n"
-"2. <a href=\"help:/kscope/projects.html#project-create\">Create</a> a new project<br>\n"
-"3. <a href=\"help:/kscope/projects.html#project-files\">Populate</a> the project with source files<br>\n"
-"4. <a href=\"help:/kscope/queries.html\">Browse</a> the project and <a href=\"help:/kscope/editing.html\">edit</a> files<br>\n"
+"1. <a href=\"help:/kscope/configuration.html#config-progs\">Configure</a> "
+"paths to the required back-end executables<br>\n"
+"2. <a href=\"help:/kscope/projects.html#project-create\">Create</a> a new "
+"project<br>\n"
+"3. <a href=\"help:/kscope/projects.html#project-files\">Populate</a> the "
+"project with source files<br>\n"
+"4. <a href=\"help:/kscope/queries.html\">Browse</a> the project and <a "
+"href=\"help:/kscope/editing.html\">edit</a> files<br>\n"
 "\n"
 "</p>\n"
 "\n"
 "<p>\n"
-"For more information, please take a look at KScope's <a href=\"help:/kscope\">manual</a>, or visit the KScope <a href=\"https://github.com/termim/kscope2\">website</a>.\n"
+"For more information, please take a look at KScope's <a href=\"help:/"
+"kscope\">manual</a>, or visit the KScope <a href=\"https://github.com/termim/"
+"kscope2\">website</a>.\n"
 "</p>\n"
 "\n"
 "<p>\n"
@@ -118,22 +126,31 @@ msgid ""
 "</p>\n"
 "\n"
 "<p>\n"
-"<font size=\"-1\">This message will only appear once. Use the \"<b>Help->Show Welcome Message...</b>\" menu command to show it again at any time.</font>\n"
+"<font size=\"-1\">This message will only appear once. Use the \"<b>Help-"
+">Show Welcome Message...</b>\" menu command to show it again at any time.</"
+"font>\n"
 "</p>"
 msgstr ""
 "<h1>Добро пожаловать в <font color=\"#c00000\">KScope</font>!</h1>\n"
 "\n"
-"Если вы запускаете KScope впервые, выполните следующие шаги (подробные инструкции открываются по ссылкам):\n"
+"Если вы запускаете KScope впервые, выполните следующие шаги (подробные "
+"инструкции открываются по ссылкам):\n"
 "<p>\n"
-"1. <a href=\"help:/kscope/configuration.html#config-progs\">Укажите</a> пути к необходимым внешним программам<br>\n"
-"2. <a href=\"help:/kscope/projects.html#project-create\">Создайте</a> новый проект<br>\n"
-"3. <a href=\"help:/kscope/projects.html#project-files\">Добавьте</a> в проект исходные файлы<br>\n"
-"4. <a href=\"help:/kscope/queries.html\">Исследуйте</a> проект и <a href=\"help:/kscope/editing.html\">редактируйте</a> файлы<br>\n"
+"1. <a href=\"help:/kscope/configuration.html#config-progs\">Укажите</a> пути "
+"к необходимым внешним программам<br>\n"
+"2. <a href=\"help:/kscope/projects.html#project-create\">Создайте</a> новый "
+"проект<br>\n"
+"3. <a href=\"help:/kscope/projects.html#project-files\">Добавьте</a> в "
+"проект исходные файлы<br>\n"
+"4. <a href=\"help:/kscope/queries.html\">Исследуйте</a> проект и <a "
+"href=\"help:/kscope/editing.html\">редактируйте</a> файлы<br>\n"
 "\n"
 "</p>\n"
 "\n"
 "<p>\n"
-"Дополнительные сведения можно найти в <a href=\"help:/kscope\">руководстве</a> KScope или на <a href=\"https://github.com/termim/kscope2\">сайте</a> KScope.\n"
+"Дополнительные сведения можно найти в <a href=\"help:/kscope\">руководстве</"
+"a> KScope или на <a href=\"https://github.com/termim/kscope2\">сайте</a> "
+"KScope.\n"
 "</p>\n"
 "\n"
 "<p>\n"
@@ -141,7 +158,8 @@ msgstr ""
 "</p>\n"
 "\n"
 "<p>\n"
-"<font size=\"-1\">Это сообщение появится только один раз. Чтобы показать его снова, выберите в меню «<b>Справка->Показать приветствие...</b>».</font>\n"
+"<font size=\"-1\">Это сообщение появится только один раз. Чтобы показать его "
+"снова, выберите в меню «<b>Справка->Показать приветствие...</b>».</font>\n"
 "</p>"
 
 #. i18n: file: src/calltree/calltreelayout.ui:17
@@ -334,8 +352,8 @@ msgstr "Внешний редактор"
 #: rc.cpp:106
 #, kde-format
 msgid ""
-"The program that opens images from the menu of the file tree. Enter a path or "
-"a name, without options."
+"The program that opens images from the menu of the file tree. Enter a path "
+"or a name, without options."
 msgstr ""
 "Программа, которая открывает изображения из меню дерева файлов. Укажите путь "
 "или имя, без параметров."
@@ -356,11 +374,11 @@ msgstr "Alt+Y"
 #: rc.cpp:112
 #, kde-format
 msgid ""
-"Forces all editor windows to work in a read-only mode, so that the user cannot"
-" modify the displayed files."
+"Forces all editor windows to work in a read-only mode, so that the user "
+"cannot modify the displayed files."
 msgstr ""
-"Переводит все окна редактора в режим только для чтения, чтобы пользователь не "
-"мог изменять показанные файлы."
+"Переводит все окна редактора в режим только для чтения, чтобы пользователь "
+"не мог изменять показанные файлы."
 
 #. i18n: file: src/config/prefoptlayout.ui:100
 #: rc.cpp:114
@@ -378,11 +396,11 @@ msgstr "Автоматическая подсветка тегов"
 #: rc.cpp:118
 #, kde-format
 msgid ""
-"Determines whether the tag list should highlight the relevant tag based on the"
-" cursor's position."
+"Determines whether the tag list should highlight the relevant tag based on "
+"the cursor's position."
 msgstr ""
-"Определяет, должен ли список тегов подсвечивать тег, соответствующий положению"
-" курсора."
+"Определяет, должен ли список тегов подсвечивать тег, соответствующий "
+"положению курсора."
 
 #. i18n: file: src/config/prefoptlayout.ui:117
 #: rc.cpp:120
@@ -410,8 +428,8 @@ msgstr "Предупреждать об изменении файла вне KSc
 #: rc.cpp:126
 #, kde-format
 msgid ""
-"If set, the user is prompted whenever the currently edited file is changed by "
-"an external programme."
+"If set, the user is prompted whenever the currently edited file is changed "
+"by an external programme."
 msgstr ""
 "Если включено, пользователь получает запрос каждый раз, когда редактируемый "
 "файл изменён внешней программой."
@@ -429,8 +447,8 @@ msgid ""
 "Sorts files in the project's file list when a project is loaded. This may be "
 "too slow for large projects on older machines."
 msgstr ""
-"Сортирует файлы в списке файлов проекта при его загрузке. Для больших проектов"
-" на старых компьютерах это может быть слишком медленно."
+"Сортирует файлы в списке файлов проекта при его загрузке. Для больших "
+"проектов на старых компьютерах это может быть слишком медленно."
 
 #. i18n: file: src/config/prefoptlayout.ui:152
 #: rc.cpp:132
@@ -661,10 +679,12 @@ msgstr "Путь"
 #, kde-format
 msgid ""
 "Enter a name for this project.\n"
-"The name must conform to the file system's naming conventions for directories (e.g., no spaces, exclamaion marks, etc.)."
+"The name must conform to the file system's naming conventions for "
+"directories (e.g., no spaces, exclamaion marks, etc.)."
 msgstr ""
 "Введите имя проекта.\n"
-"Имя должно соответствовать правилам файловой системы для имён каталогов (например, без пробелов, восклицательных знаков и т. п.)."
+"Имя должно соответствовать правилам файловой системы для имён каталогов "
+"(например, без пробелов, восклицательных знаков и т. п.)."
 
 #. i18n: file: src/project/newprojectlayout.ui:50
 #: rc.cpp:218 src/editor/ctagslist.cpp:96
@@ -677,11 +697,13 @@ msgstr "Имя"
 #, kde-format
 msgid ""
 "The path to hold this project.\n"
-"KScope will create a directory with the given name under this project, and populate it with the project configuration and database files.\n"
+"KScope will create a directory with the given name under this project, and "
+"populate it with the project configuration and database files.\n"
 "This does not need to be the path in which the source files reside."
 msgstr ""
 "Путь для размещения проекта.\n"
-"KScope создаст в нём каталог с указанным именем и поместит туда файлы конфигурации проекта и базы данных.\n"
+"KScope создаст в нём каталог с указанным именем и поместит туда файлы "
+"конфигурации проекта и базы данных.\n"
 "Это не обязательно путь, где находятся исходные файлы."
 
 #. i18n: file: src/project/newprojectlayout.ui:71
@@ -708,7 +730,8 @@ msgstr "Корень исходных файлов (необязательно)"
 #, kde-format
 msgid ""
 "<blockquote>A project consists of several files located in a directory\n"
-" with the given name and path. The project's name needs to be a valid directory\n"
+" with the given name and path. The project's name needs to be a valid "
+"directory\n"
 "name and must not contain any whitespace.</blockquote>\n"
 "<blockquote>The Source Root is a convinient way to specify a common\n"
 "path for all source files, but is not required.</blockquote>"
@@ -737,7 +760,8 @@ msgstr "Этот проект"
 msgid ""
 "KScope uses these filters to locate source files to include in this project."
 msgstr ""
-"KScope использует эти фильтры для поиска исходных файлов, включаемых в проект."
+"KScope использует эти фильтры для поиска исходных файлов, включаемых в "
+"проект."
 
 #. i18n: file: src/project/newprojectlayout.ui:172
 #: rc.cpp:236
@@ -889,7 +913,8 @@ msgstr "Проект ядра (-k)"
 #, kde-format
 msgid ""
 "For kernel projects, symbols are not looked up in the standard include path."
-msgstr "В проектах ядра символы не ищутся в стандартном пути включаемых файлов."
+msgstr ""
+"В проектах ядра символы не ищутся в стандартном пути включаемых файлов."
 
 #. i18n: file: src/project/newprojectlayout.ui:340
 #: rc.cpp:286
@@ -910,8 +935,8 @@ msgid ""
 "An inverted index may greatly speed up searches in a large project. The "
 "project's building process is longer, though."
 msgstr ""
-"Инвертированный индекс может значительно ускорить поиск в большом проекте, но "
-"построение проекта займёт больше времени."
+"Инвертированный индекс может значительно ускорить поиск в большом проекте, "
+"но построение проекта займёт больше времени."
 
 #. i18n: file: src/project/newprojectlayout.ui:353
 #: rc.cpp:292
@@ -1592,7 +1617,8 @@ msgstr "Диалог добавления и удаления файлов не�
 
 #: src/app/kscope.cpp:626
 #, kde-format
-msgid "The Project Properties dialogue is not available for temporary projects."
+msgid ""
+"The Project Properties dialogue is not available for temporary projects."
 msgstr "Диалог свойств проекта недоступен для временных проектов."
 
 #: src/app/kscope.cpp:678
@@ -1695,7 +1721,8 @@ msgstr "Перестроение базы данных перекрёстных 
 msgid ""
 "The database could not be built.\n"
 "Cross-reference information will not be available for this project.\n"
-"Please ensure that the Cscope parameters were correctly entered in the \"Settings\" dialogue."
+"Please ensure that the Cscope parameters were correctly entered in the "
+"\"Settings\" dialogue."
 msgstr ""
 "Не удалось построить базу данных.\n"
 "Сведения о перекрёстных ссылках для этого проекта будут недоступны.\n"
@@ -1730,7 +1757,8 @@ msgid ""
 "None of the files of the project was found. Please check first that the disk "
 "with the files is available."
 msgstr ""
-"Ни один файл проекта не найден. Сначала проверьте, доступен ли диск с файлами."
+"Ни один файл проекта не найден. Сначала проверьте, доступен ли диск с "
+"файлами."
 
 #: src/app/kscope.cpp:2931 src/app/kscope.cpp:2962 src/app/kscope.cpp:2996
 #: src/app/kscope.cpp:3187
@@ -2175,11 +2203,13 @@ msgstr[0] ""
 "Не удалось восстановить %1 сохранённую страницу запроса или дерево вызовов: "
 "оно сохранено более старой версией KScope, повреждено или не читается."
 msgstr[1] ""
-"Не удалось восстановить %1 сохранённые страницы запросов или деревья вызовов: "
-"они сохранены более старой версией KScope, повреждены или не читаются."
+"Не удалось восстановить %1 сохранённые страницы запросов или деревья "
+"вызовов: они сохранены более старой версией KScope, повреждены или не "
+"читаются."
 msgstr[2] ""
-"Не удалось восстановить %1 сохранённых страниц запросов или деревьев вызовов: "
-"они сохранены более старой версией KScope, повреждены или не читаются."
+"Не удалось восстановить %1 сохранённых страниц запросов или деревьев "
+"вызовов: они сохранены более старой версией KScope, повреждены или не "
+"читаются."
 
 #: src/app/loaderrordlg.cpp:116
 #, kde-format
@@ -2216,8 +2246,8 @@ msgstr "Открыть диалог выбора файла"
 #, kde-format
 msgid "Right-click a function node or an arrow head for more options."
 msgstr ""
-"Щёлкните правой кнопкой мыши по узлу функции или по наконечнику стрелки, чтобы"
-" увидеть другие действия."
+"Щёлкните правой кнопкой мыши по узлу функции или по наконечнику стрелки, "
+"чтобы увидеть другие действия."
 
 #: src/calltree/calltreedlg.cpp:421 src/calltree/calltreedlg.cpp:430
 #, kde-format
@@ -2356,38 +2386,58 @@ msgstr "Структура"
 
 #: src/editor/ctagslist.cpp:231
 #, kde-format
+msgid "Class"
+msgstr "Класс"
+
+#: src/editor/ctagslist.cpp:236
+#, kde-format
+msgid "Union"
+msgstr "Объединение"
+
+#: src/editor/ctagslist.cpp:241
+#, kde-format
+msgid "Namespace"
+msgstr "Пространство имён"
+
+#: src/editor/ctagslist.cpp:246
+#, kde-format
 msgid "Macro"
 msgstr "Макрос"
 
-#: src/editor/ctagslist.cpp:236
+#: src/editor/ctagslist.cpp:251
 #, kde-format
 msgid "Member"
 msgstr "Член"
 
-#: src/editor/ctagslist.cpp:241
+#: src/editor/ctagslist.cpp:256
 #, kde-format
 msgid "Enum"
 msgstr "Перечисление"
 
-#: src/editor/ctagslist.cpp:246
+#: src/editor/ctagslist.cpp:261
 #, kde-format
 msgid "Enumerator"
 msgstr "Элемент перечисления"
 
-#: src/editor/ctagslist.cpp:251
+#: src/editor/ctagslist.cpp:266
 #, kde-format
 msgid "Typedef"
 msgstr "Typedef"
 
-#: src/editor/ctagslist.cpp:256
+#: src/editor/ctagslist.cpp:274
 #, kde-format
 msgid "Label"
 msgstr "Метка"
 
-#: src/editor/ctagslist.cpp:261
+#: src/editor/ctagslist.cpp:279
 #, kde-format
 msgid "Include"
 msgstr "Include"
+
+#: src/editor/ctagslist.cpp:285
+#, kde-format
+msgid "Unknown"
+msgstr "Неизвестно"
 
 #: src/editor/editortabs.cpp:356
 #, kde-format
@@ -2707,8 +2757,8 @@ msgstr "Нет открытого проекта."
 #: src/project/fileview.cpp:422
 #, kde-format
 msgid ""
-"The root directory of the project cannot be reached: there is no permission to"
-" open %1."
+"The root directory of the project cannot be reached: there is no permission "
+"to open %1."
 msgstr "Корневой каталог проекта недоступен: нет прав на открытие %1."
 
 #: src/project/fileview.cpp:426
@@ -2729,8 +2779,8 @@ msgstr "Нет прав на чтение корневого каталога п
 #: src/project/fileview.cpp:440
 #, kde-format
 msgid ""
-"The root directory of the project exists, but the file tree did not receive it"
-" from the system: %1"
+"The root directory of the project exists, but the file tree did not receive "
+"it from the system: %1"
 msgstr ""
 "Корневой каталог проекта существует, но дерево файлов не получило его от "
 "системы: %1"
@@ -2778,20 +2828,26 @@ msgstr ""
 #: src/project/newprojectdlg.cpp:228
 #, kde-format
 msgid ""
-"The directory %1 already contains a project, but its project file (cscope.proj) is damaged or not compatible with this version of KScope.\n"
+"The directory %1 already contains a project, but its project file "
+"(cscope.proj) is damaged or not compatible with this version of KScope.\n"
 "Would you like to repair or re-create it?"
 msgstr ""
-"Каталог %1 уже содержит проект, но его файл проекта (cscope.proj) повреждён или несовместим с этой версией KScope.\n"
+"Каталог %1 уже содержит проект, но его файл проекта (cscope.proj) повреждён "
+"или несовместим с этой версией KScope.\n"
 "Исправить или создать его заново?"
 
 #: src/project/newprojectdlg.cpp:232
 #, kde-format
 msgid ""
-"Repair keeps the settings found in the file, and takes only missing ones from the New Project dialogue. Re-create takes all settings from the dialogue.\n"
+"Repair keeps the settings found in the file, and takes only missing ones "
+"from the New Project dialogue. Re-create takes all settings from the "
+"dialogue.\n"
 "Both keep the list of source files and a backup of the old project file."
 msgstr ""
-"Исправление сохраняет найденные в файле настройки и берёт из диалога «Новый проект» только недостающие. Создание заново берёт все настройки из диалога.\n"
-"В обоих случаях сохраняются список исходных файлов и резервная копия старого файла проекта."
+"Исправление сохраняет найденные в файле настройки и берёт из диалога «Новый "
+"проект» только недостающие. Создание заново берёт все настройки из диалога.\n"
+"В обоих случаях сохраняются список исходных файлов и резервная копия старого "
+"файла проекта."
 
 #: src/project/newprojectdlg.cpp:236
 #, kde-format
@@ -2890,7 +2946,8 @@ msgstr "Удалить выбранные файлы из проекта?"
 
 #: src/project/projectfilesdlg.cpp:491
 #, kde-format
-msgid "Are you sure you want to remove the selected directory from the project?"
+msgid ""
+"Are you sure you want to remove the selected directory from the project?"
 msgstr "Удалить выбранный каталог из проекта?"
 
 #: src/project/projectfilesdlg.cpp:516

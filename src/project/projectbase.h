@@ -46,7 +46,25 @@ Q_DECLARE_LOGGING_CATEGORY(lcProject)
 #define DEF_AC_DELAY		500
 #define DEF_AC_MAX_ENTRIES	100
 #define DEF_TAB_WIDTH		0 /* Use editor's default */
+/*
+ * Extra ctags arguments of new projects: regex kinds for labels and includes.
+ * Their letters must not be letters of the language's own kinds, which
+ * Universal Ctags rejects ("Don't reuse the kind letter"); "b" is free in C for
+ * Exuberant and Universal Ctags.
+ */
 #define DEF_CTAGS_COMMAND	\
+	"--regex-c=\"/^[ \\t]*([_a-zA-Z][_a-zA-Z0-9]*):/\\1/b,label/\" " \
+	"--regex-c=\"/^[ \\t]*#[ \\t]*include[ \\t]*[\\\"<]" \
+	"([_a-zA-Z0-9\\.\\/]*)[\\\">]/\\1/i,include/\" " \
+	"--regex-c++=\"/^[ \\t]*#[ \\t]*include[ \\t]*[\\\"<]" \
+	"([_a-zA-Z0-9\\.\\/]*)[\\\">]/\\1/i,include/\""
+
+/*
+ * The default of KScope 1.6, with "l" for labels: "l" is the kind of local
+ * variables in C. Projects with this command get DEF_CTAGS_COMMAND when they
+ * are read.
+ */
+#define OLD_DEF_CTAGS_COMMAND	\
 	"--regex-c=\"/^[ \\t]*([_a-zA-Z][_a-zA-Z0-9]*):/\\1/l,label/\" " \
 	"--regex-c=\"/^[ \\t]*#[ \\t]*include[ \\t]*[\\\"<]" \
 	"([_a-zA-Z0-9\\.\\/]*)[\\\">]/\\1/i,include/\" " \

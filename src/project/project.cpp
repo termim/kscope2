@@ -221,6 +221,11 @@ void Project::getOptions(Options& opt) const
 	// only a missing key gives the default command
 	opt.sCtagsCmd = grp.readEntry("CtagsCommand",
 		QStringLiteral(DEF_CTAGS_COMMAND));
+	if (opt.sCtagsCmd == QLatin1String(OLD_DEF_CTAGS_COMMAND)) {
+		qCDebug(lcProject) << "ctags command of KScope 1.6 replaced by the"
+			"current default";
+		opt.sCtagsCmd = QStringLiteral(DEF_CTAGS_COMMAND);
+	}
 			
 	// Get auto-completion options
 	KConfigGroup grpAC(m_pConf, QStringLiteral("AutoCompletion"));

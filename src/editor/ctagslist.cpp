@@ -227,6 +227,21 @@ void CtagsList::slotDataReady(FrontendToken* pToken)
 		icon = Struct;
 		break;
 
+	case 'c':
+		sType = i18n("Class");
+		icon = Struct;
+		break;
+
+	case 'u':
+		sType = i18n("Union");
+		icon = Struct;
+		break;
+
+	case 'n':
+		sType = i18n("Namespace");
+		icon = Unknown;
+		break;
+
 	case 'd':
 		sType = i18n("Macro");
 		icon = Macro;
@@ -252,6 +267,9 @@ void CtagsList::slotDataReady(FrontendToken* pToken)
 		icon = Typedef;
 		break;
 
+	// "b" from the label regex of DEF_CTAGS_COMMAND, "l" from the one of
+	// KScope 1.6 (Exuberant Ctags only)
+	case 'b':
 	case 'l':
 		sType = i18n("Label");
 		icon = Label;
@@ -263,7 +281,8 @@ void CtagsList::slotDataReady(FrontendToken* pToken)
 		break;
 
 	default:
-		sType = "Unknown";
+		qCDebug(lcCtagsList) << "unknown tag kind" << sType << "of" << sName;
+		sType = i18n("Unknown");
 		icon = Unknown;
 	}
 

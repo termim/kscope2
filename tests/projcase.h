@@ -3,7 +3,8 @@
  *
  * The dumps in tests/fixtures/project/kde3/ were made with KDE 3 in the same
  * format. A dump in native/ replaces the one in kde3/ where KF6 KConfig reads
- * odd values in another way.
+ * odd values in another way. migrateDump() applies the one change KScope makes
+ * on purpose: the ctags command of KScope 1.6 reads as the current default.
  *
  * Case file (tests/fixtures/project/cases/<case>.in, UTF-8): one
  * "key=value" per line; blank lines and lines starting with '#' are ignored.
@@ -13,7 +14,8 @@
  *   options=yes|no          write all options with the project's writer
  *   opt.<field>=<value>     ProjectBase::Options field; bools true/false;
  *                           opt.slFileTypes[] repeated; opt.sCtagsCmd may be
- *                           @DEF_CTAGS_COMMAND. Unset fields keep the "Fast"
+ *                           @DEF_CTAGS_COMMAND or @OLD_DEF_CTAGS_COMMAND (the
+ *                           default of KScope 1.6). Unset fields keep the "Fast"
  *                           profile defaults with an empty ctags command.
  *   session=yes|no          write the session with the project's writer
  *   sess.OpenFiles[], sess.Bookmarks[] (path:line:col), sess.QueryFiles[],
@@ -62,6 +64,7 @@ QString unescapeValue(const QString& s);
 bool parseCase(const QString& sPath, ProjCase& c, QString* pError);
 bool writeCase(const ProjCase& c, const QString& sDir, QString* pError);
 QString expectedDump(const QString& sFixtures, const QString& sCase);
+QString migrateDump(const QString& sDump);
 QString dumpProject(const QString& sDir);
 
 #endif

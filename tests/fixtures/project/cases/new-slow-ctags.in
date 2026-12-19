@@ -1,5 +1,5 @@
 # A new project with the "Slow" profile defaults and the default ctags command
-# line (quotes and backslashes in the value).
+# line of KScope 1.6 (quotes and backslashes in the value).
 version=2
 name=slow
 options=yes
@@ -16,4 +16,4 @@ opt.bACEnabled=false
 opt.nACMinChars=4
 opt.nACDelay=250
 opt.nACMaxEntries=50
-opt.sCtagsCmd=@DEF_CTAGS_COMMAND
+opt.sCtagsCmd=@OLD_DEF_CTAGS_COMMAND

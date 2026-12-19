@@ -92,6 +92,20 @@ static bool setError(QString* pError, const QString& sMsg)
  * @param	pError	Receives a message on failure
  * @return	true if successful, false otherwise
  */
+/**
+ * @param	sRaw	The raw value of opt.sCtagsCmd in a case file
+ * @param	sVal	The unescaped value
+ * @return	The ctags command the value stands for
+ */
+static QString ctagsCommand(const QString& sRaw, const QString& sVal)
+{
+	if (sRaw == QLatin1String("@DEF_CTAGS_COMMAND"))
+		return QStringLiteral(DEF_CTAGS_COMMAND);
+	if (sRaw == QLatin1String("@OLD_DEF_CTAGS_COMMAND"))
+		return QStringLiteral(OLD_DEF_CTAGS_COMMAND);
+	return sVal;
+}
+
 bool parseCase(const QString& sPath, ProjCase& c, QString* pError)
 {
 	QFile file(sPath);
@@ -154,8 +168,7 @@ bool parseCase(const QString& sPath, ProjCase& c, QString* pError)
 		else if (sKey == QLatin1String("opt.nACMaxEntries")) c.opt.nACMaxEntries = sVal.toUInt();
 		else if (sKey == QLatin1String("opt.nTabWidth")) c.opt.nTabWidth = sVal.toUInt();
 		else if (sKey == QLatin1String("opt.sCtagsCmd"))
-			c.opt.sCtagsCmd = (sRaw == QLatin1String("@DEF_CTAGS_COMMAND")) ?
-				QStringLiteral(DEF_CTAGS_COMMAND) : sVal;
+			c.opt.sCtagsCmd = ctagsCommand(sRaw, sVal);
 		else if (sKey == QLatin1String("sess.OpenFiles[]")) c.slOpenFiles.append(sVal);
 		else if (sKey == QLatin1String("sess.Bookmarks[]")) c.slBookmarks.append(sVal);
 		else if (sKey == QLatin1String("sess.QueryFiles[]")) c.slQueryFiles.append(sVal);
@@ -284,6 +297,22 @@ QString expectedDump(const QString& sFixtures, const QString& sCase)
 	
 	return sFixtures + QStringLiteral("/kde3/") + sCase +
 		QStringLiteral(".out");
+}
+
+/**
+ * Applies to a dump the migration KScope makes when it reads a project: the
+ * default ctags command of KScope 1.6 becomes the current default.
+ * @param	sDump	A dump read by KDE 3
+ * @return	The dump KScope reads
+ */
+QString migrateDump(const QString& sDump)
+{
+	QString sResult = sDump;
+
+	return sResult.replace(QLatin1String("opt.sCtagsCmd=") +
+		escapeValue(QStringLiteral(OLD_DEF_CTAGS_COMMAND)) + QLatin1Char('\n'),
+		QLatin1String("opt.sCtagsCmd=") +
+		escapeValue(QStringLiteral(DEF_CTAGS_COMMAND)) + QLatin1Char('\n'));
 }
 
 static QString b2s(bool b)
