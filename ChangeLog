@@ -62,6 +62,9 @@
 * Improved: The file list, query results, call trees and other lists of source lines show
   paths relative to the source root of the project. Tool-tips and "Copy File" give the
   full path, and filters match the path as shown
+* Improved: KScope's own icons are drawn anew, also the one of the program, and are sharp
+  at every size and on screens with a high resolution. Global Bookmarks has a star as its
+  icon. KScope now needs the SVG plugin of Qt, which the packages install
 * Improved: Message boxes, file dialogues and icons follow the desktop's Qt style and icon
   theme
 * Improved: Each editor has its own status bar, line numbers and a mini-map

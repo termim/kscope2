@@ -32,7 +32,7 @@ kscope/
 │   ├── calltree/         # Call trees, call graphs and class hierarchies
 │   ├── editor/           # KTextEditor pages and tabs, tag list, completion, bookmarks
 │   ├── make/             # Make dialogue
-│   ├── images/           # Embedded pictures and the application icons (*.png)
+│   ├── images/           # Embedded pictures and the application icon (*.svg)
 │   ├── CMakeLists.txt    # Module source lists, kscope_core, kscope, install rules
 │   ├── main.cpp          # Program entry
 │   └── kscope.qrc, kscopeui.rc, desktop entry, metainfo
@@ -67,7 +67,7 @@ kscope/
 | src/main.cpp                       | Application entry: KAboutData, QCommandLineParser, KScope                   |
 | src/app/kscope.h/.cpp              | Main window (`KXmlGuiWindow`, `QDockWidget`s), connects all parts           |
 | src/app/kscopeactions.h/.cpp       | Menu and toolbar `QAction`s in the XMLGUI action collection                 |
-| src/app/kscopepixmaps.h/.cpp       | Embedded pictures (`kscope.qrc`) and theme icons                            |
+| src/app/kscopepixmaps.h/.cpp       | Embedded pictures (`kscope.qrc`, SVG) and theme icons                       |
 | src/app/apptheme.h/.cpp            | Colours of all windows from the editor theme: palette, KDE colour scheme    |
 | src/query/querywidget.h/.cpp       | Query window: query pages on tabs, page menu, lock and close                |
 | src/frontends/frontend.h/.cpp      | `QProcess`-based base class of the tool front-ends                          |

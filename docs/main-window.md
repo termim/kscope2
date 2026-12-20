@@ -317,11 +317,19 @@ is nothing to change, and calls `Project::updateFileList()` after OK.
   `Group::File` are disabled, and the status bar shows no position. `m_sCurFilePath` and
   `m_nCurLine` still belong to the last editor. The session stores no images.
 - **Icons** have freedesktop names and come from the icon theme, except for KScope's own
-  pictures. They are in `src/images/`, and `src/kscope.qrc` embeds them at
-  `:/kscope/pics/` under their file names. A missing icon is logged.
-- **Window icon.** The constructor of `KScope` sets the embedded `16-apps-kscope.png` and
-  `32-apps-kscope.png` as the icon of the application, which all windows and dialogues
-  use.
+  pictures. These are SVG files in `src/images/`, and `src/kscope.qrc` embeds them at
+  `:/kscope/pics/` under their file names. `KScopePixmaps::getIcon()` returns a `QIcon`
+  of the file, not a pixmap, so that the picture is sharp at every size and on screens
+  with a scale of 2. A missing icon is logged. [Pictures](building.md#pictures) tells how
+  to add one.
+- **SVG plugin.** Qt draws SVG files with a plugin, which it loads at run time. Linking
+  `Qt6::Svg` does not replace it. If it is missing, KScope runs without its own pictures:
+  it logs one warning about the plugin, and "icon not found" for each icon. The packages
+  require it.
+- **Global Bookmarks** has KScope's own star (`bookmark.svg`) in the menu and the toolbar,
+  whatever the icon theme has for bookmarks.
+- **Window icon.** The constructor of `KScope` sets the embedded `sc-apps-kscope.svg` as
+  the icon of the application, which all windows and dialogues use.
 - **Drops.** Only local files are opened.
 - **Saved pages.** If saved query pages, call trees or class hierarchies cannot be
   loaded, `restoreSession()` opens `LoadErrorDlg` with their names. The dialogue is modal,

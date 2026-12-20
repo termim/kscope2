@@ -20,10 +20,10 @@ The call graph of a function, laid out by Graphviz:
 
 ## Requirements
 
-- To build: CMake 3.16, a C++17 compiler, Qt 6.6, KDE Frameworks 6 (TextEditor,
-  Config, I18n, XmlGui, CoreAddons), Extra CMake Modules
-- To run: cscope, ctags (Universal Ctags; Exuberant Ctags works without the queries about
-  classes), dot (Graphviz), make
+- To build: CMake 3.16, a C++17 compiler, Qt 6.6 (with Qt Svg), KDE Frameworks 6
+  (TextEditor, Config, I18n, XmlGui, CoreAddons), Extra CMake Modules
+- To run: the SVG plugin of Qt, cscope, ctags (Universal Ctags; Exuberant Ctags works
+  without the queries about classes), dot (Graphviz), make
 
 ## Packages
 

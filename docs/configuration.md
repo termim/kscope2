@@ -59,7 +59,7 @@ function of KConfig for this has another name since version 6.33. `Project` uses
   goes into it. If a tool fails, nothing is applied and the dialogue stays open on the
   Programmes page. No message box: the text area shows
   the error of each failed tool in red, and its label a red cross
-  (`:/kscope/pics/tool_failed.png`) with the tooltip "Not found" or "Could not be
+  (`:/kscope/pics/tool_failed.svg`) with the tooltip "Not found" or "Could not be
   verified". Editing a field removes its mark and its red line; a check that passes
   removes its mark.
 - `showToolFailures()` shows the same marks before the dialogue opens, for the

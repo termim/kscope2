@@ -8,10 +8,11 @@ KScope builds with CMake and KDE's Extra CMake Modules (ECM).
 |--------------------------------------------------|----------|----------------------------------------|-----------------------------------------|
 | CMake                                            | 3.16     | 3.31 to 4.3                            |                                         |
 | C++ compiler                                     | C++17    | GCC 14 to 16                           |                                         |
-| Qt 6 (Core, Widgets, Test)                       | 6.6      | 6.8 to 6.12                            |                                         |
+| Qt 6 (Core, Widgets, Svg, Test)                  | 6.6      | 6.8 to 6.12                            |                                         |
 | ECM (extra-cmake-modules)                        | 6.0      | 6.13 to 6.33                           | Finding KF6, install directories, icons |
 | KF6 TextEditor, Config, I18n, XmlGui, CoreAddons | 6        | 6.13 to 6.33                           | See [dependencies](#dependencies)       |
 | Python 3                                         | 3        |                                        | Tests only                              |
+| SVG plugin of Qt 6                               | as Qt    | 6.8 to 6.12                            | Running KScope, tests                   |
 | cscope, ctags, dot, make, cc                     |          | see `tests/tooldata/fixtures/VERSIONS` | Running KScope, tests                   |
 
 The [CI](packaging.md#continuous-integration) builds and tests KScope on these systems:
@@ -73,7 +74,27 @@ see the number of sources per module.
 - `src/kscope.qrc` embeds `kscopeui.rc` (menus and toolbar) and KScope's own pictures, so
   the program shows its full user interface without being installed.
 
+### Pictures
+
+KScope's own pictures are the SVG files in `src/images/`. To add one:
+
+1. Put the file into `src/images/`, with the copyright and licence comment of the other
+   files. Small icons are drawn on 16 x 16 pixels, those of the call tree window on
+   22 x 22.
+2. Use only simple shapes: `path`, `rect`, `circle`, `ellipse` and `g`. The SVG plugin
+   ignores clip paths, so they and masks, filters, styles, text and references are not
+   allowed. The one exception is a `linearGradient` of the same file as `fill`.
+3. Add it to `src/kscope.qrc`, and for an icon to `KScopePixmaps`.
+
+The test `mainwindow` compares the directory with `kscope.qrc`, checks the elements of
+each file and draws the icons. The application icon is `sc-apps-kscope.svg`, as ECM reads
+the size (`sc`, scalable) and the group from the file name.
+
 ## Dependencies
+
+Of Qt, KScope links `Qt6::Widgets` and `Qt6::Svg`. It calls no function of `Qt6::Svg`: the
+SVG plugin of Qt draws the pictures, and it is a package of its own on Debian and Ubuntu.
+A linker that drops unused libraries (`--as-needed`) leaves `Qt6::Svg` out of the program.
 
 KScope links these libraries of five KDE frameworks directly:
 

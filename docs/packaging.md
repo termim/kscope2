@@ -56,29 +56,29 @@ The metainfo file has no screenshots, because they need public addresses.
 
 `cmake --install build --prefix <prefix>` installs exactly these files:
 
-| File                                                   | Source                                                           |
-|--------------------------------------------------------|------------------------------------------------------------------|
-| `bin/kscope`                                           | The program                                                      |
-| `share/applications/io.github.termim.kscope2.desktop`  | `src/io.github.termim.kscope2.desktop`                           |
-| `share/metainfo/io.github.termim.kscope2.metainfo.xml` | `src/io.github.termim.kscope2.metainfo.xml`                      |
-| `share/icons/hicolor/{16x16,32x32}/apps/kscope.png`    | `src/images/16-apps-kscope.png`, `src/images/32-apps-kscope.png` |
-| `share/locale/<lang>/LC_MESSAGES/kscope.mo`            | `po/<lang>/kscope.po`                                            |
-| `share/doc/kscope/handbook/`                           | `doc/en/*.md`, `doc/en/*.png`                                    |
-| `share/doc/kscope/{AUTHORS,LICENSE,LICENSE.FDL}`       | The files of the same name; `LICENSE.FDL` is for the handbook    |
+| File                                                   | Source                                                        |
+|--------------------------------------------------------|---------------------------------------------------------------|
+| `bin/kscope`                                           | The program                                                   |
+| `share/applications/io.github.termim.kscope2.desktop`  | `src/io.github.termim.kscope2.desktop`                        |
+| `share/metainfo/io.github.termim.kscope2.metainfo.xml` | `src/io.github.termim.kscope2.metainfo.xml`                   |
+| `share/icons/hicolor/scalable/apps/kscope.svg`         | `src/images/sc-apps-kscope.svg`                               |
+| `share/locale/<lang>/LC_MESSAGES/kscope.mo`            | `po/<lang>/kscope.po`                                         |
+| `share/doc/kscope/handbook/`                           | `doc/en/*.md`, `doc/en/*.png`                                 |
+| `share/doc/kscope/{AUTHORS,LICENSE,LICENSE.FDL}`       | The files of the same name; `LICENSE.FDL` is for the handbook |
 
 `kscopeui.rc` and KScope's own pictures are embedded in the program and not installed. The
-two icon files are both embedded, for the windows, and installed, for the desktop entry.
+application icon is both embedded, for the windows, and installed, for the desktop entry.
 
 The icon rules of ECM also update the time stamp of the icon directory of the configured
 prefix. If `--prefix` names another directory, this can print
 `cmake -E touch: failed to update "/usr/share/icons/hicolor"`. The installation is
 complete in spite of this message.
 
-At run time KScope needs cscope. ctags is needed for the tag list, dot for call graphs and
-make for Project > Make. Images are read by the image plugins of Qt: SVG files need the
-SVG plugin, and further plugins add further formats. Without a plugin, the files open in
-the editor. The icons of menus and toolbars come from the icon theme; without a theme
-such as Breeze, some buttons have no icon.
+At run time KScope needs cscope and the SVG plugin of Qt, which draws KScope's own
+pictures. ctags is needed for the tag list, dot for call graphs and make for Project >
+Make. Images are read by the image plugins of Qt, and further plugins add further formats.
+Without a plugin, the files open in the editor. The other icons of menus and toolbars come
+from the icon theme; without a theme such as Breeze, some buttons have no icon.
 
 ## Packages
 
@@ -98,9 +98,11 @@ A package is meant for the version of the distribution in its name. Another vers
 have other versions of the libraries, and the package may then not install.
 
 - The libraries that the program needs are found by `dpkg-shlibdeps` and `rpmbuild`.
-  cscope is required. Ctags, Graphviz, make, the Breeze icons and the SVG plugin of Qt are
-  recommended. On openSUSE, zypper installs recommended packages only with
-  `--recommends`.
+  cscope and the SVG plugin of Qt are required. The linked library `Qt6::Svg` does not
+  bring the plugin on every system, so `cmake/Packaging.cmake` names its package:
+  `qt6-svg-plugins` on Debian and Ubuntu, `qt6-qtsvg` on Fedora, `libQt6Svg6` on Leap.
+- Ctags, Graphviz, make and the Breeze icons are recommended. On openSUSE, zypper installs
+  recommended packages only with `--recommends`.
 - On Leap the package recommends `universal-ctags` or `ctags`. These two cannot be
   installed together, and other packages, such as `gdb`, bring in `ctags`. It serves the
   tag lists, but the queries about classes need `universal-ctags`: remove `ctags` and
