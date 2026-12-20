@@ -146,7 +146,7 @@ bool Project::open(const QString& sPath, QString* pError)
 		qCWarning(lcProject) << "incompatible project version:" << sPath;
 		if (pError) {
 			*pError = i18n("Your project is not compatible with this "
-				"version of KScope.\nPlease re-create the project.");
+				"version of KScope2.\nPlease re-create the project.");
 		}
 		return false;
 	}

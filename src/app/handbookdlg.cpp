@@ -70,7 +70,7 @@ HandbookDlg::HandbookDlg(const QString& sIndexPath, QWidget* pParent) :
 	QDialog(pParent)
 {
 	setObjectName(QStringLiteral("HandbookDlg"));
-	setWindowTitle(i18n("KScope Handbook"));
+	setWindowTitle(i18n("KScope2 Handbook"));
 	setAttribute(Qt::WA_DeleteOnClose);
 	resize(800, 600);
 

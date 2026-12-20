@@ -382,7 +382,7 @@ void TestProject::openErrors()
 		sError.clear();
 		QVERIFY(!proj.open(tmp.path() + "/v1", &sError));
 		QCOMPARE(sError, QStringLiteral("Your project is not compatible with "
-			"this version of KScope.\nPlease re-create the project."));
+			"this version of KScope2.\nPlease re-create the project."));
 	}
 
 	QVERIFY(QDir().mkpath(tmp.path() + "/noname"));

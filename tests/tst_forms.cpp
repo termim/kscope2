@@ -865,7 +865,7 @@ void TestForms::welcome()
 	QCOMPARE(dlg.m_pBrowser->palette().color(QPalette::Text),
 		pal.color(QPalette::Text));
 	QVERIFY(dlg.m_pBrowser->toPlainText().startsWith(
-		QStringLiteral("Welcome to KScope!")));
+		QStringLiteral("Welcome to KScope2!")));
 	dlg.m_pCloseButton->click();
 	QCOMPARE(dlg.result(), int(QDialog::Accepted));
 }

@@ -58,7 +58,7 @@ The name must conform to the file system's naming conventions for directories (e
           <widget class="UrlRequester" name="m_pPathRequester">
            <property name="whatsThis" stdset="0">
             <string>The path to hold this project.
-KScope will create a directory with the given name under this project, and populate it with the project configuration and database files.
+KScope2 will create a directory with the given name under this project, and populate it with the project configuration and database files.
 This does not need to be the path in which the source files reside.</string>
            </property>
           </widget>
@@ -141,7 +141,7 @@ path for all source files, but is not required.&lt;/blockquote&gt;</string>
           <item>
            <widget class="QListWidget" name="m_pTypesList">
             <property name="whatsThis" stdset="0">
-             <string>KScope uses these filters to locate source files to include in this project.</string>
+             <string>KScope2 uses these filters to locate source files to include in this project.</string>
             </property>
            </widget>
           </item>

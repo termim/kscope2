@@ -434,7 +434,7 @@ void GraphWidget::draw()
 	}
 
 	// Create the progress dialogue
-	m_pProgressDlg = new ProgressDlg(i18n("KScope"),
+	m_pProgressDlg = new ProgressDlg(i18n("KScope2"),
 		i18n("Generating graph, please wait"), this);
 	m_pProgressDlg->setMinimumDuration(1000);
 	m_pProgressDlg->setValue(0);
@@ -1073,7 +1073,7 @@ void GraphWidget::slotFinished(uint /*nRecords*/)
  */
 void GraphWidget::slotAborted()
 {	
-	QMessageBox::information(this, i18n("KScope"),
+	QMessageBox::information(this, i18n("KScope2"),
 		i18n("The query produced too many results.\n"
 		"A multiple-call node will appear in the graph instead.\n"
 		"Hint: The maximum number of in/out edges\n"

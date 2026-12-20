@@ -5,15 +5,15 @@
   <id>io.github.termim.kscope2</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>BSD-2-Clause</project_license>
-  <name>KScope</name>
+  <name>KScope2</name>
   <summary>Source-editing environment for large C projects</summary>
   <summary xml:lang="ru">Среда редактирования исходного кода больших проектов на C</summary>
   <summary xml:lang="zh_CN">面向大型 C 工程的源代码编辑环境</summary>
   <description>
-    <p>KScope is a source-editing environment for C and C-style languages. It
+    <p>KScope2 is a source-editing environment for C and C-style languages. It
     combines the Kate editor component with Cscope, Ctags and Graphviz.</p>
-    <p xml:lang="ru">KScope — среда редактирования исходного кода на C и C-подобных языках. Она объединяет компонент редактора Kate с Cscope, Ctags и Graphviz.</p>
-    <p xml:lang="zh_CN">KScope 是一个面向 C 及类 C 语言的源代码编辑环境。它将 Kate 编辑器组件与 Cscope、Ctags 和 Graphviz 结合在一起。</p>
+    <p xml:lang="ru">KScope2 — среда редактирования исходного кода на C и C-подобных языках. Она объединяет компонент редактора Kate с Cscope, Ctags и Graphviz.</p>
+    <p xml:lang="zh_CN">KScope2 是一个面向 C 及类 C 语言的源代码编辑环境。它将 Kate 编辑器组件与 Cscope、Ctags 和 Graphviz 结合在一起。</p>
     <p>Features:</p>
     <p xml:lang="ru">Возможности:</p>
     <p xml:lang="zh_CN">功能：</p>
@@ -54,7 +54,7 @@
   <releases>
     <release version="2.0.0" date="2026-12-15">
       <description>
-        <p>KScope now runs on Qt 6 and KDE Frameworks 6. Projects and settings
+        <p>KScope2 now runs on Qt 6 and KDE Frameworks 6. Projects and settings
         of KScope 1.6 are taken over.</p>
       </description>
     </release>

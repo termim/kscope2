@@ -20,7 +20,7 @@
    <item>
     <widget class="QLabel" name="m_pLabel">
      <property name="text">
-      <string>Which program should open images? KScope remembers it; you can change it in the preferences.</string>
+      <string>Which program should open images? KScope2 remembers it; you can change it in the preferences.</string>
      </property>
      <property name="wordWrap">
       <bool>true</bool>

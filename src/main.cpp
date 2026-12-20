@@ -52,9 +52,9 @@ int main(int argc, char *argv[])
 	KLocalizedString::setApplicationDomain("kscope2");
 	
 	// Create the "About" data
-	KAboutData about(QStringLiteral("kscope2"), i18n("KScope"),
+	KAboutData about(QStringLiteral("kscope2"), i18n("KScope2"),
 		QStringLiteral(VERSION),
-		i18n("KScope\nA source-editing environment for KDE, based on Cscope"),
+		i18n("KScope2\nA source-editing environment for KDE, based on Cscope"),
 		KAboutLicense::BSD_2_Clause,
 		i18n("(c) 2003-2007, Elad Lahav") + QLatin1Char('\n') +
 			i18n("(c) 2026, Mikhail Terekhov"),
@@ -83,7 +83,7 @@ int main(int argc, char *argv[])
 	QCommandLineParser parser;
 	about.setupCommandLine(&parser);
 	parser.addPositionalArgument(QStringLiteral("path"),
-		i18n("A cscope.out file to open in a temporary project, or a KScope "
+		i18n("A cscope.out file to open in a temporary project, or a KScope2 "
 			"project (a cscope.proj file or a project directory)"),
 		QStringLiteral("[path...]"));
 	parser.process(app);

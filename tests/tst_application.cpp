@@ -1050,7 +1050,7 @@ int countedRuns(const QString& sProgram)
  */
 QString configureFirst(const char* szTool)
 {
-	return QStringLiteral("Configure %1 first: Settings > Configure KScope > "
+	return QStringLiteral("Configure %1 first: Settings > Configure KScope2 > "
 		"Programmes.").arg(QLatin1String(szTool));
 }
 
@@ -2065,14 +2065,14 @@ void TestApplication::databaseBuild()
 	auto* pProgress = box.m_pWindow->findChild<ProgressDlg*>();
 	QVERIFY(pProgress != nullptr);
 	QCOMPARE(pProgress->labelText(),
-		QStringLiteral("Please wait while KScope builds the database"));
+		QStringLiteral("Please wait while KScope2 builds the database"));
 	QVERIFY(pProgress->findChildren<QPushButton*>().isEmpty());
 
 	// Stock cscope does not announce this phase (tst_frontends checks the
 	// signal with recorded output)
 	QVERIFY(QMetaObject::invokeMethod(box.m_pWindow, "slotBuildInvIndex"));
 	QCOMPARE(pProgress->labelText(), QStringLiteral(
-		"Please wait while KScope builds the inverted index"));
+		"Please wait while KScope2 builds the inverted index"));
 	QVERIFY(box.waitBuilt());
 	for (const char* szFile : {"cscope.out", "cscope.in.out", "cscope.po.out"}) {
 		QVERIFY2(QFile::exists(box.projDir() + '/' + QLatin1String(szFile)),
@@ -2330,7 +2330,7 @@ void TestApplication::queryDialog()
 		for (int i = 0; i < pDlg->m_pTypeCombo->count(); i++)
 			slTypes << pDlg->m_pTypeCombo->itemText(i);
 
-		QCOMPARE(pDlg->windowTitle(), QStringLiteral("KScope Query"));
+		QCOMPARE(pDlg->windowTitle(), QStringLiteral("KScope2 Query"));
 		QCOMPARE(slTypes, (QStringList{"References to", "Definition of",
 			"Functions called by", "Functions calling", "Find text",
 			"Find EGrep pattern", "Find file", "Files #including",
@@ -2695,7 +2695,7 @@ void TestApplication::classRefused()
 
 	CtagsTool::setClassData(false);
 	QCOMPARE(refused("class_parents", QStringLiteral("Queries about classes need "
-		"Universal Ctags. Select it in Settings > Configure KScope > "
+		"Universal Ctags. Select it in Settings > Configure KScope2 > "
 		"Programmes.")), QString());
 	CtagsTool::setClassData(true);
 
@@ -5755,7 +5755,7 @@ void TestApplication::makeProject()
 	MakeDlg* pDlg = box.makeWindow();
 	QVERIFY(pDlg != nullptr);
 	QVERIFY(!pDlg->isModal());
-	QVERIFY(pDlg->windowTitle().startsWith(QStringLiteral("KScope - Make")));
+	QVERIFY(pDlg->windowTitle().startsWith(QStringLiteral("KScope2 - Make")));
 	QCOMPARE(pDlg->getDir(), box.root());
 	QCOMPARE(pDlg->getCommand(), QStringLiteral("make"));
 	QVERIFY(!pDlg->m_pStopButton->isEnabled());
@@ -9911,7 +9911,7 @@ void TestApplication::incompatibleVersion()
 	answerMessageBox(&context, QMessageBox::Ok, &sText);
 	box.m_pWindow->openProject(box.projDir());
 	QCOMPARE(sText.simplified(), QStringLiteral("Your project is not compatible "
-		"with this version of KScope. Please re-create the project."));
+		"with this version of KScope2. Please re-create the project."));
 	QVERIFY(!box.action("project_close")->isEnabled());
 }
 

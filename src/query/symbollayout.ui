@@ -14,7 +14,7 @@
    </rect>
   </property>
   <property name="windowTitle">
-   <string>KScope Query</string>
+   <string>KScope2 Query</string>
   </property>
   <layout class="QVBoxLayout">
    <item>

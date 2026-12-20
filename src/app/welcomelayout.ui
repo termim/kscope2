@@ -20,9 +20,9 @@
    <item>
     <widget class="QTextBrowser" name="m_pBrowser">
      <property name="text">
-      <string>&lt;h1&gt;Welcome to KScope!&lt;/h1&gt;
+      <string>&lt;h1&gt;Welcome to KScope2!&lt;/h1&gt;
 
-If this is the first time you are running Kscope, please follow these steps (click on the links for detailed instructions):
+If this is the first time you are running KScope2, please follow these steps (click on the links for detailed instructions):
 &lt;p&gt;
 1. &lt;a href="help:/kscope/configuration.html#config-progs"&gt;Configure&lt;/a&gt; paths to the required back-end executables&lt;br&gt;
 2. &lt;a href="help:/kscope/projects.html#project-create"&gt;Create&lt;/a&gt; a new project&lt;br&gt;
@@ -32,7 +32,7 @@ If this is the first time you are running Kscope, please follow these steps (cli
 &lt;/p&gt;
 
 &lt;p&gt;
-For more information, please take a look at KScope's &lt;a href="help:/kscope"&gt;manual&lt;/a&gt;, or visit the KScope &lt;a href="https://github.com/termim/kscope2"&gt;website&lt;/a&gt;.
+For more information, please take a look at KScope2's &lt;a href="help:/kscope"&gt;manual&lt;/a&gt;, or visit the KScope2 &lt;a href="https://github.com/termim/kscope2"&gt;website&lt;/a&gt;.
 &lt;/p&gt;
 
 &lt;p&gt;

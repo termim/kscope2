@@ -17,7 +17,7 @@
    <string>Form4</string>
   </property>
   <property name="whatsThis" stdset="0">
-   <string>Determines whether KScope should automatically load the last project when started.</string>
+   <string>Determines whether KScope2 should automatically load the last project when started.</string>
   </property>
   <layout class="QVBoxLayout">
    <item>
@@ -124,7 +124,7 @@
    <item>
     <widget class="QCheckBox" name="m_pWarnModifiedOnDiskCheck">
      <property name="text">
-      <string>Warn When a File is Modified Outside KScope</string>
+      <string>Warn When a File is Modified Outside KScope2</string>
      </property>
      <property name="whatsThis" stdset="0">
       <string>If set, the user is prompted whenever the currently edited file is changed by an external programme.</string>
@@ -193,7 +193,7 @@
        </item>
        <item>
         <property name="text">
-         <string>KScope Only</string>
+         <string>KScope2 Only</string>
         </property>
        </item>
       </widget>

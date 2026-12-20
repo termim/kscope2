@@ -29,10 +29,10 @@ msgstr "Программа для изображений"
 #: rc.cpp:4
 #, kde-format
 msgid ""
-"Which program should open images? KScope remembers it; you can change it in "
+"Which program should open images? KScope2 remembers it; you can change it in "
 "the preferences."
 msgstr ""
-"Какой программой открывать изображения? KScope запомнит выбор; изменить его "
+"Какой программой открывать изображения? KScope2 запомнит выбор; изменить его "
 "можно в параметрах."
 
 #. i18n: file: src/app/imageviewerlayout.ui:71
@@ -99,9 +99,9 @@ msgstr "Добро пожаловать"
 #: rc.cpp:20
 #, kde-format
 msgid ""
-"<h1>Welcome to KScope!</h1>\n"
+"<h1>Welcome to KScope2!</h1>\n"
 "\n"
-"If this is the first time you are running Kscope, please follow these steps "
+"If this is the first time you are running KScope2, please follow these steps "
 "(click on the links for detailed instructions):\n"
 "<p>\n"
 "1. <a href=\"help:/kscope/configuration.html#config-progs\">Configure</a> "
@@ -116,8 +116,8 @@ msgid ""
 "</p>\n"
 "\n"
 "<p>\n"
-"For more information, please take a look at KScope's <a href=\"help:/"
-"kscope\">manual</a>, or visit the KScope <a href=\"https://github.com/termim/"
+"For more information, please take a look at KScope2's <a href=\"help:/"
+"kscope\">manual</a>, or visit the KScope2 <a href=\"https://github.com/termim/"
 "kscope2\">website</a>.\n"
 "</p>\n"
 "\n"
@@ -131,9 +131,9 @@ msgid ""
 "font>\n"
 "</p>"
 msgstr ""
-"<h1>Добро пожаловать в KScope!</h1>\n"
+"<h1>Добро пожаловать в KScope2!</h1>\n"
 "\n"
-"Если вы запускаете KScope впервые, выполните следующие шаги (подробные "
+"Если вы запускаете KScope2 впервые, выполните следующие шаги (подробные "
 "инструкции открываются по ссылкам):\n"
 "<p>\n"
 "1. <a href=\"help:/kscope/configuration.html#config-progs\">Укажите</a> пути "
@@ -149,8 +149,8 @@ msgstr ""
 "\n"
 "<p>\n"
 "Дополнительные сведения можно найти в <a href=\"help:/kscope\">руководстве</"
-"a> KScope или на <a href=\"https://github.com/termim/kscope2\">сайте</a> "
-"KScope.\n"
+"a> KScope2 или на <a href=\"https://github.com/termim/kscope2\">сайте</a> "
+"KScope2.\n"
 "</p>\n"
 "\n"
 "<p>\n"
@@ -359,10 +359,10 @@ msgstr "&Определить"
 #: rc.cpp:102
 #, kde-format
 msgid ""
-"Determines whether KScope should automatically load the last project when "
+"Determines whether KScope2 should automatically load the last project when "
 "started."
 msgstr ""
-"Определяет, должен ли KScope автоматически открывать последний проект при "
+"Определяет, должен ли KScope2 автоматически открывать последний проект при "
 "запуске."
 
 #. i18n: file: src/config/prefoptlayout.ui:31
@@ -444,8 +444,8 @@ msgstr ""
 #. i18n: file: src/config/prefoptlayout.ui:127
 #: rc.cpp:126
 #, kde-format
-msgid "Warn When a File is Modified Outside KScope"
-msgstr "Предупреждать об изменении файла вне KScope"
+msgid "Warn When a File is Modified Outside KScope2"
+msgstr "Предупреждать об изменении файла вне KScope2"
 
 #. i18n: file: src/config/prefoptlayout.ui:130
 #: rc.cpp:128
@@ -506,8 +506,8 @@ msgstr "Встроенное"
 #. i18n: file: src/config/prefoptlayout.ui:196
 #: rc.cpp:144
 #, kde-format
-msgid "KScope Only"
-msgstr "Только KScope"
+msgid "KScope2 Only"
+msgstr "Только KScope2"
 
 #. i18n: file: src/config/prefoptlayout.ui:208
 #: rc.cpp:146
@@ -542,8 +542,8 @@ msgstr "Глобальные закладки"
 #. i18n: file: src/make/makelayout.ui:17
 #: rc.cpp:158
 #, kde-format
-msgid "KScope - Make"
-msgstr "KScope — Make"
+msgid "KScope2 - Make"
+msgstr "KScope2 — Make"
 
 #. i18n: file: src/make/makelayout.ui:25
 #: rc.cpp:160
@@ -720,12 +720,12 @@ msgstr "Имя"
 #, kde-format
 msgid ""
 "The path to hold this project.\n"
-"KScope will create a directory with the given name under this project, and "
+"KScope2 will create a directory with the given name under this project, and "
 "populate it with the project configuration and database files.\n"
 "This does not need to be the path in which the source files reside."
 msgstr ""
 "Путь для размещения проекта.\n"
-"KScope создаст в нём каталог с указанным именем и поместит туда файлы "
+"KScope2 создаст в нём каталог с указанным именем и поместит туда файлы "
 "конфигурации проекта и базы данных.\n"
 "Это не обязательно путь, где находятся исходные файлы."
 
@@ -781,9 +781,9 @@ msgstr "Этот проект"
 #: rc.cpp:236
 #, kde-format
 msgid ""
-"KScope uses these filters to locate source files to include in this project."
+"KScope2 uses these filters to locate source files to include in this project."
 msgstr ""
-"KScope использует эти фильтры для поиска исходных файлов, включаемых в "
+"KScope2 использует эти фильтры для поиска исходных файлов, включаемых в "
 "проект."
 
 #. i18n: file: src/project/newprojectlayout.ui:172
@@ -1292,8 +1292,8 @@ msgstr "Обратный поиск"
 #. i18n: file: src/query/symbollayout.ui:17
 #: rc.cpp:428
 #, kde-format
-msgid "KScope Query"
-msgstr "Запрос KScope"
+msgid "KScope2 Query"
+msgstr "Запрос KScope2"
 
 #. i18n: file: src/query/symbollayout.ui:35
 #: rc.cpp:430 src/editor/ctagslist.cpp:97
@@ -1565,10 +1565,10 @@ msgstr "Среда редактирования исходного кода бо
 #, kde-format
 msgctxt "AppStream description"
 msgid ""
-"KScope is a source-editing environment for C and C-style languages. It "
+"KScope2 is a source-editing environment for C and C-style languages. It "
 "combines the Kate editor component with Cscope, Ctags and Graphviz."
 msgstr ""
-"KScope — среда редактирования исходного кода на C и C-подобных языках. Она "
+"KScope2 — среда редактирования исходного кода на C и C-подобных языках. Она "
 "объединяет компонент редактора Kate с Cscope, Ctags и Graphviz."
 
 #. i18n: file: src/io.github.termim.kscope2.metainfo.xml
@@ -1621,8 +1621,8 @@ msgstr ""
 
 #: src/app/handbookdlg.cpp:73 src/app/kscope.cpp:1772
 #, kde-format
-msgid "KScope Handbook"
-msgstr "Руководство KScope"
+msgid "KScope2 Handbook"
+msgstr "Руководство KScope2"
 
 #: src/app/handbookdlg.cpp:77
 #, kde-format
@@ -1660,8 +1660,8 @@ msgstr " Строка: н/д Столбец: н/д "
 #: src/calltree/graphwidget.cpp:1076 src/main.cpp:55
 #: src/project/newprojectdlg.cpp:223 src/project/newprojectdlg.cpp:228
 #, kde-format
-msgid "KScope"
-msgstr "KScope"
+msgid "KScope2"
+msgstr "KScope2"
 
 #: src/app/kscope.cpp:533
 #, kde-format
@@ -1690,8 +1690,8 @@ msgstr "Открыть Cscope.out"
 
 #: src/app/kscope.cpp:944
 #, kde-format
-msgid "Please wait while KScope builds the database"
-msgstr "Подождите, KScope строит базу данных"
+msgid "Please wait while KScope2 builds the database"
+msgstr "Подождите, KScope2 строит базу данных"
 
 #: src/app/kscope.cpp:1487
 #, kde-format
@@ -1701,11 +1701,11 @@ msgstr "Проверка установки Cscope..."
 #: src/app/kscope.cpp:1773
 #, kde-format
 msgid ""
-"The KScope handbook is not installed.\n"
+"The KScope2 handbook is not installed.\n"
 "It is searched for as doc/kscope2/handbook/index.md in:\n"
 "%1"
 msgstr ""
-"Руководство KScope не установлено.\n"
+"Руководство KScope2 не установлено.\n"
 "Оно ищется как doc/kscope2/handbook/index.md в:\n"
 "%1"
 
@@ -1716,27 +1716,27 @@ msgstr "Проверка установки Cscope... Готово"
 
 #: src/app/kscope.cpp:1862
 #, kde-format
-msgid "Configure Cscope first: Settings > Configure KScope > Programmes."
-msgstr "Сначала настройте Cscope: Настройка > Настроить KScope > Программы."
+msgid "Configure Cscope first: Settings > Configure KScope2 > Programmes."
+msgstr "Сначала настройте Cscope: Настройка > Настроить KScope2 > Программы."
 
 #: src/app/kscope.cpp:1868 src/app/kscope.cpp:1896
 #, kde-format
-msgid "Configure Ctags first: Settings > Configure KScope > Programmes."
-msgstr "Сначала настройте Ctags: Настройка > Настроить KScope > Программы."
+msgid "Configure Ctags first: Settings > Configure KScope2 > Programmes."
+msgstr "Сначала настройте Ctags: Настройка > Настроить KScope2 > Программы."
 
 #: src/app/kscope.cpp:1874
 #, kde-format
-msgid "Configure Dot first: Settings > Configure KScope > Programmes."
-msgstr "Сначала настройте Dot: Настройка > Настроить KScope > Программы."
+msgid "Configure Dot first: Settings > Configure KScope2 > Programmes."
+msgstr "Сначала настройте Dot: Настройка > Настроить KScope2 > Программы."
 
 #: src/app/kscope.cpp:1901
 #, kde-format
 msgid ""
 "Queries about classes need Universal Ctags. Select it in Settings > "
-"Configure KScope > Programmes."
+"Configure KScope2 > Programmes."
 msgstr ""
 "Для запросов о классах нужен Universal Ctags. Выберите его: Настройка > "
-"Настроить KScope > Программы."
+"Настроить KScope2 > Программы."
 
 #: src/app/kscope.cpp:1906
 #, kde-format
@@ -1793,8 +1793,8 @@ msgstr "Перестроение базы данных перекрёстных 
 
 #: src/app/kscope.cpp:2702
 #, kde-format
-msgid "Please wait while KScope builds the inverted index"
-msgstr "Подождите, KScope строит инвертированный индекс"
+msgid "Please wait while KScope2 builds the inverted index"
+msgstr "Подождите, KScope2 строит инвертированный индекс"
 
 #: src/app/kscope.cpp:2708
 #, kde-format
@@ -2774,10 +2774,10 @@ msgstr "Нет ошибки"
 #: src/main.cpp:57
 #, kde-format
 msgid ""
-"KScope\n"
+"KScope2\n"
 "A source-editing environment for KDE, based on Cscope"
 msgstr ""
-"KScope\n"
+"KScope2\n"
 "Среда редактирования исходного кода для KDE на основе Cscope"
 
 #: src/main.cpp:59
@@ -2845,10 +2845,10 @@ msgstr ""
 #: src/main.cpp:86
 #, kde-format
 msgid ""
-"A cscope.out file to open in a temporary project, or a KScope project (a "
+"A cscope.out file to open in a temporary project, or a KScope2 project (a "
 "cscope.proj file or a project directory)"
 msgstr ""
-"Файл cscope.out, открываемый во временном проекте, или проект KScope (файл "
+"Файл cscope.out, открываемый во временном проекте, или проект KScope2 (файл "
 "cscope.proj или каталог проекта)"
 
 #: src/make/makedlg.cpp:154
@@ -2987,11 +2987,11 @@ msgstr ""
 #, kde-format
 msgid ""
 "The directory %1 already contains a project, but its project file "
-"(cscope.proj) is damaged or not compatible with this version of KScope.\n"
+"(cscope.proj) is damaged or not compatible with this version of KScope2.\n"
 "Would you like to repair or re-create it?"
 msgstr ""
 "Каталог %1 уже содержит проект, но его файл проекта (cscope.proj) повреждён "
-"или несовместим с этой версией KScope.\n"
+"или несовместим с этой версией KScope2.\n"
 "Исправить или создать его заново?"
 
 #: src/project/newprojectdlg.cpp:232
@@ -3035,10 +3035,10 @@ msgstr "Каталог проекта не существует"
 #: src/project/project.cpp:148
 #, kde-format
 msgid ""
-"Your project is not compatible with this version of KScope.\n"
+"Your project is not compatible with this version of KScope2.\n"
 "Please re-create the project."
 msgstr ""
-"Ваш проект несовместим с этой версией KScope.\n"
+"Ваш проект несовместим с этой версией KScope2.\n"
 "Создайте проект заново."
 
 #: src/project/project.cpp:160

@@ -529,7 +529,7 @@ void KScope::slotCreateProject()
 	
 	// Prompt the user to close any active projects
 	if (m_pProjMgr->curProject()) {
-		if (QMessageBox::question(this, i18n("KScope"),
+		if (QMessageBox::question(this, i18n("KScope2"),
 			i18n("The current project needs to be closed before a new one is"
 			" created.\nWould you like to close it now?")) != 
 			QMessageBox::Yes) {
@@ -569,7 +569,7 @@ void KScope::slotCreateProject()
 		}
 
 		qCDebug(lcApp) << "project not created, back to the dialog";
-		QMessageBox::critical(this, i18n("KScope"), sError);
+		QMessageBox::critical(this, i18n("KScope2"), sError);
 	}
 }
 
@@ -615,7 +615,7 @@ void KScope::slotProjectFiles()
 
 	// Cannot update the file list of a temporary project
 	if (pProj->isTemporary()) {
-		QMessageBox::critical(this, i18n("KScope"), i18n("The Add/Remove Files dialogue is not "
+		QMessageBox::critical(this, i18n("KScope2"), i18n("The Add/Remove Files dialogue is not "
 				"available for temporary projects."));
 		return;
 	}
@@ -652,7 +652,7 @@ void KScope::slotProjectProps()
 
 	// No properties for a temporary project
 	if (pProj->isTemporary()) {
-		QMessageBox::critical(this, i18n("KScope"), i18n("The Project Properties dialogue is not "
+		QMessageBox::critical(this, i18n("KScope2"), i18n("The Project Properties dialogue is not "
 			"available for temporary projects."));
 		return;
 	}
@@ -941,8 +941,8 @@ void KScope::buildDB()
 		return;
 	
 	if (!pProj->dbExists()) {
-		m_pProgressDlg = new ProgressDlg(i18n("KScope"), i18n("Please wait "
-			"while KScope builds the database"), this);
+		m_pProgressDlg = new ProgressDlg(i18n("KScope2"), i18n("Please wait "
+			"while KScope2 builds the database"), this);
 		m_pProgressDlg->setValue(0);
 	}
 	
@@ -1161,7 +1161,7 @@ void KScope::openProject(const QString& sDir)
 	sProjDir = QDir::cleanPath(sDir);
 	if (!m_pProjMgr->open(sProjDir, &sError)) {
 		if (!sError.isEmpty())
-			QMessageBox::critical(this, i18n("KScope"), sError);
+			QMessageBox::critical(this, i18n("KScope2"), sError);
 		return;
 	}
 	
@@ -1264,7 +1264,7 @@ bool KScope::openCscopeOut(const QString& sFilePath)
 	// failure)
 	if (!m_pProjMgr->openCscopeOut(sFilePath, &sError)) {
 		if (!sError.isEmpty())
-			QMessageBox::critical(this, i18n("KScope"), sError);
+			QMessageBox::critical(this, i18n("KScope2"), sError);
 		return false;
 	}
 	
@@ -1769,8 +1769,8 @@ bool KScope::showHandbook(QWidget* pParent)
 
 	QString sIndex = HandbookDlg::locateIndex();
 	if (sIndex.isEmpty()) {
-		QMessageBox::warning(pParent, i18n("KScope Handbook"),
-			i18n("The KScope handbook is not installed.\nIt is searched for as "
+		QMessageBox::warning(pParent, i18n("KScope2 Handbook"),
+			i18n("The KScope2 handbook is not installed.\nIt is searched for as "
 				"doc/kscope2/handbook/index.md in:\n%1",
 				DataFiles::directories().join(QLatin1Char('\n'))));
 		return false;
@@ -1859,24 +1859,24 @@ void KScope::slotToolUnavailable(BaseTool::Kind kind)
 
 	switch (kind) {
 	case BaseTool::Cscope:
-		sMsg = i18n("Configure Cscope first: Settings > Configure KScope > "
+		sMsg = i18n("Configure Cscope first: Settings > Configure KScope2 > "
 			"Programmes.");
 		break;
 
 	case BaseTool::Ctags:
 		m_bCtagsReported = true;
-		sMsg = i18n("Configure Ctags first: Settings > Configure KScope > "
+		sMsg = i18n("Configure Ctags first: Settings > Configure KScope2 > "
 			"Programmes.");
 		break;
 
 	case BaseTool::Dot:
 		m_bDotReported = true;
-		sMsg = i18n("Configure Dot first: Settings > Configure KScope > "
+		sMsg = i18n("Configure Dot first: Settings > Configure KScope2 > "
 			"Programmes.");
 		break;
 	}
 
-	QMessageBox::warning(this, i18n("KScope"), sMsg);
+	QMessageBox::warning(this, i18n("KScope2"), sMsg);
 }
 
 /**
@@ -1893,13 +1893,13 @@ void KScope::slotClassDataNotReady(ClassIndex::Status status)
 		return;
 
 	case ClassIndex::NoCtags:
-		sMsg = i18n("Configure Ctags first: Settings > Configure KScope > "
+		sMsg = i18n("Configure Ctags first: Settings > Configure KScope2 > "
 			"Programmes.");
 		break;
 
 	case ClassIndex::OldCtags:
 		sMsg = i18n("Queries about classes need Universal Ctags. Select it in "
-			"Settings > Configure KScope > Programmes.");
+			"Settings > Configure KScope2 > Programmes.");
 		break;
 
 	case ClassIndex::NoData:
@@ -1919,7 +1919,7 @@ void KScope::slotClassDataNotReady(ClassIndex::Status status)
 	}
 
 	qCDebug(lcApp) << "class query refused:" << status;
-	QMessageBox::warning(this, i18n("KScope"), sMsg);
+	QMessageBox::warning(this, i18n("KScope2"), sMsg);
 }
 
 /**
@@ -2222,7 +2222,7 @@ EditorPage* KScope::createEditorPage()
 		// Tell the user once; the reason is logged by the editor manager
 		if (!m_bEditorErrorShown) {
 			m_bEditorErrorShown = true;
-			QMessageBox::critical(this, i18n("KScope"),
+			QMessageBox::critical(this, i18n("KScope2"),
 				i18n("Files cannot be opened: no text editor component "
 				"is available.\nPlease check the KTextEditor (Kate) "
 				"installation."));
@@ -2494,7 +2494,7 @@ void KScope::slotOpenFileOrImage(const QString& sPath)
 void KScope::slotShowImage(const QString& sPath)
 {
 	if (!showImage(sPath)) {
-		QMessageBox::critical(this, i18n("KScope"),
+		QMessageBox::critical(this, i18n("KScope2"),
 			i18n("The image cannot be shown: %1", sPath));
 	}
 }
@@ -2527,7 +2527,7 @@ void KScope::slotOpenImageProgram(const QString& sPath)
 		}
 
 		qCWarning(lcApp) << "cannot start the image program:" << sProgram;
-		QMessageBox::critical(this, i18n("KScope"),
+		QMessageBox::critical(this, i18n("KScope2"),
 			i18n("Cannot start the program %1.", sProgram));
 		bAsk = true;
 	}
@@ -2544,7 +2544,7 @@ void KScope::slotOpenFolder(const QString& sPath)
 	qCDebug(lcApp) << "opening folder" << sDir;
 	if (!QDesktopServices::openUrl(QUrl::fromLocalFile(sDir))) {
 		qCWarning(lcApp) << "cannot open folder" << sDir;
-		QMessageBox::warning(this, i18n("KScope"),
+		QMessageBox::warning(this, i18n("KScope2"),
 			i18n("Cannot open the folder %1.", sDir));
 	}
 }
@@ -2699,7 +2699,7 @@ void KScope::slotBuildProgress(int nFiles, int nTotal)
 void KScope::slotBuildInvIndex()
 {
 	if (m_pProgressDlg) {
-		m_pProgressDlg->setLabelText(i18n("Please wait while KScope builds the "
+		m_pProgressDlg->setLabelText(i18n("Please wait while KScope2 builds the "
 			"inverted index"));
 		m_pProgressDlg->setIdle();
 		return;
@@ -2807,7 +2807,7 @@ void KScope::slotBuildAborted()
 		m_pProgressDlg = nullptr;
 	
 		// Display a failure message
-		QMessageBox::critical(this, i18n("KScope"), i18n("The database could not be built.\n"
+		QMessageBox::critical(this, i18n("KScope2"), i18n("The database could not be built.\n"
 			"Cross-reference information will not be available for this "
 			"project.\n"
 			"Please ensure that the Cscope parameters were correctly "
@@ -3229,7 +3229,7 @@ bool KScope::removeMissing(QStringList& slMissing, QWidget* pParent)
 	}
 	
 	// The project may be closed while the question is open
-	if (QMessageBox::question(pParent, i18n("KScope"), sText,
+	if (QMessageBox::question(pParent, i18n("KScope2"), sText,
 		QMessageBox::Yes | QMessageBox::No, QMessageBox::No) !=
 		QMessageBox::Yes || m_pProjMgr->curProject() != pProj) {
 		return false;
@@ -3237,7 +3237,7 @@ bool KScope::removeMissing(QStringList& slMissing, QWidget* pParent)
 	
 	if (!static_cast<Project*>(pProj)->updateFileList(slRemove, {})) {
 		qCWarning(lcApp) << "cannot remove missing files";
-		QMessageBox::critical(pParent, i18n("KScope"),
+		QMessageBox::critical(pParent, i18n("KScope2"),
 			i18n("Failed to write the file list."));
 		return false;
 	}
@@ -3268,7 +3268,7 @@ bool KScope::addNew(QStringList& slNew, QWidget* pParent)
 	
 	if (!static_cast<Project*>(pProj)->updateFileList({}, slNew)) {
 		qCWarning(lcApp) << "cannot add new files";
-		QMessageBox::critical(pParent, i18n("KScope"),
+		QMessageBox::critical(pParent, i18n("KScope2"),
 			i18n("Failed to write the file list."));
 		return false;
 	}
@@ -3297,13 +3297,13 @@ void KScope::slotFileSaved(const QString& sPath, bool bIsNew)
 	
 	// Prompt the user to add this file to the current project
 	if (bIsNew && !pProj->isTemporary()) {
-		if (QMessageBox::question(this, i18n("KScope"),
+		if (QMessageBox::question(this, i18n("KScope2"),
 			i18n("Whould you like to add this file to the active project?")) == 
 				  QMessageBox::Yes) {
 			
 			// Add the path to the 'cscope.files' file
 			if (!static_cast<Project*>(pProj)->addFile(sPath)) {
-				QMessageBox::critical(this, i18n("KScope"), i18n("Failed to write the file list."));
+				QMessageBox::critical(this, i18n("KScope2"), i18n("Failed to write the file list."));
 				return;
 			}
 			
@@ -3379,7 +3379,7 @@ void KScope::slotUpdateDirectory(const QString& sDir)
 	
 	if (!pProj->loadFileList(&files)) {
 		qCWarning(lcApp) << "cannot read the file list of" << pProj->getPath();
-		QMessageBox::critical(this, i18n("KScope"),
+		QMessageBox::critical(this, i18n("KScope2"),
 			i18n("Failed to read the file list."));
 		return;
 	}
@@ -3458,7 +3458,7 @@ void KScope::dirScanDone(const QString& sDir)
 	qCDebug(lcApp) << "directory compared: missing" << slMissing.count()
 		<< "new" << slNew.count();
 	if (slMissing.isEmpty() && slNew.isEmpty()) {
-		QMessageBox::information(this, i18n("KScope"),
+		QMessageBox::information(this, i18n("KScope2"),
 			i18n("No new or missing files"));
 		return;
 	}
@@ -3493,7 +3493,7 @@ void KScope::dirScanDone(const QString& sDir)
 	
 	if (!static_cast<Project*>(pProj)->updateFileList(slMissing, slNew)) {
 		qCWarning(lcApp) << "cannot update the file list from" << sDir;
-		QMessageBox::critical(this, i18n("KScope"),
+		QMessageBox::critical(this, i18n("KScope2"),
 			i18n("Failed to write the file list."));
 		return;
 	}

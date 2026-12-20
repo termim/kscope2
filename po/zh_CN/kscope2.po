@@ -31,9 +31,9 @@ msgstr "图像程序"
 #: rc.cpp:4
 #, kde-format
 msgid ""
-"Which program should open images? KScope remembers it; you can change it in "
+"Which program should open images? KScope2 remembers it; you can change it in "
 "the preferences."
-msgstr "用哪个程序打开图像？KScope 会记住它；您可以在首选项中更改。"
+msgstr "用哪个程序打开图像？KScope2 会记住它；您可以在首选项中更改。"
 
 #. i18n: file: src/app/imageviewerlayout.ui:71
 #. i18n: file: src/project/autocompletionlayout.ui:170
@@ -99,9 +99,9 @@ msgstr "欢迎"
 #: rc.cpp:20
 #, kde-format
 msgid ""
-"<h1>Welcome to KScope!</h1>\n"
+"<h1>Welcome to KScope2!</h1>\n"
 "\n"
-"If this is the first time you are running Kscope, please follow these steps "
+"If this is the first time you are running KScope2, please follow these steps "
 "(click on the links for detailed instructions):\n"
 "<p>\n"
 "1. <a href=\"help:/kscope/configuration.html#config-progs\">Configure</a> "
@@ -116,8 +116,8 @@ msgid ""
 "</p>\n"
 "\n"
 "<p>\n"
-"For more information, please take a look at KScope's <a href=\"help:/"
-"kscope\">manual</a>, or visit the KScope <a href=\"https://github.com/termim/"
+"For more information, please take a look at KScope2's <a href=\"help:/"
+"kscope\">manual</a>, or visit the KScope2 <a href=\"https://github.com/termim/"
 "kscope2\">website</a>.\n"
 "</p>\n"
 "\n"
@@ -131,9 +131,9 @@ msgid ""
 "font>\n"
 "</p>"
 msgstr ""
-"<h1>欢迎使用 KScope!</h1>\n"
+"<h1>欢迎使用 KScope2!</h1>\n"
 "\n"
-"如果这是您第一次使用KScope，请按照下面的步骤做(点击连接可以获取更详细 的指"
+"如果这是您第一次使用KScope2，请按照下面的步骤做(点击连接可以获取更详细 的指"
 "示)：\n"
 "<p>\n"
 "1. <a href=\"help:/kscope/configuration.html#config-progs\">配置</a> 必要的后"
@@ -148,12 +148,12 @@ msgstr ""
 "</p>\n"
 "\n"
 "<p>\n"
-"请查看KScope<a href=\"help:/kscope\">手册</a>, 或访问KScope <a "
+"请查看KScope2<a href=\"help:/kscope\">手册</a>, 或访问KScope2 <a "
 "href=\"https://github.com/termim/kscope2\">网站</a>以获取更多信息.\n"
 "</p>\n"
 "\n"
 "<p>\n"
-"请尽情享受KScope吧!\n"
+"请尽情享受KScope2吧!\n"
 "</p>\n"
 "\n"
 "<p>\n"
@@ -356,9 +356,9 @@ msgstr "猜测(&U)"
 #: rc.cpp:102
 #, kde-format
 msgid ""
-"Determines whether KScope should automatically load the last project when "
+"Determines whether KScope2 should automatically load the last project when "
 "started."
-msgstr "决定当KScope启动时，是否自动载入上次的工程。"
+msgstr "决定当KScope2启动时，是否自动载入上次的工程。"
 
 #. i18n: file: src/config/prefoptlayout.ui:31
 #: rc.cpp:104
@@ -431,8 +431,8 @@ msgstr "如果设置了此选项，在查询页中将会使用查询类型的别
 #. i18n: file: src/config/prefoptlayout.ui:127
 #: rc.cpp:126
 #, kde-format
-msgid "Warn When a File is Modified Outside KScope"
-msgstr "当文件在KScope外面被修改时发出警告"
+msgid "Warn When a File is Modified Outside KScope2"
+msgstr "当文件在KScope2外面被修改时发出警告"
 
 #. i18n: file: src/config/prefoptlayout.ui:130
 #: rc.cpp:128
@@ -491,8 +491,8 @@ msgstr "嵌入"
 #. i18n: file: src/config/prefoptlayout.ui:196
 #: rc.cpp:144
 #, kde-format
-msgid "KScope Only"
-msgstr "仅KScope"
+msgid "KScope2 Only"
+msgstr "仅KScope2"
 
 #. i18n: file: src/config/prefoptlayout.ui:208
 #: rc.cpp:146
@@ -527,8 +527,8 @@ msgstr "全局书签"
 #. i18n: file: src/make/makelayout.ui:17
 #: rc.cpp:158
 #, kde-format
-msgid "KScope - Make"
-msgstr "KScope - Make"
+msgid "KScope2 - Make"
+msgstr "KScope2 - Make"
 
 #. i18n: file: src/make/makelayout.ui:25
 #: rc.cpp:160
@@ -704,12 +704,12 @@ msgstr "名称"
 #, kde-format
 msgid ""
 "The path to hold this project.\n"
-"KScope will create a directory with the given name under this project, and "
+"KScope2 will create a directory with the given name under this project, and "
 "populate it with the project configuration and database files.\n"
 "This does not need to be the path in which the source files reside."
 msgstr ""
 "存放此工程的路径。\n"
-"KScope将在此工程下创建一个以工程名称命名的目录，并将工程配置和数据库 文件保存"
+"KScope2将在此工程下创建一个以工程名称命名的目录，并将工程配置和数据库 文件保存"
 "在里面。\n"
 "此路径不需要和项目源文件所在的目录路径相同。"
 
@@ -764,8 +764,8 @@ msgstr "此工程"
 #: rc.cpp:236
 #, kde-format
 msgid ""
-"KScope uses these filters to locate source files to include in this project."
-msgstr "KScope使用这些过滤器来定位包含在此工程中的源文件。"
+"KScope2 uses these filters to locate source files to include in this project."
+msgstr "KScope2使用这些过滤器来定位包含在此工程中的源文件。"
 
 #. i18n: file: src/project/newprojectlayout.ui:172
 #: rc.cpp:238
@@ -1269,8 +1269,8 @@ msgstr "反转查找"
 #. i18n: file: src/query/symbollayout.ui:17
 #: rc.cpp:428
 #, kde-format
-msgid "KScope Query"
-msgstr "KScope查询"
+msgid "KScope2 Query"
+msgstr "KScope2查询"
 
 #. i18n: file: src/query/symbollayout.ui:35
 #: rc.cpp:430 src/editor/ctagslist.cpp:97
@@ -1541,10 +1541,10 @@ msgstr "面向大型 C 工程的源代码编辑环境"
 #, kde-format
 msgctxt "AppStream description"
 msgid ""
-"KScope is a source-editing environment for C and C-style languages. It "
+"KScope2 is a source-editing environment for C and C-style languages. It "
 "combines the Kate editor component with Cscope, Ctags and Graphviz."
 msgstr ""
-"KScope 是一个面向 C 及类 C 语言的源代码编辑环境。它将 Kate 编辑器组件与 "
+"KScope2 是一个面向 C 及类 C 语言的源代码编辑环境。它将 Kate 编辑器组件与 "
 "Cscope、Ctags 和 Graphviz 结合在一起。"
 
 #. i18n: file: src/io.github.termim.kscope2.metainfo.xml
@@ -1596,8 +1596,8 @@ msgstr "带有符号列表、书签、定位历史和自动补全的编辑器"
 
 #: src/app/handbookdlg.cpp:73 src/app/kscope.cpp:1772
 #, kde-format
-msgid "KScope Handbook"
-msgstr "KScope 手册"
+msgid "KScope2 Handbook"
+msgstr "KScope2 手册"
 
 #: src/app/handbookdlg.cpp:77
 #, kde-format
@@ -1635,8 +1635,8 @@ msgstr "行: N/A 列: N/A "
 #: src/calltree/graphwidget.cpp:1076 src/main.cpp:55
 #: src/project/newprojectdlg.cpp:223 src/project/newprojectdlg.cpp:228
 #, kde-format
-msgid "KScope"
-msgstr "KScope"
+msgid "KScope2"
+msgstr "KScope2"
 
 #: src/app/kscope.cpp:533
 #, kde-format
@@ -1665,8 +1665,8 @@ msgstr "打开 Cscope.out"
 
 #: src/app/kscope.cpp:944
 #, kde-format
-msgid "Please wait while KScope builds the database"
-msgstr "KScope正在建立数据库，请等待"
+msgid "Please wait while KScope2 builds the database"
+msgstr "KScope2正在建立数据库，请等待"
 
 #: src/app/kscope.cpp:1487
 #, kde-format
@@ -1676,11 +1676,11 @@ msgstr "正在验证Cscope安装..."
 #: src/app/kscope.cpp:1773
 #, kde-format
 msgid ""
-"The KScope handbook is not installed.\n"
+"The KScope2 handbook is not installed.\n"
 "It is searched for as doc/kscope2/handbook/index.md in:\n"
 "%1"
 msgstr ""
-"KScope 手册未安装。\n"
+"KScope2 手册未安装。\n"
 "在以下位置查找 doc/kscope2/handbook/index.md：\n"
 "%1"
 
@@ -1691,26 +1691,26 @@ msgstr "正在验证Cscope安装...完成"
 
 #: src/app/kscope.cpp:1862
 #, kde-format
-msgid "Configure Cscope first: Settings > Configure KScope > Programmes."
-msgstr "请先配置 Cscope：设置 > 配置 KScope > 程序。"
+msgid "Configure Cscope first: Settings > Configure KScope2 > Programmes."
+msgstr "请先配置 Cscope：设置 > 配置 KScope2 > 程序。"
 
 #: src/app/kscope.cpp:1868 src/app/kscope.cpp:1896
 #, kde-format
-msgid "Configure Ctags first: Settings > Configure KScope > Programmes."
-msgstr "请先配置 Ctags：设置 > 配置 KScope > 程序。"
+msgid "Configure Ctags first: Settings > Configure KScope2 > Programmes."
+msgstr "请先配置 Ctags：设置 > 配置 KScope2 > 程序。"
 
 #: src/app/kscope.cpp:1874
 #, kde-format
-msgid "Configure Dot first: Settings > Configure KScope > Programmes."
-msgstr "请先配置 Dot：设置 > 配置 KScope > 程序。"
+msgid "Configure Dot first: Settings > Configure KScope2 > Programmes."
+msgstr "请先配置 Dot：设置 > 配置 KScope2 > 程序。"
 
 #: src/app/kscope.cpp:1901
 #, kde-format
 msgid ""
 "Queries about classes need Universal Ctags. Select it in Settings > "
-"Configure KScope > Programmes."
+"Configure KScope2 > Programmes."
 msgstr ""
-"有关类的查询需要 Universal Ctags。请在 设置 > 配置 KScope > 程序 中选择它。"
+"有关类的查询需要 Universal Ctags。请在 设置 > 配置 KScope2 > 程序 中选择它。"
 
 #: src/app/kscope.cpp:1906
 #, kde-format
@@ -1765,8 +1765,8 @@ msgstr "正在重建交叉引用数据库..."
 
 #: src/app/kscope.cpp:2702
 #, kde-format
-msgid "Please wait while KScope builds the inverted index"
-msgstr "KScope正在建立反向索引，请等待"
+msgid "Please wait while KScope2 builds the inverted index"
+msgstr "KScope2正在建立反向索引，请等待"
 
 #: src/app/kscope.cpp:2708
 #, kde-format
@@ -2731,10 +2731,10 @@ msgstr "无错误"
 #: src/main.cpp:57
 #, kde-format
 msgid ""
-"KScope\n"
+"KScope2\n"
 "A source-editing environment for KDE, based on Cscope"
 msgstr ""
-"KScope\n"
+"KScope2\n"
 "基于 Cscope 的 KDE 源代码编辑环境"
 
 #: src/main.cpp:59
@@ -2802,10 +2802,10 @@ msgstr "royqh1979@gmail.com"
 #: src/main.cpp:86
 #, kde-format
 msgid ""
-"A cscope.out file to open in a temporary project, or a KScope project (a "
+"A cscope.out file to open in a temporary project, or a KScope2 project (a "
 "cscope.proj file or a project directory)"
 msgstr ""
-"要在临时工程中打开的 cscope.out 文件，或 KScope 工程（cscope.proj 文件或工程"
+"要在临时工程中打开的 cscope.out 文件，或 KScope2 工程（cscope.proj 文件或工程"
 "目录）"
 
 #: src/make/makedlg.cpp:154
@@ -2938,11 +2938,11 @@ msgstr ""
 #, kde-format
 msgid ""
 "The directory %1 already contains a project, but its project file "
-"(cscope.proj) is damaged or not compatible with this version of KScope.\n"
+"(cscope.proj) is damaged or not compatible with this version of KScope2.\n"
 "Would you like to repair or re-create it?"
 msgstr ""
 "目录 %1 中已经有一个工程，但它的工程文件 (cscope.proj) 已损坏，或与此版本的 "
-"KScope 不兼容。\n"
+"KScope2 不兼容。\n"
 "您想要修复还是重新创建它？"
 
 #: src/project/newprojectdlg.cpp:232
@@ -2985,9 +2985,9 @@ msgstr "工程目录不存在"
 #: src/project/project.cpp:148
 #, kde-format
 msgid ""
-"Your project is not compatible with this version of KScope.\n"
+"Your project is not compatible with this version of KScope2.\n"
 "Please re-create the project."
-msgstr "此版本的KScope不兼容您的工程。请重新创建此工程。"
+msgstr "此版本的KScope2不兼容您的工程。请重新创建此工程。"
 
 #: src/project/project.cpp:160
 #, kde-format

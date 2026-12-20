@@ -674,7 +674,7 @@ void TestCallTree::prefDialog()
 
 void TestCallTree::progressDlg()
 {
-	ProgressDlg p(QStringLiteral("KScope"), QStringLiteral("text"));
+	ProgressDlg p(QStringLiteral("KScope2"), QStringLiteral("text"));
 	p.setValue(0);
 	QCOMPARE(p.maximum(), 0);
 	p.setValue(40);
@@ -685,7 +685,7 @@ void TestCallTree::progressDlg()
 
 	QVERIFY(p.findChildren<QPushButton*>().isEmpty());
 	QCOMPARE(p.labelText(), QStringLiteral("text"));
-	QCOMPARE(p.windowTitle(), QStringLiteral("KScope"));
+	QCOMPARE(p.windowTitle(), QStringLiteral("KScope2"));
 }
 
 /**

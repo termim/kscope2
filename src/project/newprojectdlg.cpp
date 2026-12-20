@@ -220,14 +220,14 @@ bool NewProjectDlg::askExisting()
 {
 	if (ProjectManager::canOpen(m_sExistingProj)) {
 		m_existingAction = OpenExisting;
-		return QMessageBox::question(this, i18n("KScope"), i18n("The directory "
+		return QMessageBox::question(this, i18n("KScope2"), i18n("The directory "
 			"%1 already contains a project.\nWould you like to open this "
 			"project instead?", m_sExistingProj)) == QMessageBox::Yes;
 	}
 	
-	QMessageBox box(QMessageBox::Warning, i18n("KScope"), i18n("The directory "
+	QMessageBox box(QMessageBox::Warning, i18n("KScope2"), i18n("The directory "
 		"%1 already contains a project, but its project file (cscope.proj) is "
-		"damaged or not compatible with this version of KScope.\nWould you like "
+		"damaged or not compatible with this version of KScope2.\nWould you like "
 		"to repair or re-create it?", m_sExistingProj), QMessageBox::Cancel, this);
 	box.setInformativeText(i18n("Repair keeps the settings found in the file, and "
 		"takes only missing ones from the New Project dialogue. Re-create takes "
