@@ -26,6 +26,7 @@
  ***************************************************************************/
 
 #include <KLocalizedString>
+#include <QLayout>
 #include <QLoggingCategory>
 #include <QStyle>
 #include "app/loaderrordlg.h"
@@ -134,6 +135,9 @@ void LoadErrorDlg::showDetails(bool bShow)
 	m_pDeleteButton->setVisible(bShow);
 	m_pDetailsButton->setText(bShow ? i18n("Hide Details...") :
 		i18n("Show Details..."));
+
+	// The row of the buttons would keep its old height until the next event
+	layout()->activate();
 	adjustSize();
 	qCDebug(lcLoadError) << "details shown:" << bShow << "size" << size();
 }
