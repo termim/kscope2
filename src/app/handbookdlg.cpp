@@ -146,13 +146,13 @@ void HandbookDlg::changeEvent(QEvent* pEvent)
 /**
  * Finds the handbook.
  * Searches the data directories (see DataFiles::directories()) for
- * doc/kscope/handbook/index.md.
+ * doc/kscope2/handbook/index.md.
  * @return	The path of index.md, or an empty string if it is not found
  */
 QString HandbookDlg::locateIndex()
 {
 	QString sPath = DataFiles::locate(
-		QStringLiteral("doc/kscope/handbook/index.md"));
+		QStringLiteral("doc/kscope2/handbook/index.md"));
 
 	if (sPath.isEmpty()) {
 		qCWarning(lcHandbook) << "handbook not found in"

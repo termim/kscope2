@@ -33,7 +33,7 @@ NEWS = "NEWS"
 METAINFO = "src/io.github.termim.kscope2.metainfo.xml"
 
 TAG = re.compile(r"v([0-9]+\.[0-9]+\.[0-9]+)")
-PROJECT = re.compile(r"^project\(kscope VERSION ([0-9.]+)", re.MULTILINE)
+PROJECT = re.compile(r"^project\(kscope2 VERSION ([0-9.]+)", re.MULTILINE)
 SECTION = re.compile(r"^([0-9]+(?:\.[0-9]+)+) \((.*)\)$")
 NEWS_TITLE = re.compile(r"^KScope ([0-9.]+) \((.*)\)$")
 DATE = re.compile(r"([0-9]{1,2})-([A-Z][a-z]{2})-([0-9]{4})")
@@ -83,7 +83,7 @@ def cmake_version(root):
     """Return the version of project() and no date text."""
     match = PROJECT.search(read(root, CMAKE))
     if not match:
-        raise ReleaseError("%s: no project(kscope VERSION ...)" % CMAKE)
+        raise ReleaseError("%s: no project(kscope2 VERSION ...)" % CMAKE)
     return match.group(1), None
 
 

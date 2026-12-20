@@ -4,7 +4,7 @@
  * AppTheme (palette, KDE colour scheme, colours of lists and call graphs).
  *
  * The themes are chosen through the real configuration page of KTextEditor.
- * KTextEditor stores them in kscoperc; XDG_CONFIG_HOME is a temporary
+ * KTextEditor stores them in kscope2rc; XDG_CONFIG_HOME is a temporary
  * directory. The test mode of QStandardPaths is not used, as KTextEditor
  * takes another file then.
  *
@@ -44,7 +44,7 @@ const double MIN_CONTRAST = 4.5;
 QString storedEntry(const char* szKey)
 {
 	KConfig conf(qEnvironmentVariable("XDG_CONFIG_HOME") +
-		QStringLiteral("/kscoperc"), KConfig::SimpleConfig);
+		QStringLiteral("/kscope2rc"), KConfig::SimpleConfig);
 	return conf.group(QStringLiteral("KTextEditor Renderer")).readEntry(szKey,
 		QString());
 }
@@ -96,7 +96,7 @@ private slots:
 	void allThemesReadable();
 
 private:
-	/** XDG_CONFIG_HOME: kscoperc. */
+	/** XDG_CONFIG_HOME: kscope2rc. */
 	QTemporaryDir m_dirConfig;
 };
 
@@ -107,9 +107,9 @@ void TestTheme::initTestCase()
 {
 	QVERIFY(m_dirConfig.isValid());
 	qputenv("XDG_CONFIG_HOME", m_dirConfig.path().toLocal8Bit());
-	QCoreApplication::setApplicationName(QStringLiteral("kscope"));
+	QCoreApplication::setApplicationName(QStringLiteral("kscope2"));
 
-	KConfig conf(m_dirConfig.filePath(QStringLiteral("kscoperc")),
+	KConfig conf(m_dirConfig.filePath(QStringLiteral("kscope2rc")),
 		KConfig::SimpleConfig);
 	KConfigGroup grp = conf.group(QStringLiteral("KTextEditor Renderer"));
 	grp.writeEntry("Auto Color Theme Selection", false);

@@ -156,7 +156,7 @@ private slots:
 
 void TestProject::initTestCase()
 {
-	KLocalizedString::setApplicationDomain("kscope");
+	KLocalizedString::setApplicationDomain("kscope2");
 	QVERIFY2(caseNames().count() >= 9, qPrintable(sFixtures));
 }
 

@@ -212,7 +212,7 @@ void TestLists::initTestCase()
 	BaseTool::setAvailable(BaseTool::Ctags, true);
 	BaseTool::setAvailable(BaseTool::Dot, true);
 
-	KLocalizedString::setApplicationDomain("kscope");
+	KLocalizedString::setApplicationDomain("kscope2");
 	CtagsTool::setProgramPath(sTrue);
 	CscopeTool::setProgramPath(sTrue);
 	CscopeTool::init(QDir::tempPath(), 0);

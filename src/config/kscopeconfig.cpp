@@ -126,7 +126,7 @@ KScopeConfig::~KScopeConfig()
 /**
  * Selects the configuration file.
  * Any open file is closed (without writing it): call store() first to keep
- * changes. An explicit path is never filled from the KScope 1.6 file (no
+ * changes. An explicit path is never filled from an earlier file (no
  * migration). Used by tests and tools; the application uses the default.
  * @param	sPath	The file path; empty selects defaultFilePath()
  */
@@ -146,11 +146,21 @@ QString KScopeConfig::getFilePath() const
 }
 
 /**
- * @return	The default configuration file, kscoperc in the user's
- *			configuration directory (~/.config/kscoperc, the file KF6 uses for
- *			an application named "kscope")
+ * @return	The default configuration file, kscope2rc in the user's
+ *			configuration directory (~/.config/kscope2rc, the file KF6 uses
+ *			for an application named "kscope2")
  */
 QString KScopeConfig::defaultFilePath()
+{
+	return QStandardPaths::writableLocation(
+		QStandardPaths::GenericConfigLocation) + QLatin1String("/kscope2rc");
+}
+
+/**
+ * @return	The configuration file from before the program was named kscope2:
+ *			~/.config/kscoperc
+ */
+QString KScopeConfig::previousFilePath()
 {
 	return QStandardPaths::writableLocation(
 		QStandardPaths::GenericConfigLocation) + QLatin1String("/kscoperc");
@@ -171,33 +181,54 @@ QString KScopeConfig::legacyFilePath()
 }
 
 /**
+ * Copies the settings of an earlier version, if there are any. On failure, the
+ * program starts with the default settings.
+ * @param	sPath	The file to create
+ */
+void KScopeConfig::copyEarlierFile(const QString& sPath)
+{
+	const QString sPrevious = previousFilePath();
+	const QString sLegacy = legacyFilePath();
+	const bool bPrevious = QFile::exists(sPrevious);
+	const bool bLegacy = QFile::exists(sLegacy);
+	
+	qCDebug(lcConfig) << "earlier settings:" << sPrevious << "exists"
+		<< bPrevious << "," << sLegacy << "exists" << bLegacy;
+	if (!bPrevious && !bLegacy)
+		return;
+	
+	const QString sSource = bPrevious ? sPrevious : sLegacy;
+	QDir().mkpath(QFileInfo(sPath).absolutePath());
+	if (!QFile::copy(sSource, sPath)) {
+		qCWarning(lcConfig) << "cannot copy the settings from" << sSource
+			<< "to" << sPath << "- starting with default settings";
+		return;
+	}
+	
+	// The copy has the permissions of the source, which may be read-only
+	if (!QFile::setPermissions(sPath, QFile::permissions(sPath) |
+		QFileDevice::ReadOwner | QFileDevice::WriteOwner)) {
+		qCWarning(lcConfig) << "cannot make" << sPath << "writable";
+	}
+	
+	qCInfo(lcConfig) << "migrated settings from" << sSource << "to" << sPath;
+}
+
+/**
  * Opens the configuration file on first use.
- * When the default file is used and does not exist yet, an existing
- * file of KScope 1.6 (legacyFilePath()) is copied to it first. That file is
- * not changed.
+ * When the default file is used and does not exist yet, the first earlier file
+ * that exists is copied to it: previousFilePath(), then the file of KScope 1.6
+ * (legacyFilePath()). The earlier files are not changed.
  * @return	The configuration object
  */
 KConfig* KScopeConfig::conf()
 {
-	QString sPath, sLegacy;
-	
 	if (m_pConf)
 		return m_pConf.get();
 	
-	sPath = getFilePath();
-	sLegacy = legacyFilePath();
-	if (m_sFilePath.isEmpty() && !QFile::exists(sPath) &&
-		QFile::exists(sLegacy)) {
-		QDir().mkpath(QFileInfo(sPath).absolutePath());
-		if (QFile::copy(sLegacy, sPath)) {
-			qCInfo(lcConfig) << "migrated settings from" << sLegacy << "to"
-				<< sPath;
-		}
-		else {
-			qCWarning(lcConfig) << "cannot copy the settings from" << sLegacy
-				<< "to" << sPath << "- starting with default settings";
-		}
-	}
+	const QString sPath = getFilePath();
+	if (m_sFilePath.isEmpty() && !QFile::exists(sPath))
+		copyEarlierFile(sPath);
 	
 	m_pConf.reset(new KConfig(sPath, KConfig::SimpleConfig));
 	qCDebug(lcConfig) << "opened" << sPath;

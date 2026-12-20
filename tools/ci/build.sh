@@ -83,7 +83,7 @@ build_in() {
 	step tests run_tests
 	step "check for skipped tests" check_skips
 	step package make_package
-	cp build/kscope[-_]*.deb build/kscope[-_]*.rpm "$1/out/" 2> /dev/null || true
+	cp build/kscope2[-_]*.deb build/kscope2[-_]*.rpm "$1/out/" 2> /dev/null || true
 	[ "$(find "$1/out" -maxdepth 1 -type f | wc -l)" -eq 1 ] || die "expected one package"
 	trap - EXIT
 	rm -r "$1/out/logs"
@@ -122,4 +122,4 @@ fi
 chown -R --reference="$OUT" "$WORK/out" 2> /dev/null || true
 cp -a "$WORK/out/." "$OUT/"
 [ "$status" -eq 0 ] || die "failed; see $OUT/logs"
-log "package: $(cd "$OUT" && ls kscope[-_]*)"
+log "package: $(cd "$OUT" && ls kscope2[-_]*)"

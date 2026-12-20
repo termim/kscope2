@@ -254,7 +254,7 @@ void TestQueryViews::initTestCase()
 	BaseTool::setAvailable(BaseTool::Ctags, true);
 	BaseTool::setAvailable(BaseTool::Dot, true);
 
-	KLocalizedString::setApplicationDomain("kscope");
+	KLocalizedString::setApplicationDomain("kscope2");
 	CscopeTool::setProgramPath(sTrue);
 	CscopeTool::init(QDir::tempPath(), 0);
 }

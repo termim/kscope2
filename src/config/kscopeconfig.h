@@ -42,9 +42,10 @@ typedef QList<int> SPLIT_SIZES;
 
 /**
  * Loads and stores global configuration parameters.
- * The parameters live in the file kscoperc (KF6 KConfig). By default the file
- * is ~/.config/kscoperc; on first use, ~/.kde/share/config/kscoperc of KScope
- * 1.6 is copied there (and never changed).
+ * The parameters live in the file kscope2rc (KF6 KConfig). By default the file
+ * is ~/.config/kscope2rc; on first use, an earlier settings file is copied there
+ * (and never changed): ~/.config/kscoperc, or else
+ * ~/.kde/share/config/kscoperc of KScope 1.6.
  * The group Colors of older files is neither read nor written: all windows have
  * the colours of the editor theme.
  * @author Elad Lahav
@@ -82,6 +83,7 @@ public:
 	void setFilePath(const QString&);
 	QString getFilePath() const;
 	static QString defaultFilePath();
+	static QString previousFilePath();
 	static QString legacyFilePath();
 	void load();
 	void loadDefault();
@@ -252,6 +254,7 @@ private:
 	bool m_bFontsChanged;
 
 	KConfig* conf();
+	void copyEarlierFile(const QString&);
 	void loadWorkspaceState();
 	static void fillDefaultFonts();
 };

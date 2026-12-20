@@ -24,15 +24,15 @@ if(EXISTS /etc/os-release)
 endif()
 
 # --- All packages ----------------------------------------------------------------------
-set(CPACK_PACKAGE_NAME kscope)
+set(CPACK_PACKAGE_NAME kscope2)
 set(CPACK_PACKAGE_VERSION ${PROJECT_VERSION})
-set(CPACK_PACKAGE_VENDOR "KScope")
+set(CPACK_PACKAGE_VENDOR "KScope2")
 set(CPACK_PACKAGE_CONTACT "Mikhail Terekhov <termim@gmail.com>")
 set(CPACK_PACKAGE_HOMEPAGE_URL "https://github.com/termim/kscope2")
 # The texts of src/io.github.termim.kscope2.metainfo.xml
 set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Source-editing environment for large C projects")
 set(CPACK_PACKAGE_DESCRIPTION
-"KScope is a source-editing environment for C and C-style languages. It
+"KScope2 is a source-editing environment for C and C-style languages. It
 combines the Kate editor component with Cscope, Ctags and Graphviz.")
 set(CPACK_PACKAGING_INSTALL_PREFIX /usr)
 set(CPACK_STRIP_FILES ON)
@@ -60,7 +60,7 @@ set(CPACK_RPM_EXCLUDE_FROM_AUTO_FILELIST_ADDITION
     /usr/share/applications /usr/share/metainfo /usr/share/icons
     /usr/share/icons/hicolor /usr/share/icons/hicolor/scalable
     /usr/share/icons/hicolor/scalable/apps /usr/share/locale)
-file(GLOB _catalogues RELATIVE ${PROJECT_SOURCE_DIR}/po ${PROJECT_SOURCE_DIR}/po/*/kscope.po)
+file(GLOB _catalogues RELATIVE ${PROJECT_SOURCE_DIR}/po ${PROJECT_SOURCE_DIR}/po/*/kscope2.po)
 foreach(_catalogue IN LISTS _catalogues)
     get_filename_component(_lang ${_catalogue} DIRECTORY)
     list(APPEND CPACK_RPM_EXCLUDE_FROM_AUTO_FILELIST_ADDITION
@@ -106,14 +106,14 @@ if(CPACK_GENERATOR)
     if(CPACK_GENERATOR STREQUAL "DEB")
         # Debian wants the licence as "copyright"; only the deb has this file.
         set(CPACK_PRE_BUILD_SCRIPTS ${PROJECT_SOURCE_DIR}/cmake/DebianCopyright.cmake)
-        set(_file "kscope_${PROJECT_VERSION}-${_release}_<arch>.deb")
+        set(_file "kscope2_${PROJECT_VERSION}-${_release}_<arch>.deb")
     else()
-        set(_file "kscope-${PROJECT_VERSION}-${_release}.${CMAKE_SYSTEM_PROCESSOR}.rpm")
+        set(_file "kscope2-${PROJECT_VERSION}-${_release}.${CMAKE_SYSTEM_PROCESSOR}.rpm")
     endif()
-    message(STATUS "kscope: package ${_file} (generator ${CPACK_GENERATOR}, "
+    message(STATUS "kscope2: package ${_file} (generator ${CPACK_GENERATOR}, "
                    "release ${_release})")
 else()
-    message(STATUS "kscope: no package generator preset for the system \"${_os_id}\"")
+    message(STATUS "kscope2: no package generator preset for the system \"${_os_id}\"")
 endif()
 
 include(CPack)

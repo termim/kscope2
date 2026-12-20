@@ -28,7 +28,7 @@ Messages:
 extract  writes the messages as i18nc() calls for xgettext, each after a comment
          with the file name but no line, as merge moves the lines.
 merge    writes Key[lang]= lines and xml:lang elements for every language of the
-         given catalogues (po/<lang>/kscope.po); fuzzy entries are not used. Lines and
+         given catalogues (po/<lang>/kscope2.po); fuzzy entries are not used. Lines and
          elements of other languages stay as they are.
 check    like merge, but changes no file and fails if a file would change.
 

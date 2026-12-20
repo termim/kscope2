@@ -1,6 +1,6 @@
 <!DOCTYPE RCC>
 <RCC version="1.0">
-  <qresource prefix="/kxmlgui5/kscope">
+  <qresource prefix="/kxmlgui5/kscope2">
     <file>kscopeui.rc</file>
   </qresource>
   <qresource prefix="/kscope/pics">
@@ -13,7 +13,7 @@
     <file alias="file_save.svg">images/file_save.svg</file>
     <file alias="query_locked.svg">images/query_locked.svg</file>
     <file alias="query_unlocked.svg">images/query_unlocked.svg</file>
-    <file alias="sc-apps-kscope.svg">images/sc-apps-kscope.svg</file>
+    <file alias="sc-apps-kscope2.svg">images/sc-apps-kscope2.svg</file>
     <file alias="tab_list.svg">images/tab_list.svg</file>
     <file alias="tool_failed.svg">images/tool_failed.svg</file>
   </qresource>

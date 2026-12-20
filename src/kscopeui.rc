@@ -1,5 +1,5 @@
 <!DOCTYPE gui>
-<gui name="kscope" version="5" translationDomain="kscope">
+<gui name="kscope2" version="5" translationDomain="kscope2">
 <MenuBar>
 	<Menu name="file"><text>&amp;File</text>
 		<Merge/>

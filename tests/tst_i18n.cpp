@@ -75,7 +75,7 @@ QString unescape(const QString& sText)
 }
 
 /**
- * Looks up the translation of a message in po/<language>/kscope.po.
+ * Looks up the translation of a message in po/<language>/kscope2.po.
  * Only single-line, not fuzzy entries without a context are used, so the test
  * never depends on the exact catalogue layout.
  * @param	sLang	The language directory under po/
@@ -85,7 +85,7 @@ QString unescape(const QString& sText)
 QString catalogueTranslation(const QString& sLang, const QString& sMsgId)
 {
 	QFile file(QStringLiteral(KSCOPE_SOURCE_DIR "/po/") + sLang +
-		QStringLiteral("/kscope.po"));
+		QStringLiteral("/kscope2.po"));
 	if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
 		qWarning() << "cannot read" << file.fileName();
 		return QString();
@@ -141,7 +141,7 @@ public:
 } // namespace
 
 /**
- * Tests that the kscope catalogue reaches i18n(), the forms and the XMLGUI menus.
+ * Tests that the kscope2 catalogue reaches i18n(), the forms and the XMLGUI menus.
  */
 class TestI18n : public QObject
 {
@@ -191,11 +191,11 @@ void TestI18n::initTestCase()
 	qputenv("XDG_STATE_HOME", m_dirState.path().toLocal8Bit());
 	qputenv("XDG_CACHE_HOME", m_dirCache.path().toLocal8Bit());
 	qputenv("KDEHOME", m_dirKdeHome.path().toLocal8Bit());
-	QCoreApplication::setApplicationName(QStringLiteral("kscope"));
+	QCoreApplication::setApplicationName(QStringLiteral("kscope2"));
 
 	// No first-run dialogues; the fake tools answer the Cscope check
 	const QString sFixtures = QStringLiteral(KSCOPE_SOURCE_DIR "/tests/fixtures");
-	KConfig conf(m_dirConfig.filePath(QStringLiteral("kscoperc")),
+	KConfig conf(m_dirConfig.filePath(QStringLiteral("kscope2rc")),
 		KConfig::SimpleConfig);
 	KConfigGroup grp = conf.group(QStringLiteral("General"));
 	grp.writeEntry("FirstTime", false);
@@ -210,10 +210,10 @@ void TestI18n::initTestCase()
 	QVERIFY(conf.sync());
 #endif
 
-	QVERIFY2(QFile::exists(QStringLiteral(KSCOPE_SOURCE_DIR "/po/zh_CN/kscope.po")),
-		"po/zh_CN/kscope.po is missing");
+	QVERIFY2(QFile::exists(QStringLiteral(KSCOPE_SOURCE_DIR "/po/zh_CN/kscope2.po")),
+		"po/zh_CN/kscope2.po is missing");
 
-	KLocalizedString::addDomainLocaleDir("kscope",
+	KLocalizedString::addDomainLocaleDir("kscope2",
 		QStringLiteral(KSCOPE_LOCALE_DIR));
 	KLocalizedString::setLanguages({QStringLiteral("zh_CN")});
 	qDebug() << "locale dir" << KSCOPE_LOCALE_DIR << "languages"
@@ -221,12 +221,12 @@ void TestI18n::initTestCase()
 }
 
 /**
- * The sources are compiled with the kscope translation domain.
+ * The sources are compiled with the kscope2 translation domain.
  */
 void TestI18n::domainCompiledIn()
 {
 	qDebug() << "TRANSLATION_DOMAIN" << TRANSLATION_DOMAIN;
-	QCOMPARE(QByteArray(TRANSLATION_DOMAIN), QByteArray("kscope"));
+	QCOMPARE(QByteArray(TRANSLATION_DOMAIN), QByteArray("kscope2"));
 }
 
 /**
@@ -235,7 +235,7 @@ void TestI18n::domainCompiledIn()
 void TestI18n::catalogueAvailable()
 {
 	const QSet<QString> setLangs =
-		KLocalizedString::availableDomainTranslations("kscope");
+		KLocalizedString::availableDomainTranslations("kscope2");
 
 	qDebug() << "available translations" << setLangs;
 	QVERIFY(setLangs.contains(QStringLiteral("zh_CN")));
@@ -309,9 +309,9 @@ void TestI18n::classPageFileName()
  */
 void TestI18n::russianCatalogue()
 {
-	QVERIFY2(QFile::exists(QStringLiteral(KSCOPE_SOURCE_DIR "/po/ru/kscope.po")),
-		"po/ru/kscope.po is missing");
-	QVERIFY(KLocalizedString::availableDomainTranslations("kscope")
+	QVERIFY2(QFile::exists(QStringLiteral(KSCOPE_SOURCE_DIR "/po/ru/kscope2.po")),
+		"po/ru/kscope2.po is missing");
+	QVERIFY(KLocalizedString::availableDomainTranslations("kscope2")
 		.contains(QStringLiteral("ru")));
 	EXPECTED(sExpected, "ru", "Call Graph");
 

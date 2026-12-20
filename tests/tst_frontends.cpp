@@ -186,7 +186,7 @@ void TestFrontends::initTestCase()
 	BaseTool::setAvailable(BaseTool::Dot, true);
 
 	// Messages are not translated in tests; setting the domain silences KI18n.
-	KLocalizedString::setApplicationDomain("kscope");
+	KLocalizedString::setApplicationDomain("kscope2");
 	QVERIFY2(QFile::exists(sTrue), "/bin/true is required");
 	for (const QString &sDir : fixtureDirs())
 		QVERIFY2(QDir(sDir).exists(), qPrintable(sDir));

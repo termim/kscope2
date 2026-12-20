@@ -8,7 +8,7 @@
 #   tests/check-install.sh --list
 #
 #   <build-dir>  the configured and built CMake build directory
-#   <build-app>  ON if the kscope executable is built (KSCOPE_BUILD_APP)
+#   <build-app>  ON if the kscope2 executable is built (KSCOPE_BUILD_APP)
 #   --list       only print the expected files, relative to the prefix and sorted; used
 #                by tools/ci/check-package.sh
 #
@@ -28,18 +28,18 @@ log() {
 expected_files() {
 	{
 		if [ "$1" = "ON" ]; then
-			echo "bin/kscope"
+			echo "bin/kscope2"
 		fi
 		echo "share/applications/io.github.termim.kscope2.desktop"
 		for f in "$ROOT"/doc/en/*.md "$ROOT"/doc/en/*.png; do
-			echo "share/doc/kscope/handbook/$(basename "$f")"
+			echo "share/doc/kscope2/handbook/$(basename "$f")"
 		done
 		for f in AUTHORS LICENSE LICENSE.FDL; do
-			echo "share/doc/kscope/$f"
+			echo "share/doc/kscope2/$f"
 		done
-		echo "share/icons/hicolor/scalable/apps/kscope.svg"
-		for po in "$ROOT"/po/*/kscope.po; do
-			echo "share/locale/$(basename "$(dirname "$po")")/LC_MESSAGES/kscope.mo"
+		echo "share/icons/hicolor/scalable/apps/kscope2.svg"
+		for po in "$ROOT"/po/*/kscope2.po; do
+			echo "share/locale/$(basename "$(dirname "$po")")/LC_MESSAGES/kscope2.mo"
 		done
 		echo "share/metainfo/io.github.termim.kscope2.metainfo.xml"
 	} | LC_ALL=C sort
@@ -71,14 +71,18 @@ expected_files "$BUILD_APP" > "$PREFIX.expected"
 (cd "$PREFIX" && find . -type f -o -type l) | sed 's|^\./||' | LC_ALL=C sort \
 	> "$PREFIX.actual"
 
-if ! diff -u --label expected --label installed "$PREFIX.expected" "$PREFIX.actual"; then
-	log "installed files differ from the packaging contract"
+# Packages of the old program have paths such as bin/kscope, share/doc/kscope and
+# kscope.mo; a file with such a name would collide with them
+COLLISIONS=$(grep -E '(^|/)kscope(/|\.|$)' "$PREFIX.actual" || true)
+if [ -n "$COLLISIONS" ]; then
+	while IFS= read -r f; do
+		log "$f has the name of a file of the old kscope packages"
+	done <<< "$COLLISIONS"
 	exit 1
 fi
 
-# KScope checks the tools itself; no script is installed any more
-if [ -e "$PREFIX/share/kscope" ]; then
-	log "share/kscope is installed, but KScope has no data files there"
+if ! diff -u --label expected --label installed "$PREFIX.expected" "$PREFIX.actual"; then
+	log "installed files differ from the packaging contract"
 	exit 1
 fi
 

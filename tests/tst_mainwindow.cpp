@@ -7,7 +7,7 @@
  * and the open-project dialogue.
  *
  * The configuration, KF6 window state and XMLGUI data live in temporary XDG
- * directories (KF6 keeps the window state in $XDG_STATE_HOME/kscopestaterc); the
+ * directories (KF6 keeps the window state in $XDG_STATE_HOME/kscope2staterc); the
  * cscope, ctags and dot paths point at the fake tools in tests/fixtures,
  * and no test verifies Cscope, so no database is built.
  *
@@ -286,13 +286,13 @@ private slots:
 	void welcomeLinks();
 
 private:
-	/** XDG_CONFIG_HOME: kscoperc. */
+	/** XDG_CONFIG_HOME: kscope2rc. */
 	QTemporaryDir m_dirConfig;
 
 	/** XDG_DATA_HOME: the XMLGUI local files. */
 	QTemporaryDir m_dirData;
 	
-	/** XDG_STATE_HOME: the KF6 window state (kscopestaterc). */
+	/** XDG_STATE_HOME: the KF6 window state (kscope2staterc). */
 	QTemporaryDir m_dirState;
 	
 	/** XDG_CACHE_HOME. */
@@ -303,7 +303,7 @@ private:
 };
 
 /**
- * Points the configuration at temporary directories and writes a kscoperc
+ * Points the configuration at temporary directories and writes a kscope2rc
  * that opens no first-run dialogue and uses the fake tools.
  */
 void TestMainWindow::initTestCase()
@@ -318,10 +318,10 @@ void TestMainWindow::initTestCase()
 	qputenv("XDG_STATE_HOME", m_dirState.path().toLocal8Bit());
 	qputenv("XDG_CACHE_HOME", m_dirCache.path().toLocal8Bit());
 	qputenv("KDEHOME", m_dirKdeHome.path().toLocal8Bit());
-	QCoreApplication::setApplicationName(QStringLiteral("kscope"));
-	KLocalizedString::setApplicationDomain("kscope");
+	QCoreApplication::setApplicationName(QStringLiteral("kscope2"));
+	KLocalizedString::setApplicationDomain("kscope2");
 
-	KConfig conf(m_dirConfig.filePath(QStringLiteral("kscoperc")),
+	KConfig conf(m_dirConfig.filePath(QStringLiteral("kscope2rc")),
 		KConfig::SimpleConfig);
 	KConfigGroup grp = conf.group(QStringLiteral("General"));
 	grp.writeEntry("FirstTime", false);
@@ -389,7 +389,7 @@ void TestMainWindow::guiLoaded()
 void TestMainWindow::rcActionsResolve()
 {
 	QPointer<KScope> w = new KScope();
-	QFile file(QStringLiteral(":/kxmlgui5/kscope/kscopeui.rc"));
+	QFile file(QStringLiteral(":/kxmlgui5/kscope2/kscopeui.rc"));
 	QStringList slMissing;
 	int nActions = 0;
 
@@ -1169,7 +1169,7 @@ void TestMainWindow::openProjectDlg()
 void TestMainWindow::helpContentsOpensHandbook()
 {
 	const QString sHandbook = m_dirData.filePath(
-		QStringLiteral("doc/kscope/handbook"));
+		QStringLiteral("doc/kscope2/handbook"));
 	auto guard = qScopeGuard([&sHandbook]() {
 		QDir(sHandbook).removeRecursively();
 	});
@@ -1303,7 +1303,7 @@ void TestMainWindow::handbookFollowsPalette()
 void TestMainWindow::welcomeLinks()
 {
 	const QString sHandbook = m_dirData.filePath(
-		QStringLiteral("doc/kscope/handbook"));
+		QStringLiteral("doc/kscope2/handbook"));
 	auto guard = qScopeGuard([&sHandbook]() {
 		QDir(sHandbook).removeRecursively();
 	});

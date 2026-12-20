@@ -395,7 +395,7 @@ QIcon KScopePixmaps::getIcon(LoadPixName name) const
  */
 QIcon KScopePixmaps::getAppIcon()
 {
-	return load(QStringLiteral("sc-apps-kscope"), APP_SIZE);
+	return load(QStringLiteral("sc-apps-kscope2"), APP_SIZE);
 }
 
 /**

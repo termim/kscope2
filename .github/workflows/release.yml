@@ -52,8 +52,8 @@ jobs:
             echo "expected 2 deb and 2 rpm files, got ${#debs[@]} and ${#rpms[@]}" >&2
             exit 1
           fi
-          git archive --format=tar.gz --prefix="kscope-$version/" \
-            --output="dist/kscope-$version.tar.gz" HEAD
+          git archive --format=tar.gz --prefix="kscope2-$version/" \
+            --output="dist/kscope2-$version.tar.gz" HEAD
           tools/release/release.py notes "$version" > notes.md
           cd dist
           sha256sum -- * > ../SHA256SUMS

@@ -1,14 +1,14 @@
 # SOME DESCRIPTIVE TITLE.
 # Copyright (C) YEAR Elad Lahav
-# This file is distributed under the same license as the kscope package.
+# This file is distributed under the same license as the kscope2 package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: kscope 2.0.0\n"
+"Project-Id-Version: kscope2 2.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/termim/kscope2/issues\n"
-"POT-Creation-Date: 2026-12-19 17:53-0500\n"
+"POT-Creation-Date: 2026-12-20 12:13-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -65,7 +65,7 @@ msgstr ""
 
 #. i18n: file: src/app/loaderrorlayout.ui:54
 #. i18n: file: src/project/filequestionlayout.ui:57
-#: rc.cpp:12 rc.cpp:194 src/app/loaderrordlg.cpp:136
+#: rc.cpp:12 rc.cpp:194 src/app/loaderrordlg.cpp:137
 #: src/project/filequestiondlg.cpp:74
 #, kde-format
 msgid "Show Details..."
@@ -546,7 +546,7 @@ msgid "Alt+S"
 msgstr ""
 
 #. i18n: file: src/make/makelayout.ui:130
-#: rc.cpp:176 src/app/kscopeactions.cpp:322 src/editor/editortabs.cpp:960
+#: rc.cpp:176 src/app/kscopeactions.cpp:324 src/editor/editortabs.cpp:960
 #, kde-format
 msgid "&Close"
 msgstr ""
@@ -1039,7 +1039,7 @@ msgid "C&ancel"
 msgstr ""
 
 #. i18n: file: src/project/projectfileslayout.ui:17
-#: rc.cpp:342 src/app/kscope.cpp:220
+#: rc.cpp:342 src/app/kscope.cpp:218
 #, kde-format
 msgid "Project Files"
 msgstr ""
@@ -1545,7 +1545,7 @@ msgid ""
 "Editor with symbol lists, bookmarks, position history and auto-completion"
 msgstr ""
 
-#: src/app/handbookdlg.cpp:73 src/app/kscope.cpp:1777
+#: src/app/handbookdlg.cpp:73 src/app/kscope.cpp:1772
 #, kde-format
 msgid "KScope Handbook"
 msgstr ""
@@ -1565,163 +1565,163 @@ msgstr ""
 msgid "Contents"
 msgstr ""
 
-#: src/app/kscope.cpp:216
+#: src/app/kscope.cpp:214
 #, kde-format
 msgid "Query Window"
 msgstr ""
 
-#: src/app/kscope.cpp:440 src/app/kscope.cpp:2569
+#: src/app/kscope.cpp:435 src/app/kscope.cpp:2564
 #, kde-format
 msgid " Line: N/A Col: N/A "
 msgstr ""
 
-#: src/app/kscope.cpp:537 src/app/kscope.cpp:577 src/app/kscope.cpp:623
-#: src/app/kscope.cpp:660 src/app/kscope.cpp:949 src/app/kscope.cpp:1169
-#: src/app/kscope.cpp:1272 src/app/kscope.cpp:1884 src/app/kscope.cpp:1927
-#: src/app/kscope.cpp:2230 src/app/kscope.cpp:2502 src/app/kscope.cpp:2535
-#: src/app/kscope.cpp:2552 src/app/kscope.cpp:2815 src/app/kscope.cpp:3237
-#: src/app/kscope.cpp:3245 src/app/kscope.cpp:3276 src/app/kscope.cpp:3305
-#: src/app/kscope.cpp:3311 src/app/kscope.cpp:3387 src/app/kscope.cpp:3466
-#: src/app/kscope.cpp:3501 src/calltree/graphwidget.cpp:437
+#: src/app/kscope.cpp:532 src/app/kscope.cpp:572 src/app/kscope.cpp:618
+#: src/app/kscope.cpp:655 src/app/kscope.cpp:944 src/app/kscope.cpp:1164
+#: src/app/kscope.cpp:1267 src/app/kscope.cpp:1879 src/app/kscope.cpp:1922
+#: src/app/kscope.cpp:2225 src/app/kscope.cpp:2497 src/app/kscope.cpp:2530
+#: src/app/kscope.cpp:2547 src/app/kscope.cpp:2810 src/app/kscope.cpp:3232
+#: src/app/kscope.cpp:3240 src/app/kscope.cpp:3271 src/app/kscope.cpp:3300
+#: src/app/kscope.cpp:3306 src/app/kscope.cpp:3382 src/app/kscope.cpp:3461
+#: src/app/kscope.cpp:3496 src/calltree/graphwidget.cpp:437
 #: src/calltree/graphwidget.cpp:1076 src/main.cpp:55
 #: src/project/newprojectdlg.cpp:223 src/project/newprojectdlg.cpp:228
 #, kde-format
 msgid "KScope"
 msgstr ""
 
-#: src/app/kscope.cpp:538
+#: src/app/kscope.cpp:533
 #, kde-format
 msgid ""
 "The current project needs to be closed before a new one is created.\n"
 "Would you like to close it now?"
 msgstr ""
 
-#: src/app/kscope.cpp:623
+#: src/app/kscope.cpp:618
 #, kde-format
 msgid "The Add/Remove Files dialogue is not available for temporary projects."
 msgstr ""
 
-#: src/app/kscope.cpp:660
+#: src/app/kscope.cpp:655
 #, kde-format
 msgid ""
 "The Project Properties dialogue is not available for temporary projects."
 msgstr ""
 
-#: src/app/kscope.cpp:717
+#: src/app/kscope.cpp:712
 #, kde-format
 msgid "Open Cscope.out"
 msgstr ""
 
-#: src/app/kscope.cpp:949
+#: src/app/kscope.cpp:944
 #, kde-format
 msgid "Please wait while KScope builds the database"
 msgstr ""
 
-#: src/app/kscope.cpp:1492
+#: src/app/kscope.cpp:1487
 #, kde-format
 msgid "Verifying Cscope installation..."
 msgstr ""
 
-#: src/app/kscope.cpp:1778
+#: src/app/kscope.cpp:1773
 #, kde-format
 msgid ""
 "The KScope handbook is not installed.\n"
-"It is searched for as doc/kscope/handbook/index.md in:\n"
+"It is searched for as doc/kscope2/handbook/index.md in:\n"
 "%1"
 msgstr ""
 
-#: src/app/kscope.cpp:1813
+#: src/app/kscope.cpp:1808
 #, kde-format
 msgid "Verifying Cscope installation...Done"
 msgstr ""
 
-#: src/app/kscope.cpp:1867
+#: src/app/kscope.cpp:1862
 #, kde-format
 msgid "Configure Cscope first: Settings > Configure KScope > Programmes."
 msgstr ""
 
-#: src/app/kscope.cpp:1873 src/app/kscope.cpp:1901
+#: src/app/kscope.cpp:1868 src/app/kscope.cpp:1896
 #, kde-format
 msgid "Configure Ctags first: Settings > Configure KScope > Programmes."
 msgstr ""
 
-#: src/app/kscope.cpp:1879
+#: src/app/kscope.cpp:1874
 #, kde-format
 msgid "Configure Dot first: Settings > Configure KScope > Programmes."
 msgstr ""
 
-#: src/app/kscope.cpp:1906
+#: src/app/kscope.cpp:1901
 #, kde-format
 msgid ""
 "Queries about classes need Universal Ctags. Select it in Settings > "
 "Configure KScope > Programmes."
 msgstr ""
 
-#: src/app/kscope.cpp:1911
+#: src/app/kscope.cpp:1906
 #, kde-format
 msgid ""
 "This project has no class data yet. Build it with Cscope > Rebuild database."
 msgstr ""
 
-#: src/app/kscope.cpp:1916
+#: src/app/kscope.cpp:1911
 #, kde-format
 msgid "The class data of this project is being built. Try again in a moment."
 msgstr ""
 
-#: src/app/kscope.cpp:1921
+#: src/app/kscope.cpp:1916
 #, kde-format
 msgid ""
 "There is no class data for a project that was opened from a cscope.out file."
 msgstr ""
 
-#: src/app/kscope.cpp:2231
+#: src/app/kscope.cpp:2226
 #, kde-format
 msgid ""
 "Files cannot be opened: no text editor component is available.\n"
 "Please check the KTextEditor (Kate) installation."
 msgstr ""
 
-#: src/app/kscope.cpp:2503
+#: src/app/kscope.cpp:2498
 #, kde-format
 msgid "The image cannot be shown: %1"
 msgstr ""
 
-#: src/app/kscope.cpp:2536
+#: src/app/kscope.cpp:2531
 #, kde-format
 msgid "Cannot start the program %1."
 msgstr ""
 
-#: src/app/kscope.cpp:2553
+#: src/app/kscope.cpp:2548
 #, kde-format
 msgid "Cannot open the folder %1."
 msgstr ""
 
-#: src/app/kscope.cpp:2633
+#: src/app/kscope.cpp:2628
 #, kde-format
 msgid "Open Files"
 msgstr ""
 
-#: src/app/kscope.cpp:2694
+#: src/app/kscope.cpp:2689
 #, kde-format
 msgid "Rebuilding the cross reference database..."
 msgstr ""
 
-#: src/app/kscope.cpp:2707
+#: src/app/kscope.cpp:2702
 #, kde-format
 msgid "Please wait while KScope builds the inverted index"
 msgstr ""
 
-#: src/app/kscope.cpp:2713
+#: src/app/kscope.cpp:2708
 #, kde-format
 msgid "Rebuilding inverted index..."
 msgstr ""
 
-#: src/app/kscope.cpp:2732
+#: src/app/kscope.cpp:2727
 #, kde-format
 msgid "Rebuilding the cross reference database...Done!"
 msgstr ""
 
-#: src/app/kscope.cpp:2815
+#: src/app/kscope.cpp:2810
 #, kde-format
 msgid ""
 "The database could not be built.\n"
@@ -1730,527 +1730,527 @@ msgid ""
 "\"Settings\" dialogue."
 msgstr ""
 
-#: src/app/kscope.cpp:2824
+#: src/app/kscope.cpp:2819
 #, kde-format
 msgid "Rebuilding the cross reference database...Failed"
 msgstr ""
 
-#: src/app/kscope.cpp:3121
+#: src/app/kscope.cpp:3116
 #, kde-format
 msgid "Looking for missing and new files..."
 msgstr ""
 
-#: src/app/kscope.cpp:3218 src/app/kscope.cpp:3486
+#: src/app/kscope.cpp:3213 src/app/kscope.cpp:3481
 #, kde-format
 msgid "The missing files exist again"
 msgstr ""
 
-#: src/app/kscope.cpp:3226
+#: src/app/kscope.cpp:3221
 #, kde-format
 msgid "Would you like to remove the missing file from the project?"
 msgid_plural "Would you like to remove %1 missing files from the project?"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/app/kscope.cpp:3232
+#: src/app/kscope.cpp:3227
 #, kde-format
 msgid ""
 "None of the files of the project was found. Please check first that the disk "
 "with the files is available."
 msgstr ""
 
-#: src/app/kscope.cpp:3246 src/app/kscope.cpp:3277 src/app/kscope.cpp:3311
-#: src/app/kscope.cpp:3502
+#: src/app/kscope.cpp:3241 src/app/kscope.cpp:3272 src/app/kscope.cpp:3306
+#: src/app/kscope.cpp:3497
 #, kde-format
 msgid "Failed to write the file list."
 msgstr ""
 
-#: src/app/kscope.cpp:3306
+#: src/app/kscope.cpp:3301
 #, kde-format
 msgid "Whould you like to add this file to the active project?"
 msgstr ""
 
-#: src/app/kscope.cpp:3388
+#: src/app/kscope.cpp:3383
 #, kde-format
 msgid "Failed to read the file list."
 msgstr ""
 
-#: src/app/kscope.cpp:3467
+#: src/app/kscope.cpp:3462
 #, kde-format
 msgid "No new or missing files"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:86
+#: src/app/kscopeactions.cpp:87
 #, kde-format
 msgid "Configure &Editor..."
 msgstr ""
 
-#: src/app/kscopeactions.cpp:87
+#: src/app/kscopeactions.cpp:88
 #, kde-format
 msgid "Set up the editor and choose the colour theme of all windows"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:92
+#: src/app/kscopeactions.cpp:93
 #, kde-format
 msgid "Go to File List"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:93
+#: src/app/kscopeactions.cpp:94
 #, kde-format
 msgid "Move the focus to the file list of the project"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:98 src/editor/editortabs.cpp:990
+#: src/app/kscopeactions.cpp:99 src/editor/editortabs.cpp:990
 #, kde-format
 msgid "Save Al&l"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:99
+#: src/app/kscopeactions.cpp:100
 #, kde-format
 msgid "Save all modified files"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:104
+#: src/app/kscopeactions.cpp:105
 #, kde-format
 msgid "Edit in E&xternal Editor"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:105
+#: src/app/kscopeactions.cpp:106
 #, kde-format
 msgid "Open the current file at the cursor line in the external editor"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:109
+#: src/app/kscopeactions.cpp:110
 #, kde-format
 msgid "Go To Tag"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:110
+#: src/app/kscopeactions.cpp:111
 #, kde-format
 msgid "Move the focus to the tag list of the current file"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:114
+#: src/app/kscopeactions.cpp:115
 #, kde-format
 msgid "Complete Symbol"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:115
+#: src/app/kscopeactions.cpp:116
 #, kde-format
 msgid "List the symbols that complete the text left of the cursor"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:119
+#: src/app/kscopeactions.cpp:120
 #, kde-format
 msgid "&New Project..."
 msgstr ""
 
-#: src/app/kscopeactions.cpp:120
+#: src/app/kscopeactions.cpp:121
 #, kde-format
 msgid "Create a new project"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:124
+#: src/app/kscopeactions.cpp:125
 #, kde-format
 msgid "&Open Project..."
 msgstr ""
 
-#: src/app/kscopeactions.cpp:125
+#: src/app/kscopeactions.cpp:126
 #, kde-format
 msgid "Open an existing project"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:129
+#: src/app/kscopeactions.cpp:130
 #, kde-format
 msgid "Open &Cscope.out..."
 msgstr ""
 
-#: src/app/kscopeactions.cpp:130
+#: src/app/kscopeactions.cpp:131
 #, kde-format
 msgid "Open a cscope.out database as a temporary project"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:134
+#: src/app/kscopeactions.cpp:135
 #, kde-format
 msgid "Add/Remove &Files..."
 msgstr ""
 
-#: src/app/kscopeactions.cpp:135
+#: src/app/kscopeactions.cpp:136
 #, kde-format
 msgid "Add source files to the project or remove them"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:139
+#: src/app/kscopeactions.cpp:140
 #, kde-format
 msgid "&Properties..."
 msgstr ""
 
-#: src/app/kscopeactions.cpp:140
+#: src/app/kscopeactions.cpp:141
 #, kde-format
 msgid "Show and change the properties of the project"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:144
+#: src/app/kscopeactions.cpp:145
 #, kde-format
 msgid "&Make Project"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:145
+#: src/app/kscopeactions.cpp:146
 #, kde-format
 msgid "Open the Build dialogue to build the project"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:149
+#: src/app/kscopeactions.cpp:150
 #, kde-format
 msgid "&Remake Project"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:150
+#: src/app/kscopeactions.cpp:151
 #, kde-format
 msgid "Build the project again with the last command"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:154
+#: src/app/kscopeactions.cpp:155
 #, kde-format
 msgid "&Close Project"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:155
+#: src/app/kscopeactions.cpp:156
 #, kde-format
 msgid "Close the project and all its editor windows"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:160
+#: src/app/kscopeactions.cpp:161
 #, kde-format
 msgid "&References..."
 msgstr ""
 
-#: src/app/kscopeactions.cpp:161
+#: src/app/kscopeactions.cpp:162
 #, kde-format
 msgid "Find all references to a symbol"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:165
+#: src/app/kscopeactions.cpp:166
 #, kde-format
 msgid "&Definition..."
 msgstr ""
 
-#: src/app/kscopeactions.cpp:166
+#: src/app/kscopeactions.cpp:167
 #, kde-format
 msgid "Find the global definition of a symbol"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:170
+#: src/app/kscopeactions.cpp:171
 #, kde-format
 msgid "&Called Functions..."
 msgstr ""
 
-#: src/app/kscopeactions.cpp:171
+#: src/app/kscopeactions.cpp:172
 #, kde-format
 msgid "Find the functions called by a function"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:175
+#: src/app/kscopeactions.cpp:176
 #, kde-format
 msgid "C&alling Functions..."
 msgstr ""
 
-#: src/app/kscopeactions.cpp:176
+#: src/app/kscopeactions.cpp:177
 #, kde-format
 msgid "Find the functions that call a function"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:180
+#: src/app/kscopeactions.cpp:181
 #, kde-format
 msgid "Find &Text..."
 msgstr ""
 
-#: src/app/kscopeactions.cpp:181
+#: src/app/kscopeactions.cpp:182
 #, kde-format
 msgid "Find all occurrences of a text"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:185
+#: src/app/kscopeactions.cpp:186
 #, kde-format
 msgid "Find &EGrep Pattern..."
 msgstr ""
 
-#: src/app/kscopeactions.cpp:186
+#: src/app/kscopeactions.cpp:187
 #, kde-format
 msgid "Find all text that matches an egrep pattern"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:190
+#: src/app/kscopeactions.cpp:191
 #, kde-format
 msgid "Find &File..."
 msgstr ""
 
-#: src/app/kscopeactions.cpp:191
+#: src/app/kscopeactions.cpp:192
 #, kde-format
 msgid "Find files by name"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:195
+#: src/app/kscopeactions.cpp:196
 #, kde-format
 msgid "&Including Files..."
 msgstr ""
 
-#: src/app/kscopeactions.cpp:196
+#: src/app/kscopeactions.cpp:197
 #, kde-format
 msgid "Find the files that include a file"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:200
+#: src/app/kscopeactions.cpp:201
 #, kde-format
 msgid "&Quick Definition"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:201
+#: src/app/kscopeactions.cpp:202
 #, kde-format
 msgid "Find the definition of the symbol under the cursor"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:205
+#: src/app/kscopeactions.cpp:206
 #, kde-format
 msgid "Call &Graph..."
 msgstr ""
 
-#: src/app/kscopeactions.cpp:206
+#: src/app/kscopeactions.cpp:207
 #, kde-format
 msgid "Show the call graph of a function"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:210
+#: src/app/kscopeactions.cpp:211
 #, kde-format
 msgid "&Members..."
 msgstr ""
 
-#: src/app/kscopeactions.cpp:211
+#: src/app/kscopeactions.cpp:212
 #, kde-format
 msgid "Find the members of a class"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:215
+#: src/app/kscopeactions.cpp:216
 #, kde-format
 msgid "&Class of Member..."
 msgstr ""
 
-#: src/app/kscopeactions.cpp:216
+#: src/app/kscopeactions.cpp:217
 #, kde-format
 msgid "Find the class that has a member"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:220
+#: src/app/kscopeactions.cpp:221
 #, kde-format
 msgid "&Parents..."
 msgstr ""
 
-#: src/app/kscopeactions.cpp:221
+#: src/app/kscopeactions.cpp:222
 #, kde-format
 msgid "Find the classes that a class inherits from"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:225
+#: src/app/kscopeactions.cpp:226
 #, kde-format
 msgid "C&hildren..."
 msgstr ""
 
-#: src/app/kscopeactions.cpp:226
+#: src/app/kscopeactions.cpp:227
 #, kde-format
 msgid "Find the classes that inherit from a class"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:230
+#: src/app/kscopeactions.cpp:231
 #, kde-format
 msgid "Class Hierarch&y..."
 msgstr ""
 
-#: src/app/kscopeactions.cpp:231
+#: src/app/kscopeactions.cpp:232
 #, kde-format
 msgid "Show the children and parents of a class as a tree"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:235
+#: src/app/kscopeactions.cpp:236
 #, kde-format
 msgid "Re&build database"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:236
+#: src/app/kscopeactions.cpp:237
 #, kde-format
 msgid "Rebuild the cscope database of the project"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:240
+#: src/app/kscopeactions.cpp:241
 #, kde-format
 msgid "P&revious Result"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:241
+#: src/app/kscopeactions.cpp:242
 #, kde-format
 msgid "Go to the previous result of the current query"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:246
+#: src/app/kscopeactions.cpp:247
 #, kde-format
 msgid "N&ext Result"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:247
+#: src/app/kscopeactions.cpp:248
 #, kde-format
 msgid "Go to the next result of the current query"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:252
+#: src/app/kscopeactions.cpp:253
 #, kde-format
 msgid "&Previous Position"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:253
+#: src/app/kscopeactions.cpp:254
 #, kde-format
 msgid "Go back to the previous position in the history"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:258
+#: src/app/kscopeactions.cpp:259
 #, kde-format
 msgid "&Next Position"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:259
+#: src/app/kscopeactions.cpp:260
 #, kde-format
 msgid "Go forward to the next position in the history"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:264
+#: src/app/kscopeactions.cpp:265
 #, kde-format
 msgid "Position &History"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:265
+#: src/app/kscopeactions.cpp:266
 #, kde-format
 msgid "Show the position history in the query window"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:269
+#: src/app/kscopeactions.cpp:270
 #, kde-format
 msgid "&Global Bookmarks"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:270
+#: src/app/kscopeactions.cpp:271
 #, kde-format
 msgid "Show the bookmarks of all open files"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:274
+#: src/app/kscopeactions.cpp:276
 #, kde-format
 msgid "Toggle Tag List"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:275
+#: src/app/kscopeactions.cpp:277
 #, kde-format
 msgid "Show or hide the tag lists of the editors"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:280 src/editor/editortabs.cpp:975
+#: src/app/kscopeactions.cpp:282 src/editor/editortabs.cpp:975
 #, kde-format
 msgid "Close &All"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:281
+#: src/app/kscopeactions.cpp:283
 #, kde-format
 msgid "Close all editor windows"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:285
+#: src/app/kscopeactions.cpp:287
 #, kde-format
 msgid "Go &Left"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:286
+#: src/app/kscopeactions.cpp:288
 #, kde-format
 msgid "Go to the editor tab on the left"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:291
+#: src/app/kscopeactions.cpp:293
 #, kde-format
 msgid "Go &Right"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:292
+#: src/app/kscopeactions.cpp:294
 #, kde-format
 msgid "Go to the editor tab on the right"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:297
+#: src/app/kscopeactions.cpp:299
 #, kde-format
 msgid "Show &Welcome Message..."
 msgstr ""
 
-#: src/app/kscopeactions.cpp:298
+#: src/app/kscopeactions.cpp:300
 #, kde-format
 msgid "Show the welcome message of the first start"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:302
+#: src/app/kscopeactions.cpp:304
 #, kde-format
 msgid "&New"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:303
+#: src/app/kscopeactions.cpp:305
 #, kde-format
 msgid "Start a new query on a new page"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:308
+#: src/app/kscopeactions.cpp:310
 #, kde-format
 msgid "&Refresh"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:309
+#: src/app/kscopeactions.cpp:311
 #, kde-format
 msgid "Run the query of the current page again"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:314
+#: src/app/kscopeactions.cpp:316
 #, kde-format
 msgid "&Lock/Unlock"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:315 src/app/kscopeactions.cpp:403
+#: src/app/kscopeactions.cpp:317 src/app/kscopeactions.cpp:405
 #, kde-format
 msgid "Lock the current query page"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:323
+#: src/app/kscopeactions.cpp:325
 #, kde-format
 msgid "Close the current query page"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:330
+#: src/app/kscopeactions.cpp:332
 #, kde-format
 msgid "Toggle File List"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:331
+#: src/app/kscopeactions.cpp:333
 #, kde-format
 msgid "Show or hide the file list of the project"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:334
+#: src/app/kscopeactions.cpp:336
 #, kde-format
 msgid "Toggle Query Window"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:335
+#: src/app/kscopeactions.cpp:337
 #, kde-format
 msgid "Show or hide the query window"
 msgstr ""
 
-#: src/app/kscopeactions.cpp:402
+#: src/app/kscopeactions.cpp:404
 #, kde-format
 msgid "Unlock the current query page"
 msgstr ""
 
-#: src/app/loaderrordlg.cpp:61
+#: src/app/loaderrordlg.cpp:62
 #, kde-format
 msgid ""
 "%1 saved query page or call tree could not be restored. It was saved by an "
@@ -2261,23 +2261,23 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/app/loaderrordlg.cpp:116
+#: src/app/loaderrordlg.cpp:117
 #, kde-format
 msgctxt "file name (error)"
 msgid "%1 (%2)"
 msgstr ""
 
-#: src/app/loaderrordlg.cpp:119
+#: src/app/loaderrordlg.cpp:120
 #, kde-format
 msgid "%1 (used by the project)"
 msgstr ""
 
-#: src/app/loaderrordlg.cpp:121
+#: src/app/loaderrordlg.cpp:122
 #, kde-format
 msgid "%1 (permissions problem)"
 msgstr ""
 
-#: src/app/loaderrordlg.cpp:135 src/project/filequestiondlg.cpp:73
+#: src/app/loaderrordlg.cpp:136 src/project/filequestiondlg.cpp:73
 #, kde-format
 msgid "Hide Details..."
 msgstr ""
@@ -2297,12 +2297,12 @@ msgstr ""
 msgid "Right-click a function node or an arrow head for more options."
 msgstr ""
 
-#: src/calltree/classtreedlg.cpp:180 src/query/querypage.cpp:77
+#: src/calltree/classtreedlg.cpp:195 src/query/querypage.cpp:77
 #, kde-format
 msgid "Parents of %1"
 msgstr ""
 
-#: src/calltree/classtreedlg.cpp:182 src/query/querypage.cpp:81
+#: src/calltree/classtreedlg.cpp:197 src/query/querypage.cpp:81
 #, kde-format
 msgid "Children of %1"
 msgstr ""
@@ -2618,12 +2618,12 @@ msgstr ""
 msgid "%1 is not configured"
 msgstr ""
 
-#: src/frontends/classindex.cpp:212
+#: src/frontends/classindex.cpp:205
 #, kde-format
 msgid "The class data could not be built"
 msgstr ""
 
-#: src/frontends/classindex.cpp:219
+#: src/frontends/classindex.cpp:212
 #, kde-format
 msgid "The class data could not be written: %1"
 msgstr ""
@@ -2732,7 +2732,7 @@ msgctxt "EMAIL OF TRANSLATORS"
 msgid "Your emails"
 msgstr ""
 
-#: src/main.cpp:85
+#: src/main.cpp:86
 #, kde-format
 msgid ""
 "A cscope.out file to open in a temporary project, or a KScope project (a "

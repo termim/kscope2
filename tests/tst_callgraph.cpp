@@ -304,7 +304,7 @@ void TestCallGraph::initTestCase()
 	qputenv("TMPDIR", sTemp.toLocal8Bit());
 	QCOMPARE(QDir::tempPath(), sTemp);
 
-	KLocalizedString::setApplicationDomain("kscope");
+	KLocalizedString::setApplicationDomain("kscope2");
 	CscopeTool::init(QDir::tempPath(), 0);
 	GraphWidget::setArrowInfo(20, 15);
 	cleanup();

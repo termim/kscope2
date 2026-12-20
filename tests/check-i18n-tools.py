@@ -26,7 +26,7 @@ sys.dont_write_bytecode = True  # no __pycache__ in the source tree
 
 SOURCE = None
 TOOLS = ("msgfmt", "msginit", "msgmerge", "xgettext", "msgcat", "msgattrib")
-FIXTURES = ("test.desktop", "test.metainfo.xml", os.path.join("de", "kscope.po"))
+FIXTURES = ("test.desktop", "test.metainfo.xml", os.path.join("de", "kscope2.po"))
 STATS = re.compile(r"^(?P<lang>\S+): (?P<t>\d+) translated, (?P<f>\d+) fuzzy, "
                    r"(?P<u>\d+) untranslated \((?P<p>\d+)%\)$")
 
@@ -62,7 +62,7 @@ class DesktopI18nTest(unittest.TestCase):
         return run([sys.executable, "-I", script] + list(args), self.dir)
 
     def merge(self):
-        result = self.helper("merge", "test.desktop", "test.metainfo.xml", "de/kscope.po")
+        result = self.helper("merge", "test.desktop", "test.metainfo.xml", "de/kscope2.po")
         self.assertEqual(result.returncode, 0, result.stderr)
         return result
 
@@ -117,14 +117,14 @@ class DesktopI18nTest(unittest.TestCase):
 
     def test_check(self):
         self.merge()
-        args = ("check", "test.desktop", "test.metainfo.xml", "de/kscope.po")
+        args = ("check", "test.desktop", "test.metainfo.xml", "de/kscope2.po")
         result = self.helper(*args)
         self.assertEqual(result.returncode, 0, result.stderr)
 
-        po = os.path.join(self.dir, "de", "kscope.po")
+        po = os.path.join(self.dir, "de", "kscope2.po")
         with open(po, "w", encoding="utf-8") as f:
             f.write(read(os.path.join(SOURCE, "tests", "fixtures", "i18n", "de",
-                                      "kscope.po")).replace("Abfragen", "Anfragen"))
+                                      "kscope2.po")).replace("Abfragen", "Anfragen"))
         before = [read(os.path.join(self.dir, n)) for n in FIXTURES[:2]]
         result = self.helper(*args)
         self.assertEqual(result.returncode, 1)
@@ -179,23 +179,23 @@ class MessagesShTest(unittest.TestCase):
         result = self.messages("init", "de")
         try:
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertIn("created po/de/kscope.po", result.stderr)
-            text = read(os.path.join(self.tree, "po", "de", "kscope.po"))
+            self.assertIn("created po/de/kscope2.po", result.stderr)
+            text = read(os.path.join(self.tree, "po", "de", "kscope2.po"))
             self.assertIn('"Language: de\\n"', text)
             self.assertIn("charset=UTF-8", text)
             self.assertIn('"Plural-Forms:', text)
-            check = run(["msgfmt", "--check", "-o", os.devnull, "po/de/kscope.po"],
+            check = run(["msgfmt", "--check", "-o", os.devnull, "po/de/kscope2.po"],
                         self.tree)
             self.assertEqual(check.returncode, 0, check.stderr)
         finally:
             shutil.rmtree(os.path.join(self.tree, "po", "de"), ignore_errors=True)
 
     def test_init_existing(self):
-        path = os.path.join(self.tree, "po", "zh_CN", "kscope.po")
+        path = os.path.join(self.tree, "po", "zh_CN", "kscope2.po")
         before = read(path)
         result = self.messages("init", "zh_CN")
         self.assertEqual(result.returncode, 1)
-        self.assertIn("po/zh_CN/kscope.po exists", result.stderr)
+        self.assertIn("po/zh_CN/kscope2.po exists", result.stderr)
         self.assertEqual(read(path), before)
 
     def test_init_bad_name(self):
@@ -214,7 +214,7 @@ class MessagesShTest(unittest.TestCase):
         langs = [m.group("lang") for m in matches]
         self.assertEqual(langs, sorted(langs))
         self.assertIn("zh_CN", langs)
-        pot = read(os.path.join(self.tree, "po", "kscope.pot"))
+        pot = read(os.path.join(self.tree, "po", "kscope2.pot"))
         total = len(re.findall(r"^msgid ", pot, re.M)) - 1
         for m in matches:
             self.assertEqual(int(m.group("t")) + int(m.group("f")) + int(m.group("u")),

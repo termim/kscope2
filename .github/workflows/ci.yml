@@ -85,4 +85,4 @@ jobs:
           name: package-${{ matrix.name }}
           path: build/ci
       - name: Install, check and remove the package
-        run: tools/ci/check-package.sh build/ci/kscope*
+        run: tools/ci/check-package.sh build/ci/kscope2*

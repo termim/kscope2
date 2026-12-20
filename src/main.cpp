@@ -49,10 +49,10 @@ Q_LOGGING_CATEGORY(lcMain, "kscope.app.main", QtInfoMsg)
 int main(int argc, char *argv[])
 {
 	QApplication app(argc, argv);
-	KLocalizedString::setApplicationDomain("kscope");
+	KLocalizedString::setApplicationDomain("kscope2");
 	
 	// Create the "About" data
-	KAboutData about(QStringLiteral("kscope"), i18n("KScope"),
+	KAboutData about(QStringLiteral("kscope2"), i18n("KScope"),
 		QStringLiteral(VERSION),
 		i18n("KScope\nA source-editing environment for KDE, based on Cscope"),
 		KAboutLicense::BSD_2_Clause,
@@ -73,10 +73,11 @@ int main(int argc, char *argv[])
 		i18nc("EMAIL OF TRANSLATORS", "Your emails"));
 	about.setDesktopFileName(QStringLiteral("io.github.termim.kscope2"));
 	KAboutData::setApplicationData(about);
+	qCDebug(lcMain) << "component name:" << about.componentName();
 	qCDebug(lcMain) << "desktop file:" << QGuiApplication::desktopFileName();
 	qCDebug(lcMain) << "UI languages:" << KLocalizedString::languages()
 		<< "translations:"
-		<< KLocalizedString::availableDomainTranslations("kscope");
+		<< KLocalizedString::availableDomainTranslations("kscope2");
 	
 	// Parse command line arguments
 	QCommandLineParser parser;

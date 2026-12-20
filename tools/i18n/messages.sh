@@ -6,15 +6,15 @@
 #        tools/i18n/messages.sh init <lang>
 #
 # Modes, run in the given order:
-#   extract  write po/kscope.pot from src/main.cpp, src/*/*.cpp, src/*/*.h,
+#   extract  write po/kscope2.pot from src/main.cpp, src/*/*.cpp, src/*/*.h,
 #            src/*/*.ui, src/kscopeui.rc, the desktop entry and the AppStream
 #            metainfo
-#   merge    merge every po/<lang>/kscope.po with po/kscope.pot (msgmerge), then
+#   merge    merge every po/<lang>/kscope2.po with po/kscope2.pot (msgmerge), then
 #            write their translations into the desktop entry and the metainfo
-#   check    verify that po/kscope.pot, the desktop entry and the metainfo are
+#   check    verify that po/kscope2.pot, the desktop entry and the metainfo are
 #            current and every catalogue compiles; changes no file
 #   stats    print the translated, fuzzy and untranslated messages per language
-#   init     create po/<lang>/kscope.po from po/kscope.pot (only mode of the call);
+#   init     create po/<lang>/kscope2.po from po/kscope2.pot (only mode of the call);
 #            <lang> is a language code such as de, pt_BR or sr@latin
 #
 # Exit codes:
@@ -25,7 +25,7 @@
 # Environment: VERBOSE=1 traces every command; VERBOSE=0 prints only results and
 # errors.
 #
-# This is the only way to update the catalogues; never edit po/kscope.pot by hand.
+# This is the only way to update the catalogues; never edit po/kscope2.pot by hand.
 # KDE's extractrc is replaced by tools/i18n/extract_ui_rc.py; KDE's scripty, which
 # translates desktop files, by tools/i18n/desktop_i18n.py.
 
@@ -89,7 +89,7 @@ extract_to() {
 	python3 -I tools/i18n/extract_ui_rc.py "$TMP/rc.cpp" $forms src/kscopeui.rc
 	python3 -I tools/i18n/desktop_i18n.py extract "$TMP/desktop.cpp" "$DESKTOP" "$METAINFO"
 
-	version=$(sed -n 's/^project(kscope VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+	version=$(sed -n 's/^project(kscope2 VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
 	if [ -z "$version" ]; then
 		log "cannot read the version from CMakeLists.txt"
 		exit 1
@@ -102,7 +102,7 @@ extract_to() {
 		-ki18n:1 -ki18nc:1c,2 -ki18np:1,2 -ki18ncp:1c,2,3 \
 		-ki18nd:2 -ki18ndc:2c,3 -kki18n:1 -kki18nc:1c,2 -kkli18n:1 -kkli18nc:1c,2 \
 		-kI18N_NOOP:1 -kI18N_NOOP2:1c,2 \
-		--package-name=kscope --package-version="$version" \
+		--package-name=kscope2 --package-version="$version" \
 		--msgid-bugs-address=https://github.com/termim/kscope2/issues --copyright-holder="Elad Lahav" \
 		-D "$ROOT" -D "$TMP" -o "$pot" rc.cpp desktop.cpp $sources
 }
@@ -114,8 +114,8 @@ count_messages() {
 
 catalogues() {
 	local list
-	list=$(printf '%s\n' po/*/kscope.po | LC_ALL=C sort)
-	if [ "$list" = "po/*/kscope.po" ]; then
+	list=$(printf '%s\n' po/*/kscope2.po | LC_ALL=C sort)
+	if [ "$list" = "po/*/kscope2.po" ]; then
 		log "no catalogs under po/"
 		exit 1
 	fi
@@ -124,8 +124,8 @@ catalogues() {
 
 do_extract() {
 	log "extract"
-	extract_to po/kscope.pot
-	log "po/kscope.pot: $(count_messages po/kscope.pot) messages"
+	extract_to po/kscope2.pot
+	log "po/kscope2.pot: $(count_messages po/kscope2.pot) messages"
 }
 
 do_merge() {
@@ -133,7 +133,7 @@ do_merge() {
 	log "merge"
 	for po in $(catalogues); do
 		lang=$(basename "$(dirname "$po")")
-		msgmerge --quiet --update --backup=none --previous "$po" po/kscope.pot
+		msgmerge --quiet --update --backup=none --previous "$po" po/kscope2.pot
 		stats=$(msgfmt --check --statistics -o /dev/null "$po" 2>&1)
 		log "$lang: $stats"
 	done
@@ -149,11 +149,11 @@ normalise() {
 do_check() {
 	local po
 	log "check"
-	extract_to "$TMP/kscope.pot"
-	normalise po/kscope.pot "$TMP/old.pot"
-	normalise "$TMP/kscope.pot" "$TMP/new.pot"
+	extract_to "$TMP/kscope2.pot"
+	normalise po/kscope2.pot "$TMP/old.pot"
+	normalise "$TMP/kscope2.pot" "$TMP/new.pot"
 	if ! diff -u "$TMP/old.pot" "$TMP/new.pot"; then
-		log "po/kscope.pot is out of date: run tools/i18n/messages.sh extract merge"
+		log "po/kscope2.pot is out of date: run tools/i18n/messages.sh extract merge"
 		exit 1
 	fi
 	for po in $(catalogues); do
@@ -192,7 +192,7 @@ do_stats() {
 }
 
 do_init() {
-	local po="po/$INIT_LANG/kscope.po"
+	local po="po/$INIT_LANG/kscope2.po"
 	if ! [[ $INIT_LANG =~ ^[a-z]{2,3}(_[A-Z]{2})?(@[a-z]+)?$ ]]; then
 		log "invalid language: $INIT_LANG"
 		exit 1
@@ -202,7 +202,7 @@ do_init() {
 		exit 1
 	fi
 	mkdir -p "po/$INIT_LANG"
-	if ! msginit --no-translator -i po/kscope.pot -l "$INIT_LANG.UTF-8" -o "$po" \
+	if ! msginit --no-translator -i po/kscope2.pot -l "$INIT_LANG.UTF-8" -o "$po" \
 		> "$TMP/msginit.log" 2>&1; then
 		cat "$TMP/msginit.log" >&2
 		rm -f "$po"

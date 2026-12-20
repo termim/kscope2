@@ -169,7 +169,7 @@ private slots:
 
 void TestForms::initTestCase()
 {
-	KLocalizedString::setApplicationDomain("kscope");
+	KLocalizedString::setApplicationDomain("kscope2");
 }
 
 void TestForms::setupAll_data()

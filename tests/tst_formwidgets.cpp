@@ -172,7 +172,7 @@ private slots:
 
 void TestFormWidgets::initTestCase()
 {
-	KLocalizedString::setApplicationDomain("kscope");
+	KLocalizedString::setApplicationDomain("kscope2");
 	qputenv("HOME", "/home/kstest");
 	qunsetenv("KSCOPE_NOPE");
 }

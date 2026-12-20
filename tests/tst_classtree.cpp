@@ -124,7 +124,7 @@ private:
 
 void TestClassTree::initTestCase()
 {
-	KLocalizedString::setApplicationDomain("kscope");
+	KLocalizedString::setApplicationDomain("kscope2");
 	QVERIFY(m_dir.isValid());
 	m_baData = readFile(QStringLiteral(KSCOPE_SOURCE_DIR
 		"/tests/tooldata/fixtures/classes/cpp.out"));

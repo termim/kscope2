@@ -215,7 +215,7 @@ private:
 
 void TestPreferences::initTestCase()
 {
-	KLocalizedString::setApplicationDomain("kscope");
+	KLocalizedString::setApplicationDomain("kscope2");
 	QStandardPaths::setTestModeEnabled(true);
 	QVERIFY(m_dir.isValid());
 	QVERIFY(m_kdeHome.isValid());

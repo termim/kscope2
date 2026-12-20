@@ -1,7 +1,7 @@
 # KScope: CMake + ECM build. Instructions and design notes: docs/building.md.
 cmake_minimum_required(VERSION 3.16)
 
-project(kscope VERSION 2.0.0 LANGUAGES CXX)
+project(kscope2 VERSION 2.0.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -24,29 +24,29 @@ find_package(Qt6 6.6 REQUIRED COMPONENTS Core Widgets Svg)  # 6.6: QRegularExpre
 find_package(KF6 REQUIRED COMPONENTS TextEditor Config I18n XmlGui CoreAddons)
 
 # --- Options -------------------------------------------------------------------
-option(KSCOPE_BUILD_APP "Build the kscope executable in the default target" ON)
+option(KSCOPE_BUILD_APP "Build the kscope2 executable in the default target" ON)
 
 configure_file(config.h.cmake ${PROJECT_BINARY_DIR}/config.h)
 
-message(STATUS "kscope: version ${PROJECT_VERSION}")
-message(STATUS "kscope: Qt ${Qt6_VERSION}, KF6 TextEditor ${KF6TextEditor_VERSION}, "
+message(STATUS "kscope2: version ${PROJECT_VERSION}")
+message(STATUS "kscope2: Qt ${Qt6_VERSION}, KF6 TextEditor ${KF6TextEditor_VERSION}, "
                "ECM ${ECM_VERSION}")
-message(STATUS "kscope: KSCOPE_BUILD_APP=${KSCOPE_BUILD_APP}")
+message(STATUS "kscope2: KSCOPE_BUILD_APP=${KSCOPE_BUILD_APP}")
 
 add_subdirectory(src)
 
-# Translations: compiles po/<lang>/kscope.po into <build>/locale/<lang>/LC_MESSAGES/
-# kscope.mo and installs it under KDE_INSTALL_LOCALEDIR. Update the catalogues with
+# Translations: compiles po/<lang>/kscope2.po into <build>/locale/<lang>/LC_MESSAGES/
+# kscope2.mo and installs it under KDE_INSTALL_LOCALEDIR. Update the catalogues with
 # tools/i18n/messages.sh (see docs/packaging.md).
 ki18n_install(po)
 
-# The handbook (Markdown + screenshots), shown by Help > KScope Handbook.
-install(DIRECTORY doc/en/ DESTINATION ${KDE_INSTALL_DATAROOTDIR}/doc/kscope/handbook
+# The handbook (Markdown + screenshots), shown by Help > KScope2 Handbook.
+install(DIRECTORY doc/en/ DESTINATION ${KDE_INSTALL_DATAROOTDIR}/doc/kscope2/handbook
         FILES_MATCHING PATTERN "*.md" PATTERN "*.png")
 
 # The licences of the program (BSD) and of the handbook (GNU FDL), and the authors.
 install(FILES LICENSE LICENSE.FDL AUTHORS
-        DESTINATION ${KDE_INSTALL_DATAROOTDIR}/doc/kscope)
+        DESTINATION ${KDE_INSTALL_DATAROOTDIR}/doc/kscope2)
 
 # --- Tests ---------------------------------------------------------------------
 include(CTest)

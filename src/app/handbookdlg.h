@@ -37,7 +37,7 @@ class QTextBrowser;
 /**
  * Shows the KScope handbook (Markdown pages and screenshots) in a browser window.
  * Replaces KF6's help:/kscope, which needs a DocTools handbook. The pages are
- * installed under share/doc/kscope/handbook and found with locateIndex().
+ * installed under share/doc/kscope2/handbook and found with locateIndex().
  * @author Mikhail Terekhov
  */
 class HandbookDlg : public QDialog

@@ -46,7 +46,7 @@ for image in "${IMAGES[@]}"; do
 	else
 		log "$image: checking the package, see $out/package.log"
 		if ! in_container "$image" "$out" "$out/package.log" \
-			'/src/tools/ci/check-package.sh /out/kscope[-_]*.*'; then
+			'/src/tools/ci/check-package.sh /out/kscope2[-_]*.*'; then
 			result="package check FAILED"
 		fi
 	fi

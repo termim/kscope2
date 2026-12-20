@@ -72,8 +72,8 @@ class ChangedTreeTest(unittest.TestCase):
         os.mkdir(os.path.join(self.root, "src"))
         for name in FILES:
             shutil.copy(os.path.join(SOURCE, name), os.path.join(self.root, name))
-        self.change("CMakeLists.txt", r"^project\(kscope VERSION [0-9.]+",
-                    "project(kscope VERSION 3.1.4")
+        self.change("CMakeLists.txt", r"^project\(kscope2 VERSION [0-9.]+",
+                    "project(kscope2 VERSION 3.1.4")
         self.change("ChangeLog", r"\A.*\n",
                     "3.1.4 (5-Mar-2027)\n\n* New: One <b> and *.c\n  and more\n"
                     "* Fixed: Two\n\n3.0.0 (1-Jan-2027)\n")

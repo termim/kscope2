@@ -44,9 +44,9 @@
     <name>Elad Lahav</name>
   </developer>
   <content_rating type="oars-1.1"/>
-  <translation type="gettext">kscope</translation>
+  <translation type="gettext">kscope2</translation>
   <provides>
-    <binary>kscope</binary>
+    <binary>kscope2</binary>
   </provides>
   <requires>
     <display_length compare="ge">768</display_length>

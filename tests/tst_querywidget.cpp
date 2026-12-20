@@ -220,7 +220,7 @@ void TestQueryWidget::initTestCase()
 	BaseTool::setAvailable(BaseTool::Ctags, true);
 	BaseTool::setAvailable(BaseTool::Dot, true);
 
-	KLocalizedString::setApplicationDomain("kscope");
+	KLocalizedString::setApplicationDomain("kscope2");
 	CscopeTool::setProgramPath(QStringLiteral("/bin/true"));
 	CscopeTool::init(QDir::tempPath(), 0);
 

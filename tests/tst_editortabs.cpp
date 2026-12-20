@@ -442,7 +442,7 @@ void TestEditorTabs::initTestCase()
 	QStandardPaths::setTestModeEnabled(true);
 	QLoggingCategory::setFilterRules(QStringLiteral(
 		"kscope.editor.*.debug=true\nkscope.app.tabwidget.debug=true"));
-	KLocalizedString::setApplicationDomain("kscope");
+	KLocalizedString::setApplicationDomain("kscope2");
 	QVERIFY(KTextEditor::Editor::instance());
 
 	CtagsTool::setProgramPath(fixture(QStringLiteral(

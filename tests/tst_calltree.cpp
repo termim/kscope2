@@ -149,7 +149,7 @@ void TestCallTree::initTestCase()
 	BaseTool::setAvailable(BaseTool::Dot, true);
 
 	QVERIFY(m_dir.isValid());
-	KLocalizedString::setApplicationDomain("kscope");
+	KLocalizedString::setApplicationDomain("kscope2");
 	CscopeTool::init(QDir::tempPath(), 0);
 	GraphWidget::setArrowInfo(20, 15);
 

@@ -96,6 +96,10 @@ private slots:
 	void treeOptions();
 	void imageViewer();
 	void migration();
+	void previousFile_data();
+	void previousFile();
+	void previousFileIsReadOnly();
+	void previousFileCannotBeCopied();
 	void noMigrationWhenNewExists();
 	void noMigrationWithExplicitPath();
 	void workspaceState();
@@ -111,12 +115,14 @@ void TestKScopeConfig::initTestCase()
 	QVERIFY(m_kdeHome.isValid());
 	qputenv("KDEHOME", m_kdeHome.path().toLocal8Bit());
 	QFile::remove(KScopeConfig::defaultFilePath());
+	QFile::remove(KScopeConfig::previousFilePath());
 }
 
 void TestKScopeConfig::cleanup()
 {
 	qputenv("KDEHOME", m_kdeHome.path().toLocal8Bit());
 	QFile::remove(KScopeConfig::defaultFilePath());
+	QFile::remove(KScopeConfig::previousFilePath());
 }
 
 /**
@@ -530,6 +536,98 @@ void TestKScopeConfig::migration()
 	QCOMPARE(readFile(sLegacy), sBefore);
 }
 
+void TestKScopeConfig::previousFile_data()
+{
+	QTest::addColumn<bool>("bLegacy");
+	QTest::newRow("alone") << false;
+	QTest::newRow("with a KScope 1.6 file") << true;
+}
+
+/**
+ * ~/.config/kscoperc is copied, also if there is a file of KScope 1.6, and is
+ * never changed.
+ */
+void TestKScopeConfig::previousFile()
+{
+	QFETCH(bool, bLegacy);
+	QTemporaryDir kdeHome;
+	const QString sPrevious = KScopeConfig::previousFilePath();
+	
+	if (bLegacy) {
+		QVERIFY(QDir().mkpath(kdeHome.filePath(QStringLiteral("share/config"))));
+		QVERIFY(QFile::copy(s_sFixtures + QStringLiteral("/kde3/custom/kscoperc"),
+			kdeHome.filePath(QStringLiteral("share/config/kscoperc"))));
+	}
+	qputenv("KDEHOME", kdeHome.path().toLocal8Bit());
+	QVERIFY(QDir().mkpath(QFileInfo(sPrevious).absolutePath()));
+	writeEntry(sPrevious, QStringLiteral("Programs"), "CScope",
+		QStringLiteral("/previous/cscope"));
+	const QString sBefore = readFile(sPrevious);
+	QVERIFY(!sBefore.isEmpty());
+	QVERIFY(!QFile::exists(KScopeConfig::defaultFilePath()));
+	
+	KScopeConfig conf;
+	QTest::ignoreMessage(QtInfoMsg, QRegularExpression(
+		QStringLiteral("migrated settings from \"%1\"").arg(
+		QRegularExpression::escape(sPrevious))));
+	conf.load();
+	QCOMPARE(conf.getCscopePath(), QStringLiteral("/previous/cscope"));
+	// Not the value of the KScope 1.6 file
+	QCOMPARE(conf.getGraphOrientation(), QStringLiteral("TB"));
+	QVERIFY(QFile::exists(KScopeConfig::defaultFilePath()));
+	
+	conf.setCscopePath(QStringLiteral("/usr/local/bin/cscope"));
+	conf.store();
+	QCOMPARE(readFile(sPrevious), sBefore);
+}
+
+/**
+ * The copy of a read-only file can be written, and the file stays read-only.
+ */
+void TestKScopeConfig::previousFileIsReadOnly()
+{
+	const QString sPrevious = KScopeConfig::previousFilePath();
+	const QString sDefault = KScopeConfig::defaultFilePath();
+	
+	QVERIFY(QDir().mkpath(QFileInfo(sPrevious).absolutePath()));
+	writeEntry(sPrevious, QStringLiteral("Programs"), "CScope",
+		QStringLiteral("/previous/cscope"));
+	QVERIFY(QFile::setPermissions(sPrevious, QFileDevice::ReadOwner));
+	
+	KScopeConfig conf;
+	conf.load();
+	QCOMPARE(conf.getCscopePath(), QStringLiteral("/previous/cscope"));
+	// Not isWritable(), which is always true for root
+	QVERIFY(QFile::permissions(sDefault) & QFileDevice::WriteOwner);
+	QVERIFY(!(QFile::permissions(sPrevious) & QFileDevice::WriteOwner));
+	
+	conf.setCscopePath(QStringLiteral("/usr/local/bin/cscope"));
+	conf.store();
+	QVERIFY(readFile(sDefault).contains("/usr/local/bin/cscope"));
+}
+
+/**
+ * If the earlier file cannot be copied, there is a warning and the settings have
+ * their defaults. A directory stands for a file that cannot be read, as root can
+ * read every file.
+ */
+void TestKScopeConfig::previousFileCannotBeCopied()
+{
+	const QString sPrevious = KScopeConfig::previousFilePath();
+	
+	QVERIFY(QDir().mkpath(sPrevious));
+	const auto cleanUp = qScopeGuard([&sPrevious]() {
+		QDir().rmdir(sPrevious);
+	});
+	
+	KScopeConfig conf;
+	QTest::ignoreMessage(QtWarningMsg, QRegularExpression(
+		QStringLiteral("cannot copy the settings from")));
+	conf.load();
+	QVERIFY(conf.getCscopePath().isEmpty());
+	QCOMPARE(conf.getGraphOrientation(), QStringLiteral("TB"));
+}
+
 void TestKScopeConfig::noMigrationWhenNewExists()
 {
 	QTemporaryDir kdeHome;
@@ -540,6 +638,8 @@ void TestKScopeConfig::noMigrationWhenNewExists()
 	qputenv("KDEHOME", kdeHome.path().toLocal8Bit());
 	QVERIFY(QDir().mkpath(QFileInfo(KScopeConfig::defaultFilePath())
 		.absolutePath()));
+	writeEntry(KScopeConfig::previousFilePath(), QStringLiteral("Programs"),
+		"CScope", QStringLiteral("/previous/cscope"));
 	writeEntry(KScopeConfig::defaultFilePath(), QStringLiteral("Programs"),
 		"CScope", QStringLiteral("/new/cscope"));
 	
@@ -558,6 +658,11 @@ void TestKScopeConfig::noMigrationWithExplicitPath()
 	QVERIFY(QFile::copy(s_sFixtures + QStringLiteral("/kde3/custom/kscoperc"),
 		kdeHome.filePath(QStringLiteral("share/config/kscoperc"))));
 	qputenv("KDEHOME", kdeHome.path().toLocal8Bit());
+	
+	QVERIFY(QDir().mkpath(QFileInfo(KScopeConfig::previousFilePath())
+		.absolutePath()));
+	writeEntry(KScopeConfig::previousFilePath(), QStringLiteral("Programs"),
+		"CScope", QStringLiteral("/previous/cscope"));
 	
 	KScopeConfig conf;
 	conf.setFilePath(sFile);

@@ -2031,10 +2031,10 @@ void TestApplication::initTestCase()
 	// The dialogues must be widgets that the tests can find
 	QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
 
-	QCoreApplication::setApplicationName(QStringLiteral("kscope"));
-	KLocalizedString::setApplicationDomain("kscope");
+	QCoreApplication::setApplicationName(QStringLiteral("kscope2"));
+	KLocalizedString::setApplicationDomain("kscope2");
 
-	KConfig conf(m_dirHome.filePath(QStringLiteral("XDG_CONFIG_HOME/kscoperc")),
+	KConfig conf(m_dirHome.filePath(QStringLiteral("XDG_CONFIG_HOME/kscope2rc")),
 		KConfig::SimpleConfig);
 	KConfigGroup grp = conf.group(QStringLiteral("General"));
 	grp.writeEntry("FirstTime", false);
@@ -2122,7 +2122,7 @@ void TestApplication::windowIcons()
 		box.m_pWindow, &dlg, &msg, &file, &progress, &alone}) {
 		for (int nSize : {16, 32}) {
 			const QImage expected = QIcon(s_sSourceDir + QStringLiteral(
-				"/src/images/sc-apps-kscope.svg")).pixmap(
+				"/src/images/sc-apps-kscope2.svg")).pixmap(
 				QSize(nSize, nSize), 1.0).toImage();
 			QVERIFY(!expected.isNull());
 			const QImage image = pWidget->windowIcon().pixmap(
@@ -9519,7 +9519,7 @@ void TestApplication::openProjectDialog()
 
 	// Closing the window writes the configuration, a new one reads it
 	QVERIFY(box.m_pWindow->close());
-	KConfig conf(m_dirHome.filePath(QStringLiteral("XDG_CONFIG_HOME/kscoperc")),
+	KConfig conf(m_dirHome.filePath(QStringLiteral("XDG_CONFIG_HOME/kscope2rc")),
 		KConfig::SimpleConfig);
 	const QString sStored = conf.group(QStringLiteral("Projects"))
 		.readEntry("Recent", QString());

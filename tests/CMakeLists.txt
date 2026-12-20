@@ -1,6 +1,6 @@
 # Tests registered with CTest. Run with: ctest --test-dir <build-dir> --output-on-failure
 
-# LANGUAGE: tests compare English strings; an installed kscope.mo must not translate
+# LANGUAGE: tests compare English strings; an installed kscope2.mo must not translate
 # them (tst_i18n sets its languages itself).
 set(_test_env "QT_FORCE_STDERR_LOGGING=1" "VERBOSE=0" "LANGUAGE=en_US")
 
@@ -169,7 +169,7 @@ set_tests_properties(application PROPERTIES
     TIMEOUT 300
     ENVIRONMENT "${_test_env};QT_QPA_PLATFORM=offscreen")
 
-# Translations: i18n(), forms (tr2i18n) and XMLGUI menus use the kscope catalogue.
+# Translations: i18n(), forms (tr2i18n) and XMLGUI menus use the kscope2 catalogue.
 add_executable(tst_i18n tst_i18n.cpp)
 set_target_properties(tst_i18n PROPERTIES AUTOMOC ON)
 target_include_directories(tst_i18n PRIVATE ${PROJECT_SOURCE_DIR}/src)

@@ -168,7 +168,7 @@ KScope::KScope(QWidget* pParent) : KXmlGuiWindow(pParent)
 	});
 
 	// Use the theme of the editor for all windows. Not before the settings were
-	// loaded: those of KScope 1.6 are only copied if there is no settings file
+	// loaded: those of an earlier version are only copied if there is no kscope2rc
 	// yet, which KTextEditor may write.
 	m_pEditorTheme = new EditorTheme(this);
 	m_pAppTheme = new AppTheme();
@@ -1771,7 +1771,7 @@ bool KScope::showHandbook(QWidget* pParent)
 	if (sIndex.isEmpty()) {
 		QMessageBox::warning(pParent, i18n("KScope Handbook"),
 			i18n("The KScope handbook is not installed.\nIt is searched for as "
-				"doc/kscope/handbook/index.md in:\n%1",
+				"doc/kscope2/handbook/index.md in:\n%1",
 				DataFiles::directories().join(QLatin1Char('\n'))));
 		return false;
 	}

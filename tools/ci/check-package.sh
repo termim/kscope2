@@ -17,7 +17,7 @@ ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 [ $# -eq 1 ] && [ -f "$1" ] || die "usage: check-package.sh <package>"
 [ "$(id -u)" -eq 0 ] || die "must run as root"
 PACKAGE=$(readlink -f "$1")
-VERSION=$(sed -n 's/^project(kscope VERSION \([0-9.]*\).*/\1/p' "$ROOT/CMakeLists.txt")
+VERSION=$(sed -n 's/^project(kscope2 VERSION \([0-9.]*\).*/\1/p' "$ROOT/CMakeLists.txt")
 [ -n "$VERSION" ] || die "no version in CMakeLists.txt"
 detect_system
 
@@ -81,14 +81,14 @@ install_packages recommended "$PACKAGE"
 
 # --- The package ----------------------------------------------------------------------
 if [ "$PKG" = apt ]; then
-	compare name kscope "$(dpkg-deb -f "$PACKAGE" Package)"
+	compare name kscope2 "$(dpkg-deb -f "$PACKAGE" Package)"
 	compare version "$VERSION-1$OS_ID$OS_VERSION" \
 		"$(dpkg-deb -f "$PACKAGE" Version | sed 's/-1deb/-1debian/')"
 	compare architecture "$(dpkg --print-architecture)" \
 		"$(dpkg-deb -f "$PACKAGE" Architecture)"
 	dpkg-deb -c "$PACKAGE" | awk '{print $1, $6}' > "$TMP/contents"
 	sed -n 's|^[^d][^ ]* \./||p' "$TMP/contents" | LC_ALL=C sort > "$TMP/files"
-	EXTRA=usr/share/doc/kscope/copyright
+	EXTRA=usr/share/doc/kscope2/copyright
 	log "recommends: $(dpkg-deb -f "$PACKAGE" Recommends)"
 	check_requirements "$(dpkg-deb -f "$PACKAGE" Depends | tr ',' '\n' |
 		sed 's/^ *//; s/ .*//')"
@@ -98,7 +98,7 @@ else
 	else
 		RELEASE=1.lp${OS_VERSION//./}
 	fi
-	compare name kscope "$(rpm -qp --qf '%{NAME}' "$PACKAGE" 2> /dev/null)"
+	compare name kscope2 "$(rpm -qp --qf '%{NAME}' "$PACKAGE" 2> /dev/null)"
 	compare version "$VERSION-$RELEASE" \
 		"$(rpm -qp --qf '%{VERSION}-%{RELEASE}' "$PACKAGE" 2> /dev/null)"
 	compare architecture "$(uname -m)" "$(rpm -qp --qf '%{ARCH}' "$PACKAGE" 2> /dev/null)"
@@ -110,7 +110,7 @@ else
 	check_requirements "$(rpm -qp --requires "$PACKAGE" 2> /dev/null | sed 's/ .*//')"
 	# Directories of other packages must not belong to this one
 	sed -n 's|^d[^ ]* /||p' "$TMP/contents" | LC_ALL=C sort > "$TMP/dirs"
-	compare "directories of the rpm" "usr/share/doc/kscope usr/share/doc/kscope/handbook" \
+	compare "directories of the rpm" "usr/share/doc/kscope2 usr/share/doc/kscope2/handbook" \
 		"$(tr '\n' ' ' < "$TMP/dirs" | sed 's/ $//')"
 fi
 
@@ -141,7 +141,7 @@ else
 fi
 
 # --- The program ----------------------------------------------------------------------
-if ldd /usr/bin/kscope > "$TMP/ldd" 2>&1 && ! grep -q 'not found' "$TMP/ldd"; then
+if ldd /usr/bin/kscope2 > "$TMP/ldd" 2>&1 && ! grep -q 'not found' "$TMP/ldd"; then
 	ok "all libraries are found"
 else
 	bad "libraries" "$TMP/ldd"
@@ -155,13 +155,13 @@ fi
 export LC_ALL=C.UTF-8 QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1
 export HOME="$TMP/home" XDG_RUNTIME_DIR="$TMP/run"
 mkdir -m 700 "$HOME" "$XDG_RUNTIME_DIR"
-if kscope --version > "$TMP/version" 2>&1 && grep -qi "^kscope $VERSION\$" "$TMP/version"; then
+if kscope2 --version > "$TMP/version" 2>&1 && grep -qi "^kscope2 $VERSION\$" "$TMP/version"; then
 	ok "--version prints $VERSION"
 else
 	bad "--version does not print $VERSION" "$TMP/version"
 fi
 status=0
-timeout 5 kscope > "$TMP/run.log" 2>&1 || status=$?
+timeout 5 kscope2 > "$TMP/run.log" 2>&1 || status=$?
 if [ "$status" -eq 124 ]; then
 	ok "the program still runs after 5 seconds"
 else
@@ -182,20 +182,20 @@ fi
 # --- Removal --------------------------------------------------------------------------
 case "$PKG" in
 apt)
-	apt-get purge -y kscope
+	apt-get purge -y kscope2
 	;;
 dnf)
-	"${DNF[@]}" remove kscope
+	"${DNF[@]}" remove kscope2
 	;;
 zypper)
-	zypper --non-interactive remove kscope
+	zypper --non-interactive remove kscope2
 	;;
 esac > "$TMP/remove" 2>&1 || bad "removing the package" "$TMP/remove"
 : > "$TMP/left"
 while IFS= read -r f; do
 	[ ! -e "/$f" ] || echo "/$f" >> "$TMP/left"
 done < "$TMP/files"
-[ ! -e /usr/share/doc/kscope ] || echo /usr/share/doc/kscope >> "$TMP/left"
+[ ! -e /usr/share/doc/kscope2 ] || echo /usr/share/doc/kscope2 >> "$TMP/left"
 if [ -s "$TMP/left" ]; then
 	bad "files left after removing the package" "$TMP/left"
 else
