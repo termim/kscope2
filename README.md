@@ -1,7 +1,8 @@
 # KScope2
 
-KScope2 is a source-browsing and editing environment for C and C-style languages. It
-combines the KDE text editor (Kate) component with Cscope, Ctags and Graphviz:
+KScope2 is a source-browsing and editing environment for C and C-style languages. It is a
+port of KScope 1.6.2 from Qt 3 and KDE 3 to Qt 6 and KDE Frameworks 6. It combines the KDE
+text editor (Kate) component with Cscope, Ctags and Graphviz:
 
 - Cscope queries: references, definitions, callers, called functions, text, patterns,
   files and including files
@@ -17,6 +18,23 @@ combines the KDE text editor (Kate) component with Cscope, Ctags and Graphviz:
 The call graph of a function, laid out by Graphviz:
 
 ![A call graph in KScope2](doc/en/call_graph.png)
+
+## New since KScope 1.6.2
+
+- Queries about classes: members, parents, children and the class hierarchy
+- When a project opens, KScope2 finds new and missing source files and offers to update
+  the file list
+- The file tree has a menu, and images open in a tab
+- Editor tabs can be moved and have a menu; each editor has a status bar, line numbers and
+  a mini-map
+- All windows use the colour theme of the editor, light or dark
+- File lists and query results show paths relative to the source root
+- Locked queries, call trees and graphs are restored reliably, also with C++ names
+- KScope2 checks Cscope, Ctags and Dot itself and shows what is wrong
+- New icons that are sharp at every size
+- Packages for current Linux distributions
+
+The file [ChangeLog](ChangeLog) has the full list.
 
 ## Requirements
 

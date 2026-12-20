@@ -121,4 +121,4 @@
 * Bug fix: After "Save As", the file with the old name can be opened again
 * Bug fix: OK and Apply in the preferences no longer unlock a file that was made read-only
   in the editor
-* Translation: Chinese, not complete: new and changed messages appear in English
+* Translation: Russian is new, and Chinese has all new and changed messages
