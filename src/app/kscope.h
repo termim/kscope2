@@ -35,6 +35,7 @@
 #include <KXmlGuiWindow>
 #include "config/kscopeconfig.h"
 #include "frontends/basetool.h"
+#include "frontends/classindex.h"
 
 class QAction;
 class QDockWidget;
@@ -138,6 +139,13 @@ private:
 	
 	/** A Cscope process for building the database. */
 	CscopeTool* m_pCscopeBuild = nullptr;
+
+	/** Builds the class data of the project, beside the database. */
+	ClassIndex* m_pClassIndex = nullptr;
+
+	/** true if a build of the class data waits for the result of the start-up
+		check of the tools, or for a Universal Ctags. */
+	bool m_bClassBuild = false;
 
 	/** A timer for rebuilding the database after a file has been saved. */
 	QTimer m_timerRebuild;
@@ -284,7 +292,10 @@ private:
 	void runPostponedRebuild();
 	void rebuildDB();
 	void buildDB();
+	void buildClassData(const char* szReason);
 	bool cscopeReady(const char* szAction);
+	bool queryReady(uint nType);
+	void runQuery(uint nType, const QString& sSymbol, bool bCase);
 	void configure(bool bShowFailures);
 	void showPendingToolMessages();
 	void checkFileList();
@@ -321,6 +332,10 @@ private slots:
 	void slotQueryIncluding();
 	void slotQueryQuickDef();
 	void slotCallTree();
+	void slotClassMembers();
+	void slotClassOwner();
+	void slotClassParents();
+	void slotClassChildren();
 	void slotRebuildDB();
 	void slotHistoryShow();
 	void slotConfigure();
@@ -361,6 +376,7 @@ private slots:
 	void slotDropEvent(QDropEvent*);
 	void slotCscopeVerified();
 	void slotToolUnavailable(BaseTool::Kind);
+	void slotClassDataNotReady(ClassIndex::Status);
 	void slotThemeChanged();
 };
 

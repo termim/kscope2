@@ -43,7 +43,8 @@ Q_MOC_INCLUDE(<QTreeWidgetItem>)
  * The popup menu contains commands for copying field text out of items and
  * for removing items.
  * This class assumes a certain ordering of the list columns (Function, File,
- * Line, Text).
+ * Line, Text). Views whose first column shows other names set the text of its
+ * "Copy" entry.
  * @author Elad Lahav
  */
 class QueryResultsMenu : public QMenu
@@ -53,6 +54,11 @@ class QueryResultsMenu : public QMenu
 public:
 	explicit QueryResultsMenu(QWidget* pParent = nullptr);
 	~QueryResultsMenu();
+
+	/**
+	 * @param	sText	The text of the "Copy" entry for the first column
+	 */
+	void setCopyNameText(const QString& sText) { m_sCopyName = sText; }
 
 public slots:
 	void slotShow(QTreeWidgetItem*, const QPoint&, int nCol);
@@ -103,6 +109,9 @@ private:
 
 	/** "Copy [Column]" action. */
 	QAction* m_pCopy;
+
+	/** The text of the "Copy" entry for the first column. */
+	QString m_sCopyName;
 
 	/** "Filter..." action. */
 	QAction* m_pFilter;

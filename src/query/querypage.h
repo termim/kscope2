@@ -35,7 +35,8 @@
 class QueryViewDriver;
 
 /**
- * A QueryWidget page that runs and displays Cscope queries.
+ * A QueryWidget page that runs and displays Cscope queries and queries about
+ * classes.
  * The page uses a QueryViewDriver object to run queries, and an embedded
  * QueryView widget for displaying query results.
  * @author Elad Lahav
@@ -76,7 +77,7 @@ private:
 	QString m_sName;
 	
 private:
-	/** Runs Cscope queries whose results are displayed in this page. */
+	/** Runs the queries whose results are displayed in this page. */
 	QueryViewDriver* m_pDriver;
 };
 

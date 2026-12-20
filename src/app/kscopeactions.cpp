@@ -207,6 +207,26 @@ void KScopeActions::init()
 		nullptr, "Ctrl+\\", "cscope_call_tree", Group::Project);
 	connect(pAction, &QAction::triggered, m_pWindow, &KScope::slotCallTree);
 
+	pAction = addAction(i18n("&Members..."),
+		i18n("Find the members of a class"),
+		nullptr, nullptr, "class_members", Group::Project);
+	connect(pAction, &QAction::triggered, m_pWindow, &KScope::slotClassMembers);
+
+	pAction = addAction(i18n("&Class of Member..."),
+		i18n("Find the class that has a member"),
+		nullptr, nullptr, "class_owner", Group::Project);
+	connect(pAction, &QAction::triggered, m_pWindow, &KScope::slotClassOwner);
+
+	pAction = addAction(i18n("&Parents..."),
+		i18n("Find the classes that a class inherits from"),
+		nullptr, nullptr, "class_parents", Group::Project);
+	connect(pAction, &QAction::triggered, m_pWindow, &KScope::slotClassParents);
+
+	pAction = addAction(i18n("C&hildren..."),
+		i18n("Find the classes that inherit from a class"),
+		nullptr, nullptr, "class_children", Group::Project);
+	connect(pAction, &QAction::triggered, m_pWindow, &KScope::slotClassChildren);
+
 	pAction = addAction(i18n("Re&build database"),
 		i18n("Rebuild the cscope database of the project"),
 		"view-refresh", nullptr, "cscope_rebuild", Group::Project);

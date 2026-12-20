@@ -116,6 +116,26 @@
            <string>Call graph for</string>
           </property>
          </item>
+         <item>
+          <property name="text">
+           <string>Members of class</string>
+          </property>
+         </item>
+         <item>
+          <property name="text">
+           <string>Class of member</string>
+          </property>
+         </item>
+         <item>
+          <property name="text">
+           <string>Parents of class</string>
+          </property>
+         </item>
+         <item>
+          <property name="text">
+           <string>Children of class</string>
+          </property>
+         </item>
         </widget>
        </item>
        <item>

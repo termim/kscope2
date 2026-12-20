@@ -1,0 +1,15 @@
+{
+    "caseSensitive": false,
+    "format": "kscope-query",
+    "records": [
+        {
+            "file": "/src/zoo.h",
+            "function": "zoo::Puppy",
+            "line": 80,
+            "text": "class Puppy : public Dog"
+        }
+    ],
+    "text": "zoo::dog",
+    "type": 23,
+    "version": 1
+}

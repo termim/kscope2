@@ -41,6 +41,7 @@ Q_LOGGING_CATEGORY(lcQueryResultsMenu, "kscope.query.resultsmenu", QtInfoMsg)
  */
 QueryResultsMenu::QueryResultsMenu(QWidget* pParent) :
 	QMenu(pParent),
+	m_sCopyName(i18n("&Copy Function")),
 	m_pItem(nullptr),
 	m_nCol(0)
 {
@@ -106,7 +107,7 @@ void QueryResultsMenu::slotShow(QTreeWidgetItem* pItem, const QPoint& ptPos,
 		// Set menu contents according to the column number
 		switch (m_nCol) {
 		case 0:
-			m_pCopy->setText(i18n("&Copy Function"));
+			m_pCopy->setText(m_sCopyName);
 			break;
 
 		case 1:

@@ -1,5 +1,5 @@
 <!DOCTYPE gui>
-<gui name="kscope" version="4" translationDomain="kscope">
+<gui name="kscope" version="5" translationDomain="kscope">
 <MenuBar>
 	<Menu name="file"><text>&amp;File</text>
 		<Merge/>
@@ -44,6 +44,12 @@
 		<Separator/>
 		<Action name="cscope_quick_def"/>
 		<Action name="cscope_call_tree"/>
+		<Menu name="classes"><text>C&amp;lasses</text>
+			<Action name="class_members"/>
+			<Action name="class_owner"/>
+			<Action name="class_parents"/>
+			<Action name="class_children"/>
+		</Menu>
 	</Menu>
 	<Menu name="go"><text>&amp;Go</text>
 		<Action name="go_prev_result"/>
@@ -96,6 +102,12 @@
 		<Separator/>
 		<Action name="cscope_quick_def"/>
 		<Action name="cscope_call_tree"/>
+		<Menu name="classes"><text>C&amp;lasses</text>
+			<Action name="class_members"/>
+			<Action name="class_owner"/>
+			<Action name="class_parents"/>
+			<Action name="class_children"/>
+		</Menu>
 	</Menu>
 	<Action name="edit_external_editor"/>
 	<Action name="file_close"/>
@@ -112,6 +124,12 @@
 	<Separator/>
 	<Action name="cscope_quick_def"/>
 	<Action name="cscope_call_tree"/>
+	<Menu name="classes"><text>C&amp;lasses</text>
+		<Action name="class_members"/>
+		<Action name="class_owner"/>
+		<Action name="class_parents"/>
+		<Action name="class_children"/>
+	</Menu>
 	<Action name="edit_external_editor"/>
 	<Separator/>
 	<Action name="file_close"/>

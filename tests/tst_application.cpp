@@ -98,6 +98,8 @@
 #include "editor/editortabs.h"
 #include "editor/imagepage.h"
 #include "frontends/basetool.h"
+#include "frontends/classindex.h"
+#include "frontends/classquery.h"
 #include "frontends/cscopetool.h"
 #include "frontends/ctagstool.h"
 #include "frontends/dottool.h"
@@ -1076,11 +1078,13 @@ public:
 	bool copySample();
 	bool copyMakefiles();
 	bool create();
+	bool createClasses();
 	bool useSavedProject();
 	bool openWindow();
 	bool openProject();
 	bool closeProject();
 	bool waitBuilt();
+	bool waitClasses();
 	bool waitChecked();
 	bool setProjectEntry(const char* szKey, const QString& sValue);
 	bool query(uint nType, const QString& sText, bool bCase = true);
@@ -1145,6 +1149,8 @@ private:
 	QTemporaryDir m_dir;
 	QString m_sRoot;
 	std::unique_ptr<KConfig> m_pProjConf;
+
+	bool createProject(const QStringList& slFiles);
 };
 
 /**
@@ -1252,12 +1258,42 @@ QStringList Sandbox::listedFiles() const
  */
 bool Sandbox::create()
 {
+	return copySample() && createProject(s_slSources);
+}
+
+/**
+ * Copies the C++ classes of tests/tooldata/classes instead of the sample, and
+ * creates a project with them.
+ * @return	true if successful
+ */
+bool Sandbox::createClasses()
+{
+	const QStringList slFiles = {"using.cpp", "zoo.cpp", "zoo.h"};
+
+	m_sRoot = QDir(m_dir.path()).canonicalPath() + QStringLiteral("/root");
+	if (!QDir().mkpath(m_sRoot))
+		return false;
+
+	for (const QString& sFile : slFiles) {
+		if (!QFile::copy(s_sSourceDir + QStringLiteral("/tests/tooldata/classes/") +
+			sFile, path(sFile))) {
+			return false;
+		}
+	}
+
+	return createProject(slFiles);
+}
+
+/**
+ * Creates the project with files that exist.
+ * @param	slFiles	The files, relative to the root
+ * @return	true if successful
+ */
+bool Sandbox::createProject(const QStringList& slFiles)
+{
 	ProjectManager mgr;
 	ProjectBase::Options opt;
 	QString sProjDir, sError;
-
-	if (!copySample())
-		return false;
 
 	ProjectBase::getDefOptions(opt);
 	opt.sSrcRootPath = m_sRoot;
@@ -1267,7 +1303,7 @@ bool Sandbox::create()
 		return false;
 	}
 
-	ListSource source(paths(s_slSources));
+	ListSource source(paths(slFiles));
 	const bool bStored = mgr.curProject()->storeFileList(&source);
 	mgr.close();
 	return bStored;
@@ -1356,6 +1392,19 @@ bool Sandbox::waitBuilt()
 
 		return m_pWindow->statusBar()->currentMessage().endsWith(
 			QLatin1String("database...Done!"));
+	}, TIMEOUT);
+}
+
+/**
+ * Waits for the end of the first build of the class data.
+ * @return	true if there is class data and no unfinished file
+ */
+bool Sandbox::waitClasses()
+{
+	const QString sFile = ClassIndex::filePath(projDir());
+
+	return QTest::qWaitFor([&sFile]() {
+		return QFile::exists(sFile) && !QFile::exists(sFile + ".new");
 	}, TIMEOUT);
 }
 
@@ -1734,6 +1783,16 @@ private slots:
 	void queryHints();
 	void queryHistory();
 	void quickDefinition();
+	void classQueries();
+	void classTypeChanged();
+	void classRefused();
+	void classWithoutCscope();
+	void classDataRebuilt();
+	void classDataFirstBuild();
+	void classDataPostponed();
+	void classDataClosed();
+	void classDataFails();
+	void classDataProperties();
 	void editorMenu();
 	void emptyResults();
 	void resultKeys();
@@ -2268,7 +2327,8 @@ void TestApplication::queryDialog()
 		QCOMPARE(slTypes, (QStringList{"References to", "Definition of",
 			"Functions called by", "Functions calling", "Find text",
 			"Find EGrep pattern", "Find file", "Files #including",
-			"Call graph for"}));
+			"Call graph for", "Members of class", "Class of member",
+			"Parents of class", "Children of class"}));
 		QCOMPARE(pDlg->m_pTypeCombo->currentText(),
 			QStringLiteral("Definition of"));
 		QCOMPARE(pDlg->m_pSymbolHC->currentText(), QStringLiteral("log_msg"));
@@ -2354,8 +2414,10 @@ void TestApplication::queryHints()
 		QTRY_COMPARE(hints(pDlg), (QStringList{"area_fn", "compute_area",
 			"rect_area", "square_area"}));
 
-		// No hints for files
-		const QStringList slNoHint = {"Find file", "Files #including"};
+		// No hints for files and classes
+		const QStringList slNoHint = {"Find file", "Files #including",
+			"Members of class", "Class of member", "Parents of class",
+			"Children of class"};
 		for (int i = 0; i < pDlg->m_pTypeCombo->count(); i++) {
 			pDlg->m_pTypeCombo->setCurrentIndex(i);
 			emit pDlg->m_pTypeCombo->activated(i);
@@ -2453,6 +2515,22 @@ void TestApplication::quickDefinition()
 	QTest::keyClick(box.m_pWindow, Qt::Key_BracketRight, Qt::ControlModifier);
 	QVERIFY(bAsked);
 
+	// Another type that is chosen there runs as from the menu
+	if (CtagsTool::hasClassData()) {
+		QVERIFY(box.waitClasses());
+		QVERIFY(box.openAt("src/main.c", 10, 1));
+		onDialog<SymbolDlg>(&context, [](SymbolDlg* pDlg) {
+			pDlg->setType(SymbolDlg::ClassMembers);
+			pDlg->m_pSymbolHC->setCurrentText(QStringLiteral("shape"));
+			pDlg->m_pOKButton->click();
+		});
+		box.action("cscope_quick_def")->trigger();
+		QVERIFY(box.waitQuery());
+		const int nTab = box.findTab(QStringLiteral("Members of shape"));
+		QVERIFY(nTab >= 0);
+		QVERIFY(box.view(nTab)->topLevelItemCount() > 1);
+	}
+
 	// "shape" has two definitions: "static int process_items(const struct shape"
 	QVERIFY(box.openAt("src/main.c", 7, 41));
 	QPointer<QueryViewDlg> pResults;
@@ -2469,6 +2547,421 @@ void TestApplication::quickDefinition()
 	// Only the history page is new
 	QCOMPARE(box.queryTabs()->count(), nPages + 1);
 	QVERIFY(box.queryTabs()->widget(nPages)->inherits("HistoryPage"));
+}
+
+/** Skips a test of the class data without Universal Ctags. */
+#define SKIP_WITHOUT_CLASS_DATA() \
+	do { \
+		CtagsTool ctags; \
+		ctags.verify(); \
+		if (!ctags.result().bClassData) \
+			QSKIP("Universal Ctags not installed"); \
+	} while (false)
+
+/**
+ * The class queries with the name under the cursor: the results, and the jump to a
+ * single one.
+ */
+void TestApplication::classQueries()
+{
+	SKIP_WITHOUT_CLASS_DATA();
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.createClasses());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.waitClasses());
+
+	const auto run = [&](const char* szAction, const QString& sType,
+		const QString& sSymbol) {
+		onDialog<SymbolDlg>(&context, [sType, sSymbol](SymbolDlg* pDlg) {
+			QCOMPARE(pDlg->m_pTypeCombo->currentText(), sType);
+			QCOMPARE(pDlg->m_pSymbolHC->currentText(), sSymbol);
+			QVERIFY(!pDlg->m_pHintButton->isEnabled());
+			QVERIFY(!pDlg->m_pSubStringCheck->isEnabled());
+			pDlg->m_pOKButton->click();
+		});
+		box.action(szAction)->trigger();
+		return box.waitQuery();
+	};
+	const auto names = [&]() {
+		QStringList slNames;
+		for (const Record& rec : box.records(box.currentView()))
+			slNames << rec.at(0) + ' ' + rec.at(1) + ':' + rec.at(2);
+		return slNames;
+	};
+
+	// "class Walker"
+	QVERIFY(box.openAt("zoo.h", 62, 8));
+	QVERIFY(run("class_children", QStringLiteral("Children of class"),
+		QStringLiteral("Walker")));
+	QCOMPARE(tabTitle(box.queryTabs(), box.queryTabs()->currentIndex()),
+		QStringLiteral("Children of Walker"));
+	QCOMPARE(names(), (QStringList{"zoo::Dog zoo.h:68", "zoo::Register zoo.h:86"}));
+
+	// "class Table"
+	QVERIFY(box.openAt("zoo.h", 17, 8));
+	QVERIFY(run("class_members", QStringLiteral("Members of class"),
+		QStringLiteral("Table")));
+	QCOMPARE(box.records(box.currentView()), (QList<Record>{
+		{"find", "zoo.h", "20", box.sourceLine("zoo.h", 20)},
+		{"m_last", "zoo.h", "21", box.sourceLine("zoo.h", 21)}}));
+	box.currentView()->setCurrentItem(box.currentView()->topLevelItem(1));
+	QTest::keyClick(box.currentView(), Qt::Key_Return);
+	QTRY_COMPARE(box.cursor(), QStringLiteral("zoo.h:21:1"));
+
+	// "void slotBark()", declared in one class
+	QVERIFY(box.openAt("zoo.h", 73, 15));
+	QVERIFY(run("class_owner", QStringLiteral("Class of member"),
+		QStringLiteral("slotBark")));
+	QCOMPARE(names(), QStringList{"zoo::Dog zoo.h:73"});
+
+	// "class Puppy" has one parent
+	QVERIFY(box.openAt("zoo.h", 80, 8));
+	QVERIFY(run("class_parents", QStringLiteral("Parents of class"),
+		QStringLiteral("Puppy")));
+	QTRY_COMPARE(box.cursor(), QStringLiteral("zoo.h:68:1"));
+}
+
+/**
+ * The user can choose a class query after opening the dialogue for another one; case
+ * can be ignored.
+ */
+void TestApplication::classTypeChanged()
+{
+	SKIP_WITHOUT_CLASS_DATA();
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.createClasses());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.waitClasses());
+
+	onDialog<SymbolDlg>(&context, [](SymbolDlg* pDlg) {
+		pDlg->setType(SymbolDlg::ClassMembers);
+		pDlg->m_pSymbolHC->setCurrentText(QStringLiteral("TABLE"));
+		pDlg->m_pCaseCheck->setChecked(true);
+		pDlg->m_pOKButton->click();
+	});
+	box.action("cscope_references")->trigger();
+	QVERIFY(box.waitQuery());
+	QCOMPARE(tabTitle(box.queryTabs(), box.queryTabs()->currentIndex()),
+		QStringLiteral("Members of TABLE"));
+	QCOMPARE(box.currentView()->topLevelItemCount(), 2);
+}
+
+/**
+ * Without class data, the actions show one message that tells why, and neither the
+ * dialogue nor a page.
+ */
+void TestApplication::classRefused()
+{
+	SKIP_WITHOUT_CLASS_DATA();
+	Sandbox box;
+	QVERIFY(box.createClasses());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.waitClasses());
+	const QString sFile = ClassIndex::filePath(box.projDir());
+	const int nPages = box.queryTabs()->count();
+
+	ModalRecorder recorder;
+	QStringList slExpected;
+	const auto refused = [&](const char* szAction, const QString& sText) {
+		slExpected << sText;
+		box.action(szAction)->trigger();
+		if (!QTest::qWaitFor([&]() {
+			return recorder.m_slSeen.size() >= slExpected.size();
+		})) {
+			return QStringLiteral("no message");
+		}
+		QTest::qWait(100);
+		return recorder.m_slSeen == slExpected ? QString() :
+			recorder.m_slSeen.join('|');
+	};
+
+	{
+		const ToolOff off(BaseTool::Ctags);
+		QCOMPARE(refused("class_members", configureFirst("Ctags")), QString());
+		QCOMPARE(refused("class_owner", configureFirst("Ctags")), QString());
+	}
+
+	CtagsTool::setClassData(false);
+	QCOMPARE(refused("class_parents", QStringLiteral("Queries about classes need "
+		"Universal Ctags. Select it in Settings > Configure KScope > "
+		"Programmes.")), QString());
+	CtagsTool::setClassData(true);
+
+	QVERIFY(QFile::remove(sFile));
+	QCOMPARE(refused("class_children", QStringLiteral("This project has no class "
+		"data yet. Build it with Cscope > Rebuild database.")), QString());
+
+	// A build that does not end
+	const QString sHanging = box.path(QStringLiteral("hanging"));
+	QFile file(sHanging);
+	QVERIFY(file.open(QIODevice::WriteOnly));
+	file.write("#!/bin/sh\nexec sleep 60\n");
+	file.close();
+	QVERIFY(file.setPermissions(QFile::ReadOwner | QFile::WriteOwner |
+		QFile::ExeOwner));
+	{
+		CtagsTool::setProgramPath(sHanging);
+		box.action("cscope_rebuild")->trigger();
+		QCOMPARE(refused("class_members", QStringLiteral("The class data of this "
+			"project is being built. Try again in a moment.")), QString());
+		CtagsTool::setProgramPath(Config().getCtagsPath());
+	}
+
+	QVERIFY(box.waitBuilt());
+	QCOMPARE(box.queryTabs()->count(), nPages);
+	QVERIFY(box.closeProject());
+
+	QVERIFY(box.m_pWindow->openCscopeOut(box.projDir() +
+		QStringLiteral("/cscope.out")));
+	QCOMPARE(refused("class_members", QStringLiteral("There is no class data for a "
+		"project that was opened from a cscope.out file.")), QString());
+	QCOMPARE(box.queryTabs()->count(), 1);
+}
+
+/**
+ * Without Cscope, class queries work and the class data is still built. A query of
+ * Cscope that is chosen in the dialogue is refused, without a page.
+ */
+void TestApplication::classWithoutCscope()
+{
+	SKIP_WITHOUT_CLASS_DATA();
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.createClasses());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.waitClasses());
+	const ToolOff off(BaseTool::Cscope);
+
+	askQuery(&context, QStringLiteral("Walker"));
+	box.action("class_children")->trigger();
+	QVERIFY(box.waitQuery());
+	QCOMPARE(box.currentView()->topLevelItemCount(), 2);
+
+	QString sText;
+	onDialog<SymbolDlg>(&context, [&](SymbolDlg* pDlg) {
+		pDlg->m_pSymbolHC->setCurrentText(QStringLiteral("feed"));
+		pDlg->setType(SymbolDlg::Definition);
+		pDlg->m_pOKButton->click();
+		answerMessageBox(&context, QMessageBox::Ok, &sText);
+	});
+	box.action("class_children")->trigger();
+	QTRY_COMPARE(sText, configureFirst("Cscope"));
+	QCOMPARE(box.currentView()->topLevelItemCount(), 2);
+
+	QVERIFY(QFile::remove(ClassIndex::filePath(box.projDir())));
+	sText.clear();
+	answerMessageBox(&context, QMessageBox::Ok, &sText);
+	box.action("cscope_rebuild")->trigger();
+	QTRY_COMPARE(sText, configureFirst("Cscope"));
+	QVERIFY(box.waitClasses());
+}
+
+/**
+ * A rebuild finds the classes of a changed file.
+ */
+void TestApplication::classDataRebuilt()
+{
+	SKIP_WITHOUT_CLASS_DATA();
+	Sandbox box;
+	QVERIFY(box.createClasses());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.waitClasses());
+
+	QFile file(box.path(QStringLiteral("zoo.cpp")));
+	QVERIFY(file.open(QIODevice::Append));
+	file.write("class Kitten : public zoo::Animal {};\n");
+	file.close();
+	box.action("cscope_rebuild")->trigger();
+	QTRY_VERIFY_WITH_TIMEOUT(readFile(ClassIndex::filePath(box.projDir()))
+		.contains(QLatin1String("Kitten")), TIMEOUT);
+
+	QVERIFY(box.query(ClassQuery::Children, QStringLiteral("zoo::Animal")));
+	QStringList slNames;
+	for (const Record& rec : box.records(box.currentView()))
+		slNames << rec.at(0);
+	slNames.sort();
+	QCOMPARE(slNames, (QStringList{"Kitten", "Sheep", "zoo::Dog"}));
+}
+
+/**
+ * A project without class data gets it when it is opened, also without automatic
+ * rebuilding, and existing data stays then. Data that Ctags could not build comes
+ * after OK in the preferences.
+ */
+void TestApplication::classDataFirstBuild()
+{
+	SKIP_WITHOUT_CLASS_DATA();
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.createClasses());
+	QVERIFY(box.setProjectEntry("AutoRebuildTime", QStringLiteral("-1")));
+	const QString sFile = ClassIndex::filePath(box.projDir());
+
+	QVERIFY(box.openWindow());
+	box.m_pWindow->openProject(box.projDir());
+	QVERIFY(box.waitClasses());
+	QVERIFY(!QFile::exists(box.projDir() + QStringLiteral("/cscope.out")));
+	QVERIFY(box.closeProject());
+
+	QFile file(sFile);
+	QVERIFY(file.open(QIODevice::WriteOnly));
+	file.write("old");
+	file.close();
+	box.m_pWindow->openProject(box.projDir());
+	QTest::qWait(300);
+	QCOMPARE(readFile(sFile), QStringLiteral("old"));
+	QVERIFY(box.closeProject());
+	QVERIFY(QFile::remove(sFile));
+
+	// An Exuberant Ctags builds nothing, and no message appears
+	CtagsTool::setClassData(false);
+	{
+		ModalRecorder recorder;
+		box.m_pWindow->openProject(box.projDir());
+		QTest::qWait(300);
+		QVERIFY(!QFile::exists(sFile));
+		QCOMPARE(recorder.m_slSeen, QStringList());
+	}
+	onDialog<PreferencesDlg>(&context, [](PreferencesDlg* pDlg) {
+		pDlg->accept();
+	});
+	box.action("options_configure")->trigger();
+	QVERIFY(box.waitClasses());
+}
+
+/**
+ * A build that had to wait for a Universal Ctags is made up for after OK in the
+ * preferences, also if there is old data.
+ */
+void TestApplication::classDataPostponed()
+{
+	SKIP_WITHOUT_CLASS_DATA();
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.createClasses());
+	const QString sFile = ClassIndex::filePath(box.projDir());
+	QFile file(sFile);
+	QVERIFY(file.open(QIODevice::WriteOnly));
+	file.write("old");
+	file.close();
+
+	QVERIFY(box.openWindow());
+	CtagsTool::setClassData(false);
+	QVERIFY(box.openProject());
+	QCOMPARE(readFile(sFile), QStringLiteral("old"));
+	onDialog<PreferencesDlg>(&context, [](PreferencesDlg* pDlg) {
+		pDlg->accept();
+	});
+	box.action("options_configure")->trigger();
+	QTRY_VERIFY_WITH_TIMEOUT(readFile(sFile).contains(
+		QLatin1String("language:C++")), TIMEOUT);
+}
+
+/**
+ * Closing the project stops a build at once and removes the unfinished file, as
+ * closing the window does. A build that waits for the check of the tools is dropped.
+ */
+void TestApplication::classDataClosed()
+{
+	SKIP_WITHOUT_CLASS_DATA();
+	Sandbox box;
+	QVERIFY(box.createClasses());
+	const QString sFile = ClassIndex::filePath(box.projDir());
+	const QString sHanging = box.path(QStringLiteral("hanging"));
+	QFile file(sHanging);
+	QVERIFY(file.open(QIODevice::WriteOnly));
+	file.write("#!/bin/sh\necho half > cscope.tags.new\nexec sleep 60\n");
+	file.close();
+	QVERIFY(file.setPermissions(QFile::ReadOwner | QFile::WriteOwner |
+		QFile::ExeOwner));
+
+	QVERIFY(box.openWindow());
+	CtagsTool::setProgramPath(sHanging);
+	const auto guard = qScopeGuard([]() {
+		CtagsTool::setProgramPath(Config().getCtagsPath());
+	});
+	QVERIFY(box.openProject());
+	QTRY_VERIFY(QFile::exists(sFile + ".new"));
+	QElapsedTimer timer;
+	timer.start();
+	QVERIFY(box.closeProject());
+	QVERIFY2(timer.elapsed() < 2000, qPrintable(QString::number(timer.elapsed())));
+	QVERIFY(!QFile::exists(sFile + ".new"));
+	QVERIFY(!QFile::exists(sFile));
+
+	// The window is deleted with the project open
+	QVERIFY(box.openProject());
+	QTRY_VERIFY(QFile::exists(sFile + ".new"));
+	delete box.m_pWindow;
+	box.m_pWindow = nullptr;
+	QVERIFY(!QFile::exists(sFile + ".new"));
+
+	// The result of the check arrives after the project was closed
+	CtagsTool::setProgramPath(Config().getCtagsPath());
+	box.m_pWindow = new KScope();
+	box.m_pWindow->show();
+	box.m_pWindow->openProject(box.projDir());
+	box.m_pWindow->verifyCscope();
+	QVERIFY(box.closeProject());
+	QTRY_VERIFY(box.m_pWindow->statusBar()->currentMessage().endsWith(
+		QLatin1String("installation...Done")));
+	QTest::qWait(300);
+	QVERIFY(!QFile::exists(sFile));
+}
+
+/**
+ * A build that fails shows a line in the status bar and no message box.
+ */
+void TestApplication::classDataFails()
+{
+	SKIP_WITHOUT_CLASS_DATA();
+	Sandbox box;
+	QVERIFY(box.createClasses());
+	QVERIFY(box.setProjectEntry("AutoRebuildTime", QStringLiteral("-1")));
+	QVERIFY(box.openWindow());
+	CtagsTool::setProgramPath(QStringLiteral("/bin/false"));
+	const auto guard = qScopeGuard([]() {
+		CtagsTool::setProgramPath(Config().getCtagsPath());
+	});
+	ModalRecorder recorder;
+
+	box.m_pWindow->openProject(box.projDir());
+	QTRY_COMPARE(box.m_pWindow->statusBar()->currentMessage(),
+		QStringLiteral("The class data could not be built"));
+	QCOMPARE(recorder.m_slSeen, QStringList());
+}
+
+/**
+ * A new Ctags command in the project properties builds the class data again, as it
+ * can tell which files belong to which language.
+ */
+void TestApplication::classDataProperties()
+{
+	SKIP_WITHOUT_CLASS_DATA();
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.createClasses());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.waitClasses());
+	const QString sFile = ClassIndex::filePath(box.projDir());
+	QVERIFY(readFile(sFile).contains(QLatin1String("language:C++")));
+
+	onDialog<NewProjectDlg>(&context, [](NewProjectDlg* pDlg) {
+		pDlg->m_pCtagsCmdEdit->setPlainText(
+			QStringLiteral("--langmap=c++:.none --langmap=c:.h.cpp"));
+		pDlg->m_pCreateButton->click();
+	});
+	box.action("project_properties")->trigger();
+	QTRY_VERIFY_WITH_TIMEOUT(!readFile(sFile).contains(
+		QLatin1String("language:C++\t")), TIMEOUT);
 }
 
 /**
@@ -2502,7 +2995,7 @@ void TestApplication::editorMenu()
 	QCOMPARE(menuTexts(pCscope, true), (QStringList{"References...",
 		"Definition...", "Called Functions...", "Calling Functions...",
 		"Find Text...", "Find EGrep Pattern...", "Find File...",
-		"Including Files...", "Quick Definition", "Call Graph..."}));
+		"Including Files...", "Quick Definition", "Call Graph...", "Classes"}));
 
 	const int nWord = pView->document()->line(27)
 		.indexOf(QLatin1String("count_items"));
@@ -6513,7 +7006,7 @@ void TestApplication::editorPopupMenu()
 	const QStringList slKScope = {"References...", "Definition...",
 		"Called Functions...", "Calling Functions...", "Find Text...",
 		"Find EGrep Pattern...", "Find File...", "Including Files...",
-		"Quick Definition", "Call Graph...", "Edit in External Editor",
+		"Quick Definition", "Call Graph...", "Classes", "Edit in External Editor",
 		"Close"};
 	Sandbox box;
 	QObject context;
@@ -6979,6 +7472,10 @@ void TestApplication::sessionLeftovers()
 	QCOMPARE(box.callTrees().size(), 1);
 	pGraph->close();
 	QTRY_COMPARE(box.callTrees().size(), 0);
+
+	// The build of the class data adds a file
+	if (CtagsTool::hasClassData())
+		QVERIFY(box.waitClasses());
 	const QStringList slFilesBefore = QDir(box.projDir()).entryList(QDir::Files);
 
 	QVERIFY(box.closeProject());
@@ -8716,7 +9213,9 @@ void TestApplication::closeProjectActions()
 		"project_close", "cscope_rebuild", "cscope_references",
 		"cscope_definition", "cscope_called", "cscope_calling", "cscope_text",
 		"cscope_pattern", "cscope_file", "cscope_including",
-		"cscope_quick_def", "cscope_call_tree", "file_open_file_from_list",
+		"cscope_quick_def", "cscope_call_tree", "class_members", "class_owner",
+		"class_parents", "class_children",
+		"file_open_file_from_list",
 		"go_prev_result", "go_next_result", "query_new", "query_refresh",
 		"query_toggle_locked", "query_close"};
 	Sandbox box;

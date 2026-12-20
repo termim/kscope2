@@ -26,7 +26,9 @@
  *
  ***************************************************************************/
 
+#include <KLocalizedString>
 #include "query/querypage.h"
+#include "frontends/classquery.h"
 #include "frontends/sessionfile.h"
 #include "query/queryview.h"
 #include "query/queryviewdriver.h"
@@ -43,6 +45,44 @@ const char* QUERY_TYPES[][2] = {
 	{ "Files #including ", "INC " },
 	{ "Query", "Query" }
 };
+
+namespace {
+
+/** The start of the file names of class queries, from ClassQuery::Members on. Not
+	translated: in some languages the name of the class comes first, and a name that
+	starts with "History" belongs to a history page. */
+const char* const CLASS_FILE_NAMES[] = {
+	"Members of ", "Class of ", "Parents of ", "Children of "
+};
+
+/**
+ * @param	nType	The type of a class query (ClassQuery::Type)
+ * @param	sText	Its text
+ * @param	bBrief	true for the shortened version
+ * @return	The caption of a page with this query
+ */
+QString classCaption(uint nType, const QString& sText, bool bBrief)
+{
+	switch (nType) {
+	case ClassQuery::Members:
+		return bBrief ? i18nc("Brief caption of a class query", "MEM %1", sText) :
+			i18n("Members of %1", sText);
+
+	case ClassQuery::Owner:
+		return bBrief ? i18nc("Brief caption of a class query", "CLS %1", sText) :
+			i18n("Class of %1", sText);
+
+	case ClassQuery::Parents:
+		return bBrief ? i18nc("Brief caption of a class query", "PAR %1", sText) :
+			i18n("Parents of %1", sText);
+
+	default:
+		return bBrief ? i18nc("Brief caption of a class query", "CHD %1", sText) :
+			i18n("Children of %1", sText);
+	}
+}
+
+} // namespace
 
 /**
  * Class constructor.
@@ -92,8 +132,8 @@ void QueryPage::refresh()
 {
 	qCDebug(lcQueryPage) << "refresh" << m_sName;
 
-	// Keep the old results if cscope may not run
-	if (!m_sText.isEmpty() && !BaseTool::ensureAvailable(BaseTool::Cscope)) {
+	// Keep the old results if the query cannot run
+	if (!m_sText.isEmpty() && !QueryViewDriver::ensureSource(m_nType)) {
 		qCDebug(lcQueryPage) << "refresh refused, results kept:" << m_sName;
 		return;
 	}
@@ -111,6 +151,7 @@ void QueryPage::refresh()
 void QueryPage::clear()
 {
 	m_pView->clear();
+	m_pView->setNameKind(QueryView::Function);
 	m_nType = CscopeTool::None;
 	m_sText = QString();
 	m_sName = QString();
@@ -133,6 +174,9 @@ bool QueryPage::isRunning()
  */
 QString QueryPage::getCaption(bool bBrief) const
 {
+	if (ClassQuery::isClassType(m_nType))
+		return classCaption(m_nType, m_sText, bBrief);
+
 	return QString(QUERY_TYPES[m_nType][bBrief ? 1 : 0] + m_sText);
 }
 
@@ -155,7 +199,10 @@ QString QueryPage::getFileName(const QString& sProjPath) const
 	if (m_sName.isEmpty())
 		return QString();
 	
-	return SessionFile::freeName(sProjPath, m_sName);
+	const QString sName = ClassQuery::isClassType(m_nType) ?
+		QLatin1String(CLASS_FILE_NAMES[m_nType - ClassQuery::Members]) + m_sText :
+		m_sName;
+	return SessionFile::freeName(sProjPath, sName);
 }
 
 /**
@@ -170,12 +217,14 @@ bool QueryPage::readProperties(const QJsonObject& obj)
 	const int nType = obj[QLatin1String("type")].toInt(-1);
 	const QString sText = obj[QLatin1String("text")].toString();
 	
-	// The numbers are those of CscopeTool::QueryType, which has no 5
-	if (nType < 0 || nType >= CscopeTool::None || nType == 5 ||
-		sText.isEmpty()) {
+	// The numbers are those of CscopeTool::QueryType, which has no 5, and of
+	// ClassQuery::Type
+	const bool bCscope = nType >= 0 && nType < CscopeTool::None && nType != 5;
+	const bool bClass = nType >= 0 && ClassQuery::isClassType(nType);
+	if ((!bCscope && !bClass) || sText.isEmpty())
 		return false;
-	}
 	
+	m_pView->setNameKind(QueryView::nameKind(nType));
 	m_nType = nType;
 	m_sText = sText;
 	m_bCase = obj[QLatin1String("caseSensitive")].toBool(true);

@@ -32,6 +32,8 @@
 #include "app/loaderrordlg.h"
 #include "app/urlrequester.h"
 #include "app/welcomedlg.h"
+#include "frontends/classquery.h"
+#include "frontends/cscopetool.h"
 #include "project/filequestiondlg.h"
 #include "project/missingfilesdlg.h"
 #include "project/newprojectdlg.h"
@@ -40,6 +42,7 @@
 #include "project/updatedirdlg.h"
 #include "query/cscopemsgdlg.h"
 #include "query/searchresultsdlg.h"
+#include "query/symboldlg.h"
 
 #include "ui_autocompletionlayout.h"
 #include "ui_cscopemsglayout.h"
@@ -136,6 +139,7 @@ private slots:
 	void initTestCase();
 	void setupAll_data();
 	void setupAll();
+	void symbolTypes();
 	void keptConnections();
 	void newProjectDefaults();
 	void newProjectTextFits();
@@ -281,6 +285,33 @@ void TestForms::setupAll()
 	if (formClass == "WelcomeLayout") {
 		auto* pBrowser = pForm->findChild<QTextBrowser*>("m_pBrowser");
 		QVERIFY(!pBrowser->toPlainText().isEmpty());
+	}
+}
+
+/**
+ * The query type of each entry in the query dialogue, and which of them search for
+ * sub-strings.
+ */
+void TestForms::symbolTypes()
+{
+	const QList<uint> listTypes = { CscopeTool::Reference, CscopeTool::Definition,
+		CscopeTool::Called, CscopeTool::Calling, CscopeTool::Text,
+		CscopeTool::Pattern, CscopeTool::FileName, CscopeTool::Including,
+		CscopeTool::None, ClassQuery::Members, ClassQuery::Owner,
+		ClassQuery::Parents, ClassQuery::Children };
+	SymbolDlg dlg;
+
+	dlg.setSymbol(QStringLiteral("foo"));
+	dlg.m_pSubStringCheck->setChecked(true);
+	for (int i = 0; i < listTypes.size(); i++) {
+		const bool bClass = i >= SymbolDlg::ClassMembers;
+
+		QCOMPARE(SymbolDlg::getQueryType(i), listTypes.at(i));
+		dlg.setType(i);
+		QCOMPARE(dlg.m_pSubStringCheck->isEnabled(), !bClass);
+		QCOMPARE(dlg.getSymbol(), bClass ? QStringLiteral("foo") :
+			QStringLiteral(".*foo.*"));
+		QVERIFY(dlg.m_pCaseCheck->isEnabled());
 	}
 }
 

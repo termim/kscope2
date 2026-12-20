@@ -82,6 +82,12 @@ public:
 	explicit QueryView(QWidget* pParent = nullptr);
 	~QueryView();
 
+	/** What the first column shows. */
+	enum NameKind { Function, Class, Member };
+
+	static NameKind nameKind(uint nType);
+	void setNameKind(NameKind kind);
+
 	static void setSourceRoot(const QString& sRoot);
 	static const QString& getSourceRoot();
 
@@ -187,6 +193,9 @@ private:
 
 	/** false if the user may not sort the view (see setSortable()). */
 	bool m_bSortable;
+
+	/** What the first column shows (see setNameKind()). */
+	NameKind m_nameKind;
 
 private slots:
 	void slotContextMenu(const QPoint&);

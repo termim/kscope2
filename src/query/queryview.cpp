@@ -34,6 +34,7 @@
 #include <KLocalizedString>
 #include "query/queryview.h"
 #include "app/listprefs.h"
+#include "frontends/classquery.h"
 #include "frontends/cscopetool.h"
 #include "project/projectbase.h"
 #include "query/queryresultsmenu.h"
@@ -145,7 +146,8 @@ QVariant QueryViewItem::data(int nCol, int nRole) const
 QueryView::QueryView(QWidget* pParent) :
 	QTreeWidget(pParent),
 	m_nNextIndex(0),
-	m_bSortable(true)
+	m_bSortable(true),
+	m_nameKind(Function)
 {
 	// Create the popup-menu
 	m_pQueryMenu = new QueryResultsMenu(this);
@@ -202,6 +204,48 @@ QueryView::QueryView(QWidget* pParent) :
  */
 QueryView::~QueryView()
 {
+}
+
+/**
+ * @param	nType	The type of a query (@see CscopeTool, ClassQuery)
+ * @return	What the first column of its results shows
+ */
+QueryView::NameKind QueryView::nameKind(uint nType)
+{
+	if (!ClassQuery::isClassType(nType))
+		return Function;
+
+	return nType == ClassQuery::Members ? Member : Class;
+}
+
+/**
+ * Sets what the first column shows: its title, and the text of its entry in the
+ * popup menu.
+ * @param	kind	The new contents
+ */
+void QueryView::setNameKind(NameKind kind)
+{
+	if (kind == m_nameKind)
+		return;
+
+	qCDebug(lcQueryView) << "first column shows" << kind;
+	m_nameKind = kind;
+	switch (kind) {
+	case Function:
+		headerItem()->setText(FUNC_COL, i18n("Function"));
+		m_pQueryMenu->setCopyNameText(i18n("&Copy Function"));
+		break;
+
+	case Class:
+		headerItem()->setText(FUNC_COL, i18n("Class"));
+		m_pQueryMenu->setCopyNameText(i18n("&Copy Class"));
+		break;
+
+	case Member:
+		headerItem()->setText(FUNC_COL, i18n("Member"));
+		m_pQueryMenu->setCopyNameText(i18n("&Copy Member"));
+		break;
+	}
 }
 
 /**
@@ -552,10 +596,11 @@ void QueryView::slotRecordSelected(QTreeWidgetItem* pItem)
 }
 
 /**
- * Looks up the definition of a given function.
+ * Looks up the definition of a given function or class.
  * Results are displayed in a popup window.
  * This slot is connected to the findDef() signal emitted by the results menu.
- * @param	sFunc	The function to look for
+ * @param	sFunc	The function or class to look for. Cscope does not know full
+ *					names of classes, so only the last part of one is used
  */
 void QueryView::slotFindDef(const QString& sFunc)
 {
@@ -575,7 +620,8 @@ void QueryView::slotFindDef(const QString& sFunc)
 		&QueryView::lineRequested);
 
 	// Start the query
-	pDlg->query(CscopeTool::Definition, sFunc);
+	pDlg->query(CscopeTool::Definition,
+		m_nameKind == Class ? ClassQuery::lastPart(sFunc) : sFunc);
 }
 
 /**

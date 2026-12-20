@@ -34,11 +34,14 @@
 #include "frontends/cscopetool.h"
 #include "query/cscopeprogress.h"
 
+class ClassQuery;
 class QTreeWidgetItem;
 class QueryView;
 
 /**
- * Executes a Cscope query and displays the results in a QueryView widget.
+ * Executes a query and displays the results in a QueryView widget.
+ * Queries about classes (ClassQuery::Type) read the class data of the project, all
+ * others run Cscope.
  * This class is used in conjunction with QueryView to create a query
  * display object. The driver uses the view widget to display result records
  * of an executed query. It also uses the view as a parent widget for the
@@ -56,6 +59,7 @@ public:
 
 	void query(uint, const QString&, bool bCase,
 		QTreeWidgetItem* pItem = nullptr);
+	static bool ensureSource(uint nType);
 
 	/**
 	 * @return	true if a query is currently running, false otherwise
@@ -65,6 +69,17 @@ public:
 private:
 	/** Cscope object for running queries (owned by the driver). */
 	CscopeTool* m_pCscope;
+
+	/** Runs the queries about classes. */
+	ClassQuery* m_pClassQuery;
+
+	/** The number of the running class query (ClassQuery::start()), 0 if the
+		current query runs Cscope or was cancelled. */
+	uint m_nClassQuery;
+
+	/** true while the end of a Cscope process that was killed for a class query
+		has no meaning. */
+	bool m_bDropFinished = false;
 
 	/** The view to which this object adds result records; reset when the
 		view is destroyed. */
@@ -77,12 +92,16 @@ private:
 	CscopeProgress m_progress;
 
 	/** This flag is set to true when a query is executed, and back to false
-		when the the CscopeTool object emits the finished() signal. */
+		when the query has finished. */
 	bool m_bRunning;
+
+	void queryEnded();
+	void stopCscope();
 
 private slots:
 	void slotDataReady(FrontendToken*);
 	void slotFinished(uint);
+	void slotClassDone(uint);
 	void slotProgress(int, int);
 	void slotViewClosed();
 };

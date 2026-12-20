@@ -53,7 +53,8 @@ public:
 	~SymbolDlg();
 
 	enum { Reference = 0, Definition, Called, Calling, Text, Pattern,
-		FileName, Including, CallTree };
+		FileName, Including, CallTree, ClassMembers, MemberOwner, ClassParents,
+		ClassChildren };
 	
 	void setType(uint);
 	void setSymbol(const QString&);
@@ -69,6 +70,7 @@ public:
 	
 private:
 	static bool& fastProfile();
+	static bool isClassEntry(uint nType);
 
 	/** A cscope process used for symbol completion. */
 	CscopeTool* m_pCscope;

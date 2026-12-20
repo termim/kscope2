@@ -37,6 +37,7 @@
 #include <KLocalizedString>
 #include "query/symboldlg.h"
 #include "app/historycombo.h"
+#include "frontends/classquery.h"
 #include "frontends/cscopetool.h"
 
 Q_LOGGING_CATEGORY(lcSymbolDlg, "kscope.query.symbol", QtInfoMsg)
@@ -149,7 +150,7 @@ QString SymbolDlg::getSymbol() const
 	QString sResult;
 	
 	sResult = m_pSymbolHC->currentText().trimmed();
-	if (m_pSubStringCheck->isChecked())
+	if (m_pSubStringCheck->isEnabled() && m_pSubStringCheck->isChecked())
 		sResult = ".*" + sResult + ".*";
 		
 	return sResult;
@@ -200,6 +201,7 @@ QString SymbolDlg::promptSymbol(QWidget* pParent, uint& nType,
 	
 	// Return the text entered by the user
 	nType = dlg.getType();
+	qCDebug(lcSymbolDlg) << "type chosen:" << nType;
 	bCase = dlg.getCase();
 	dlg.m_pSymbolHC->addToHistory(dlg.getSymbol());
 	s_slHistory = dlg.m_pSymbolHC->historyItems();
@@ -207,7 +209,17 @@ QString SymbolDlg::promptSymbol(QWidget* pParent, uint& nType,
 }
 
 /**
- * Translates a symbol dialogue type into a Cscope query type.
+ * @param	nType	A type of this dialogue
+ * @return	true for the queries about classes, false for those of Cscope
+ */
+bool SymbolDlg::isClassEntry(uint nType)
+{
+	return nType >= ClassMembers && nType <= ClassChildren;
+}
+
+/**
+ * Translates a symbol dialogue type into a query type (@see CscopeTool,
+ * ClassQuery).
  * @param	nType	The type to translate
  * @return	A query type matching the symbol dialogue type
  */
@@ -215,6 +227,9 @@ uint SymbolDlg::getQueryType(uint nType)
 {
 	if (nType == CallTree)
 		return CscopeTool::None;
+		
+	if (isClassEntry(nType))
+		return ClassQuery::Members + (nType - ClassMembers);
 		
 	if (nType <= Text)
 		return nType;
@@ -315,12 +330,13 @@ void SymbolDlg::slotHintItemSelected(QTreeWidgetItem* pItem)
  * Refreshes the hint list based on the newly selected option.
  * This slot is connected to the toggled() signal of the hint options radio
  * buttons.
- * NOTE: The list is only refreshed if the system profile is set to Fast.
+ * NOTE: The list is only refreshed if the system profile is set to Fast, and if
+ * the type of query has hints.
  * @param	bOn	true if the button was toggled on
  */
 void SymbolDlg::slotHintOptionChanged(bool bOn)
 {
-	if (bOn && fastProfile())
+	if (bOn && fastProfile() && m_pHintButton->isEnabled())
 		slotHintClicked();
 }
 
@@ -367,15 +383,17 @@ void SymbolDlg::slotHintFinished(uint /* ignored */)
 }
 
 /**
- * Enables/disables the hint button, based on the newly selected type.
+ * Enables/disables the hint button and the sub-string search, based on the newly
+ * selected type. Both are done by Cscope, which the queries about classes do not
+ * use.
  * This slot is connected to the activated() signal of the type combo-box.
  * @param	nType	The newly selected type
  */
 void SymbolDlg::slotTypeChanged(int nType)
 {
-	if (nType == FileName || nType == Including)
-		m_pHintButton->setEnabled(false);
-	else
-		m_pHintButton->setEnabled(true);
+	const bool bClass = isClassEntry(nType);
+
+	m_pHintButton->setEnabled(nType != FileName && nType != Including && !bClass);
+	m_pSubStringCheck->setEnabled(!bClass);
 }
 

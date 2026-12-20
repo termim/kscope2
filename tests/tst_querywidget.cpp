@@ -28,6 +28,7 @@
 #include <KLocalizedString>
 #include <memory>
 
+#include "frontends/classquery.h"
 #include "frontends/cscopetool.h"
 #include "query/querypagebase.h"
 #include "query/queryview.h"
@@ -300,7 +301,11 @@ void TestQueryWidget::allCaptions()
 		{CscopeTool::Text, "Search for foo", "TXT foo"},
 		{CscopeTool::Pattern, "EGrep Search for foo", "GRP foo"},
 		{CscopeTool::FileName, "Files named foo", "FIL foo"},
-		{CscopeTool::Including, "Files #including foo", "INC foo"}};
+		{CscopeTool::Including, "Files #including foo", "INC foo"},
+		{ClassQuery::Members, "Members of foo", "MEM foo"},
+		{ClassQuery::Owner, "Class of foo", "CLS foo"},
+		{ClassQuery::Parents, "Parents of foo", "PAR foo"},
+		{ClassQuery::Children, "Children of foo", "CHD foo"}};
 	QueryWidget widget;
 	QTabWidget* pTabs = widget.m_pQueryTabs;
 	QStringList slFull, slBrief;

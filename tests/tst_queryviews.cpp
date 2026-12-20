@@ -33,11 +33,15 @@
 #include <KLocalizedString>
 
 #include "calltree/treewidget.h"
+#include "frontends/classindex.h"
+#include "frontends/classquery.h"
 #include "frontends/cscopetool.h"
+#include "frontends/ctagstool.h"
 #include "make/makedlg.h"
 #include "query/historypage.h"
 #include "query/historyview.h"
 #include "query/querypage.h"
+#include "query/queryresultsmenu.h"
 #include "query/queryview.h"
 #include "query/queryviewdriver.h"
 #include "query/searchresultsdlg.h"
@@ -117,6 +121,44 @@ bool writeFile(const QString& sPath, const QByteArray& baData)
 		file.write(baData) == baData.size();
 }
 
+/**
+ * A project directory with the recorded class data of tests/tooldata/classes, until
+ * it ends.
+ */
+class ClassProject
+{
+public:
+	ClassProject()
+	{
+		if (!QFile::copy(sSourceDir +
+			QStringLiteral("/tests/tooldata/fixtures/classes/cpp.out"),
+			ClassIndex::filePath(m_dir.path()))) {
+			qFatal("cannot copy the class data");
+		}
+		CtagsTool::setClassData(true);
+		ClassIndex::setProject(m_dir.path(), false);
+		ClassIndex::setNotReadyHandler([this](ClassIndex::Status status) {
+			m_listRefused << status;
+		});
+	}
+
+	~ClassProject()
+	{
+		ClassIndex::setNotReadyHandler(nullptr);
+		ClassIndex::setProject(QString(), false);
+		CtagsTool::setClassData(false);
+	}
+
+	/** The directory. */
+	QTemporaryDir m_dir;
+
+	/** The refused queries. */
+	QList<ClassIndex::Status> m_listRefused;
+
+private:
+	Q_DISABLE_COPY(ClassProject)
+};
+
 // The text that a view paints in the File column of an item.
 QString shownFile(const QueryView& view, const QTreeWidgetItem* pItem)
 {
@@ -184,6 +226,15 @@ private slots:
 	void pageNoResults();
 	void pageRefused_data();
 	void pageRefused();
+	void classQueries_data();
+	void classQueries();
+	void classPageSaveLoad();
+	void classPageSaved();
+	void classQueryRefused();
+	void classQueryUnreadable();
+	void classQueryReplaced();
+	void classQueryViewClosed();
+	void classFindDefinition();
 	void prefsApplied();
 	void historyOrderAndNavigation();
 	void historyTruncateAndDuplicate();
@@ -710,6 +761,298 @@ void TestQueryViews::pageNoResults()
 	QCOMPARE(rowTexts(pView->topLevelItem(0)), slRow);
 }
 
+void TestQueryViews::classQueries_data()
+{
+	QTest::addColumn<uint>("nType");
+	QTest::addColumn<QString>("sText");
+	QTest::addColumn<QStringList>("slRecords");
+	QTest::addColumn<QString>("sHeader");
+	QTest::addColumn<QString>("sCopy");
+
+	QTest::newRow("members") << uint(ClassQuery::Members) << "Table"
+		<< QStringList { "find 20", "m_last 21" } << "Member" << "Copy Member";
+	QTest::newRow("owner") << uint(ClassQuery::Owner) << "feed"
+		<< QStringList { "zoo::Animal 30", "zoo::Animal 31" } << "Class"
+		<< "Copy Class";
+	QTest::newRow("parents") << uint(ClassQuery::Parents) << "Register"
+		<< QStringList { "zoo::Table 17", "zoo::Walker 62" } << "Class"
+		<< "Copy Class";
+	QTest::newRow("children") << uint(ClassQuery::Children) << "::Dog"
+		<< QStringList { "zoo::Dog 68", "Poodle 94" } << "Class" << "Copy Class";
+	QTest::newRow("no results") << uint(ClassQuery::Children) << "Poodle"
+		<< QStringList { "No results " } << "Class" << "Copy Class";
+}
+
+/**
+ * The class queries run without Cscope, and the first column and its entry in the
+ * menu say what it shows. A cscope query on the same page changes them back.
+ */
+void TestQueryViews::classQueries()
+{
+	QFETCH(uint, nType);
+	QFETCH(QString, sText);
+	QFETCH(QStringList, slRecords);
+	ClassProject project;
+	QueryPage page;
+	QueryView* pView = page.findChild<QueryView*>();
+	auto* pMenu = pView->findChild<QueryResultsMenu*>();
+	const auto copyText = [&]() {
+		pMenu->slotShow(pView->topLevelItem(0), QPoint(), 0);
+		pMenu->close();
+		QStringList slCopy;
+		for (const QAction* pAction : pMenu->actions())
+			slCopy << pAction->text().remove('&');
+		return slCopy.filter(QStringLiteral("Copy")).join(',');
+	};
+
+	BaseTool::setAvailable(BaseTool::Cscope, false);
+	const auto guard = qScopeGuard([]() {
+		BaseTool::setAvailable(BaseTool::Cscope, true);
+	});
+
+	for (int i = 0; i < 2; i++) {
+		if (i == 0)
+			page.query(nType, sText, true);
+		else
+			page.refresh();
+		QVERIFY(page.isRunning());
+		QVERIFY(!pView->isEnabled());
+		QTRY_VERIFY(!page.isRunning());
+		QVERIFY(pView->isEnabled());
+
+		QStringList slFound;
+		for (int j = 0; j < pView->topLevelItemCount(); j++) {
+			slFound << pView->topLevelItem(j)->text(0) + ' ' +
+				pView->topLevelItem(j)->text(2);
+		}
+		QCOMPARE(slFound, slRecords);
+	}
+	QTEST(pView->headerItem()->text(0), "sHeader");
+	QTEST(copyText(), "sCopy");
+	QVERIFY(project.m_listRefused.isEmpty());
+
+	BaseTool::setAvailable(BaseTool::Cscope, true);
+	page.clear();
+	page.query(CscopeTool::Definition, QStringLiteral("x"), true);
+	QTRY_VERIFY(!page.isRunning());
+	QCOMPARE(pView->headerItem()->text(0), QStringLiteral("Function"));
+	QCOMPARE(copyText(), QStringLiteral("Copy Function"));
+}
+
+/**
+ * A page with a class query is saved and loaded like others.
+ */
+void TestQueryViews::classPageSaveLoad()
+{
+	ClassProject project;
+	QString sFileName;
+	{
+		QueryPage page;
+		page.query(ClassQuery::Children, QStringLiteral("ZOO::dog"), false);
+		QTRY_VERIFY(!page.isRunning());
+		QVERIFY(page.save(project.m_dir.path(), sFileName));
+	}
+	QCOMPARE(readJson(project.m_dir.filePath(sFileName)), (QJsonObject{
+		{"format", "kscope-query"}, {"version", 1}, {"type", 23},
+		{"text", "ZOO::dog"}, {"caseSensitive", false},
+		{"records", QJsonArray{QJsonObject{{"function", "zoo::Puppy"},
+			{"file", project.m_dir.filePath("zoo.h")}, {"line", 80},
+			{"text", "class Puppy : public Dog"}}}}}));
+
+	QueryPage page;
+	QueryView* pView = page.findChild<QueryView*>();
+	QVERIFY(page.load(project.m_dir.path(), sFileName));
+	QCOMPARE(page.getCaption(), QStringLiteral("Children of ZOO::dog"));
+	QCOMPARE(pView->headerItem()->text(0), QStringLiteral("Class"));
+	QCOMPARE(columnTexts(*pView, 0), QStringList { "zoo::Puppy" });
+	page.refresh();
+	QTRY_VERIFY(!page.isRunning());
+	QCOMPARE(columnTexts(*pView, 0), QStringList { "zoo::Puppy" });
+}
+
+/**
+ * A page of this version stays readable, without any class data and without a
+ * message.
+ */
+void TestQueryViews::classPageSaved()
+{
+	QueryPage page;
+	int nRefused = 0;
+
+	ClassIndex::setNotReadyHandler([&](ClassIndex::Status) { nRefused++; });
+	const auto guard = qScopeGuard([]() {
+		ClassIndex::setNotReadyHandler(nullptr);
+	});
+	QVERIFY(page.load(sSourceDir + QStringLiteral("/tests/fixtures"),
+		QStringLiteral("saved-class-query.json")));
+	QCOMPARE(page.getCaption(), QStringLiteral("Children of zoo::dog"));
+	QCOMPARE(rowTexts(page.findChild<QueryView*>()->topLevelItem(0)),
+		(QStringList { "zoo::Puppy", "/src/zoo.h", "80", "class Puppy : public Dog" }));
+	QCOMPARE(nRefused, 0);
+}
+
+/**
+ * Without class data, Refresh keeps the results, and the user is told once.
+ */
+void TestQueryViews::classQueryRefused()
+{
+	ClassProject project;
+	QueryPage page;
+	QueryView* pView = page.findChild<QueryView*>();
+
+	page.query(ClassQuery::Members, QStringLiteral("Table"), true);
+	QTRY_VERIFY(!page.isRunning());
+	QCOMPARE(pView->topLevelItemCount(), 2);
+
+	QVERIFY(QFile::remove(ClassIndex::filePath()));
+	page.refresh();
+	QVERIFY(!page.isRunning());
+	QCOMPARE(pView->topLevelItemCount(), 2);
+	QVERIFY(pView->isEnabled());
+	QCOMPARE(project.m_listRefused,
+		QList<ClassIndex::Status> { ClassIndex::NoData });
+}
+
+/**
+ * Class data that exists but cannot be read is no empty result.
+ */
+void TestQueryViews::classQueryUnreadable()
+{
+	ClassProject project;
+	QueryPage page;
+	QueryView* pView = page.findChild<QueryView*>();
+
+	// Opening a directory as a file fails for every user, also for root
+	QVERIFY(QFile::remove(ClassIndex::filePath()));
+	QVERIFY(QDir().mkdir(ClassIndex::filePath()));
+	QTest::ignoreMessage(QtWarningMsg,
+		QRegularExpression(QStringLiteral("cannot read")));
+	page.query(ClassQuery::Members, QStringLiteral("Table"), true);
+	QTRY_VERIFY(!page.isRunning());
+	QVERIFY(pView->isEnabled());
+	QVERIFY(pView->updatesEnabled());
+	QCOMPARE(pView->topLevelItemCount(), 0);
+	QCOMPARE(project.m_listRefused,
+		QList<ClassIndex::Status> { ClassIndex::NoData });
+}
+
+/**
+ * The result of a class query that was replaced is dropped, also if the new query
+ * runs cscope.
+ */
+void TestQueryViews::classQueryReplaced()
+{
+	ClassProject project;
+	QueryView view;
+	auto* pCs = new TCscope;
+	QueryViewDriver drv(&view, nullptr, pCs);
+
+	drv.query(ClassQuery::Members, QStringLiteral("Dog"), true);
+	drv.query(ClassQuery::Members, QStringLiteral("Table"), true);
+	QTRY_VERIFY(!drv.isRunning());
+	QCOMPARE(columnTexts(view, 0), (QStringList { "find", "m_last" }));
+
+	view.clear();
+	drv.query(ClassQuery::Members, QStringLiteral("Dog"), true);
+	drv.query(CscopeTool::Definition, QStringLiteral("x"), true);
+	pCs->feedStdout(readFixture(QStringLiteral("query-L0-log_msg.out")));
+	QTRY_VERIFY(!drv.isRunning());
+	QTest::qWait(50);
+	QCOMPARE(view.topLevelItemCount(), 8);
+
+	// The other way round, the end of cscope is dropped, whenever it comes
+	QTemporaryDir dir;
+	const QString sHanging = dir.filePath(QStringLiteral("hanging"));
+	QFile file(sHanging);
+	QVERIFY(file.open(QIODevice::WriteOnly));
+	file.write("#!/bin/sh\nexec sleep 60\n");
+	file.close();
+	QVERIFY(file.setPermissions(QFile::ReadOwner | QFile::WriteOwner |
+		QFile::ExeOwner));
+	view.clear();
+	CscopeTool::setProgramPath(sHanging);
+	const auto guard = qScopeGuard([]() { CscopeTool::setProgramPath(sTrue); });
+	drv.query(CscopeTool::Definition, QStringLiteral("x"), true);
+	QVERIFY(pCs->isRunning());
+	drv.query(ClassQuery::Members, QStringLiteral("Table"), true);
+	QVERIFY(!pCs->isRunning());
+	QVERIFY(drv.isRunning());
+	QTRY_VERIFY(!drv.isRunning());
+	QTest::qWait(50);
+	QCOMPARE(columnTexts(view, 0), (QStringList { "find", "m_last" }));
+
+	// A new query of cscope can start at once
+	view.clear();
+	drv.query(CscopeTool::Definition, QStringLiteral("x"), true);
+	drv.query(ClassQuery::Members, QStringLiteral("Table"), true);
+	CscopeTool::setProgramPath(sFakeCscope);
+	qputenv("KSCOPE_FAKE_CSCOPE_OUT",
+		fixturePath(QStringLiteral("query-L0-log_msg.out")).toLocal8Bit());
+	drv.query(CscopeTool::Definition, QStringLiteral("x"), true);
+	QTRY_VERIFY(!drv.isRunning());
+	QCOMPARE(view.topLevelItemCount(), 8);
+}
+
+/**
+ * A view can be closed while its class query runs.
+ */
+void TestQueryViews::classQueryViewClosed()
+{
+	ClassProject project;
+	QObject parent;
+	auto* pView = new QueryView;
+	auto* pDriver = new QueryViewDriver(pView, &parent);
+
+	pDriver->query(ClassQuery::Members, QStringLiteral("Dog"), true);
+	QVERIFY(pDriver->isRunning());
+	delete pView;
+	QVERIFY(!pDriver->isRunning());
+	QTest::qWait(50);
+	QVERIFY(project.m_listRefused.isEmpty());
+}
+
+/**
+ * Find Definition looks for the last part of the name of a class, as cscope knows
+ * no full names; names of functions and members stay as they are.
+ */
+void TestQueryViews::classFindDefinition()
+{
+	QTemporaryDir dir;
+	const QString sLog = dir.filePath(QStringLiteral("queries.log"));
+	QueryView view;
+	const auto queried = [&](const QString& sName) {
+		QFile::remove(sLog);
+		view.slotFindDef(sName);
+		const bool bQueried = QTest::qWaitFor([&]() {
+			return QFile::exists(sLog) && readFile(sLog).endsWith('\n');
+		});
+		return bQueried ? QString::fromLocal8Bit(readFile(sLog)) : QString();
+	};
+
+	CscopeTool::setProgramPath(sFakeCscope);
+	qputenv("KSCOPE_FAKE_CSCOPE_OUT",
+		fixturePath(QStringLiteral("query-L0-log_msg.out")).toLocal8Bit());
+	qputenv("KSCOPE_FAKE_CSCOPE_LOG", sLog.toLocal8Bit());
+	const auto restore = qScopeGuard([]() {
+		qunsetenv("KSCOPE_FAKE_CSCOPE_LOG");
+		CscopeTool::setProgramPath(sTrue);
+	});
+
+	view.setNameKind(QueryView::Class);
+	QString sArgs = queried(QStringLiteral("zoo::Tmpl<int>"));
+	QVERIFY2(sArgs.contains(QLatin1String("-L1 Tmpl ")), qPrintable(sArgs));
+	view.setNameKind(QueryView::Member);
+	sArgs = queried(QStringLiteral("operator<"));
+	QVERIFY2(sArgs.contains(QLatin1String("-L1 operator< ")), qPrintable(sArgs));
+	view.setNameKind(QueryView::Function);
+	sArgs = queried(QStringLiteral("log_msg"));
+	QVERIFY2(sArgs.contains(QLatin1String("-L1 log_msg ")), qPrintable(sArgs));
+	for (QWidget* pWidget : QApplication::topLevelWidgets()) {
+		if (pWidget->inherits("QueryViewDlg"))
+			pWidget->close();
+	}
+}
+
 void TestQueryViews::pageRefused_data()
 {
 	QTest::addColumn<QByteArray>("baFields");
@@ -727,6 +1070,10 @@ void TestQueryViews::pageRefused_data()
 		<< "load: bad query";
 	QTest::newRow("type 9") << QByteArray("\"type\":9,\"text\":\"x\"")
 		<< "load: bad query";
+	for (int nType : {10, 19, 24}) {
+		QTest::addRow("type %d", nType) << QByteArray("\"type\":" +
+			QByteArray::number(nType) + ",\"text\":\"x\"") << "load: bad query";
+	}
 	QTest::newRow("type -1") << QByteArray("\"type\":-1,\"text\":\"x\"")
 		<< "load: bad query";
 	QTest::newRow("no text") << QByteArray("\"type\":1") << "load: bad query";

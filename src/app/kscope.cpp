@@ -94,6 +94,7 @@
 #include "query/querypage.h"
 #include "query/querypagebase.h"
 #include "query/queryviewdlg.h"
+#include "query/queryviewdriver.h"
 #include "query/querywidget.h"
 #include "query/symboldlg.h"
 
@@ -154,6 +155,13 @@ KScope::KScope(QWidget* pParent) : KXmlGuiWindow(pParent)
 	BaseTool::setUnavailableHandler([this](BaseTool::Kind kind) {
 		QMetaObject::invokeMethod(this, [this, kind]() {
 			slotToolUnavailable(kind);
+		}, Qt::QueuedConnection);
+	});
+
+	// So does a class query without class data
+	ClassIndex::setNotReadyHandler([this](ClassIndex::Status status) {
+		QMetaObject::invokeMethod(this, [this, status]() {
+			slotClassDataNotReady(status);
 		}, Qt::QueuedConnection);
 	});
 
@@ -248,6 +256,13 @@ KScope::KScope(QWidget* pParent) : KXmlGuiWindow(pParent)
 	m_pProjMgr = new ProjectManager();
 	m_pEditMgr = new EditorManager(this);
 	m_pCallTreeMgr = new CallTreeManager(this);
+
+	// The user did not ask for the class data, so a failed build is no message box
+	m_pClassIndex = new ClassIndex();
+	connect(m_pClassIndex, &Frontend::error, this, [this](const QString& sMsg) {
+		qCWarning(lcApp) << "class data:" << sMsg;
+		statusBar()->showMessage(sMsg, 5000);
+	});
 
 	// Pass the icons to the views
 	QList<QIcon> listIcons;
@@ -395,10 +410,13 @@ void KScope::releaseSharedIcons()
 KScope::~KScope()
 {
 	BaseTool::setUnavailableHandler(nullptr);
+	ClassIndex::setNotReadyHandler(nullptr);
 	stopDirScan();
 	delete m_pCallTreeMgr;
 	delete m_pEditMgr;
 	delete m_pCscopeBuild;
+	delete m_pClassIndex;
+	ClassIndex::setProject(QString(), false);
 	delete m_pProjMgr;
 	
 	if (m_pMakeDlg != nullptr)
@@ -654,6 +672,7 @@ void KScope::slotProjectProps()
 	// Set new properties
 	const QString sOldRoot = pProj->getSourceRoot();
 	const QString sOldTypes = pProj->getFileTypes();
+	const QString sOldCtagsCmd = opt.sCtagsCmd;
 	dlg.getOptions(opt);
 	pProj->setOptions(opt);
 	
@@ -674,6 +693,10 @@ void KScope::slotProjectProps()
 	
 	// Set per-project command-line arguments for Ctags
 	CtagsTool::setExtraArgs(opt.sCtagsCmd);
+	
+	// They also tell which files belong to which language
+	if (opt.sCtagsCmd != sOldCtagsCmd)
+		buildClassData("new ctags command");
 	
 	// Set the source root
 	setSourceRoot(pProj->getSourceRoot());
@@ -782,14 +805,14 @@ void KScope::slotQueryIncluding()
  * Handles the "Cscope->Quick Definition" menu command.
  * Initiates a query to find the global definition of the symbol currently
  * selected or under the cursor. The user is prompted only if no symbol can
- * be found.
+ * be found. If the user then chooses another type, that query runs as usual.
  */
 void KScope::slotQueryQuickDef()
 {
 	QString sSymbol;
 	QueryViewDlg* pDlg;
 	uint nType;
-	bool bCase;
+	bool bCase = true;
 	
 	// Get the requested symbol and query type
 	if (!cscopeReady("quick definition"))
@@ -799,6 +822,12 @@ void KScope::slotQueryQuickDef()
 	if (!getSymbol(nType, sSymbol, bCase, false))
 		return;
 		
+	if (nType != SymbolDlg::Definition) {
+		qCDebug(lcApp) << "quick definition: other type chosen:" << nType;
+		runQuery(nType, sSymbol, bCase);
+		return;
+	}
+
 	// Create a modeless query view dialogue
 	pDlg = new QueryViewDlg(QueryViewDlg::DestroyOnSelect, this);
 	
@@ -819,12 +848,53 @@ void KScope::slotCallTree()
 }
 
 /**
+ * Handles the "Cscope->Classes->Members..." menu command.
+ * Prompts the user for the name of a class, and initiates a query to find
+ * its members.
+ */
+void KScope::slotClassMembers()
+{
+	slotQuery(SymbolDlg::ClassMembers, true);
+}
+
+/**
+ * Handles the "Cscope->Classes->Class of Member..." menu command.
+ * Prompts the user for the name of a member, and initiates a query to
+ * find the classes that have it.
+ */
+void KScope::slotClassOwner()
+{
+	slotQuery(SymbolDlg::MemberOwner, true);
+}
+
+/**
+ * Handles the "Cscope->Classes->Parents..." menu command.
+ * Prompts the user for the name of a class, and initiates a query to find
+ * the classes it inherits from directly.
+ */
+void KScope::slotClassParents()
+{
+	slotQuery(SymbolDlg::ClassParents, true);
+}
+
+/**
+ * Handles the "Cscope->Classes->Children..." menu command.
+ * Prompts the user for the name of a class, and initiates a query to find
+ * the classes that inherit from it directly.
+ */
+void KScope::slotClassChildren()
+{
+	slotQuery(SymbolDlg::ClassChildren, true);
+}
+
+/**
  * Handles the "Cscope->Rebuild Database..." command.
- * Rebuilds Cscope's database for the current project. Tells the user if Cscope has
- * not passed its check.
+ * Rebuilds Cscope's database and the class data for the current project. Tells the
+ * user if Cscope has not passed its check; the class data does not need it.
  */
 void KScope::slotRebuildDB()
 {
+	buildClassData("user");
 	if (!cscopeReady("rebuild"))
 		return;
 
@@ -837,9 +907,11 @@ void KScope::slotRebuildDB()
  * its check, the build is skipped silently and waits for the next successful
  * check (runPostponedRebuild()). The check comes before anything is shown or
  * cleared: a refused build reports no progress and never ends.
+ * The class data does not need Cscope, and is built in any case.
  */
 void KScope::rebuildDB()
 {
+	buildClassData("automatic");
 	if (!BaseTool::isAvailable(BaseTool::Cscope)) {
 		qCDebug(lcApp) << "automatic build skipped: Cscope has not passed its check";
 		m_bRebuildDB = true;
@@ -871,6 +943,46 @@ void KScope::buildDB()
 	m_slNotFound.clear();
 	m_pMsgDlg->clear();
 	m_pCscopeBuild->rebuild();
+}
+
+/**
+ * Builds the class data of the current project in the background, if Ctags can do
+ * it (@see ClassIndex::build()). Waits for the end of the start-up check of the
+ * tools, and for a Universal Ctags in the preferences. Never shows a message box.
+ * @param	szReason	Why the data is built, for the log
+ */
+void KScope::buildClassData(const char* szReason)
+{
+	ProjectBase* pProj;
+	FileListCollector files;
+
+	pProj = m_pProjMgr->curProject();
+	if (!pProj || pProj->isTemporary()) {
+		qCDebug(lcApp) << "class data not built, no own project:" << szReason;
+		return;
+	}
+
+	if (!m_bCscopeVerified) {
+		qCDebug(lcApp) << "class data waits for the check of the tools:" << szReason;
+		m_bClassBuild = true;
+		return;
+	}
+
+	// Old data would stay in use if this build was forgotten
+	if (!BaseTool::isAvailable(BaseTool::Ctags) || !CtagsTool::hasClassData()) {
+		qCDebug(lcApp) << "class data waits for Universal Ctags:" << szReason;
+		m_bClassBuild = true;
+		return;
+	}
+
+	m_bClassBuild = false;
+	if (!pProj->loadFileList(&files)) {
+		qCWarning(lcApp) << "class data not built, no file list:" << szReason;
+		return;
+	}
+
+	const bool bStarted = m_pClassIndex->build(pProj->getPath(), files.m_slFiles);
+	qCDebug(lcApp) << "class data:" << szReason << "started:" << bStarted;
 }
 
 /**
@@ -960,7 +1072,8 @@ void KScope::slotFilesAdded(const QStringList& slFiles)
 }
 
 /**
- * Promts the user for a symbol, an starts a new Cscope query.
+ * Promts the user for a symbol, an starts a new query: of Cscope, or of the class
+ * data, which does not need Cscope.
  * @param	nType	The numeric query type code
  * @param	bPrompt	true to always prompt for a symbol, false to try to
  * 					obtain the symbol automatically
@@ -968,17 +1081,31 @@ void KScope::slotFilesAdded(const QStringList& slFiles)
 void KScope::slotQuery(uint nType, bool bPrompt)
 {
 	QString sSymbol;
-	CallTreeDlg* pCallTreeDlg;
-	bool bCase;
+	bool bCase = true;
 	
-	// Ask for no symbol if Cscope cannot run
-	if (!cscopeReady("query"))
+	// Ask for no symbol if the query cannot run
+	if (!queryReady(nType))
 		return;
 
 	// Get the requested symbol and query type
-	if (!getSymbol(nType, sSymbol, bCase, bPrompt))
+	if (getSymbol(nType, sSymbol, bCase, bPrompt))
+		runQuery(nType, sSymbol, bCase);
+}
+
+/**
+ * Starts a query, or opens a window with a call tree.
+ * @param	nType	The type chosen in the symbol dialogue (@see SymbolDlg)
+ * @param	sSymbol	The symbol
+ * @param	bCase	true for a case-sensitive query, false otherwise
+ */
+void KScope::runQuery(uint nType, const QString& sSymbol, bool bCase)
+{
+	CallTreeDlg* pCallTreeDlg;
+
+	// The user may have chosen a type with another source
+	if (!queryReady(nType))
 		return;
-		
+
 	if (nType == SymbolDlg::CallTree) {
 		// Create and display a call tree dialogue
 		pCallTreeDlg = m_pCallTreeMgr->addDialog();
@@ -1087,6 +1214,10 @@ void KScope::openProject(const QString& sDir)
 	// 3. Rebuild the cross-reference database
 	if (!isAutoRebuildEnabled()) {
 		qCDebug(lcApp) << "opening, step 3: automatic rebuilding is off";
+
+		// A project of an older KScope has no class data yet
+		if (!QFile::exists(ClassIndex::filePath(pProj->getPath())))
+			buildClassData("missing when the project was opened");
 		return;
 	}
 	
@@ -1094,6 +1225,7 @@ void KScope::openProject(const QString& sDir)
 	if (!m_bCscopeVerified) {
 		qCDebug(lcApp) << "opening, step 3: build waits for the verification";
 		m_bRebuildDB = true;
+		buildClassData("project opened");
 		return;
 	}
 	
@@ -1356,6 +1488,7 @@ void KScope::initCscope()
 	// Initialise CscopeTool
 	pProj = m_pProjMgr->curProject();
 	CscopeTool::init(pProj->getPath(), pProj->getArgs());
+	ClassIndex::setProject(pProj->getPath(), pProj->isTemporary());
 
 	// Create a persistent Cscope process
 	m_pCscopeBuild = new CscopeTool();
@@ -1418,6 +1551,8 @@ bool KScope::slotCloseProject()
 	// So does a build that has not started yet
 	m_timerRebuild.stop();
 	m_bRebuildDB = false;
+	m_bClassBuild = false;
+	m_pClassIndex->cancel();
 	
 	// A session that was not restored yet stays as it is: the windows are empty
 	const bool bStoreSession = !pProj->isTemporary() && !m_bSessionPending;
@@ -1463,6 +1598,7 @@ bool KScope::slotCloseProject()
 	m_pProjMgr->close();
 	delete m_pCscopeBuild;
 	m_pCscopeBuild = nullptr;
+	ClassIndex::setProject(QString(), false);
 	setCaption(QString());
 
 	// Clear the contents of the file list
@@ -1668,6 +1804,10 @@ void KScope::slotCscopeVerified()
 	else if (m_bRebuildDB)
 		qCDebug(lcApp) << "postponed build skipped: Cscope has not passed its check";
 
+	// The class data, unless the build above has started it already
+	if (m_bClassBuild)
+		buildClassData("tools checked");
+
 	if (bFailed && !m_bStartupConfigShown) {
 		configure(true);
 		return;
@@ -1722,6 +1862,49 @@ void KScope::slotToolUnavailable(BaseTool::Kind kind)
 }
 
 /**
+ * Tells the user why a class query did not run.
+ * This slot is called (queued) by the handler of ClassIndex, once for each query.
+ * @param	status	What is missing
+ */
+void KScope::slotClassDataNotReady(ClassIndex::Status status)
+{
+	QString sMsg;
+
+	switch (status) {
+	case ClassIndex::Ready:
+		return;
+
+	case ClassIndex::NoCtags:
+		sMsg = i18n("Configure Ctags first: Settings > Configure KScope > "
+			"Programmes.");
+		break;
+
+	case ClassIndex::OldCtags:
+		sMsg = i18n("Queries about classes need Universal Ctags. Select it in "
+			"Settings > Configure KScope > Programmes.");
+		break;
+
+	case ClassIndex::NoData:
+		sMsg = i18n("This project has no class data yet. Build it with Cscope > "
+			"Rebuild database.");
+		break;
+
+	case ClassIndex::Building:
+		sMsg = i18n("The class data of this project is being built. Try again in a "
+			"moment.");
+		break;
+
+	case ClassIndex::Temporary:
+		sMsg = i18n("There is no class data for a project that was opened from a "
+			"cscope.out file.");
+		break;
+	}
+
+	qCDebug(lcApp) << "class query refused:" << status;
+	QMessageBox::warning(this, i18n("KScope"), sMsg);
+}
+
+/**
  * Shows the messages of the tools that were refused while the messages had to
  * wait (see slotToolUnavailable()). A tool that has passed a check since then,
  * such as one fixed in the preferences, gets no message.
@@ -1759,6 +1942,23 @@ bool KScope::cscopeReady(const char* szAction)
 
 	qCWarning(lcApp) << "action refused, Cscope has not passed its check:"
 		<< szAction;
+	return false;
+}
+
+/**
+ * Checks whether a query of the user can run. If not, the user is told, and
+ * nothing must change.
+ * @param	nType	The type of the query (@see SymbolDlg)
+ * @return	true if Cscope or the class data, whichever the query needs, is
+ *			available, false otherwise
+ */
+bool KScope::queryReady(uint nType)
+{
+	qCDebug(lcApp) << "query requested, type" << nType;
+	if (QueryViewDriver::ensureSource(SymbolDlg::getQueryType(nType)))
+		return true;
+
+	qCWarning(lcApp) << "query refused, type" << nType;
 	return false;
 }
 
@@ -2758,6 +2958,12 @@ void KScope::applyPref(const QList<BaseTool::Result>& listResults)
 	// A build that waited for a passing Cscope can run now
 	if (m_bCscopeVerified && BaseTool::isAvailable(BaseTool::Cscope))
 		runPostponedRebuild();
+
+	// The preferences may have brought a Universal Ctags
+	if (m_bCscopeVerified &&
+		(m_bClassBuild || ClassIndex::status() == ClassIndex::NoData)) {
+		buildClassData("preferences applied");
+	}
 
 	// So may the fonts and sort settings of the item views
 	applyViewSettings();
