@@ -5209,6 +5209,8 @@ void TestApplication::bookmarksMenu()
 		for (QString& sText : slTexts) {
 			if (sText.at(0).isDigit())
 				sText = sText.section(' ', 0, 0);
+			else if (sText == QLatin1String("Set Bookmark"))
+				sText = QStringLiteral("Toggle Bookmark"); // older KTextEditor
 		}
 		return slTexts;
 	};
@@ -5565,7 +5567,18 @@ void TestApplication::modifiedOnDisk()
 		}
 		return nCount;
 	};
+	// KDirWatch compares times in whole seconds: it misses a change that is made in
+	// the same second as the previous one, here the creation of the file
 	const auto append = [](const QString& sPath) {
+		const QFileInfo info(sPath);
+		const qint64 nNext = 1000 * (1 + qMax(info.lastModified(),
+			info.metadataChangeTime()).toSecsSinceEpoch());
+		// The file system's clock can be a few milliseconds behind
+		if (!QTest::qWaitFor([nNext]() {
+			return QDateTime::currentMSecsSinceEpoch() > nNext + 50;
+		})) {
+			return false;
+		}
 		QFile file(sPath);
 		return file.open(QIODevice::Append) && file.write("\n") == 1;
 	};
@@ -6014,8 +6027,15 @@ void TestApplication::makeHistory()
  */
 void TestApplication::firstRun()
 {
-	const QString sTools = Config().getCscopePath() + '|' +
-		Config().getCtagsPath() + '|' + Config().getDotPath();
+	// Guess takes the first name of Ctags that is installed
+	QString sCtags;
+	for (const QString& sName : CtagsTool().candidates()) {
+		sCtags = QStandardPaths::findExecutable(sName);
+		if (!sCtags.isEmpty())
+			break;
+	}
+	const QString sTools = Config().getCscopePath() + '|' + sCtags + '|' +
+		Config().getDotPath();
 	QTemporaryDir dirConf;
 	QObject context;
 	QStringList slShown;
@@ -9588,14 +9608,15 @@ void TestApplication::databaseOptions()
 			"src/util/log.c", "7", box.sourceLine("src/util/log.c", 7)}};
 	};
 
-	// Kernel: system headers are ignored
+	// Kernel: system headers are ignored. EOF is defined in stdio.h itself; printf can
+	// be in a directory for one architecture, where cscope does not look.
 	if (QFile::exists(QStringLiteral("/usr/include/stdio.h"))) {
-		QVERIFY(box.query(CscopeTool::Definition, QStringLiteral("printf")));
+		QVERIFY(box.query(CscopeTool::Definition, QStringLiteral("EOF")));
 		QVERIFY(box.currentView()->topLevelItem(0)->text(1).startsWith(
 			QLatin1String("/usr/include/")));
 	}
 	QVERIFY(rebuildWith(&NewProjectDlg::m_pKernelCheck, true));
-	QVERIFY(box.query(CscopeTool::Definition, QStringLiteral("printf")));
+	QVERIFY(box.query(CscopeTool::Definition, QStringLiteral("EOF")));
 	QCOMPARE(box.currentView()->topLevelItemCount(), 1);
 	QCOMPARE(box.currentView()->topLevelItem(0)->text(0),
 		QStringLiteral("No results"));

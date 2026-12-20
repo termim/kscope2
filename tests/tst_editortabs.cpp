@@ -1531,7 +1531,13 @@ void TestEditorTabs::dropUrls()
 
 	QMimeData urls;
 	urls.setUrls({ QUrl::fromLocalFile(m_tmp.path() + QStringLiteral("/a.c")) });
-	QDragEnterEvent enter(QPointF(10, 10), Qt::CopyAction, &urls, Qt::LeftButton,
+	// The type of the position that QDragEnterEvent takes
+#if QT_VERSION >= QT_VERSION_CHECK(6, 12, 0)
+	const QPointF ptEnter(10, 10);
+#else
+	const QPoint ptEnter(10, 10);
+#endif
+	QDragEnterEvent enter(ptEnter, Qt::CopyAction, &urls, Qt::LeftButton,
 		Qt::NoModifier);
 	enter.setAccepted(false);
 	QApplication::sendEvent(&tabs, &enter);
@@ -1545,7 +1551,7 @@ void TestEditorTabs::dropUrls()
 	// Text only: not accepted
 	QMimeData text;
 	text.setText(QStringLiteral("main.c"));
-	QDragEnterEvent enterText(QPointF(10, 10), Qt::CopyAction, &text,
+	QDragEnterEvent enterText(ptEnter, Qt::CopyAction, &text,
 		Qt::LeftButton, Qt::NoModifier);
 	enterText.setAccepted(true);
 	QApplication::sendEvent(&tabs, &enterText);
