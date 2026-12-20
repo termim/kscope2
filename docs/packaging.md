@@ -64,6 +64,7 @@ The metainfo file has no screenshots, because they need public addresses.
 | `share/icons/hicolor/{16x16,32x32}/apps/kscope.png`    | `src/images/16-apps-kscope.png`, `src/images/32-apps-kscope.png` |
 | `share/locale/<lang>/LC_MESSAGES/kscope.mo`            | `po/<lang>/kscope.po`                                            |
 | `share/doc/kscope/handbook/`                           | `doc/en/*.md`, `doc/en/*.png`                                    |
+| `share/doc/kscope/{AUTHORS,LICENSE,LICENSE.FDL}`       | The files of the same name; `LICENSE.FDL` is for the handbook    |
 
 `kscopeui.rc` and KScope's own pictures are embedded in the program and not installed. The
 two icon files are both embedded, for the windows, and installed, for the desktop entry.

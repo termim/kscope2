@@ -58,5 +58,5 @@ KScope 1.6.2, the last version for Qt 3 and KDE 3, is kept in the git tag `v1.6.
 ## Licence
 
 The program is under the 2-clause BSD licence (file [LICENSE](LICENSE)), the handbook
-under the GNU Free Documentation License. Authors are listed in the file
-[AUTHORS](AUTHORS).
+under the GNU Free Documentation License, Version 1.1 or any later version (file
+[LICENSE.FDL](LICENSE.FDL)). Authors are listed in the file [AUTHORS](AUTHORS).

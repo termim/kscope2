@@ -10,7 +10,8 @@ Copyright 2026 Mikhail Terekhov
 
 KScope is a source-editing environment for KDE, based on Cscope.
 
-This documentation is licensed under the terms of the GNU Free Documentation License.
+This documentation is licensed under the terms of the GNU Free Documentation License,
+Version 1.1 or any later version (see the file LICENSE.FDL).
 
 ## Introduction
 
@@ -52,6 +53,7 @@ Documentation copyright 2007-2006 Elad Lahav elad\_lahav@users.sourceforge.net
 
 Documentation copyright 2026 Mikhail Terekhov termim@gmail.com
 
-This documentation is licensed under the terms of the GNU Free Documentation License.
+This documentation is licensed under the terms of the GNU Free Documentation License,
+Version 1.1 or any later version (see the file LICENSE.FDL).
 
 This program is licensed under the terms of the BSD licence (see the file LICENSE).

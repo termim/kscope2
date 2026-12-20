@@ -44,6 +44,9 @@ fi
 	for f in "$ROOT"/doc/en/*.md "$ROOT"/doc/en/*.png; do
 		echo "share/doc/kscope/handbook/$(basename "$f")"
 	done
+	for f in AUTHORS LICENSE LICENSE.FDL; do
+		echo "share/doc/kscope/$f"
+	done
 	echo "share/icons/hicolor/16x16/apps/kscope.png"
 	echo "share/icons/hicolor/32x32/apps/kscope.png"
 	for po in "$ROOT"/po/*/kscope.po; do

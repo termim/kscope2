@@ -44,8 +44,16 @@ ki18n_install(po)
 install(DIRECTORY doc/en/ DESTINATION ${KDE_INSTALL_DATAROOTDIR}/doc/kscope/handbook
         FILES_MATCHING PATTERN "*.md" PATTERN "*.png")
 
+# The licences of the program (BSD) and of the handbook (GNU FDL), and the authors.
+install(FILES LICENSE LICENSE.FDL AUTHORS
+        DESTINATION ${KDE_INSTALL_DATAROOTDIR}/doc/kscope)
+
 # --- Tests ---------------------------------------------------------------------
 include(CTest)
 if(BUILD_TESTING)
     add_subdirectory(tests)
 endif()
+
+# --- Packages --------------------------------------------------------------------
+# deb or rpm, depending on the system; run "cpack" in the build directory.
+include(cmake/Packaging.cmake)
