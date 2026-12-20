@@ -1,0 +1,9 @@
+Zoo	Zoo.cs	/^namespace Zoo {$/;"	kind:namespace	line:1	language:C#	end:15
+IFeedable	Zoo.cs	/^	interface IFeedable {$/;"	kind:interface	line:2	language:C#	scope:namespace:Zoo	end:4
+Feed	Zoo.cs	/^		void Feed(int amount);$/;"	kind:method	line:3	language:C#	scope:interface:Zoo.IFeedable	access:public	signature:(int amount)	end:3
+Animal	Zoo.cs	/^	class Animal {$/;"	kind:class	line:6	language:C#	scope:namespace:Zoo	end:9
+Weight	Zoo.cs	/^		public int Weight { get; set; }$/;"	kind:property	line:7	language:C#	scope:class:Zoo.Animal	access:public	end:7
+Speak	Zoo.cs	/^		public virtual void Speak() {}$/;"	kind:method	line:8	language:C#	scope:class:Zoo.Animal	access:public	signature:()	end:8
+Dog	Zoo.cs	/^	class Dog : Animal, IFeedable {$/;"	kind:class	line:11	language:C#	scope:namespace:Zoo	inherits:Animal,IFeedable	end:14
+age	Zoo.cs	/^		private int age;$/;"	kind:field	line:12	language:C#	scope:class:Zoo.Dog	file:	access:private	end:12
+Feed	Zoo.cs	/^		public void Feed(int amount) {}$/;"	kind:method	line:13	language:C#	scope:class:Zoo.Dog	access:public	signature:(int amount)	end:13

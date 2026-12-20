@@ -80,6 +80,10 @@ public:
 		/** The options that the program supports (CscopeTool::supArgs(), Cscope
 			only). */
 		uint nSupArgs = 0;
+
+		/** Whether the program gives the class data (CtagsTool::hasClassData(),
+			Ctags only). */
+		bool bClassData = false;
 	};
 
 	BaseTool(uint nRecordSize, bool bAutoDelete = false);

@@ -1,0 +1,4 @@
+Animal	zoo.js	/^class Animal {$/;"	kind:class	line:1	language:JavaScript
+speak	zoo.js	/^	speak() {}$/;"	kind:method	line:2	language:JavaScript	scope:class:Animal	signature:()
+Dog	zoo.js	/^class Dog extends Animal {$/;"	kind:class	line:5	language:JavaScript	inherits:Animal
+feed	zoo.js	/^	feed(amount) {}$/;"	kind:method	line:6	language:JavaScript	scope:class:Dog	signature:(amount)

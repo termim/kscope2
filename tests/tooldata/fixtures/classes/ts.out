@@ -1,0 +1,8 @@
+Feedable	zoo.ts	/^interface Feedable {$/;"	kind:interface	line:1	language:TypeScript
+feed	zoo.ts	/^	feed(amount: number): void;$/;"	kind:method	line:2	language:TypeScript	scope:interface:Feedable	access:public
+Animal	zoo.ts	/^class Animal {$/;"	kind:class	line:5	language:TypeScript
+weight	zoo.ts	/^	weight: number;$/;"	kind:property	line:6	language:TypeScript	scope:class:Animal	access:public
+speak	zoo.ts	/^	speak(): void {}$/;"	kind:method	line:7	language:TypeScript	scope:class:Animal	access:public
+Dog	zoo.ts	/^class Dog extends Animal implements Feedable {$/;"	kind:class	line:10	language:TypeScript	inherits:Animal,Feedable
+age	zoo.ts	/^	private age: number;$/;"	kind:property	line:11	language:TypeScript	scope:class:Dog	access:private
+feed	zoo.ts	/^	feed(amount: number): void {}$/;"	kind:method	line:12	language:TypeScript	scope:class:Dog	access:public

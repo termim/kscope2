@@ -62,12 +62,26 @@ public:
 	static void setProgramPath(const QString&);
 	static QStringList splitShellArgs(const QString&);
 
+	static void setClassData(bool);
+	static bool hasClassData();
+
 	Kind kind() const override { return Ctags; }
 	QStringList candidates() const override;
+	Result result() const override;
 	
 protected:
 	virtual ParseResult parseStdout(QString&, ParserDelim);
 	bool checkProgram(const QString& sProgram, QString* pReason) override;
+
+	/**
+	 * @return	The additional command-line arguments of the project
+	 */
+	static const QStringList& extraArgs() { return s_slExtraArgs; }
+
+	/**
+	 * @return	The ctags executable
+	 */
+	static const QString& programPath() { return s_sProgramPath; }
 
 private:
 	/** State values for the parser state machine. */
@@ -75,12 +89,18 @@ private:
 
 	/** The current state of the parser state machine. */
 	ParserState m_state;
-	
+
+	/** true if the last program checked is Universal Ctags. */
+	bool m_bUniversal = false;
+
 	/** Additional ommand-line arguments (per-project). */
 	static QStringList s_slExtraArgs;
 
 	/** The ctags executable (set by the application from its configuration). */
 	static QString s_sProgramPath;
+
+	/** Whether the program gives the class data (set by the application). */
+	static bool s_bClassData;
 };
 
 #endif

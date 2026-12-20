@@ -15,6 +15,8 @@
 #   cscope  src/frontends/cscopetool.cpp run()/query()/rebuild()
 #   ctags   src/frontends/ctagstool.cpp run(), with DEF_CTAGS_COMMAND from
 #           src/project/projectbase.h
+#   classes src/frontends/classindex.cpp startBuild(), but with "-f -", for the sources in
+#           tests/tooldata/classes; one case per language
 #   dot     src/frontends/dottool.cpp run(), input in the GraphWidget::write() format
 #   probe   src/frontends/*tool.cpp checkProgram(): the checks of the tools
 #   make    src/frontends/makefrontend.cpp run(): sh -c "<cmd> 2>&1"
@@ -50,6 +52,7 @@ die() {
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$SCRIPT_DIR/../.." && pwd)
 SAMPLE_SRC="$SCRIPT_DIR/sample"
+CLASSES_SRC="$SCRIPT_DIR/classes"
 QUERIES="$SCRIPT_DIR/queries.txt"
 GRAPH_INPUT="$SCRIPT_DIR/graph/callgraph.dot"
 
@@ -123,7 +126,7 @@ fresh_project() {
 }
 
 # Replace previous outputs so removed cases do not linger.
-for d in cscope ctags dot probe make; do
+for d in cscope ctags classes dot probe make; do
 	rm -rf "${OUT:?}/$d"
 done
 
@@ -193,6 +196,32 @@ while read -r file; do
 		'--regex-c++=/^[ \t]*#[ \t]*include[ \t]*["<]([_a-zA-Z0-9\.\/]*)[">]/\1/i,include/' \
 		"$file"
 done <"$PROJ/cscope.files"
+
+# --- classes ---------------------------------------------------------------
+# ClassIndex::startBuild(). The paths are relative, because ctags makes the names of
+# unnamed types out of them.
+cp -R "$CLASSES_SRC" "$PROJ/classes"
+run_classes() {
+	name=$1
+	shift
+	printf '%s\n' "$@" >"$PROJ/classes.list"
+	run_case classes "$name" sh -c 'cd classes && exec "$@" <../classes.list' sh \
+		"$CTAGS" --quiet=yes --options=NONE --sort=no --output-format=u-ctags \
+		--excmd=pattern --pattern-length-limit=250 --fields=+KnSsiaelzZ \
+		--kinds-C++=+p -L - -f -
+}
+run_classes cpp zoo.h zoo.cpp using.cpp
+run_classes c shapes.c
+run_classes java Zoo.java
+run_classes cs Zoo.cs
+run_classes ts zoo.ts
+run_classes php zoo.php
+run_classes js zoo.js
+run_classes py zoo.py
+run_classes rb zoo.rb
+run_classes go zoo.go
+run_classes rs zoo.rs
+run_classes kt Zoo.kt
 
 # --- dot -------------------------------------------------------------------
 # DotTool::run(): dot -Tplain <file>; input written by GraphWidget::write()

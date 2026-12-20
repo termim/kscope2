@@ -1,0 +1,7 @@
+zoo	Zoo.kt	/^package zoo$/;"	kind:package	line:1	language:Kotlin
+Feedable	Zoo.kt	/^interface Feedable {$/;"	kind:interface	line:3	language:Kotlin	scope:package:zoo
+feed	Zoo.kt	/^	fun feed(amount: Int)$/;"	kind:method	line:4	language:Kotlin	scope:interface:zoo.Feedable
+Dog	Zoo.kt	/^class Dog(val name: String) : Feedable {$/;"	kind:class	line:7	language:Kotlin	scope:package:zoo
+name	Zoo.kt	/^class Dog(val name: String) : Feedable {$/;"	kind:constant	line:7	language:Kotlin	scope:class:zoo.Dog
+age	Zoo.kt	/^	var age: Int = 0$/;"	kind:variable	line:8	language:Kotlin	scope:class:zoo.Dog
+feed	Zoo.kt	/^	override fun feed(amount: Int) {}$/;"	kind:method	line:9	language:Kotlin	scope:class:zoo.Dog

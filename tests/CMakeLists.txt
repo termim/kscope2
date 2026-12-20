@@ -56,6 +56,18 @@ add_test(NAME tools COMMAND tst_tools)
 set_tests_properties(tools PROPERTIES LABELS unit
     ENVIRONMENT "${_test_env};QT_QPA_PLATFORM=offscreen")
 
+# Class data (src/frontends/classindex.cpp, src/frontends/classquery.cpp): the queries on
+# recorded output of Universal Ctags, builds with fake programs and the real ctags.
+add_executable(tst_classquery tst_classquery.cpp)
+set_target_properties(tst_classquery PROPERTIES AUTOMOC ON)
+target_include_directories(tst_classquery PRIVATE ${PROJECT_SOURCE_DIR}/src)
+target_compile_definitions(tst_classquery PRIVATE
+    KSCOPE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+target_link_libraries(tst_classquery PRIVATE kscope_core Qt6::Test)
+add_test(NAME classquery COMMAND tst_classquery)
+set_tests_properties(classquery PROPERTIES LABELS unit
+    ENVIRONMENT "${_test_env};QT_QPA_PLATFORM=offscreen")
+
 # Project files (src/project/project*.cpp): KDE 3 fixtures read and written
 # byte-identically, error messages, options, cscope.files, temporary projects, sample
 # end to end.

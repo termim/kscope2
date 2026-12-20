@@ -2647,6 +2647,7 @@ void KScope::applyBackendSettings(const QList<BaseTool::Result>& listResults)
 
 		case BaseTool::Ctags:
 			CtagsTool::setProgramPath(res.sPath);
+			CtagsTool::setClassData(bPassed && res.bClassData);
 			break;
 
 		case BaseTool::Dot:

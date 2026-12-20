@@ -1,0 +1,7 @@
+Animal	zoo.py	/^class Animal(metaclass=abc.ABCMeta):$/;"	kind:class	line:4	language:Python	inherits:metaclass=abc.ABCMeta	access:public	end:8
+kind	zoo.py	/^    kind = "animal"$/;"	kind:variable	line:5	language:Python	scope:class:Animal	access:public
+speak	zoo.py	/^    def speak(self):$/;"	kind:member	line:7	language:Python	scope:class:Animal	access:public	signature:(self)	end:8
+Dog	zoo.py	/^class Dog(Animal, dict):$/;"	kind:class	line:11	language:Python	inherits:Animal, dict	access:public	end:17
+feed	zoo.py	/^    def feed(self, amount):$/;"	kind:member	line:12	language:Python	scope:class:Dog	access:public	signature:(self, amount)	end:13
+Collar	zoo.py	/^    class Collar:$/;"	kind:class	line:15	language:Python	scope:class:Dog	inherits:	access:public	end:17
+size	zoo.py	/^        def size(self):$/;"	kind:member	line:16	language:Python	scope:class:Dog.Collar	access:public	signature:(self)	end:17

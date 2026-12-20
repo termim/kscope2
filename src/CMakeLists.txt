@@ -23,7 +23,7 @@ set(kscope_config_SRCS
     prefopt.cpp)
 set(kscope_frontends_SRCS
     frontend.cpp basetool.cpp cscopetool.cpp ctagstool.cpp dottool.cpp makefrontend.cpp
-    encoder.cpp datafiles.cpp sessionfile.cpp)
+    encoder.cpp datafiles.cpp sessionfile.cpp classindex.cpp classquery.cpp)
 set(kscope_project_SRCS
     projectbase.cpp project.cpp projectmanager.cpp dirscanner.cpp filelist.cpp
     fileview.cpp newprojectdlg.cpp openprojectdlg.cpp projectfilesdlg.cpp

@@ -1,0 +1,6 @@
+Feedable	zoo.rb	/^module Feedable$/;"	kind:module	line:1	language:Ruby	end:4
+feed	zoo.rb	/^  def feed(amount)$/;"	kind:method	line:2	language:Ruby	scope:module:Feedable	signature:(amount)	end:3
+Animal	zoo.rb	/^class Animal$/;"	kind:class	line:6	language:Ruby	end:9
+speak	zoo.rb	/^  def speak$/;"	kind:method	line:7	language:Ruby	scope:class:Animal	signature:()	end:8
+Dog	zoo.rb	/^class Dog < Animal$/;"	kind:class	line:11	language:Ruby	inherits:Animal	end:16	mixin:include:Feedable
+bark	zoo.rb	/^  def bark$/;"	kind:method	line:14	language:Ruby	scope:class:Dog	signature:()	end:15

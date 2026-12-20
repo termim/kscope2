@@ -1,0 +1,6 @@
+Feed	zoo.rs	/^trait Feed {$/;"	kind:interface	line:1	language:Rust
+feed	zoo.rs	/^    fn feed(&mut self, amount: i32);$/;"	kind:method	line:2	language:Rust	scope:interface:Feed	signature:(&mut self, amount: i32)
+Dog	zoo.rs	/^struct Dog {$/;"	kind:struct	line:5	language:Rust
+age	zoo.rs	/^    age: i32,$/;"	kind:field	line:6	language:Rust	scope:struct:Dog
+Dog	zoo.rs	/^impl Feed for Dog {$/;"	kind:implementation	line:9	language:Rust
+feed	zoo.rs	/^    fn feed(&mut self, amount: i32) {$/;"	kind:method	line:10	language:Rust	scope:implementation:Dog	signature:(&mut self, amount: i32)

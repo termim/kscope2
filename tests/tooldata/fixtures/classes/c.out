@@ -1,0 +1,19 @@
+point	shapes.c	/^struct point {$/;"	kind:struct	line:2	language:C	file:	end:5
+x	shapes.c	/^	int x;$/;"	kind:member	line:3	language:C	scope:struct:point	typeref:typename:int	file:	access:public	end:3
+y	shapes.c	/^	int y;$/;"	kind:member	line:4	language:C	scope:struct:point	typeref:typename:int	file:	access:public	end:4
+point_t	shapes.c	/^typedef struct point point_t;$/;"	kind:typedef	line:7	language:C	typeref:struct:point	file:
+__anoncd5708ba0108	shapes.c	/^typedef struct {$/;"	kind:struct	line:9	language:C	file:	end:12
+signals	shapes.c	/^	int signals;$/;"	kind:member	line:10	language:C	scope:struct:__anoncd5708ba0108	typeref:typename:int	file:	access:public	end:10
+center	shapes.c	/^	struct point center;$/;"	kind:member	line:11	language:C	scope:struct:__anoncd5708ba0108	typeref:struct:point	file:	access:public	end:11
+circle_t	shapes.c	/^} circle_t;$/;"	kind:typedef	line:12	language:C	typeref:struct:__anoncd5708ba0108	file:
+__anoncd5708ba0208	shapes.c	/^typedef struct {$/;"	kind:struct	line:14	language:C	file:	end:16
+cells	shapes.c	/^	int cells;$/;"	kind:member	line:15	language:C	scope:struct:__anoncd5708ba0208	typeref:typename:int	file:	access:public	end:15
+grid_p	shapes.c	/^} *grid_p;$/;"	kind:typedef	line:16	language:C	typeref:struct:__anoncd5708ba0208 *	file:
+__anoncd5708ba0303	shapes.c	/^typedef enum { RED, GREEN } color_t;$/;"	kind:enum	line:18	language:C	file:	end:18
+RED	shapes.c	/^typedef enum { RED, GREEN } color_t;$/;"	kind:enumerator	line:18	language:C	scope:enum:__anoncd5708ba0303	file:	access:public
+GREEN	shapes.c	/^typedef enum { RED, GREEN } color_t;$/;"	kind:enumerator	line:18	language:C	scope:enum:__anoncd5708ba0303	file:	access:public
+color_t	shapes.c	/^typedef enum { RED, GREEN } color_t;$/;"	kind:typedef	line:18	language:C	typeref:enum:__anoncd5708ba0303	file:
+value	shapes.c	/^union value {$/;"	kind:union	line:20	language:C	file:	end:23
+number	shapes.c	/^	int number;$/;"	kind:member	line:21	language:C	scope:union:value	typeref:typename:int	file:	access:public	end:21
+text	shapes.c	/^	char *text;$/;"	kind:member	line:22	language:C	scope:union:value	typeref:typename:char *	file:	access:public	end:22
+BOX	shapes.c	/^#define BOX(/;"	kind:macro	line:25	language:C	file:	signature:(type)	end:26

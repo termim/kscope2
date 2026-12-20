@@ -1,0 +1,8 @@
+zoo	zoo.go	/^package zoo$/;"	kind:package	line:1	language:Go
+Animal	zoo.go	/^type Animal struct {$/;"	kind:struct	line:3	language:Go	scope:package:zoo	end:5
+weight	zoo.go	/^	weight int$/;"	kind:member	line:4	language:Go	scope:struct:zoo.Animal	typeref:typename:int
+Dog	zoo.go	/^type Dog struct {$/;"	kind:struct	line:7	language:Go	scope:package:zoo	end:10
+Animal	zoo.go	/^	Animal$/;"	kind:anonMember	line:8	language:Go	scope:struct:zoo.Dog	typeref:typename:Animal
+age	zoo.go	/^	age int$/;"	kind:member	line:9	language:Go	scope:struct:zoo.Dog	typeref:typename:int
+Feeder	zoo.go	/^type Feeder interface {$/;"	kind:interface	line:12	language:Go	scope:package:zoo	end:14
+Feed	zoo.go	/^	Feed(amount int)$/;"	kind:methodSpec	line:13	language:Go	scope:interface:zoo.Feeder	signature:(amount int)

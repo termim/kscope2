@@ -1,0 +1,52 @@
+ZOO_H	zoo.h	/^#define ZOO_H$/;"	kind:macro	line:3	language:C++	end:3
+Dog	zoo.h	/^class Dog$/;"	kind:class	line:7	language:C++	end:12
+globalTag	zoo.h	/^	int globalTag;$/;"	kind:member	line:10	language:C++	scope:class:Dog	typeref:typename:int	access:public	end:10
+sit	zoo.h	/^	void sit();$/;"	kind:prototype	line:11	language:C++	scope:class:Dog	typeref:typename:void	access:public	signature:()	end:11
+zoo	zoo.h	/^namespace zoo {$/;"	kind:namespace	line:14	language:C++	end:92
+Table	zoo.h	/^class Table$/;"	kind:class	line:17	language:C++	scope:namespace:zoo	end:22
+find	zoo.h	/^	V find(const K& key) const;$/;"	kind:prototype	line:20	language:C++	scope:class:zoo::Table	typeref:typename:V	access:public	signature:(const K & key) const	end:20
+m_last	zoo.h	/^	V m_last;$/;"	kind:member	line:21	language:C++	scope:class:zoo::Table	typeref:typename:V	access:public	end:21
+Animal	zoo.h	/^class Animal : public QObject$/;"	kind:class	line:24	language:C++	scope:namespace:zoo	inherits:QObject	end:60
+speak	zoo.h	/^	virtual void speak() = 0;$/;"	kind:prototype	line:29	language:C++	scope:class:zoo::Animal	typeref:typename:void	access:public	signature:()	end:29
+feed	zoo.h	/^	void feed(int amount);$/;"	kind:prototype	line:30	language:C++	scope:class:zoo::Animal	typeref:typename:void	access:public	signature:(int amount)	end:30
+feed	zoo.h	/^	void feed(const char* food);$/;"	kind:prototype	line:31	language:C++	scope:class:zoo::Animal	typeref:typename:void	access:public	signature:(const char * food)	end:31
+hungry	zoo.h	/^	void hungry(int level);$/;"	kind:prototype	line:34	language:C++	scope:class:zoo::Animal	typeref:typename:void	access:public	signature:(int level)	end:34
+hungry	zoo.h	/^	void hungry(int level);$/;"	kind:signal	line:34	language:QtMoc	scope:class:zoo::Animal	typeref:typename:void	access:public	signature:(int level)
+slotWake	zoo.h	/^	void slotWake();$/;"	kind:prototype	line:37	language:C++	scope:class:zoo::Animal	typeref:typename:void	access:public	signature:()	end:37
+slotWake	zoo.h	/^	void slotWake();$/;"	kind:slot	line:37	language:QtMoc	scope:class:zoo::Animal	typeref:typename:void	access:public	signature:()
+m_weight	zoo.h	/^	int m_weight;$/;"	kind:member	line:40	language:C++	scope:class:zoo::Animal	typeref:typename:int	access:protected	end:40
+Tail	zoo.h	/^	struct Tail$/;"	kind:struct	line:42	language:C++	scope:class:zoo::Animal	access:protected	end:45
+length	zoo.h	/^		int length;$/;"	kind:member	line:44	language:C++	scope:struct:zoo::Animal::Tail	typeref:typename:int	access:public	end:44
+__anon10dd6a33010a	zoo.h	/^	{$/;"	kind:union	line:48	language:C++	scope:class:zoo::Animal	access:protected	end:51
+m_cage	zoo.h	/^		int m_cage;$/;"	kind:member	line:49	language:C++	scope:union:zoo::Animal::__anon10dd6a33010a	typeref:typename:int	access:public	end:49
+m_code	zoo.h	/^		char m_code;$/;"	kind:member	line:50	language:C++	scope:union:zoo::Animal::__anon10dd6a33010a	typeref:typename:char	access:public	end:50
+__anon10dd6a330208	zoo.h	/^	{$/;"	kind:struct	line:54	language:C++	scope:class:zoo::Animal	access:protected	end:57
+x	zoo.h	/^		int x;$/;"	kind:member	line:55	language:C++	scope:struct:zoo::Animal::__anon10dd6a330208	typeref:typename:int	access:public	end:55
+y	zoo.h	/^		int y;$/;"	kind:member	line:56	language:C++	scope:struct:zoo::Animal::__anon10dd6a330208	typeref:typename:int	access:public	end:56
+m_place	zoo.h	/^	} m_place;$/;"	kind:member	line:57	language:C++	scope:class:zoo::Animal	typeref:struct:zoo::Animal::__anon10dd6a330208	access:protected	end:57
+__anon10dd6a330303	zoo.h	/^	enum { Small, Large };$/;"	kind:enum	line:59	language:C++	scope:class:zoo::Animal	access:protected	end:59
+Small	zoo.h	/^	enum { Small, Large };$/;"	kind:enumerator	line:59	language:C++	scope:enum:zoo::Animal::__anon10dd6a330303	access:public
+Large	zoo.h	/^	enum { Small, Large };$/;"	kind:enumerator	line:59	language:C++	scope:enum:zoo::Animal::__anon10dd6a330303	access:public
+Walker	zoo.h	/^class Walker$/;"	kind:class	line:62	language:C++	scope:namespace:zoo	end:66
+walk	zoo.h	/^	void walk();$/;"	kind:prototype	line:65	language:C++	scope:class:zoo::Walker	typeref:typename:void	access:public	signature:()	end:65
+Dog	zoo.h	/^class Dog : public ::Dog, protected virtual Animal, private Walker$/;"	kind:class	line:68	language:C++	scope:namespace:zoo	inherits:::Dog,Animal,Walker	end:78
+Breed	zoo.h	/^	enum Breed { Collie, Beagle };$/;"	kind:enum	line:71	language:C++	scope:class:zoo::Dog	access:public	end:71
+Collie	zoo.h	/^	enum Breed { Collie, Beagle };$/;"	kind:enumerator	line:71	language:C++	scope:enum:zoo::Dog::Breed	access:public
+Beagle	zoo.h	/^	enum Breed { Collie, Beagle };$/;"	kind:enumerator	line:71	language:C++	scope:enum:zoo::Dog::Breed	access:public
+speak	zoo.h	/^	void speak() override;$/;"	kind:prototype	line:72	language:C++	scope:class:zoo::Dog	typeref:typename:void	access:public	signature:()	end:72
+slotBark	zoo.h	/^	void slotBark();$/;"	kind:prototype	line:73	language:C++	scope:class:zoo::Dog	typeref:typename:void	access:public	signature:()	end:73
+age	zoo.h	/^	int age() const { return m_age; }$/;"	kind:function	line:74	language:C++	scope:class:zoo::Dog	typeref:typename:int	access:public	signature:() const	end:74
+m_age	zoo.h	/^	int m_age;$/;"	kind:member	line:77	language:C++	scope:class:zoo::Dog	typeref:typename:int	access:private	end:77
+Puppy	zoo.h	/^class Puppy : public Dog$/;"	kind:class	line:80	language:C++	scope:namespace:zoo	inherits:Dog	end:84
+play	zoo.h	/^	void play();$/;"	kind:prototype	line:83	language:C++	scope:class:zoo::Puppy	typeref:typename:void	access:public	signature:()	end:83
+Register	zoo.h	/^class Register : public Table<int, Table<char, int> >, public Walker$/;"	kind:class	line:86	language:C++	scope:namespace:zoo	inherits:Table<int,Table<char,int>>,Walker	end:90
+~Register	zoo.h	/^	~Register();$/;"	kind:prototype	line:89	language:C++	scope:class:zoo::Register	access:public	signature:()	end:89
+Poodle	zoo.h	/^class Poodle : public Dog$/;"	kind:class	line:94	language:C++	inherits:Dog	end:96
+Sheep	zoo.h	/^struct Sheep : zoo::Animal$/;"	kind:struct	line:98	language:C++	inherits:zoo::Animal	end:101
+wool	zoo.h	/^	int wool;$/;"	kind:member	line:100	language:C++	scope:struct:Sheep	typeref:typename:int	access:public	end:100
+sit	zoo.cpp	/^void Dog::sit()$/;"	kind:function	line:4	language:C++	scope:class:Dog	typeref:typename:void	signature:()	end:6
+feed	zoo.cpp	/^void zoo::Animal::feed(int amount)$/;"	kind:function	line:8	language:C++	scope:class:zoo::Animal	typeref:typename:void	signature:(int amount)	end:11
+feed	zoo.cpp	/^void zoo::Animal::feed(const char* food)$/;"	kind:function	line:13	language:C++	scope:class:zoo::Animal	typeref:typename:void	signature:(const char * food)	end:16
+play	zoo.cpp	/^void zoo::Puppy::play()$/;"	kind:function	line:18	language:C++	scope:class:zoo::Puppy	typeref:typename:void	signature:()	end:20
+haunt	zoo.cpp	/^void Ghost::haunt()$/;"	kind:function	line:23	language:C++	scope:class:Ghost	typeref:typename:void	signature:()	end:25
+slotBark	using.cpp	/^void Dog::slotBark()$/;"	kind:function	line:6	language:C++	scope:class:Dog	typeref:typename:void	signature:()	end:8

@@ -246,6 +246,8 @@ private slots:
 	void cscopeWithSlowPath();
 	void ctagsRecorded();
 	void ctagsWithoutExcmd();
+	void ctagsNotUniversal();
+	void ctagsUniversalFirst();
 	void dotRecorded();
 	void dotWithoutPlain();
 	void dotWrongOutput();
@@ -590,6 +592,52 @@ void TestTools::ctagsRecorded()
 	tool.setPath(sFake);
 	QVERIFY2(tool.verify(), qPrintable(tool.verifyError()));
 	QCOMPARE(tool.status(), BaseTool::Verified);
+	QVERIFY(tool.result().bClassData);
+
+	// A later check that fails gives no class data
+	tool.setPath(dir.path() + QStringLiteral("/missing"));
+	tool.setSearchCandidates(false);
+	QVERIFY(!tool.verify());
+	QVERIFY(!tool.result().bClassData);
+}
+
+/**
+ * A ctags that is not Universal Ctags passes, but gives no class data.
+ */
+void TestTools::ctagsNotUniversal()
+{
+	QTemporaryDir dir;
+	Answer answer = recorded(QStringLiteral("--help"), QStringLiteral("ctags-help"));
+	answer.baOut.replace("Universal Ctags", "Exuberant Ctags");
+	const QString sFake = writeAnswering(dir.path(), QStringLiteral("ctags"),
+		{ answer });
+	CtagsTool tool;
+
+	tool.setPath(sFake);
+	QVERIFY2(tool.verify(), qPrintable(tool.verifyError()));
+	QVERIFY(!tool.result().bClassData);
+}
+
+/**
+ * With both variants in PATH, Universal Ctags is found.
+ */
+void TestTools::ctagsUniversalFirst()
+{
+	QTemporaryDir dir;
+	const auto guard = setPath(dir.path());
+	const Answer universal = recorded(QStringLiteral("--help"),
+		QStringLiteral("ctags-help"));
+	Answer exuberant = universal;
+	exuberant.baOut.replace("Universal Ctags", "Exuberant Ctags");
+	writeAnswering(dir.path(), QStringLiteral("ctags-exuberant"), { exuberant });
+	writeAnswering(dir.path(), QStringLiteral("exctags"), { exuberant });
+	const QString sFake = writeAnswering(dir.path(), QStringLiteral("ctags"),
+		{ universal });
+	CtagsTool tool;
+
+	QVERIFY2(tool.verify(), qPrintable(tool.verifyError()));
+	QCOMPARE(tool.path(), sFake);
+	QVERIFY(tool.result().bClassData);
 }
 
 /**
@@ -681,9 +729,10 @@ void TestTools::dotWarningFirst()
 void TestTools::candidateNames()
 {
 	QCOMPARE(CscopeTool().candidates(), QStringList { QStringLiteral("cscope") });
-	QCOMPARE(CtagsTool().candidates(), (QStringList { QStringLiteral("exctags"),
-		QStringLiteral("ctags-exuberant"), QStringLiteral("exuberant-ctags"),
-		QStringLiteral("ctags") }));
+	QCOMPARE(CtagsTool().candidates(), (QStringList {
+		QStringLiteral("ctags-universal"), QStringLiteral("ctags"),
+		QStringLiteral("exctags"), QStringLiteral("ctags-exuberant"),
+		QStringLiteral("exuberant-ctags") }));
 	QCOMPARE(DotTool().candidates(), QStringList { QStringLiteral("dot") });
 }
 

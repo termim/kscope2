@@ -1,0 +1,11 @@
+zoo	Zoo.java	/^package zoo;$/;"	kind:package	line:1	language:Java	end:1
+Feedable	Zoo.java	/^interface Feedable {$/;"	kind:interface	line:3	language:Java	end:5
+feed	Zoo.java	/^	void feed(int amount);$/;"	kind:method	line:4	language:Java	scope:interface:Feedable	access:public	signature:(int amount)	end:4
+Animal	Zoo.java	/^class Animal {$/;"	kind:class	line:7	language:Java	end:10
+weight	Zoo.java	/^	int weight;$/;"	kind:field	line:8	language:Java	scope:class:Animal	access:default	end:8
+speak	Zoo.java	/^	void speak() {}$/;"	kind:method	line:9	language:Java	scope:class:Animal	access:default	signature:()	end:9
+Dog	Zoo.java	/^class Dog extends Animal implements Feedable {$/;"	kind:class	line:12	language:Java	inherits:Animal,Feedable	end:18
+age	Zoo.java	/^	private int age;$/;"	kind:field	line:13	language:Java	scope:class:Dog	file:	access:private	end:13
+feed	Zoo.java	/^	public void feed(int amount) {}$/;"	kind:method	line:14	language:Java	scope:class:Dog	access:public	signature:(int amount)	end:14
+Collar	Zoo.java	/^	static class Collar {$/;"	kind:class	line:15	language:Java	scope:class:Dog	access:default	end:17
+size	Zoo.java	/^		int size;$/;"	kind:field	line:16	language:Java	scope:class:Dog.Collar	access:default	end:16

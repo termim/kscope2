@@ -1,0 +1,9 @@
+Zoo\\Big	zoo.php	/^namespace Zoo\\Big;$/;"	kind:namespace	line:2	language:PHP
+Feedable	zoo.php	/^interface Feedable {$/;"	kind:interface	line:4	language:PHP	scope:namespace:Zoo\\Big
+feed	zoo.php	/^	public function feed($amount);$/;"	kind:function	line:5	language:PHP	scope:interface:Zoo\\Big\\Feedable	access:public	signature:($amount)
+Animal	zoo.php	/^class Animal {$/;"	kind:class	line:8	language:PHP	scope:namespace:Zoo\\Big
+weight	zoo.php	/^	public $weight;$/;"	kind:variable	line:9	language:PHP	scope:class:Zoo\\Big\\Animal	access:public
+speak	zoo.php	/^	public function speak() {}$/;"	kind:function	line:10	language:PHP	scope:class:Zoo\\Big\\Animal	access:public	signature:()
+Cat	zoo.php	/^class Cat extends Animal implements Feedable {$/;"	kind:class	line:13	language:PHP	scope:namespace:Zoo\\Big	inherits:Animal,Feedable
+age	zoo.php	/^	private $age;$/;"	kind:variable	line:14	language:PHP	scope:class:Zoo\\Big\\Cat	access:private
+feed	zoo.php	/^	public function feed($amount) {}$/;"	kind:function	line:15	language:PHP	scope:class:Zoo\\Big\\Cat	access:public	signature:($amount)

@@ -31,6 +31,7 @@
 
 QStringList CtagsTool::s_slExtraArgs;
 QString CtagsTool::s_sProgramPath = QStringLiteral("ctags");
+bool CtagsTool::s_bClassData = false;
 
 /**
  * Class constructor.
@@ -93,6 +94,26 @@ void CtagsTool::setProgramPath(const QString& sPath)
 {
 	s_sProgramPath = sPath;
 	qCDebug(lcFrontend) << "ctags program:" << sPath;
+}
+
+/**
+ * Sets whether the program gives the class data, which only Universal Ctags does.
+ * @param	bClassData	true if it does, false for another Ctags, or if no program
+ *						has passed the check
+ */
+void CtagsTool::setClassData(bool bClassData)
+{
+	s_bClassData = bClassData;
+	qCDebug(lcFrontend) << "ctags class data:" << bClassData;
+}
+
+/**
+ * @return	true if the program gives the class data (@see ClassIndex), false
+ *			otherwise
+ */
+bool CtagsTool::hasClassData()
+{
+	return s_bClassData;
 }
 
 /**
@@ -231,13 +252,26 @@ Frontend::ParseResult CtagsTool::parseStdout(QString& sToken,
 }
 
 /**
+ * The usual names of Universal Ctags come first, as only it gives the class data.
  * @return	The names of the Ctags program, in the order in which they are looked
  *			up in PATH
  */
 QStringList CtagsTool::candidates() const
 {
-	return { QStringLiteral("exctags"), QStringLiteral("ctags-exuberant"),
-		QStringLiteral("exuberant-ctags"), QStringLiteral("ctags") };
+	return { QStringLiteral("ctags-universal"), QStringLiteral("ctags"),
+		QStringLiteral("exctags"), QStringLiteral("ctags-exuberant"),
+		QStringLiteral("exuberant-ctags") };
+}
+
+/**
+ * @return	The outcome of the last verify(), with the class data
+ */
+BaseTool::Result CtagsTool::result() const
+{
+	Result res = BaseTool::result();
+
+	res.bClassData = res.status == Verified && m_bUniversal;
+	return res;
 }
 
 /**
@@ -250,6 +284,8 @@ bool CtagsTool::checkProgram(const QString& sProgram, QString* pReason)
 {
 	QByteArray baOutput;
 	int nExit = 0;
+
+	m_bUniversal = false;
 
 	// The exit status of --help does not count, only the output
 	if (!runProgram(sProgram, { QStringLiteral("--help") }, QByteArray(), &baOutput,
@@ -264,6 +300,8 @@ bool CtagsTool::checkProgram(const QString& sProgram, QString* pReason)
 		return false;
 	}
 
-	qCDebug(lcFrontend) << sProgram << "supports --excmd=number";
+	m_bUniversal = baOutput.contains("Universal Ctags");
+	qCDebug(lcFrontend) << sProgram << "supports --excmd=number, Universal Ctags:"
+		<< m_bUniversal;
 	return true;
 }
