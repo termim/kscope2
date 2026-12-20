@@ -18,30 +18,31 @@ directory with the sources.
 
 `Version` is in the group without a name and therefore comes before the first `[group]`.
 
-| Group            | Key               | Type                      | If missing | Meaning                                                          |
-|------------------|-------------------|---------------------------|------------|------------------------------------------------------------------|
-| (none)           | `Version`         | unsigned                  | Error      | Must be 2                                                        |
-| `Project`        | `Name`            | string                    | Error      | Name of the project                                              |
-| `Project`        | `RootPath`        | path                      | `/`        | Root of the sources; also the first directory for Make           |
-| `Project`        | `FileTypes`       | list, separated by spaces | empty      | Patterns such as `*.c *.h`                                       |
-| `Project`        | `Kernel`          | bool                      | `false`    | Pass `-k` to cscope                                              |
-| `Project`        | `InvIndex`        | bool                      | `true`     | Pass `-q` to cscope                                              |
-| `Project`        | `NoCompress`      | bool                      | `false`    | Pass `-c` to cscope                                              |
-| `Project`        | `SlowPathDef`     | bool                      | `false`    | Pass `-D` to cscope, if it has this option                       |
-| `Project`        | `AutoRebuildTime` | int                       | 0          | Seconds from saving a file to rebuilding the database; -1 is off |
-| `Project`        | `TabWidth`        | unsigned                  | 0          | Tab width of the editor; 0 is the editor's own setting           |
-| `Project`        | `CtagsCommand`    | string                    | see below  | Extra arguments of ctags                                         |
-| `AutoCompletion` | `Enabled`         | bool                      | `false`    | Complete symbols automatically                                   |
-| `AutoCompletion` | `MinChars`        | unsigned                  | 3          | Characters typed before a completion starts                      |
-| `AutoCompletion` | `Delay`           | unsigned                  | 500        | Milliseconds before a completion starts                          |
-| `AutoCompletion` | `MaxEntries`      | unsigned                  | 100        | Maximal number of entries                                        |
-| `Session`        | `OpenFiles`       | list                      | empty      | Open files, as `path:line:column`                                |
-| `Session`        | `LastOpenFile`    | path                      | empty      | The current file                                                 |
-| `Session`        | `QueryFiles`      | list                      | empty      | Names of [saved query pages](#4-saved-query-pages)               |
-| `Session`        | `CallTreeFiles`   | list                      | empty      | Names of [saved call trees](#5-saved-call-trees-and-call-graphs) |
-| `Session`        | `Bookmarks`       | list                      | empty      | Bookmarks, as `path:line:column`                                 |
-| `Session`        | `MakeCommand`     | string                    | `make`     | Last make command; written only if not empty                     |
-| `Session`        | `MakeRoot`        | path                      | `RootPath` | Last make directory; written only if not empty                   |
+| Group            | Key               | Type                      | If missing | Meaning                                                                                 |
+|------------------|-------------------|---------------------------|------------|-----------------------------------------------------------------------------------------|
+| (none)           | `Version`         | unsigned                  | Error      | Must be 2                                                                               |
+| `Project`        | `Name`            | string                    | Error      | Name of the project                                                                     |
+| `Project`        | `RootPath`        | path                      | `/`        | Root of the sources; also the first directory for Make                                  |
+| `Project`        | `FileTypes`       | list, separated by spaces | empty      | Patterns such as `*.c *.h`                                                              |
+| `Project`        | `Kernel`          | bool                      | `false`    | Pass `-k` to cscope                                                                     |
+| `Project`        | `InvIndex`        | bool                      | `true`     | Pass `-q` to cscope                                                                     |
+| `Project`        | `NoCompress`      | bool                      | `false`    | Pass `-c` to cscope                                                                     |
+| `Project`        | `SlowPathDef`     | bool                      | `false`    | Pass `-D` to cscope, if it has this option                                              |
+| `Project`        | `AutoRebuildTime` | int                       | 0          | Seconds from saving a file to rebuilding the database; -1 is off                        |
+| `Project`        | `TabWidth`        | unsigned                  | 0          | Tab width of the editor; 0 is the editor's own setting                                  |
+| `Project`        | `CtagsCommand`    | string                    | see below  | Extra arguments of ctags                                                                |
+| `AutoCompletion` | `Enabled`         | bool                      | `false`    | Complete symbols automatically                                                          |
+| `AutoCompletion` | `MinChars`        | unsigned                  | 3          | Characters typed before a completion starts                                             |
+| `AutoCompletion` | `Delay`           | unsigned                  | 500        | Milliseconds before a completion starts                                                 |
+| `AutoCompletion` | `MaxEntries`      | unsigned                  | 100        | Maximal number of entries                                                               |
+| `Session`        | `OpenFiles`       | list                      | empty      | Open files, as `path:line:column`                                                       |
+| `Session`        | `LastOpenFile`    | path                      | empty      | The current file                                                                        |
+| `Session`        | `QueryFiles`      | list                      | empty      | Names of [saved query pages](#4-saved-query-pages)                                      |
+| `Session`        | `CallTreeFiles`   | list                      | empty      | Names of [saved call trees](#5-saved-call-trees-and-call-graphs)                        |
+| `Session`        | `ClassTreeFiles`  | list                      | empty      | Names of [saved class hierarchies](#saved-class-hierarchies); written only if not empty |
+| `Session`        | `Bookmarks`       | list                      | empty      | Bookmarks, as `path:line:column`                                                        |
+| `Session`        | `MakeCommand`     | string                    | `make`     | Last make command; written only if not empty                                            |
+| `Session`        | `MakeRoot`        | path                      | `RootPath` | Last make directory; written only if not empty                                          |
 
 - The table has the values used when a key is missing. The defaults of a *new* project are
   in `ProjectBase::getDefOptions()` and partly depend on the system profile: Fast gives
@@ -120,7 +121,8 @@ cscope. No `cscope.proj` is read or written.
 
 ## 2. `cscope.files`: the file list
 
-A text file in the project directory with one absolute path per line.
+A text file in the project directory with one absolute path per line. It is the input of
+cscope, and of ctags for the [class data](#63-ctags-for-the-class-data).
 
 - A line that starts with `-` is an option of cscope and is skipped.
 - `Project::storeFileList()` writes the whole file again when the user closes the Project
@@ -191,10 +193,12 @@ after the new one was written completely.
 ### File names
 
 `SessionFile` (`src/frontends/sessionfile.h`) makes the names of new files, also for
-[call trees](#5-saved-call-trees-and-call-graphs):
+[call trees and class hierarchies](#5-saved-call-trees-and-call-graphs):
 
 - The name starts with the caption of a query page, `History_` for a history page, or the
-  name of the function of a call tree.
+  name of the function or class of a call tree or class hierarchy. It uses the English
+  captions in every language: a name that starts with `History` would be loaded as a
+  history page.
 - Every character other than an ASCII letter, a digit, `_`, `-` and `.` becomes `_`, and
   so does a `.` at the start. At most 100 characters are used.
 - The first free number follows, for example `Definition_of_main1`. A history page starts
@@ -205,11 +209,11 @@ with `/` in `cscope.proj` is refused, and a name that is listed twice is loaded 
 
 ### Common rules
 
-Saved query pages and call trees are JSON files in UTF-8, read and written by
-`SessionFile::read()` and `write()`. Each file is one object:
+Saved query pages, call trees and class hierarchies are JSON files in UTF-8, read and
+written by `SessionFile::read()` and `write()`. Each file is one object:
 
-- `format` is `kscope-query`, `kscope-history` or `kscope-calltree`, and `version` is 1. A
-  file with other values is not loaded.
+- `format` is `kscope-query`, `kscope-history`, `kscope-calltree` or `kscope-classtree`,
+  and `version` is 1. A file with other values is not loaded.
 - Empty values are left out, and a key that is missing reads as an empty value. Unknown
   keys are ignored.
 - A record has the keys `function`, `file`, `line` (a number) and `text`. The item "No
@@ -221,8 +225,8 @@ Files that exist but cannot be loaded, because they are damaged, were written by
 version or cannot be read, stay in the project directory unless the user deletes them.
 When the project is opened, one dialogue gives their names and can delete them. The next
 session does not list them, so the dialogue appears once. A file that is missing gives no
-message, and neither does a file that is listed as a page and as a call tree if one of
-the two could be loaded.
+message, and neither does a file that is in several of the lists (pages, call trees, class
+hierarchies) if it could be loaded from one of them.
 
 `SessionFile::deleteState()` decides which files can be deleted:
 
@@ -236,18 +240,25 @@ the two could be loaded.
 
 ### Contents
 
-| Type | Query             | Caption                | Short caption |
-|------|-------------------|------------------------|---------------|
-| 0    | References        | `References to `       | `REF `        |
-| 1    | Definition        | `Definition of `       | `DEF `        |
-| 2    | Called functions  | `Functions called by ` | `<-- `        |
-| 3    | Calling functions | `Functions calling `   | `-->`         |
-| 4    | Text              | `Search for `          | `TXT `        |
-| 6    | Pattern           | `EGrep Search for `    | `GRP `        |
-| 7    | File name         | `Files named `         | `FIL `        |
-| 8    | Including files   | `Files #including `    | `INC `        |
+| Type | Query               | Caption                | Short caption |
+|------|---------------------|------------------------|---------------|
+| 0    | References          | `References to `       | `REF `        |
+| 1    | Definition          | `Definition of `       | `DEF `        |
+| 2    | Called functions    | `Functions called by ` | `<-- `        |
+| 3    | Calling functions   | `Functions calling `   | `-->`         |
+| 4    | Text                | `Search for `          | `TXT `        |
+| 6    | Pattern             | `EGrep Search for `    | `GRP `        |
+| 7    | File name           | `Files named `         | `FIL `        |
+| 8    | Including files     | `Files #including `    | `INC `        |
+| 20   | Members of a class  | `Members of `          | `MEM `        |
+| 21   | Class of a member   | `Class of `            | `CLS `        |
+| 22   | Parents of a class  | `Parents of `          | `PAR `        |
+| 23   | Children of a class | `Children of `         | `CHD `        |
 
-The types are those of cscope. Example of a query page, formatted for reading:
+The types up to 8 are those of cscope. Types 20 to 23 are queries of the [class
+data](front-ends.md#class-data); their captions are translated. An older KScope cannot
+load pages with these types, and reports them. Example of a query page, formatted for
+reading:
 
 ```json
 {
@@ -326,8 +337,34 @@ the tree of calling functions and the graph:
   hexadecimal digits. Its calls have neither file, line nor text.
 - Colours come from the theme of the editor, font and orientation from the settings.
 
-Save As writes the graph for [dot](#63-dot), without the information about the calls.
+Save As writes the graph for [dot](#64-dot), without the information about the calls.
 KScope does not read such files.
+
+### Saved class hierarchies
+
+Open windows with class hierarchies are saved in the same way, with their names in
+`Session/ClassTreeFiles`:
+
+```json
+{
+  "format": "kscope-classtree",
+  "version": 1,
+  "view": 0,
+  "caseSensitive": true,
+  "children": [
+    {"level": 0, "function": "zoo::Dog", "queried": true},
+    {"level": 1, "function": "zoo::Puppy", "file": "/src/zoo.h", "line": 80,
+     "text": "class Puppy : public Dog", "queried": false}
+  ],
+  "parents": [{"level": 0, "function": "zoo::Dog", "queried": false}]
+}
+```
+
+- `view` is the visible view: 0 children, 1 parents. Another value is read as 0.
+- `caseSensitive` tells whether the case of the root matters. It is `true` if it is
+  missing.
+- Both trees follow the rules of call trees; `function` is the name of the class. Neither
+  may be empty.
 
 ## 6. External tools
 
@@ -346,7 +383,7 @@ Rebuild: cscope -b [-v] [-k] [-q] [-c] [-D]
 - `<type>` is a number from the table in [section 4](#4-saved-query-pages). `-C` ignores
   the case.
 - `-k`, `-q`, `-c` and `-D` come from the project options. `-v` and `-D` are only used if
-  [the check of cscope](#65-checks-of-the-tools) finds that cscope has them.
+  [the check of cscope](#66-checks-of-the-tools) finds that cscope has them.
 
 Output of a query with `-v`:
 
@@ -415,7 +452,48 @@ label regex of KScope 1.6 with Exuberant Ctags. The letters are the same for all
 so a kind of another language with one of these letters gets its name. The name of the
 program must contain `ctags`.
 
-### 6.3 dot
+### 6.3 ctags for the class data
+
+```text
+ctags --quiet=yes --options=NONE <language arguments> --sort=no --output-format=u-ctags
+      --excmd=pattern --pattern-length-limit=250 --fields=+KnSsiaelzZ --kinds-C++=+p
+      -L - -f cscope.tags.new
+```
+
+- It needs Universal Ctags and runs in the project directory. The entries of
+  `cscope.files` go to standard input, without the options of cscope and without quotes.
+- The language arguments are those arguments of `CtagsCommand` that start with
+  `--langmap=`, `--map-`, `--langdef=` or `--exclude=`.
+- `--options=NONE` ignores the settings of the user. `--quiet=yes` comes first, as ctags
+  would otherwise print a notice about it.
+- The length of the patterns is limited, because ctags repeats the whole line for each
+  tag: one line of generated JavaScript with 3,000 classes gave 581 MB without the limit.
+
+The result is renamed to `cscope.tags` in the project directory. It is not needed to open
+the project, and can be deleted: a rebuild of the database creates it again. Each line is
+a tag, without order:
+
+```text
+<name>\t<file>\t/<pattern>/;"\tkind:<kind>\tline:<n>\tlanguage:<language>[\t<field>:<value>...]
+```
+
+| Field      | Meaning                                                                |
+|------------|------------------------------------------------------------------------|
+| `scope`    | Kind and full name of the class around it: `scope:class:zoo::Dog`      |
+| `inherits` | Parents as written in the source, separated by commas                  |
+| `mixin`    | Modules in a Ruby class: `mixin:include:M`                             |
+| `typeref`  | Type of the tag; used for typedefs and unnamed types                   |
+| `access`   | Present for members in the class itself, missing for functions outside |
+
+- Fields can come in any order, and unknown ones are ignored. A damaged line is skipped
+  and counted in the log.
+- Backslashes in names and fields are doubled. In a pattern, `/`, `\` and a `$` at the end
+  have a backslash before them. The text in the results comes from the pattern.
+- Signals and slots of Qt come twice, as `C++` and as `QtMoc`. Equal records are shown
+  once.
+- Unnamed types have made-up names that start with `__anon`.
+
+### 6.4 dot
 
 ```text
 dot -Tplain <temporary file>
@@ -453,7 +531,7 @@ lines, with `\` at the end of each. KScope reads these lines of the output:
 Dimensions are in inches and are multiplied by the resolution of the screen; 5 pixels are
 added as a margin. The program must be named `dot`.
 
-### 6.4 make
+### 6.5 make
 
 ```text
 /bin/sh -c "<command> 2>&1"
@@ -472,7 +550,7 @@ A file or directory name can only contain letters, digits, `_`, `.`, `-` and `/`
 
 All other text is shown as it was printed, with its indentation. Empty lines are left out.
 
-### 6.5 Checks of the tools
+### 6.6 Checks of the tools
 
 KScope checks each tool at start-up and when the preferences are applied
 ([BaseTool](front-ends.md#checks-of-the-tools)). Each program runs without a shell, in the
@@ -487,6 +565,8 @@ current directory, and must end within 2 seconds.
 
 - Standard output and standard error are read together. cscope 15.9 prints its version
   and help on standard error, and ends `-h` with the exit code 1.
+- The output of `ctags --help` also tells whether it is Universal Ctags, which the class
+  data needs. This is no condition of the check.
 - Of the exit codes, only that of dot is checked. Warnings of dot may come before the
   graph, so the line `graph` need not be the first one.
 - `tests/tooldata/capture-fixtures.sh` records the output of these commands in

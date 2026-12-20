@@ -1,6 +1,6 @@
 # Working with Projects
 
-Before any significant work can be done with KScope, the user needs to define a project. A KScope project is a set of source files, which Cscope uses to create its cross-reference database. Unlike many other project-based environments, KScope is not intrusive: it only uses three files to define the project (with additional two files if the inverted index option is used). These files reside on a user-specified folder that does not have to be related to the location of the source files. Thus, KScope does not require any source files to be moved, and does not affect the structure of the source tree.
+Before any significant work can be done with KScope, the user needs to define a project. A KScope project is a set of source files, which Cscope uses to create its cross-reference database. Unlike many other project-based environments, KScope is not intrusive: it only uses three files to define the project (with additional two files if the inverted index option is used, and one for the index of classes). These files reside on a user-specified folder that does not have to be related to the location of the source files. Thus, KScope does not require any source files to be moved, and does not affect the structure of the source tree.
 
 The files used by a KScope project are:
 
@@ -23,6 +23,10 @@ The files used by a KScope project are:
 - **`cscope.po.out`**
 
   An inverted index file (optional)
+
+- **`cscope.tags`**
+
+  The index of [classes](query_system.md#classes), built by Universal Ctags (optional)
 
 The only limitation imposed by KScope is that these files have to reside in the same directory, referred to as the project's directory. The project's directory has the same name as the project (which means that project names should conform to the file-system conventions), and can be placed by the user under any directory. Normally, a user will create a `projects` sub-directory under his or her home directory, and create all projects there. However, this is only a convention, and, as explained above, the user can choose any other method he or she prefers. Furthermore, the project's directory can later be moved to another parent directory, without any risk of data loss.
 
@@ -253,7 +257,7 @@ Existing projects can be opened using the **Project → Open...** menu command. 
 
   Closes the dialogue without opening a project.
 
-When a project is closed, it saves session information, such as source files being edited and the contents of locked queries. The session is restored when that project is opened again. If KScope ends unexpectedly, the session from the last time the project was closed is restored. Locked queries, history pages and call trees that were saved by an older version of KScope cannot be restored, and neither can damaged files. A message tells how many there are. Click "Show Details..." to see the names of their files. To delete files that you no longer need, check them and click "Delete Selected". They are deleted permanently. All other files stay in the project directory. Files that cannot be deleted have no check-box: they are marked "(permissions problem)" or "(used by the project)".
+When a project is closed, it saves session information, such as source files being edited and the contents of locked queries. The session is restored when that project is opened again. If KScope ends unexpectedly, the session from the last time the project was closed is restored. Windows with call trees and class hierarchies are restored, too. Locked queries, history pages and call trees that were saved by an older version of KScope cannot be restored, and neither can damaged files. A message tells how many there are. Click "Show Details..." to see the names of their files. To delete files that you no longer need, check them and click "Delete Selected". They are deleted permanently. All other files stay in the project directory. Files that cannot be deleted have no check-box: they are marked "(permissions problem)" or "(used by the project)".
 
 KScope opens a project in three steps. Each step starts when the one before has ended:
 
@@ -265,7 +269,9 @@ KScope opens a project in three steps. Each step starts when the one before has 
    above opens.
 3. KScope invokes Cscope, which checks whether any files have been modified since the last
    time, and rebuilds the cross-reference database if so. This step is left out if
-   automatic rebuilding is turned off for the project.
+   automatic rebuilding is turned off for the project. Universal Ctags builds the index of
+   [classes](query_system.md#classes) at the same time, also if there is none yet and
+   automatic rebuilding is turned off.
 
 ### Missing and New Files
 

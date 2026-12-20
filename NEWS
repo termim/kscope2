@@ -5,6 +5,8 @@ KScope runs on current desktops again: this version is a port of KScope 1.6.2 fr
 and KDE 3 to Qt 6 and KDE Frameworks 6.
 
 - It works like 1.6.2. The differences are listed in the file ChangeLog.
+- New are queries about classes (Cscope > Classes): members, parents, children and the
+  class hierarchy, for C++, Java, Python and other languages. They need Universal Ctags.
 - Projects of KScope 1.6 open with their files and bookmarks, but without their locked
   queries, history pages and call trees. Your settings are copied on the first start.
   Window layout, toolbars and changed shortcuts start with the defaults.

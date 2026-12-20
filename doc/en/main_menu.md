@@ -94,7 +94,8 @@ While an editor is open, this menu also has the commands of the editor. One of t
 
 - **Cscope → Rebuild Database**
 
-  Updates the cross-reference database for the current project
+  Updates the cross-reference database for the current project, and the index of its
+  [classes](query_system.md#classes)
 
 - **Cscope → References...** (Ctrl+0)
 
@@ -131,6 +132,30 @@ While an editor is open, this menu also has the commands of the editor. One of t
 - **Cscope → Call Graph...** (Ctrl+\\)
 
   Displays a call-graph and/or a call-tree for a given function
+
+- **Cscope → Classes → Members...**
+
+  Finds the members of a class
+
+- **Cscope → Classes → Class of Member...**
+
+  Finds the classes that have a given member
+
+- **Cscope → Classes → Parents...**
+
+  Finds the classes that a class inherits from
+
+- **Cscope → Classes → Children...**
+
+  Finds the classes that inherit from a class
+
+- **Cscope → Classes → Class Hierarchy...**
+
+  Displays the children and parents of a class as a tree
+
+The commands for classes need Universal Ctags, see
+[Classes](query_system.md#classes). They have no keyboard shortcuts at first; set them
+with **Settings → Configure Keyboard Shortcuts...**.
 
 ## The Go Menu
 

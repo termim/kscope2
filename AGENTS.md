@@ -26,10 +26,10 @@ kscope/
 │   ├── app/              # Main window, actions, pictures, shared widgets, dialogues
 │   ├── config/           # Global settings (kscoperc) and the preferences dialogue
 │   ├── frontends/        # QProcess front-ends of cscope, ctags, dot, make, their checks;
-│   │                     #   data files
+│   │                     #   class data from ctags; data files
 │   ├── project/          # Projects, file lists, source tree scanning, their dialogues
 │   ├── query/            # Query views, pages and window; cscope messages
-│   ├── calltree/         # Call trees and call graphs
+│   ├── calltree/         # Call trees, call graphs and class hierarchies
 │   ├── editor/           # KTextEditor pages and tabs, tag list, completion, bookmarks
 │   ├── make/             # Make dialogue
 │   ├── images/           # Embedded pictures and the application icons (*.png)
@@ -40,7 +40,7 @@ kscope/
 ├── docs/                 # Developer documentation (one page per part)
 ├── tests/                # Qt Tests (tst_*.cpp) and check scripts (check-*)
 │   ├── fixtures/         # Project and settings files, saved pages, fake tools
-│   └── tooldata/         # Sample C project and recorded tool output
+│   └── tooldata/         # Sample C project, sources with classes, recorded output
 ├── tools/i18n/           # Message extraction (messages.sh, extract_ui_rc.py,
 │                         #   desktop_i18n.py)
 ├── po/                   # gettext catalogues (kscope.pot, zh_CN, ru)
@@ -68,6 +68,8 @@ kscope/
 | src/frontends/frontend.h/.cpp      | `QProcess`-based base class of the tool front-ends                          |
 | src/frontends/basetool.h/.cpp      | Base of cscope, ctags, dot: checks of the programs, availability            |
 | src/frontends/cscopetool.h/.cpp    | Cscope process control, queries and output parsing                          |
+| src/frontends/classindex.h/.cpp    | Builds the class data `cscope.tags` with Universal Ctags                    |
+| src/frontends/classquery.h/.cpp    | Finds members, owners, parents and children of classes, on a `QThread`      |
 | src/frontends/datafiles.h/.cpp     | Finds the handbook                                                          |
 | src/frontends/sessionfile.h/.cpp   | Names, reading, writing, deleting of saved pages and call trees             |
 | src/project/projectmanager.h/.cpp  | Project create/open/close                                                   |
@@ -84,6 +86,8 @@ kscope/
 | src/app/historycombo.h/.cpp        | Combo box with a history                                                    |
 | src/app/listprefs.h                | List colours/font (`ListPrefs`), sorting and column helpers                 |
 | src/calltree/graphwidget.h/.cpp    | Call-graph view on `QGraphicsView`, layout by dot                           |
+| src/calltree/classtreedlg.h/.cpp   | Window with the children and parents of a class                             |
+| src/calltree/savedtreedlg.h/.cpp   | Base of the call tree and class hierarchy windows: their saved file         |
 | src/editor/editortabs.h/.cpp       | Editor tab widget, Window menu, bookmarks                                   |
 | src/editor/editorpage.h/.cpp       | One KTextEditor document + view with its tag list                           |
 | src/editor/editortheme.h/.cpp      | Reads the colour theme of KTextEditor, tells when it changes                |

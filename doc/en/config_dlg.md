@@ -13,15 +13,18 @@ for the programme in the directories of your `PATH`.
 
 KScope checks each programme before it uses it:
 
-| Programme | Names looked for                                         | Check                                                                               |
-|-----------|----------------------------------------------------------|-------------------------------------------------------------------------------------|
-| Cscope    | `cscope`                                                 | `cscope -V` prints a version; `cscope -h` tells whether `-v` and `-D` are supported |
-| Ctags     | `exctags`, `ctags-exuberant`, `exuberant-ctags`, `ctags` | `ctags --help` lists `--excmd=number` (Exuberant or Universal Ctags)                |
-| Dot       | `dot`                                                    | `dot -Tplain` lays out a small graph                                                |
+| Programme | Names looked for                                                            | Check                                                                               |
+|-----------|-----------------------------------------------------------------------------|-------------------------------------------------------------------------------------|
+| Cscope    | `cscope`                                                                    | `cscope -V` prints a version; `cscope -h` tells whether `-v` and `-D` are supported |
+| Ctags     | `ctags-universal`, `ctags`, `exctags`, `ctags-exuberant`, `exuberant-ctags` | `ctags --help` lists `--excmd=number` (Exuberant or Universal Ctags)                |
+| Dot       | `dot`                                                                       | `dot -Tplain` lays out a small graph                                                |
 
 If Cscope supports `-v`, KScope uses it to show the progress of long operations, such as
 building the cross-reference database or running a long query. It was added in Cscope
 15.5; a newer Cscope is recommended.
+
+The queries about [classes](query_system.md#classes) need Universal Ctags. Exuberant Ctags
+is enough for the tag lists.
 
 The paths are completed while you type them, as described in
 [Completing Paths](projects.md#completing-paths). Only paths are offered, not the names of
@@ -59,7 +62,8 @@ When KScope starts, it checks the programmes with the saved paths. A saved path 
 it is; an empty field is looked up by the names above. If a programme fails, this page
 opens with the failed programmes marked. If you close it with **Cancel**, KScope works
 without the features of those programmes: without Cscope there are no queries and no
-database, without Ctags no tag lists, and without Dot no call graphs. An action that needs
+database, without Ctags no tag lists and no queries about classes, and without Dot no call
+graphs. An action that needs
 such a programme tells you "Configure Cscope first: Settings > Configure KScope >
 Programmes." (for Ctags and Dot only once).
 

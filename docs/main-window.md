@@ -44,11 +44,11 @@ The Bookmarks menu contains only Global Bookmarks. Each time it opens,
 `KScopeActions` creates the actions with `KActionCollection::setDefaultShortcut()`, so
 that the user can change the shortcuts with Settings > Configure Keyboard Shortcuts.
 
-| Group            | Enabled                            | Actions                                                                                                                  |
-|------------------|------------------------------------|--------------------------------------------------------------------------------------------------------------------------|
-| `Group::Project` | While a project is open            | `project_*` (except new and open), `cscope_*`, `query_*`, `go_prev_result`, `go_next_result`, `file_open_file_from_list` |
-| `Group::File`    | While an editor is the current tab | `edit_external_editor`, `edit_goto_tag`, `edit_comp_symbol`                                                              |
-| `Group::None`    | Always                             | All others                                                                                                               |
+| Group            | Enabled                            | Actions                                                                                                                             |
+|------------------|------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------|
+| `Group::Project` | While a project is open            | `project_*` (except new and open), `cscope_*`, `query_*`, `class_*`, `go_prev_result`, `go_next_result`, `file_open_file_from_list` |
+| `Group::File`    | While an editor is the current tab | `edit_external_editor`, `edit_goto_tag`, `edit_comp_symbol`                                                                         |
+| `Group::None`    | Always                             | All others                                                                                                                          |
 
 Standard actions, such as New and Quit, come from `KStandardAction`.
 
@@ -242,8 +242,10 @@ it; no program is checked twice.
   Programmes." each time, and the same for Ctags and Dot once per run (their runs are not
   started by the user). Messages wait while the preferences are open and until the
   start-up check was reported (`m_nPendingTools`), so the preferences come first.
-- Actions of the user check cscope first (`cscopeReady()`): a query asks for no symbol,
-  Quick Definition, Rebuild Database and Complete Symbol do nothing but show the message.
+- Actions of the user check cscope first (`cscopeReady()`, `queryReady()`): a query asks
+  for no symbol, Quick Definition and Complete Symbol do nothing but show the message, and
+  Rebuild Database builds only the [class data](#class-data). Class queries need no
+  cscope.
 - Automatic runs are skipped silently and logged: the rebuild timer, the build after a
   saved file, after a changed file list and when a project opens (`rebuildDB()`, which
   sets `m_bRebuildDB`), and automatic completion. The check comes before the progress
@@ -251,6 +253,31 @@ it; no program is checked twice.
 - `slotRebuildDB()` is the menu action; `buildDB()` does the build for both.
 - After OK or Apply with a passing cscope, a build that was skipped runs
   (`runPostponedRebuild()`).
+
+## Class data
+
+`KScope` has one `ClassIndex` (`m_pClassIndex`), which builds the
+[class data](front-ends.md#class-data) beside the database of cscope. The two do not wait
+for each other, and neither needs the other.
+
+- `buildClassData()` is called with each build of the database: by Rebuild Database, after
+  a saved file, after a changed file list and when a project opens. It also runs when a
+  project without class data opens with automatic rebuilding off, and after the Ctags
+  command has changed in the project properties.
+- A build waits (`m_bClassBuild`) for the check of the tools at start-up, and for a
+  Universal Ctags: without one, old data would stay in use unnoticed. `applyPref()` runs
+  it after the preferences have brought the right program.
+- The user did not ask for these builds, so there is no progress window, and a failure is
+  shown in the status bar only.
+- Closing the project cancels the build. Temporary projects have no class data.
+- `queryReady()` checks the source of a query before the symbol dialogue opens. It is
+  asked again after the dialogue, where the user can choose a type with another source.
+- The handler of `ClassIndex` calls `slotClassDataNotReady()` from the event loop, which
+  tells the user what is missing.
+
+The actions are in the submenu Cscope > Classes, which is also in both context menus of
+the editor. They have no default shortcuts. Class Hierarchy opens a `ClassTreeDlg`
+([class hierarchies](call-graph.md#class-hierarchies)).
 
 ## Update Directory
 
@@ -296,31 +323,31 @@ is nothing to change, and calls `Project::updateFileList()` after OK.
   `32-apps-kscope.png` as the icon of the application, which all windows and dialogues
   use.
 - **Drops.** Only local files are opened.
-- **Saved pages.** If saved query pages or call trees cannot be loaded,
-  `restoreSession()` opens `LoadErrorDlg` with their names. The dialogue is modal, and the
-  build of the database starts after it is closed
-  ([details](#check-of-the-file-list)). A file that is listed as both and was loaded as
-  one of them is left out, as deleting it would lose a good page.
+- **Saved pages.** If saved query pages, call trees or class hierarchies cannot be
+  loaded, `restoreSession()` opens `LoadErrorDlg` with their names. The dialogue is modal,
+  and the build of the database starts after it is closed
+  ([details](#check-of-the-file-list)). A file that is in several lists and was loaded
+  from one of them is left out, as deleting it would lose a good page.
 - **Titles** of separate windows end with the name of the program, which Qt adds on X11.
 
 ## Logging
 
-| Category              | Messages                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-|-----------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `kscope.app`          | Menus built, dock layout restored or default, session restored, saved pages that were not restored or not reported, files opened as image or in an editor, image program and folders opened, steps of opening a project, start and result of the check of the file list and of Update Directory, files that a cscope run did not find, results of the checks of the tools, refused actions, skipped automatic builds and waiting messages |
-| `kscope.app.actions`  | Actions created, state of the action groups                                                                                                                                                                                                                                                                                                                                                                                               |
-| `kscope.app.theme`    | Themes applied, colours of the desktop restored, corrected colours, colour schemes written or not written                                                                                                                                                                                                                                                                                                                                 |
-| `kscope.app.pixmaps`  | Pictures and icons loaded, missing icons                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `kscope.app.main`     | Command line, languages, last project                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `kscope.project.open` | Recent projects listed and removed                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Category              | Messages                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+|-----------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `kscope.app`          | Menus built, dock layout restored or default, session restored, saved pages that were not restored or not reported, files opened as image or in an editor, image program and folders opened, steps of opening a project, start and result of the check of the file list and of Update Directory, files that a cscope run did not find, results of the checks of the tools, refused actions, skipped automatic builds, builds of the class data and waiting messages |
+| `kscope.app.actions`  | Actions created, state of the action groups                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `kscope.app.theme`    | Themes applied, colours of the desktop restored, corrected colours, colour schemes written or not written                                                                                                                                                                                                                                                                                                                                                           |
+| `kscope.app.pixmaps`  | Pictures and icons loaded, missing icons                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `kscope.app.main`     | Command line, languages, last project                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `kscope.project.open` | Recent projects listed and removed                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 ## Tests
 
-| Test          | Source                      | Checks                                                                                                                                                                                                                                                                                                                                                |
-|---------------|-----------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `mainwindow`  | `tests/tst_mainwindow.cpp`  | Menus, actions, shortcuts, tooltips, docks, saved layout, command line, drops, icons, external editor, handbook                                                                                                                                                                                                                                       |
-| `application` | `tests/tst_application.cpp` | The whole program on the sample project with the real cscope, ctags, dot and make: queries, call graphs, editor, images, make, sessions, projects, the steps of opening a project, missing files reported by cscope, the menu of the file tree, start-up with failed tools, actions and automatic runs of unavailable tools, the theme in all windows |
-| `theme`       | `tests/tst_theme.cpp`       | Reading the theme of the editor, the signal, palette, colour scheme and contrast for all installed themes                                                                                                                                                                                                                                             |
+| Test          | Source                      | Checks                                                                                                                                                                                                                                                                                                                                                                                                         |
+|---------------|-----------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `mainwindow`  | `tests/tst_mainwindow.cpp`  | Menus, actions, shortcuts, tooltips, docks, saved layout, command line, drops, icons, external editor, handbook                                                                                                                                                                                                                                                                                                |
+| `application` | `tests/tst_application.cpp` | The whole program on the sample project with the real cscope, ctags, dot and make: queries, class queries and hierarchies, builds of the class data, call graphs, editor, images, make, sessions, projects, the steps of opening a project, missing files reported by cscope, the menu of the file tree, start-up with failed tools, actions and automatic runs of unavailable tools, the theme in all windows |
+| `theme`       | `tests/tst_theme.cpp`       | Reading the theme of the editor, the signal, palette, colour scheme and contrast for all installed themes                                                                                                                                                                                                                                                                                                      |
 
 `mainwindow` and `application` start with an own `kscoperc` and own `XDG_*` directories,
 and delete the saved window state after each test. Otherwise a layout from an earlier test

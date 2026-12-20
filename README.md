@@ -6,6 +6,8 @@ combines the KDE text editor (Kate) component with Cscope, Ctags and Graphviz:
 - Cscope queries: references, definitions, callers, called functions, text, patterns,
   files and including files
 - Call trees and call graphs
+- Members, parents and children of classes, and class hierarchies, in C++, Java, Python
+  and other languages (needs Universal Ctags)
 - Projects with a database that is kept up to date while you edit
 - An editor with tag lists, bookmarks, a position history and symbol completion
 - Make output with links to the errors
@@ -20,7 +22,8 @@ The call graph of a function, laid out by Graphviz:
 
 - To build: CMake 3.16, a C++17 compiler, Qt 6.6, KDE Frameworks 6 (TextEditor,
   Config, I18n, XmlGui, CoreAddons), Extra CMake Modules
-- To run: cscope, ctags (Exuberant or Universal Ctags), dot (Graphviz), make
+- To run: cscope, ctags (Universal Ctags; Exuberant Ctags works without the queries about
+  classes), dot (Graphviz), make
 
 ## Build and install
 

@@ -110,6 +110,7 @@ The tests are Qt Tests and scripts in `tests/`. Those that show widgets run on Q
 | `encoder`        | `unit`      | Quoted names in the input and output of dot                                             |
 | `sessionfile`    | `unit`      | Names, reading, writing and deleting of saved query pages and call trees                |
 | `frontends`      | `unit`      | Command lines and parsers of the [front-ends](front-ends.md#tests)                      |
+| `classquery`     | `unit`      | The [class data](front-ends.md#class-data): rules of names, queries, builds             |
 | `project`        | `unit`      | [Project files](project.md#tests), also those written by KScope 1.6                     |
 | `dirscanner`     | `unit`      | The source tree scanner                                                                 |
 | `forms-format`   | `unit`      | The Designer forms are valid and their strings can be translated                        |
@@ -120,6 +121,7 @@ The tests are Qt Tests and scripts in `tests/`. Those that show widgets run on Q
 | `lists`          | `unit`      | Search list, file list and tree, project files, tag list, symbol hints                  |
 | `callgraph`      | `unit`      | The graph view, its menus and the layout by dot                                         |
 | `calltree`       | `unit`      | The call tree window, saved call trees, graph preferences                               |
+| `classtree`      | `unit`      | The class hierarchy window, saved class hierarchies                                     |
 | `editor`         | `unit`      | Editor pages and symbol completion on a real KTextEditor document                       |
 | `editortabs`     | `unit`      | Tabs, moving them, their menu, Window menu, bookmarks, closing, saving                  |
 | `theme`          | `unit`      | The colour theme of the editor and the colours made from it                             |
@@ -144,14 +146,15 @@ Test data:
 | Directory                   | Contents                                                                        |
 |-----------------------------|---------------------------------------------------------------------------------|
 | `tests/tooldata/sample/`    | A small C project that the tools run on                                         |
-| `tests/tooldata/fixtures/`  | Recorded output of the tools for the sample                                     |
+| `tests/tooldata/classes/`   | One small source per language for the class data                                |
+| `tests/tooldata/fixtures/`  | Recorded output of the tools for the sample and the classes                     |
 | `tests/fixtures/`           | Project and settings files, saved pages, replacements for cscope, ctags and dot |
 | `tests/fixtures/saved-1.6/` | A project saved by KScope 1.6.2; its query pages and call tree are not restored |
 | `tests/fixtures/old-tools/` | Output of old make and ctags versions that the parsers still accept             |
 
 After an update of cscope, ctags, dot or make, the test `tool-output` can fail because the
-output changed. Look at the difference, then run `tests/tooldata/capture-fixtures.sh` to
-record the new output.
+output changed. The class data needs Universal Ctags. Look at the difference, then run
+`tests/tooldata/capture-fixtures.sh` to record the new output.
 
 ## Log messages
 

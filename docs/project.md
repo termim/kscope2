@@ -3,7 +3,9 @@
 A project is a directory with a `cscope.proj` file, the list of source files in
 `cscope.files` and the cscope database. KScope can also open a `cscope.out` file as a
 temporary project. The files are described in
-[File formats and tools](formats.md#1-cscopeproj-the-project-file).
+[File formats and tools](formats.md#1-cscopeproj-the-project-file). The project directory
+also holds the [class data](front-ends.md#class-data), which `KScope` builds and the
+project classes do not know.
 
 | Class             | Task                                                                                        |
 |-------------------|---------------------------------------------------------------------------------------------|
@@ -26,6 +28,9 @@ recent projects, and passes the system profile (fast or slow) to
 `cscope.proj` is opened with `KConfig::SimpleConfig`, so system-wide and global KDE
 settings do not mix in. Values are read and written with the typed functions of KConfig,
 which understand the files of KScope 1.6; see [Value rules](formats.md#value-rules).
+
+The key `ClassTreeFiles` of the session is written only if a class hierarchy is open, so
+that the files of other projects stay as they were.
 
 ## DirScanner
 

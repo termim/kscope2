@@ -45,6 +45,11 @@
   the checks. OK and Apply check the paths as typed and show why one fails.
   Without a working program, KScope runs without its features and tells so when an
   action needs it
+* New: Cscope > Classes finds the members, parents and children of a class and the class
+  of a member, and shows the hierarchy of a class in a window. It works for C++, C, Java,
+  Python and other languages that Universal Ctags knows, and needs this program;
+  Exuberant Ctags still serves the tag lists. The data is in the file cscope.tags of the
+  project, which is built together with the database
 * Improved: Output of the external tools is read in the character set of the locale, such
   as UTF-8
 * Improved: Accurate progress for building the database and for queries

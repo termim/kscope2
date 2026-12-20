@@ -8,12 +8,15 @@ and output formats are described in [File formats and tools](formats.md#6-extern
 |----------------|--------|-----------------------------------------|
 | `CscopeTool`   | cscope | Query records, build progress           |
 | `CtagsTool`    | ctags  | Tag records of one file                 |
+| `ClassIndex`   | ctags  | The class data of a project             |
 | `DotTool`      | dot    | Sizes and positions of a graph          |
 | `MakeFrontend` | make   | Output lines, errors with file and line |
 
 `CscopeTool`, `CtagsTool` and `DotTool` derive from `BaseTool`
 (`src/frontends/basetool.h`), which derives from `Frontend`. `BaseTool` also checks that
 a program is the right tool (see [Checks of the tools](#checks-of-the-tools)).
+`ClassIndex` derives from `CtagsTool`, and `ClassQuery` reads what it builds
+([Class data](#class-data)).
 
 ## Process model
 
@@ -48,11 +51,11 @@ process to an object that no longer exists.
 `setPath()` first. If that path is empty, or it fails and `setSearchCandidates(true)` was
 called, it looks up the names of `candidates()` in `PATH`, in this order:
 
-| Class        | Candidates                                               | Check (`checkProgram()`)                                                    |
-|--------------|----------------------------------------------------------|-----------------------------------------------------------------------------|
-| `CscopeTool` | `cscope`                                                 | `-V` prints `version N.M`; `-h` tells whether `-v` and `-D` are supported   |
-| `CtagsTool`  | `exctags`, `ctags-exuberant`, `exuberant-ctags`, `ctags` | `--help` lists `--excmd=number`                                             |
-| `DotTool`    | `dot`                                                    | A small graph on standard input with `-Tplain` exits with 0, a line `graph` |
+| Class        | Candidates                                                                  | Check (`checkProgram()`)                                                    |
+|--------------|-----------------------------------------------------------------------------|-----------------------------------------------------------------------------|
+| `CscopeTool` | `cscope`                                                                    | `-V` prints `version N.M`; `-h` tells whether `-v` and `-D` are supported   |
+| `CtagsTool`  | `ctags-universal`, `ctags`, `exctags`, `ctags-exuberant`, `exuberant-ctags` | `--help` lists `--excmd=number`                                             |
+| `DotTool`    | `dot`                                                                       | A small graph on standard input with `-Tplain` exits with 0, a line `graph` |
 
 - A candidate that is the given path, which has failed already, is not tried again.
 - The first program that passes becomes `path()`, and `status()` is `Verified`.
@@ -66,6 +69,11 @@ called, it looks up the names of `candidates()` in `PATH`, in this order:
   15.9 ends `-h` with 1. dot must exit with 0.
 - `CscopeTool` keeps the version and the supported options (`version()`, `hasVerbose()`,
   `hasSlowPath()`, `supArgs()`).
+- `CtagsTool` also finds out whether the program is Universal Ctags, which names itself in
+  the output of `--help`. `BaseTool::Result::bClassData` passes this on, and
+  `KScope::applyBackendSettings()` sets `CtagsTool::setClassData()`. Any other Ctags
+  passes the check, too, but gives no class data. The names that are usual for Universal
+  Ctags come first in the candidates.
 
 `verify()` changes only its own object; `result()` gives its outcome as a
 `BaseTool::Result`. The program path, the cscope options and the availability that all
@@ -91,6 +99,84 @@ check. A tool that is not available is not run:
 - `setUnavailableHandler()` sets the function that is called for each refusal. `KScope`
   shows a message ([main window](main-window.md#checks-of-the-tools)); tests count the
   calls.
+
+## Class data
+
+Cscope knows nothing about classes. `ClassIndex` therefore lets Universal Ctags write the
+tags of the whole project to the file `cscope.tags`
+([format](formats.md#63-ctags-for-the-class-data)), and `ClassQuery` answers the
+[queries about classes](formats.md#contents) from it. The calls and references still come
+from cscope only.
+
+### ClassIndex
+
+`build(dir, files)` runs ctags in the background, with the file list on its standard
+input.
+
+- Ctags writes `cscope.tags.new`, which replaces `cscope.tags` in one step when it is
+  complete. Queries can run during a build, and a build that fails or is cancelled keeps
+  the old data.
+- A build during a build waits for the first one, and takes the last list that was given.
+  `finished()` is emitted after the last build. So automatic rebuilds that come faster
+  than ctags is done still give new data.
+- Without Universal Ctags, `build()` does nothing and returns `false`.
+- `cancel()` and the destructor stop a build and delete the unfinished file.
+- Of the arguments in `CtagsCommand`, only those for the languages and files are used:
+  `--langmap=`, `--map-`, `--langdef=` and `--exclude=`. Others, such as `-x`, could
+  change the output.
+- A path that starts with `-` gets `./` before it, as ctags would take it for an option.
+
+`setProject()` tells which project is open, and `status()` whether queries can run:
+
+| Status      | Meaning                                         |
+|-------------|-------------------------------------------------|
+| `Ready`     | There is data; it may be older than the sources |
+| `NoCtags`   | Ctags has not passed its check                  |
+| `OldCtags`  | Ctags is not Universal Ctags                    |
+| `NoData`    | The data was not built yet                      |
+| `Building`  | The first data is being built                   |
+| `Temporary` | The project is a `cscope.out` file              |
+
+`ensureReady()` works like `BaseTool::ensureAvailable()`: if the status is not `Ready`, it
+calls the function set with `setNotReadyHandler()` and returns `false`.
+
+### ClassQuery
+
+`ClassQuery` is a `QThread`. `start()` cancels a running query, begins a new one and
+returns its number. `done(number)` is emitted from the thread; compare the number, as the
+signal of a cancelled query may still wait in the event loop. `records()` and `failed()`
+are valid after it.
+
+A query reads the whole file, twice for members and owners. There is no index in memory or
+on disk. With 319 MB of class data, for 27,726 files of the Linux kernel and Boost, a
+query took 1.8 to 3.3 seconds in an optimised build. The window stays usable in the
+meantime.
+
+Classes are all types that have members: also structures, unions, interfaces,
+enumerations, traits, modules and the like. The code uses the full names of the kinds, as
+the letters differ between languages. It has no list of languages, except for the
+separator in names such as `Outer.Inner` if the data does not show it
+(`defaultSeparator()`).
+
+### Rules of names
+
+Names are compared, not resolved as a compiler does:
+
+- A name is split at `::`, `.` and `\`. Text in angle brackets is ignored.
+- The text of a query matches the last parts of a full name: `Dog` finds `zoo::Dog` and
+  `farm::Dog`, `zoo::Dog` only the first. A `::` at the start asks for exactly this name.
+- The text for the class of a member can have the class before it: `Dog::bark` finds only
+  the classes that `Dog` finds.
+- A parent is looked up from the scope of the child outwards, then by its last parts. If
+  several classes fit, all are used.
+- A parent that is not in the project is shown as it is written, at the line of the child.
+- A typedef or alias of a class stands for the class.
+- Members of an unnamed structure or union belong to the class around it, unless something
+  is declared with the unnamed type.
+- A method that is declared in a class and defined outside of it is listed once, at its
+  declaration.
+- Inherited members are not listed.
+- Classes with the same name in several languages are not told apart.
 
 ## Data files
 
@@ -162,11 +248,13 @@ backslash as an escape and splits the default arguments (`DEF_CTAGS_COMMAND`) wr
 
 ## Logging
 
-| Category                  | Messages                                                                                                                     |
-|---------------------------|------------------------------------------------------------------------------------------------------------------------------|
-| `kscope.frontend`         | Start and end of processes, arguments, program paths, parser decisions, each step of a check, refused runs                   |
-| `kscope.frontend.records` | The running number of each record                                                                                            |
-| `kscope.session`          | Names of session files that were changed or refused, files that cannot be read or written, files deleted for the user or not |
+| Category                     | Messages                                                                                                                     |
+|------------------------------|------------------------------------------------------------------------------------------------------------------------------|
+| `kscope.frontend`            | Start and end of processes, arguments, program paths, parser decisions, each step of a check, refused runs                   |
+| `kscope.frontend.records`    | The running number of each record                                                                                            |
+| `kscope.frontend.classindex` | Builds of the class data: command, time, size, failures, messages of ctags; refused queries                                  |
+| `kscope.frontend.classquery` | Queries of the class data: text, numbers of lines and records, time, damaged lines                                           |
+| `kscope.session`             | Names of session files that were changed or refused, files that cannot be read or written, files deleted for the user or not |
 
 ## Tests
 
@@ -179,6 +267,11 @@ has that of GNU make 3.81 and Exuberant Ctags 5.7, which differs from today's.
 `tests/tst_tools.cpp` checks `BaseTool::verify()` with fake programs (path, candidates,
 time-out, report), parses the recorded output of the checks
 (`tests/tooldata/fixtures/probe/`), and checks availability and refused runs.
+
+`tests/tst_classquery.cpp` checks the class data: the rules of names, the lines of the
+file, the queries on recorded output for each language
+(`tests/tooldata/fixtures/classes/`), and the builds, also of the sources of KScope
+itself. Builds with the real ctags are skipped without Universal Ctags.
 
 `tests/tst_sessionfile.cpp` checks the names of session files, reading and writing.
 

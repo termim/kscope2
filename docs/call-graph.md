@@ -1,17 +1,20 @@
 # Call trees and call graphs
 
 A call tree window shows the functions called by a function, the functions that call it,
-and a graph of both. Graphviz `dot` computes the layout of the graph.
+and a graph of both. Graphviz `dot` computes the layout of the graph. A
+[class hierarchy](#class-hierarchies) window shows the children and parents of a class.
 
-| Class                    | Task                                                          |
-|--------------------------|---------------------------------------------------------------|
-| `CallTreeManager`        | Keeps the open windows, saves and loads them with the project |
-| `CallTreeDlg`            | The window with its three views and the toolbar               |
-| `GraphWidget`            | The graph, a `QGraphicsView` that owns its scene              |
-| `GraphNode`, `GraphEdge` | Items of the graph: a function, and a call                    |
-| `TreeWidget`             | A tree of called or calling functions                         |
-| `GraphPrefDlg`           | The graph preferences dialogue                                |
-| `ProgressDlg`            | Progress of queries and of the layout                         |
+| Class                    | Task                                                                 |
+|--------------------------|----------------------------------------------------------------------|
+| `CallTreeManager`        | Keeps the open windows, saves and loads them with the project        |
+| `CallTreeDlg`            | The window with its three views and the toolbar                      |
+| `ClassTreeDlg`           | The window with the hierarchy of a class                             |
+| `SavedTreeDlg`           | Base of both windows: their file, closing                            |
+| `GraphWidget`            | The graph, a `QGraphicsView` that owns its scene                     |
+| `GraphNode`, `GraphEdge` | Items of the graph: a function, and a call                           |
+| `TreeWidget`             | A tree of functions (called, calling) or classes (parents, children) |
+| `GraphPrefDlg`           | The graph preferences dialogue                                       |
+| `ProgressDlg`            | Progress of queries and of the layout                                |
 
 ## Drawing
 
@@ -77,11 +80,11 @@ forwards them and `KScope` stores the new values:
 ## Saved call trees
 
 Open windows are saved with the project as JSON
-([format](formats.md#5-saved-call-trees-and-call-graphs)). `CallTreeDlg::load()` and
-`store()` use `SessionFile`; `TreeWidget` and `GraphWidget` convert their contents with
-`toJson()` and `fromJson()`.
+([format](formats.md#5-saved-call-trees-and-call-graphs)). `SavedTreeDlg::load()` and
+`store()` use `SessionFile` for all kinds of windows; `TreeWidget` and `GraphWidget`
+convert their contents with `toJson()` and `fromJson()`.
 
-- `CallTreeDlg::store()` writes the file. A new window gets a name from
+- `SavedTreeDlg::store()` writes the file. A new window gets a name from
   `SessionFile::freeName()`, and a restored one uses its file again. If writing fails, a
   restored window stays in the session with its previous file.
 - `fromJson()` checks everything before it changes the widget, and returns `false` for bad
@@ -91,9 +94,9 @@ Open windows are saved with the project as JSON
 - An item is queried when it is opened for the first time, also after loading.
   `TreeWidget::isQueried()` decides whether its calls are known.
 - Files that are missing, damaged or of an older version are logged and dropped from the
-  session. The files themselves stay. `CallTreeManager::loadOpenDialogs()` returns the
-  names of those that exist, and `KScope` shows them in a dialogue, where the user can
-  [delete them](formats.md#files-that-cannot-be-loaded).
+  session. The files themselves stay. `CallTreeManager::loadOpenDialogs()` and
+  `loadClassDialogs()` return the names of those that exist, and `KScope` shows them in a
+  dialogue, where the user can [delete them](formats.md#files-that-cannot-be-loaded).
 - `GraphWidget::addNode()` knows multi-call nodes by the form of their names, so that they
   work again after loading.
 - The file is deleted when the user closes the window.
@@ -101,14 +104,37 @@ Open windows are saved with the project as JSON
 Save As writes the graph as a dot file, which KScope does not read again.
 `Encoder::quoteName()` puts names that are not C identifiers in quotes for dot.
 
+## Class hierarchies
+
+`ClassTreeDlg` shows the children of a class, or its parents, in two `TreeWidget`s. It has
+no graph. The classes come from the [class data](front-ends.md#class-data), so the window
+needs neither cscope nor dot.
+
+- `SavedTreeDlg` is the base of `CallTreeDlg` and `ClassTreeDlg`: it loads and stores the
+  file, deletes it when the user closes the window, and has the signals `lineRequested()`
+  and `closed()`. A subclass reads and writes the contents.
+- `TreeWidget::setMode()` selects the query: called or calling functions, parents or
+  children.
+- The root is queried with the text of the user, so it can stand for several classes with
+  the same last name, and ignores the case if the user chose that. The classes below have
+  their full names and are queried with a leading `::`, which keeps such classes apart
+  (`TreeWidget::queryText()`).
+- A level is queried when it is opened. Classes that inherit from each other in a circle,
+  as in damaged code, are therefore no problem.
+- A restored window shows what was saved and runs no query while the project opens, as the
+  class data may not exist yet.
+- `CallTreeManager` keeps the windows of both kinds in one list, but saves and loads them
+  separately (`saveClassDialogs()`, `loadClassDialogs()`).
+
 ## Logging
 
-| Category                  | Messages                                                                               |
-|---------------------------|----------------------------------------------------------------------------------------|
-| `kscope.calltree.graph`   | Nodes, drawing, zoom, rotation, queries, graphs loaded; failures of dot and of exports |
-| `kscope.calltree.dlg`     | Load, store, export, view; files with bad contents                                     |
-| `kscope.calltree.manager` | Number of windows, windows saved, files kept, dropped or unreadable                    |
-| `kscope.app.progress`     | Progress dialogue                                                                      |
+| Category                    | Messages                                                                               |
+|-----------------------------|----------------------------------------------------------------------------------------|
+| `kscope.calltree.graph`     | Nodes, drawing, zoom, rotation, queries, graphs loaded; failures of dot and of exports |
+| `kscope.calltree.dlg`       | Load, store, export, view; files with bad contents                                     |
+| `kscope.calltree.classtree` | Class hierarchies: root, view, loading; files with bad contents                        |
+| `kscope.calltree.manager`   | Number of windows, windows saved, files kept, dropped or unreadable                    |
+| `kscope.app.progress`       | Progress dialogue                                                                      |
 
 ## Tests
 
@@ -116,6 +142,7 @@ Save As writes the graph as a dot file, which KScope does not read again.
 |-------------|---------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------|
 | `callgraph` | `tests/tst_callgraph.cpp` | Items, layout from recorded and real dot output, menus, tooltips, zoom, rotation, export, saved graphs, colours, new colours without a layout |
 | `calltree`  | `tests/tst_calltree.cpp`  | Saving and loading any name and text, old and bad files, opening restored trees, views, windows, preferences, progress                        |
+| `classtree` | `tests/tst_classtree.cpp` | Children and parents on recorded class data, equal last names, circles, missing data, saving and loading, bad files, the two kinds of windows |
 
 `tests/fixtures/fake-dot.sh` stands in for dot and prints the file named by
 `KSCOPE_FAKE_DOT_OUT`. `tests/fixtures/calltree/main1.json` is the example of the format

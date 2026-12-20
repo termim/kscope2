@@ -1,6 +1,6 @@
 # Forms and dialogs
 
-KScope has 24 Qt Designer forms, `src/<module>/*.ui`, each in the directory of the class
+KScope has 25 Qt Designer forms, `src/<module>/*.ui`, each in the directory of the class
 that uses it. That class inherits the generated `Ui::` class. The generated `ui_*.h` are
 all in the build directory of `src/`, so they are included without a directory. In a
 form, the header of a custom widget names the module, too:
@@ -29,8 +29,8 @@ XDlg::XDlg(QWidget* pParent) : QDialog(pParent)
 }
 ```
 
-- The base class is that of the form: `QDialog` (17 forms) or `QWidget` (7 forms:
-  `calltree`, `fileview`, `make`, `preffont`, `preffrontend`, `prefopt` and
+- The base class is that of the form: `QDialog` (17 forms) or `QWidget` (8 forms:
+  `calltree`, `classtree`, `fileview`, `make`, `preffont`, `preffrontend`, `prefopt` and
   `querywidget`).
 - The `Ui::` class is inherited publicly, because other classes use some widgets of a
   form. For example, `PreferencesDlg` reads `m_pPrefFrontend->m_pCtagsURL`.
@@ -41,8 +41,10 @@ XDlg::XDlg(QWidget* pParent) : QDialog(pParent)
   unique name. The test `forms-format` checks both.
 - `SymbolDlg` calls `setupUi()` in its member initialiser list, because its
   `CscopeProgress` member needs a widget of the form when it is constructed.
-- The view buttons of the call tree window belong to a `QButtonGroup` that is created in
-  code; their ids are the page numbers of the stack.
+- The view buttons of the call tree and class hierarchy windows belong to a
+  `QButtonGroup` that is created in code; their ids are the page numbers of the stack.
+- The order of the types in the list of `SymbolDlg` is that of its enumeration. Change
+  both together.
 - `MissingFilesDlg` shows missing and new files of the project. It is used in two ways,
   with different titles: modal while a project opens (`ProjectCheck`), and not modal after
   a build (`CscopeRun`). `setFiles()` draws the text and shows only the buttons that have

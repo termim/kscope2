@@ -13,6 +13,8 @@ KScope currently supports the following query types:
 - Find a file's path by its name
 - Find all files including a given file
 - Display a call-tree for a given function
+- Find the members, parents and children of a class, and the class of a member (see
+  [Classes](#classes))
 
 A symbol, as referred to in the above list, may be a function, a global variable, a structure, a union or a type definition.
 
@@ -123,7 +125,8 @@ Right-clicking a query result in either a query window or a call-tree dialogue d
 
 - **Copy Function**
 
-  Copies the function name part of a result record to the clipboard.
+  Copies the function name part of a result record to the clipboard. In the results of
+  queries about classes, this entry is called **Copy Class** or **Copy Member**.
 
 - **Copy Line**
 
@@ -193,6 +196,74 @@ The Filter Query Results dialogue is invoked from the query context menu (see [Q
 - **Cancel**
 
   Closes the dialogue without filtering the results.
+
+## Classes
+
+Cscope does not know classes. For queries about them, KScope uses a second index, which
+**Universal Ctags** builds from the files of the project. The commands are in the menu
+**Cscope → Classes** and in the context menu of the editor:
+
+- **Members...** lists the members of a class.
+- **Class of Member...** finds the classes that have a member with the given name.
+- **Parents...** finds the classes that a class inherits from directly.
+- **Children...** finds the classes that inherit from a class directly.
+- **Class Hierarchy...** opens a window with the [hierarchy](#the-class-hierarchy) of a
+  class.
+
+The queries use the same dialogue and the same query window as those of Cscope. The hints
+and the search for a sub-string are not available for them. The first column of the
+results shows the class or the member.
+
+### Entering Names
+
+| Text       | Finds                                                          |
+|------------|----------------------------------------------------------------|
+| `Dog`      | Every class with this name, such as `zoo::Dog` and `farm::Dog` |
+| `zoo::Dog` | The class `Dog` in `zoo`                                       |
+| `::Dog`    | Only the class `Dog` outside of any other class or namespace   |
+
+For **Class of Member...**, you can put a class before the member: `Dog::bark` leaves out
+other classes with a member `bark`.
+
+A dot works like `::`, as in `zoo.Dog`. The name of a typedef stands for its class. For
+**Parents...** and **Children...**, the parent can also be a class that is not part of the
+project: **Children...** of `QDialog` finds your dialogues.
+
+### The Class Hierarchy
+
+The window shows the **Children** of the class or its **Parents** as a tree, depending on
+the button at its top. Click the arrow beside a class to see the next level, and
+double-click the class to go to its definition. Windows that are open when the project is
+closed come back with the project.
+
+### Languages
+
+"Class" means every type that has members, such as structures, unions, interfaces and
+enumerations. What is found depends on Ctags:
+
+| Languages                                                | Members | Parents and children  |
+|----------------------------------------------------------|---------|-----------------------|
+| C++, Java, C#, TypeScript, PHP, JavaScript, Python, Ruby | Yes     | Yes                   |
+| C                                                        | Yes     | The language has none |
+| Go, Rust, Kotlin                                         | Yes     | Not reported by Ctags |
+
+Only the files of the project are read. Add the types of other languages, such as `*.java`
+or `*.py`, in the [project properties](projects.md#changing-project-properties) by typing
+them, and then add the files.
+
+### Limits
+
+- The queries need Universal Ctags. With Exuberant Ctags, a message says so; all other
+  parts of KScope work as before. See
+  [The Programmes Page](config_dlg.md#the-programmes-page).
+- Names are compared, and not resolved as a compiler does. If several classes fit the name
+  of a parent, all of them are shown.
+- Inherited members are not listed with a class. Look at its parents.
+- Calls and references still come from Cscope, which is made for C: in other languages,
+  they are incomplete.
+- The index is built together with the Cscope database. After a change in the sources, the
+  results are up to date when the next build has ended. Projects that were opened from a
+  `cscope.out` file have no index.
 
 ## Displaying Call-Trees and Graphs
 

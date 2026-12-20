@@ -10,10 +10,10 @@ on a `QFileSystemModel`.
 | `FileView`                 | The file list and the file tree on two tabs                                              |
 | `CtagsList`                | The tags of the current file                                                             |
 | `QueryView`                | Query results, with a filter; base of `HistoryView` and `TreeWidget`                     |
-| `TreeWidget`               | A tree of called or calling functions ([call trees](call-graph.md))                      |
+| `TreeWidget`               | A tree of functions or classes ([call trees](call-graph.md))                             |
 | `QueryPage`, `HistoryPage` | A page of the query window; both can be saved ([format](formats.md#4-saved-query-pages)) |
 | `QueryWidget`              | The query window: pages on tabs, page menu, lock and close                               |
-| `QueryViewDriver`          | Runs a cscope query and adds the records to a view                                       |
+| `QueryViewDriver`          | Runs a query of cscope or of the class data, and adds the records to a view              |
 | `QueryResultsMenu`         | The context menu of query results                                                        |
 
 Dialogues with such lists are `QueryViewDlg`, `SymbolDlg`, `BookmarksDlg`, `MakeDlg` and
@@ -83,6 +83,21 @@ Dialogues with such lists are `QueryViewDlg`, `SymbolDlg`, `BookmarksDlg`, `Make
 - **Make errors.** `MakeDlg` sets the fixed font of the system for its output and its list
   of errors. The fonts of the preferences do not apply to them.
 - **Call trees** query a function when its node is opened for the first time.
+- **Sources of a query.** `QueryViewDriver` runs `ClassQuery` for the types 20 to 23
+  ([class data](front-ends.md#class-data)), and cscope for all others.
+  `QueryViewDriver::ensureSource()` tells whether the source of a type is available, and
+  otherwise lets the user know. Callers that change something visible ask it first.
+  A new query replaces a running one: the driver waits for the end of a killed cscope
+  process, and drops the results of old class queries by their number. If the class data
+  cannot be read, the view stays as it is.
+- **First column.** `QueryView::setNameKind()` sets its title and the name in Copy
+  Function: Function, Class or Member, depending on the query.
+- **Find Definition** in the results of a class query looks for the last part of the name,
+  as cscope knows no full names.
+- **Symbol dialogue.** `SymbolDlg` has its own numbers of types, in the order of its list.
+  `SymbolDlg::getQueryType()` translates them; call graph and class hierarchy have no
+  query type. Hints and the sub-string search are done by cscope, so they are disabled
+  for classes.
 
 The helpers are in `src/app/listprefs.h`.
 
@@ -140,11 +155,11 @@ in the menu of the file tree.
 
 ## Tests
 
-| Test          | Source                      | Checks                                                                                                            |
-|---------------|-----------------------------|-------------------------------------------------------------------------------------------------------------------|
-| `queryviews`  | `tests/tst_queryviews.cpp`  | Results, sorting, filter, next and previous, copy, relative paths, saved pages, history, call trees, make errors  |
-| `querywidget` | `tests/tst_querywidget.cpp` | Pages, captions, lock, closing, page menu, saved pages and their files                                            |
-| `lists`       | `tests/tst_lists.cpp`       | Search order and keys, file list and tree, kinds of images, relative paths, project files, tag list, symbol hints |
+| Test          | Source                      | Checks                                                                                                                          |
+|---------------|-----------------------------|---------------------------------------------------------------------------------------------------------------------------------|
+| `queryviews`  | `tests/tst_queryviews.cpp`  | Results, sorting, filter, next and previous, copy, relative paths, saved pages, class queries, history, call trees, make errors |
+| `querywidget` | `tests/tst_querywidget.cpp` | Pages, captions (also of class queries), lock, closing, page menu, saved pages and their files                                  |
+| `lists`       | `tests/tst_lists.cpp`       | Search order and keys, file list and tree, kinds of images, relative paths, project files, tag list, symbol hints               |
 
 Widgets that start cscope themselves run `tests/fixtures/fake-cscope.sh` in these tests.
 It prints the file named by `KSCOPE_FAKE_CSCOPE_OUT` and writes each call to
