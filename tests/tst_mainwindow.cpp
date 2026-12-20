@@ -21,15 +21,19 @@
 #include <QDockWidget>
 #include <QDropEvent>
 #include <QFile>
+#include <QIcon>
+#include <QImage>
 #include <QLabel>
 #include <QListWidget>
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QMimeData>
+#include <QPixmap>
 #include <QPointer>
 #include <QProcess>
 #include <QPushButton>
+#include <QRegularExpression>
 #include <QSignalSpy>
 #include <QScopeGuard>
 #include <QScrollBar>
@@ -111,6 +115,98 @@ QLabel* cursorLabel(KScope* w)
 }
 
 /**
+ * @param	icon	An icon
+ * @param	nSize	The size to draw it at
+ * @param	dScale	The scale of the screen
+ * @return	What is wrong with the picture, empty if it has the right size and is
+ *			not fully transparent
+ */
+QString iconError(const QIcon& icon, int nSize, qreal dScale)
+{
+	const QImage image = icon.pixmap(QSize(nSize, nSize), dScale).toImage();
+	const QSize size = QSize(nSize, nSize) * dScale;
+
+	if (image.size() != size) {
+		return QStringLiteral("%1x%2 pixels instead of %3x%4")
+			.arg(image.width()).arg(image.height())
+			.arg(size.width()).arg(size.height());
+	}
+
+	for (int y = 0; y < image.height(); y++) {
+		for (int x = 0; x < image.width(); x++) {
+			if (image.pixelColor(x, y).alpha() > 0)
+				return QString();
+		}
+	}
+
+	return QStringLiteral("nothing is drawn");
+}
+
+/**
+ * Checks that an SVG file has only what the SVG plugin of every supported Qt
+ * version draws: simple shapes, and linear gradients of the same file as fill.
+ * @param	sPath	The file
+ * @return	The first problem, empty if there is none
+ */
+QString svgError(const QString& sPath)
+{
+	static const QStringList slElements = {"svg", "g", "path", "rect", "circle",
+		"ellipse", "defs", "linearGradient", "stop"};
+	static const QStringList slAttributes = {"width", "height", "viewBox",
+		"transform", "d", "x", "y", "rx", "ry", "cx", "cy", "r", "id", "x1", "y1",
+		"x2", "y2", "offset", "stop-color", "fill", "stroke", "stroke-width",
+		"stroke-linecap", "stroke-linejoin"};
+	static const QRegularExpression reUrl(QStringLiteral("^url\\(#(.+)\\)$"));
+	QStringList slGradients, slUsed;
+	QFile file(sPath);
+
+	if (!file.open(QIODevice::ReadOnly))
+		return QStringLiteral("cannot be read");
+
+	QXmlStreamReader xml(&file);
+	while (!xml.atEnd()) {
+		if (xml.readNext() != QXmlStreamReader::StartElement)
+			continue;
+
+		const QString sElement = xml.name().toString();
+		if (!slElements.contains(sElement))
+			return QStringLiteral("element ") + sElement;
+
+		const QXmlStreamAttributes listAttrs = xml.attributes();
+		for (const QXmlStreamAttribute& attr : listAttrs) {
+			const QString sName = attr.qualifiedName().toString();
+			const QString sValue = attr.value().toString();
+			if (!slAttributes.contains(sName))
+				return QStringLiteral("attribute ") + sName;
+
+			if (sName == QLatin1String("id") &&
+				sElement == QLatin1String("linearGradient")) {
+				slGradients << sValue;
+			}
+
+			if (!sValue.contains(QLatin1String("url")))
+				continue;
+
+			const QRegularExpressionMatch match = reUrl.match(sValue);
+			if (sName != QLatin1String("fill") || !match.hasMatch())
+				return QStringLiteral("reference ") + sName + '=' + sValue;
+
+			slUsed << match.captured(1);
+		}
+	}
+
+	if (xml.hasError())
+		return xml.errorString();
+
+	for (const QString& sId : std::as_const(slUsed)) {
+		if (!slGradients.contains(sId))
+			return QStringLiteral("no gradient ") + sId;
+	}
+
+	return QString();
+}
+
+/**
  * Answers the next message box by clicking one of its buttons.
  * Polls for the active modal widget, so it works with message boxes opened by
  * exec() in the code under test.
@@ -179,6 +275,8 @@ private slots:
 	void parseCommandLine();
 	void dropOpensFiles();
 	void pixmapsLoaded();
+	void picturesEmbedded();
+	void bookmarksIcon();
 	void sharedIconsReleased();
 	void extEditorQuoting();
 	void openProjectDlg();
@@ -863,7 +961,8 @@ void TestMainWindow::dropOpensFiles()
 }
 
 /**
- * Embedded pixmaps and KScope's own pictures load.
+ * Embedded pixmaps load, and KScope's own pictures are drawn at their size, also
+ * on a screen with the scale 2.
  */
 void TestMainWindow::pixmapsLoaded()
 {
@@ -875,18 +974,108 @@ void TestMainWindow::pixmapsLoaded()
 			static_cast<KScopePixmaps::PixName>(i)).isNull());
 	}
 
-	for (KScopePixmaps::LoadPixName name : {KScopePixmaps::TabUnlocked,
-		KScopePixmaps::TabLocked, KScopePixmaps::TabRW, KScopePixmaps::TabRO,
-		KScopePixmaps::TabSave, KScopePixmaps::TabList,
-		KScopePixmaps::CalledTree, KScopePixmaps::CallingTree,
-		KScopePixmaps::CallGraph}) {
-		QVERIFY2(!Pixmaps().getPixmap(name).isNull(),
-			qPrintable(QString::number(name)));
+	const struct {
+		const char* szName;
+		QIcon icon;
+		int nSize;
+	} icons[] = {
+		{"query_unlocked", GET_ICON(TabUnlocked), 16},
+		{"query_locked", GET_ICON(TabLocked), 16},
+		{"bookmark", GET_ICON(Bookmarks), 16},
+		{"file_rw", GET_ICON(TabRW), 16},
+		{"file_ro", GET_ICON(TabRO), 16},
+		{"file_save", GET_ICON(TabSave), 16},
+		{"tab_list", GET_ICON(TabList), 16},
+		{"called_tree", GET_ICON(CalledTree), 22},
+		{"calling_tree", GET_ICON(CallingTree), 22},
+		{"call_graph", GET_ICON(CallGraph), 22},
+		{"application icon", KScopePixmaps::getAppIcon(), 16},
+		{"application icon", KScopePixmaps::getAppIcon(), 32},
+		{"application icon", KScopePixmaps::getAppIcon(), 128}
+	};
+	for (const auto& entry : icons) {
+		for (qreal dScale : {1.0, 2.0}) {
+			const QString sError = iconError(entry.icon, entry.nSize, dScale);
+			QVERIFY2(sError.isEmpty(), qPrintable(QStringLiteral(
+				"%1, size %2, scale %3: %4").arg(QLatin1String(entry.szName))
+				.arg(entry.nSize).arg(dScale).arg(sError)));
+		}
 	}
 
 	// A second initialisation keeps the same pixmaps
 	Pixmaps().init();
 	QCOMPARE(&Pixmaps().getPixmap(KScopePixmaps::SymFunc), pFirst);
+}
+
+/**
+ * The program embeds exactly the pictures of src/images/, and each of them has
+ * only what Qt can draw.
+ */
+void TestMainWindow::picturesEmbedded()
+{
+	const QDir dir(s_sSourceDir + QStringLiteral("/src/images"));
+	const QStringList slFiles = dir.entryList(QDir::Files, QDir::Name);
+
+	QVERIFY(!slFiles.isEmpty());
+	QCOMPARE(QDir(QStringLiteral(":/kscope/pics")).entryList(QDir::Files,
+		QDir::Name), slFiles);
+
+	for (const QString& sFile : slFiles) {
+		QVERIFY2(sFile.endsWith(QLatin1String(".svg")), qPrintable(sFile));
+		const QString sError = svgError(dir.filePath(sFile));
+		QVERIFY2(sError.isEmpty(), qPrintable(sFile + QStringLiteral(": ") +
+			sError));
+	}
+}
+
+/**
+ * Global Bookmarks shows KScope's star, also if the icon theme has an icon for
+ * bookmarks.
+ */
+void TestMainWindow::bookmarksIcon()
+{
+	QTemporaryDir dir;
+	const QString sTheme = dir.filePath(QStringLiteral("kscope-test"));
+	QVERIFY(QDir().mkpath(sTheme + QStringLiteral("/16")));
+	QFile file(sTheme + QStringLiteral("/index.theme"));
+	const QByteArray baIndex("[Icon Theme]\nName=kscope-test\nComment=Test\n"
+		"Directories=16\n\n[16]\nSize=16\nType=Fixed\n");
+	QVERIFY(file.open(QIODevice::WriteOnly));
+	QCOMPARE(file.write(baIndex), baIndex.size());
+	file.close();
+	QPixmap pix(16, 16);
+	pix.fill(Qt::red);
+	for (const char* szName : {"bookmark", "bookmarks"}) {
+		QVERIFY(pix.save(sTheme + QStringLiteral("/16/") + QLatin1String(szName) +
+			QStringLiteral(".png")));
+	}
+
+	const QStringList slOldPaths = QIcon::themeSearchPaths();
+	const QString sOldName = QIcon::themeName();
+	const auto restore = qScopeGuard([&]() {
+		QIcon::setThemeSearchPaths(slOldPaths);
+		QIcon::setThemeName(sOldName);
+	});
+
+	const std::unique_ptr<KScope> w(new KScope());
+	const QAction* pAction = w->actionCollection()->action(
+		QStringLiteral("go_bookmarks"));
+	QVERIFY(pAction != nullptr);
+	const QImage star = QIcon(QStringLiteral(":/kscope/pics/bookmark.svg"))
+		.pixmap(16).toImage();
+	QVERIFY(!star.isNull());
+	QCOMPARE(pAction->icon().pixmap(16).toImage(), star);
+
+	QIcon::setThemeSearchPaths({dir.path()});
+	QIcon::setThemeName(QStringLiteral("kscope-test"));
+	QCOMPARE(QIcon::fromTheme(QStringLiteral("bookmarks")).pixmap(16).toImage()
+		.pixelColor(8, 8), QColor(Qt::red));
+	QCOMPARE(pAction->icon().pixmap(16).toImage(), star);
+
+	// A window that opens with this theme
+	const std::unique_ptr<KScope> other(new KScope());
+	QCOMPARE(other->actionCollection()->action(QStringLiteral("go_bookmarks"))
+		->icon().pixmap(16).toImage(), star);
 }
 
 /**

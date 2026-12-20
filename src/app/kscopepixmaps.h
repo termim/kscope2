@@ -33,15 +33,16 @@
 #include <QPixmap>
 #include <QString>
 
-#define GET_PIXMAP(_pix) \
-	Pixmaps().getPixmap(KScopePixmaps::_pix)
+#define GET_ICON(_icon) \
+	Pixmaps().getIcon(KScopePixmaps::_icon)
 
 /**
- * Handles all pixmaps required by KScope.
- * There are two types of pixmaps: embedded, i.e., pixmaps whose pixels are
- * given by static two-dimensional arrays, and loadable, which are read from
- * KScope's own pictures (Qt resources under :/kscope/pics/) or, for the
- * others, from the icon theme (QIcon::fromTheme()).
+ * Handles all pixmaps and icons required by KScope.
+ * Pixmaps are embedded: their pixels are given by static two-dimensional
+ * arrays. Icons are KScope's own pictures (SVG files in the Qt resources under
+ * :/kscope/pics/) or come from the icon theme (QIcon::fromTheme()). They are
+ * drawn at the size and the scale of the screen at which they are shown.
+ * Qt needs its SVG plugin to draw KScope's own pictures.
  * The application uses a single global instance of this class.
  * @author Elad Lahav
  */
@@ -57,8 +58,8 @@ public:
 		SymEnumerator, SymTypedef, SymLabel, SymInclude, SymUnknown,
 		PIX_ARRAY_SIZE };
 		
-	/** Identifiers for loadable pixmaps. */
-	enum LoadPixName { TabUnlocked, TabLocked, TabBookmark, TabRW, TabRO, 
+	/** Identifiers for icons. */
+	enum LoadPixName { TabUnlocked, TabLocked, Bookmarks, TabRW, TabRO, 
 		TabSave, TabFileList, TabFileTree, TabList, ButtonSaveAs, ButtonZoomIn,
 		ButtonZoomOut, ButtonRotate, ButtonPref, CalledTree,
 		CallingTree, CallGraph };
@@ -66,14 +67,15 @@ public:
 	void init();
 	void release();
 	const QPixmap& getPixmap(PixName name) const;
-	QPixmap getPixmap(LoadPixName name);
+	QIcon getIcon(LoadPixName name) const;
 	static QIcon getAppIcon();
 	
 private:
 	/** An array of pointers to the embedded pixmaps (null before init()). */
 	QPixmap** m_pPixArray = nullptr;
 
-	QPixmap load(const QString& sName, int nSize) const;
+	static QIcon load(const QString& sName, int nSize);
+	static void checkSvgPlugin();
 };
 
 extern KScopePixmaps& Pixmaps();

@@ -37,8 +37,7 @@ expected_files() {
 		for f in AUTHORS LICENSE LICENSE.FDL; do
 			echo "share/doc/kscope/$f"
 		done
-		echo "share/icons/hicolor/16x16/apps/kscope.png"
-		echo "share/icons/hicolor/32x32/apps/kscope.png"
+		echo "share/icons/hicolor/scalable/apps/kscope.svg"
 		for po in "$ROOT"/po/*/kscope.po; do
 			echo "share/locale/$(basename "$(dirname "$po")")/LC_MESSAGES/kscope.mo"
 		done

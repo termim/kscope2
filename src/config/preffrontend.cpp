@@ -267,7 +267,7 @@ void PrefFrontend::markTool(BaseTool::Kind kind, BaseTool::Status status)
 	QLabel* pLabel = toolLabel(kind);
 
 	pLabel->setTextFormat(Qt::RichText);
-	pLabel->setText(QStringLiteral("<img src=\":/kscope/pics/tool_failed.png\" "
+	pLabel->setText(QStringLiteral("<img src=\":/kscope/pics/tool_failed.svg\" "
 		"width=\"16\" height=\"16\">&nbsp;") +
 		m_slLabelTexts.at(kind).toHtmlEscaped());
 	pLabel->setToolTip(status == BaseTool::NotFound ? i18n("Not found") :

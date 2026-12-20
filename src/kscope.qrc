@@ -4,18 +4,17 @@
     <file>kscopeui.rc</file>
   </qresource>
   <qresource prefix="/kscope/pics">
-    <file alias="16-apps-kscope.png">images/16-apps-kscope.png</file>
-    <file alias="32-apps-kscope.png">images/32-apps-kscope.png</file>
-    <file alias="bookmark.png">images/bookmark.png</file>
-    <file alias="call_graph.png">images/call_graph.png</file>
-    <file alias="called_tree.png">images/called_tree.png</file>
-    <file alias="calling_tree.png">images/calling_tree.png</file>
-    <file alias="file_ro.png">images/file_ro.png</file>
-    <file alias="file_rw.png">images/file_rw.png</file>
-    <file alias="file_save.png">images/file_save.png</file>
-    <file alias="query_locked.png">images/query_locked.png</file>
-    <file alias="query_unlocked.png">images/query_unlocked.png</file>
-    <file alias="tab_list.png">images/tab_list.png</file>
-    <file alias="tool_failed.png">images/tool_failed.png</file>
+    <file alias="bookmark.svg">images/bookmark.svg</file>
+    <file alias="call_graph.svg">images/call_graph.svg</file>
+    <file alias="called_tree.svg">images/called_tree.svg</file>
+    <file alias="calling_tree.svg">images/calling_tree.svg</file>
+    <file alias="file_ro.svg">images/file_ro.svg</file>
+    <file alias="file_rw.svg">images/file_rw.svg</file>
+    <file alias="file_save.svg">images/file_save.svg</file>
+    <file alias="query_locked.svg">images/query_locked.svg</file>
+    <file alias="query_unlocked.svg">images/query_unlocked.svg</file>
+    <file alias="sc-apps-kscope.svg">images/sc-apps-kscope.svg</file>
+    <file alias="tab_list.svg">images/tab_list.svg</file>
+    <file alias="tool_failed.svg">images/tool_failed.svg</file>
   </qresource>
 </RCC>

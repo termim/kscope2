@@ -973,7 +973,7 @@ void TestLists::imageFiles_data()
 	QTest::newRow("README") << "README" << QByteArray("Read me\n")
 		<< false << false << -1;
 	QTest::newRow("source tree") << sSourceDir +
-		QStringLiteral("/src/images/32-apps-kscope.png") << QByteArray()
+		QStringLiteral("/doc/en/query_dlg.png") << QByteArray()
 		<< true << false << 1;
 }
 

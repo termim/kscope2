@@ -26,6 +26,7 @@
 #include <QCompleter>
 #include <QDesktopServices>
 #include <QCloseEvent>
+#include <QIcon>
 #include <QImage>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -893,7 +894,7 @@ struct ToolMarks
 		slFields.clear();
 		for (const QLabel* pLabel : {pPage->textLabel1, pPage->textLabel2,
 			pPage->textLabel1_2}) {
-			slTips << (pLabel->text().contains(QLatin1String("tool_failed.png")) ?
+			slTips << (pLabel->text().contains(QLatin1String("tool_failed.svg")) ?
 				pLabel->toolTip() : QString());
 		}
 		for (const UrlRequester* pField : {pPage->m_pCscopeURL,
@@ -2120,8 +2121,9 @@ void TestApplication::windowIcons()
 	for (const QWidget* pWidget : std::initializer_list<const QWidget*>{
 		box.m_pWindow, &dlg, &msg, &file, &progress, &alone}) {
 		for (int nSize : {16, 32}) {
-			const QImage expected(s_sSourceDir + QStringLiteral(
-				"/src/images/%1-apps-kscope.png").arg(nSize));
+			const QImage expected = QIcon(s_sSourceDir + QStringLiteral(
+				"/src/images/sc-apps-kscope.svg")).pixmap(
+				QSize(nSize, nSize), 1.0).toImage();
 			QVERIFY(!expected.isNull());
 			const QImage image = pWidget->windowIcon().pixmap(
 				QSize(nSize, nSize), 1.0).toImage();

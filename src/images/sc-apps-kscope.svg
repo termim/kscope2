@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright (c) 2026, Mikhail Terekhov. SPDX-License-Identifier: BSD-2-Clause -->
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <defs>
+    <linearGradient id="brass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f7dc8a"/><stop offset=".45" stop-color="#dba638"/><stop offset="1" stop-color="#8f5f12"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d8f0fb"/><stop offset="1" stop-color="#4aa3cf"/>
+    </linearGradient>
+  </defs>
+  <path d="M9 3.500h21l8.500 8.500v31a1.500 1.500 0 0 1-1.500 1.500h-28a1.500 1.500 0 0 1-1.500-1.500v-38a1.500 1.500 0 0 1 1.500-1.500z" fill="#ffffff" stroke="#4d5a69" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M30 3.500v8.500h8.500" fill="#d5dce5" stroke="#4d5a69" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M17 12.500c-3 0-1.500 5-4 6 2.500 1 1 6 4 6M25 12.500c3 0 1.500 5 4 6-2.500 1-1 6-4 6" fill="none" stroke="#3b6fb5" stroke-width="2.600" stroke-linecap="round"/>
+  <g transform="rotate(-38 24 31)" stroke="#5e3d08" stroke-width="1.600" stroke-linejoin="round">
+    <path d="M1 28.500h12v6h-12z" fill="url(#brass)"/>
+    <path d="M13 26.500h14v10h-14z" fill="url(#brass)"/>
+    <path d="M27 24.500h16v14h-16z" fill="url(#brass)"/>
+    <path d="M42 23h4v17h-4z" fill="url(#brass)"/>
+    <ellipse cx="46.500" cy="31.500" rx="2.500" ry="8.200" fill="url(#glass)"/>
+  </g>
+</svg>

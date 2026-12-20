@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright (c) 2026, Mikhail Terekhov. SPDX-License-Identifier: BSD-2-Clause -->
+<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 22 22">
+  <g transform="translate(0 0)" fill="none" stroke="#c8372d" stroke-width="2.2" stroke-linecap="round">
+    <path d="M10.6 4.2c-2.2-1.6-3.9-.5-4.4 2.3l-1.7 9c-.5 2.6-1.6 3.6-3.1 2.9"/>
+    <path d="M2.8 9.6h5.6" stroke-width="1.8"/>
+  </g>
+  <path d="M11.5 9.5h4.5v-3l5 4.5-5 4.5v-3h-4.5z" fill="#3f9b4b" stroke="#1f5c28" stroke-linejoin="round"/>
+</svg>

@@ -58,11 +58,8 @@ set(CPACK_RPM_PACKAGE_REQUIRES "cscope")
 # Directories that belong to other packages
 set(CPACK_RPM_EXCLUDE_FROM_AUTO_FILELIST_ADDITION
     /usr/share/applications /usr/share/metainfo /usr/share/icons
-    /usr/share/icons/hicolor /usr/share/locale)
-foreach(_size 16x16 32x32)
-    list(APPEND CPACK_RPM_EXCLUDE_FROM_AUTO_FILELIST_ADDITION
-         /usr/share/icons/hicolor/${_size} /usr/share/icons/hicolor/${_size}/apps)
-endforeach()
+    /usr/share/icons/hicolor /usr/share/icons/hicolor/scalable
+    /usr/share/icons/hicolor/scalable/apps /usr/share/locale)
 file(GLOB _catalogues RELATIVE ${PROJECT_SOURCE_DIR}/po ${PROJECT_SOURCE_DIR}/po/*/kscope.po)
 foreach(_catalogue IN LISTS _catalogues)
     get_filename_component(_lang ${_catalogue} DIRECTORY)

@@ -167,5 +167,5 @@ endif()
 install(FILES io.github.termim.kscope2.desktop DESTINATION ${KDE_INSTALL_APPDIR})
 install(FILES io.github.termim.kscope2.metainfo.xml DESTINATION ${KDE_INSTALL_METAINFODIR})
 # ECM only accepts freedesktop groups ("apps") in the file names.
-ecm_install_icons(ICONS images/16-apps-kscope.png images/32-apps-kscope.png
+ecm_install_icons(ICONS images/sc-apps-kscope.svg
                   DESTINATION ${KDE_INSTALL_ICONDIR})

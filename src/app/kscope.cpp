@@ -187,11 +187,9 @@ KScope::KScope(QWidget* pParent) : KXmlGuiWindow(pParent)
 	QApplication::setWindowIcon(KScopePixmaps::getAppIcon());
 
 	// Icons for the editor tabs
-	TabWidget::setListIcon(QIcon(GET_PIXMAP(TabList)));
-	EditorTabs::setIcons({QIcon(GET_PIXMAP(TabRW)), QIcon(GET_PIXMAP(TabRO)),
-		QIcon(GET_PIXMAP(TabSave))});
-	QueryWidget::setTabIcons(QIcon(GET_PIXMAP(TabUnlocked)),
-		QIcon(GET_PIXMAP(TabLocked)));
+	TabWidget::setListIcon(GET_ICON(TabList));
+	EditorTabs::setIcons({GET_ICON(TabRW), GET_ICON(TabRO), GET_ICON(TabSave)});
+	QueryWidget::setTabIcons(GET_ICON(TabUnlocked), GET_ICON(TabLocked));
 	
 	// Create the main child widgets
 	m_pEditTabs = new EditorTabs(this);
@@ -271,14 +269,11 @@ KScope::KScope(QWidget* pParent) : KXmlGuiWindow(pParent)
 	for (int i = KScopePixmaps::SymFunc; i <= KScopePixmaps::SymUnknown; i++)
 		listIcons.append(QIcon(Pixmaps().getPixmap((KScopePixmaps::PixName)i)));
 	CtagsList::setTypeIcons(listIcons);
-	m_pFileView->setTabIcons(QIcon(GET_PIXMAP(TabFileList)),
-		QIcon(GET_PIXMAP(TabFileTree)));
+	m_pFileView->setTabIcons(GET_ICON(TabFileList), GET_ICON(TabFileTree));
 	applyTreeSettings();
-	CallTreeDlg::setIcons({QIcon(GET_PIXMAP(CallGraph)),
-		QIcon(GET_PIXMAP(CalledTree)), QIcon(GET_PIXMAP(CallingTree)),
-		QIcon(GET_PIXMAP(ButtonSaveAs)), QIcon(GET_PIXMAP(ButtonZoomIn)),
-		QIcon(GET_PIXMAP(ButtonZoomOut)), QIcon(GET_PIXMAP(ButtonRotate)),
-		QIcon(GET_PIXMAP(ButtonPref))});
+	CallTreeDlg::setIcons({GET_ICON(CallGraph), GET_ICON(CalledTree),
+		GET_ICON(CallingTree), GET_ICON(ButtonSaveAs), GET_ICON(ButtonZoomIn),
+		GET_ICON(ButtonZoomOut), GET_ICON(ButtonRotate), GET_ICON(ButtonPref)});
 	
 	// Open a file for editing when selected in the project's file list. The
 	// file tree also shows images

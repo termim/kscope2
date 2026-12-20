@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright (c) 2026, Mikhail Terekhov. SPDX-License-Identifier: BSD-2-Clause -->
+<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 22 22">
+  <path d="M5 5.5l12 2.5M5 5.5l5.5 11.5M17 8l-6.500 9" stroke="#6b7785" stroke-width="1.5"/>
+  <circle cx="5" cy="5.500" r="3.500" fill="#3f9b4b" stroke="#1f5c28"/>
+  <circle cx="17" cy="8" r="3.500" fill="#3b6fb5" stroke="#234a80"/>
+  <circle cx="10.500" cy="17" r="3.500" fill="#f2b632" stroke="#9a6a05"/>
+</svg>

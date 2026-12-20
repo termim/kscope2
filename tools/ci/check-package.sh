@@ -172,6 +172,12 @@ if grep -q 'icon not found' "$TMP/run.log"; then
 else
 	ok "all icons are found"
 fi
+# Also covers the pictures that are no icons, such as the mark of a failed tool
+if grep -q 'SVG plugin of Qt is missing' "$TMP/run.log"; then
+	bad "Qt cannot read SVG files" "$TMP/run.log"
+else
+	ok "Qt reads SVG files"
+fi
 
 # --- Removal --------------------------------------------------------------------------
 case "$PKG" in

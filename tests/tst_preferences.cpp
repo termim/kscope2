@@ -11,6 +11,7 @@
  */
 
 #include <QApplication>
+#include <QImage>
 #include <QLabel>
 #include <QTextBlock>
 #include <QTextEdit>
@@ -89,10 +90,30 @@ QString toolMark(PrefFrontend* pPage, int nKind)
 	const QLabel* pLabel = nKind == BaseTool::Cscope ? pPage->textLabel1 :
 		nKind == BaseTool::Ctags ? pPage->textLabel2 : pPage->textLabel1_2;
 
-	if (!pLabel->text().contains(QLatin1String("tool_failed.png")))
+	if (!pLabel->text().contains(QLatin1String("tool_failed.svg")))
 		return QString();
 
 	return pLabel->toolTip();
+}
+
+/**
+ * @param	pLabel	A label
+ * @return	The number of its pixels in a strong red, as in the mark of a failed tool
+ */
+int redPixels(QLabel* pLabel)
+{
+	const QImage image = pLabel->grab().toImage();
+	int nCount = 0;
+
+	for (int y = 0; y < image.height(); y++) {
+		for (int x = 0; x < image.width(); x++) {
+			const QColor color = image.pixelColor(x, y);
+			nCount += color.red() > 180 && color.green() < 80 &&
+				color.blue() < 80;
+		}
+	}
+
+	return nCount;
 }
 
 /**
@@ -439,6 +460,7 @@ void TestPreferences::markCleared()
 
 	dlg.show();
 	QVERIFY(QTest::qWaitForWindowExposed(&dlg));
+	QCOMPARE(redPixels(pPage->textLabel2), 0);
 	pPage->m_pCtagsURL->lineEdit()->setText(QStringLiteral("/nonexistent/ctags"));
 	pPage->m_pDotURL->lineEdit()->setText(QStringLiteral("/nonexistent/dot"));
 	dialogButton(dlg, QDialogButtonBox::Ok)->click();
@@ -448,9 +470,15 @@ void TestPreferences::markCleared()
 
 	QVERIFY(redText(pPage->m_pScriptText).contains(QLatin1String("Ctags:")));
 
+	// The mark is really drawn: a missing picture leaves the label as it is
+	const int nRed = redPixels(pPage->textLabel2);
+	QVERIFY2(nRed > 30, qPrintable(QStringLiteral(
+		"tool_failed.svg, 16x16: %1 red pixels").arg(nRed)));
+
 	// The edited field loses its mark and its red line, the other keeps both
 	pPage->m_pCtagsURL->lineEdit()->setText(s_sFakeCtags);
 	QCOMPARE(toolMark(pPage, BaseTool::Ctags), QString());
+	QCOMPARE(redPixels(pPage->textLabel2), 0);
 	QCOMPARE(toolMark(pPage, BaseTool::Dot), QStringLiteral("Not found"));
 	const QString sRed = redText(pPage->m_pScriptText);
 	QVERIFY2(!sRed.contains(QLatin1String("Ctags:")), qPrintable(sRed));

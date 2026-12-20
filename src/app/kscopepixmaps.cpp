@@ -27,6 +27,7 @@
  ***************************************************************************/
 
 #include <QFile>
+#include <QImageReader>
 #include <QLoggingCategory>
 #include "app/kscopepixmaps.h"
 
@@ -39,6 +40,9 @@ const int SMALL_SIZE = 16;
 
 /** Size of toolbar icons. */
 const int TOOLBAR_SIZE = 22;
+
+/** Size at which the application icon is checked. */
+const int APP_SIZE = 32;
 }
 
 static const char* XPM_FUNC[] = {
@@ -290,6 +294,8 @@ void KScopePixmaps::init()
 		return;
 	}
 	
+	checkSvgPlugin();
+	
 	// Create the pixmap array
 	m_pPixArray = new QPixmap * [PIX_ARRAY_SIZE];
 
@@ -321,11 +327,11 @@ const QPixmap& KScopePixmaps::getPixmap(PixName name) const
 }
 
 /**
- * Loads a pixmap: one of KScope's own pictures, or an icon of the theme.
- * @param	name	The pixmap's identifier
- * @return	The requested pixmap (null if it cannot be found)
+ * Finds an icon: one of KScope's own pictures, or an icon of the theme.
+ * @param	name	The icon's identifier
+ * @return	The requested icon; nothing is drawn if it cannot be found
  */
-QPixmap KScopePixmaps::getPixmap(LoadPixName name)
+QIcon KScopePixmaps::getIcon(LoadPixName name) const
 {
 	switch (name) {
 	case TabUnlocked:
@@ -334,7 +340,7 @@ QPixmap KScopePixmaps::getPixmap(LoadPixName name)
 	case TabLocked:
 		return load(QStringLiteral("query_locked"), SMALL_SIZE);
 
-	case TabBookmark:
+	case Bookmarks:
 		return load(QStringLiteral("bookmark"), SMALL_SIZE);
 
 	case TabRW:
@@ -380,7 +386,7 @@ QPixmap KScopePixmaps::getPixmap(LoadPixName name)
 		return load(QStringLiteral("call_graph"), TOOLBAR_SIZE);
 	}
 
-	return QPixmap();
+	return QIcon();
 }
 
 /**
@@ -389,46 +395,55 @@ QPixmap KScopePixmaps::getPixmap(LoadPixName name)
  */
 QIcon KScopePixmaps::getAppIcon()
 {
-	QIcon icon;
+	return load(QStringLiteral("sc-apps-kscope"), APP_SIZE);
+}
+
+/**
+ * Finds an icon by name.
+ * KScope's own pictures are embedded as Qt resources (:/kscope/pics/); any
+ * other name is looked up in the icon theme.
+ * @param	sName	The name of the picture or theme icon
+ * @param	nSize	A usual size of the icon, at which it is checked
+ * @return	The icon; nothing is drawn if neither source has it
+ */
+QIcon KScopePixmaps::load(const QString& sName, int nSize)
+{
+	const QString sPath = QStringLiteral(":/kscope/pics/") + sName +
+		QStringLiteral(".svg");
+	const bool bEmbedded = QFile::exists(sPath);
+	const QIcon icon = bEmbedded ? QIcon(sPath) : QIcon::fromTheme(sName);
 	
-	for (int nSize : {16, 32}) {
-		const QPixmap pix(QStringLiteral(":/kscope/pics/%1-apps-kscope.png")
-			.arg(nSize));
-		if (pix.isNull())
-			qCWarning(lcPixmaps) << "application icon not found, size" << nSize;
-		else
-			icon.addPixmap(pix);
+	// An icon that cannot be drawn is not always a null icon
+	if (icon.pixmap(nSize).isNull()) {
+		qCWarning(lcPixmaps) << "icon not found:" << sName;
+	}
+	else {
+		qCDebug(lcPixmaps) << "icon loaded:" << sName <<
+			(bEmbedded ? "embedded" : "from the theme") << "size" << nSize;
 	}
 	
-	qCDebug(lcPixmaps) << "application icon sizes:" << icon.availableSizes();
 	return icon;
 }
 
 /**
- * Loads a pixmap by name.
- * KScope's own pictures are embedded as Qt resources (:/kscope/pics/); any
- * other name is looked up in the icon theme.
- * @param	sName	The picture or theme icon name
- * @param	nSize	The size to use for a theme icon
- * @return	The pixmap, or a null pixmap if neither source has it
+ * Warns once if Qt cannot read SVG files: without the plugin, KScope runs, but
+ * its own pictures are missing.
  */
-QPixmap KScopePixmaps::load(const QString& sName, int nSize) const
+void KScopePixmaps::checkSvgPlugin()
 {
-	QString sPath = QStringLiteral(":/kscope/pics/") + sName +
-		QStringLiteral(".png");
-	QPixmap pix;
+	static bool bChecked = false;
 	
-	if (QFile::exists(sPath))
-		pix = QPixmap(sPath);
-	else
-		pix = QIcon::fromTheme(sName).pixmap(nSize);
+	if (bChecked)
+		return;
 	
-	if (pix.isNull())
-		qCWarning(lcPixmaps) << "icon not found:" << sName;
-	else
-		qCDebug(lcPixmaps) << "icon loaded:" << sName << pix.size();
+	bChecked = true;
+	if (QImageReader::supportedImageFormats().contains("svg")) {
+		qCDebug(lcPixmaps) << "Qt reads SVG files";
+		return;
+	}
 	
-	return pix;
+	qCWarning(lcPixmaps) << "the SVG plugin of Qt is missing: KScope's own "
+		"pictures cannot be shown";
 }
 
 /**

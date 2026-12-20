@@ -38,6 +38,7 @@
 #include <KXMLGUIFactory>
 #include "app/kscopeactions.h"
 #include "app/kscope.h"
+#include "app/kscopepixmaps.h"
 #include "config/kscopeconfig.h"
 #include "editor/editortabs.h"
 #include "project/filelist.h"
@@ -268,7 +269,8 @@ void KScopeActions::init()
 
 	pAction = addAction(i18n("&Global Bookmarks"),
 		i18n("Show the bookmarks of all open files"),
-		"bookmarks", "Ctrl+Shift+G", "go_bookmarks", Group::None);
+		nullptr, "Ctrl+Shift+G", "go_bookmarks", Group::None);
+	pAction->setIcon(GET_ICON(Bookmarks));
 	connect(pAction, &QAction::triggered, m_pWindow, &KScope::slotShowBookmarks);
 
 	m_pToggleTagListAction = addAction(i18n("Toggle Tag List"),
