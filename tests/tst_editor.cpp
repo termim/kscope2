@@ -287,6 +287,15 @@ void TestEditor::managerAddRemove()
 	mgr.remove(pDoc1);
 	QVERIFY(pFirst.isNull());
 	mgr.remove(nullptr);
+
+	// Documents that are still open are deleted with the manager
+	QPointer<KTextEditor::Document> pOpen;
+	{
+		EditorManager mgrShort;
+		pOpen = mgrShort.add();
+		QVERIFY(!pOpen.isNull());
+	}
+	QVERIFY(pOpen.isNull());
 }
 
 void TestEditor::managerWarnFlag()

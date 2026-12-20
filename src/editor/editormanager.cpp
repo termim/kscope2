@@ -73,6 +73,12 @@ KTextEditor::Document* EditorManager::add()
 		return nullptr;
 	}
 
+	// Older versions of KTextEditor ignore the parent given to createDocument()
+	if (pDoc->parent() != this) {
+		qCDebug(lcEditorManager) << "document without parent, set to the manager";
+		pDoc->setParent(this);
+	}
+
 	pDoc->setModifiedOnDiskWarning(warnModifiedOnDisk());
 	m_listDocs.append(pDoc);
 	qCDebug(lcEditorManager) << "document created; open documents:"
