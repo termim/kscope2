@@ -41,8 +41,13 @@ kscope/
 ├── tests/                # Qt Tests (tst_*.cpp) and check scripts (check-*)
 │   ├── fixtures/         # Project and settings files, saved pages, fake tools
 │   └── tooldata/         # Sample C project, sources with classes, recorded output
-├── tools/i18n/           # Message extraction (messages.sh, extract_ui_rc.py,
-│                         #   desktop_i18n.py)
+├── tools/
+│   ├── i18n/             # Message extraction (messages.sh, extract_ui_rc.py,
+│   │                     #   desktop_i18n.py)
+│   ├── ci/               # Scripts of the CI: build, test, package, check the package
+│   └── release/          # release.py: checks the version, prints the release notes
+├── cmake/                # Packages with CPack (Packaging.cmake)
+├── .github/workflows/    # CI and release on GitHub
 ├── po/                   # gettext catalogues (kscope.pot, zh_CN, ru)
 ├── templates/            # File header templates (cpp, h) for new sources
 ├── libgraph/             # Empty placeholder directory
@@ -97,30 +102,32 @@ kscope/
 | src/app/loaderrordlg.h/.cpp        | Lists saved pages that cannot be loaded and deletes their files             |
 | src/project/imagefile.h/.cpp       | Tells whether a file is an image, is text or can be shown                   |
 | src/CMakeLists.txt                 | Module source lists, `kscope_core`, `kscope`, install rules                 |
+| cmake/Packaging.cmake              | deb and rpm packages: names, dependencies, release suffix                   |
+| tools/ci/run-local.sh              | Runs the CI in Docker                                                       |
 | tests/CMakeLists.txt               | Registration of all tests                                                   |
 
 ## Documentation
 
-| Document                   | Path                  | Description                                   |
-|----------------------------|-----------------------|-----------------------------------------------|
-| README                     | README.md             | What KScope is, screenshots, build, homepage  |
-| INSTALL                    | INSTALL               | Configure, build, test and install commands   |
-| Index                      | docs/README.md        | Index of the developer documentation          |
-| Building and testing       | docs/building.md      | Build, options, dependencies, tests           |
-| File formats and tools     | docs/formats.md       | Files, tool command lines and output          |
-| Tool front-ends            | docs/front-ends.md    | Checking, running and parsing the tools       |
-| Projects and scanning      | docs/project.md       | Project classes, source tree scanner          |
-| Forms and dialogs          | docs/forms.md         | Designer forms, dialog pattern, fields        |
-| Lists and query pages      | docs/item-views.md    | Query views, file and tag lists               |
-| Call trees and graphs      | docs/call-graph.md    | Graph view, saved call trees                  |
-| Editor                     | docs/editor.md        | KTextEditor, tabs, completion, bookmarks      |
-| Configuration              | docs/configuration.md | Settings, their flow, preferences             |
-| Main window                | docs/main-window.md   | Window, actions, saved state, start-up        |
-| Translations and packaging | docs/packaging.md     | Catalogues, handbook, installed files         |
-| Translations               | docs/translations.md  | Adding and updating languages                 |
-| ChangeLog                  | ChangeLog             | Release notes                                 |
-| TODO                       | TODO                  | Planned features list                         |
-| Handbook                   | doc/en/index.md       | Markdown user manual                          |
+| Document                   | Path                  | Description                                         |
+|----------------------------|-----------------------|-----------------------------------------------------|
+| README                     | README.md             | What KScope is, screenshots, build, homepage        |
+| INSTALL                    | INSTALL               | Configure, build, test and install commands         |
+| Index                      | docs/README.md        | Index of the developer documentation                |
+| Building and testing       | docs/building.md      | Build, options, dependencies, tests                 |
+| File formats and tools     | docs/formats.md       | Files, tool command lines and output                |
+| Tool front-ends            | docs/front-ends.md    | Checking, running and parsing the tools             |
+| Projects and scanning      | docs/project.md       | Project classes, source tree scanner                |
+| Forms and dialogs          | docs/forms.md         | Designer forms, dialog pattern, fields              |
+| Lists and query pages      | docs/item-views.md    | Query views, file and tag lists                     |
+| Call trees and graphs      | docs/call-graph.md    | Graph view, saved call trees                        |
+| Editor                     | docs/editor.md        | KTextEditor, tabs, completion, bookmarks            |
+| Configuration              | docs/configuration.md | Settings, their flow, preferences                   |
+| Main window                | docs/main-window.md   | Window, actions, saved state, start-up              |
+| Translations and packaging | docs/packaging.md     | Catalogues, installed files, packages, CI, releases |
+| Translations               | docs/translations.md  | Adding and updating languages                       |
+| ChangeLog                  | ChangeLog             | Release notes                                       |
+| TODO                       | TODO                  | Planned features list                               |
+| Handbook                   | doc/en/index.md       | Markdown user manual                                |
 
 ## AI Context Files
 

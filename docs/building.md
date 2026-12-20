@@ -6,13 +6,25 @@ KScope builds with CMake and KDE's Extra CMake Modules (ECM).
 
 | Tool / library                                   | Required | Tested with                            | Used for                                |
 |--------------------------------------------------|----------|----------------------------------------|-----------------------------------------|
-| CMake                                            | 3.16     | 3.31.1                                 |                                         |
-| C++ compiler                                     | C++17    | GCC 14.3                               |                                         |
-| Qt 6 (Core, Widgets, Test)                       | 6.6      | 6.12.1                                 |                                         |
-| ECM (extra-cmake-modules)                        | 6.0      | 6.33.0                                 | Finding KF6, install directories, icons |
-| KF6 TextEditor, Config, I18n, XmlGui, CoreAddons | 6        | 6.33.0                                 | See [dependencies](#dependencies)       |
+| CMake                                            | 3.16     | 3.31 to 4.3                            |                                         |
+| C++ compiler                                     | C++17    | GCC 14 to 16                           |                                         |
+| Qt 6 (Core, Widgets, Test)                       | 6.6      | 6.8 to 6.12                            |                                         |
+| ECM (extra-cmake-modules)                        | 6.0      | 6.13 to 6.33                           | Finding KF6, install directories, icons |
+| KF6 TextEditor, Config, I18n, XmlGui, CoreAddons | 6        | 6.13 to 6.33                           | See [dependencies](#dependencies)       |
 | Python 3                                         | 3        |                                        | Tests only                              |
 | cscope, ctags, dot, make, cc                     |          | see `tests/tooldata/fixtures/VERSIONS` | Running KScope, tests                   |
+
+The [CI](packaging.md#continuous-integration) builds and tests KScope on these systems:
+
+| System             | Qt     | KF6  | CMake | GCC  |
+|--------------------|--------|------|-------|------|
+| Debian 13          | 6.8.2  | 6.13 | 3.31  | 14.2 |
+| Ubuntu 26.04       | 6.10.2 | 6.24 | 4.2   | 15.2 |
+| Fedora 45          | 6.12.1 | 6.33 | 4.3   | 16.2 |
+| openSUSE Leap 16.0 | 6.9.1  | 6.16 | 3.31  | 15.3 |
+
+`tools/ci/install-deps.sh` has the names of the required packages for each of them.
+`tools/ci/run-local.sh` builds and tests on all four with Docker.
 
 ## Configure, build, test
 
@@ -36,7 +48,8 @@ With `-DKSCOPE_BUILD_APP=OFF` the executable can still be built with
 see the number of sources per module.
 
 `cmake --install build` installs the files listed in
-[Translations and packaging](packaging.md#installed-files).
+[Translations and packaging](packaging.md#installed-files). `cpack` makes a
+[package](packaging.md#packages).
 
 ## How the build is organised
 
@@ -94,9 +107,9 @@ need `/bin/sh`.
 ## Version number
 
 The version is set in one place, `project()` in `CMakeLists.txt`. After changing it, run
-`tools/i18n/messages.sh extract merge` and add a `<release>` entry with a date to
-`src/io.github.termim.kscope2.metainfo.xml`. The tests `i18n-catalog` and `appstream`
-check both files.
+`tools/i18n/messages.sh extract merge`, and write the version into `ChangeLog`, `NEWS` and
+the metainfo file. The tests `i18n-catalog`, `appstream` and `release` check these files.
+See [Making a release](packaging.md#making-a-release).
 
 ## Tests
 
@@ -136,6 +149,7 @@ The tests are Qt Tests and scripts in `tests/`. Those that show widgets run on Q
 | `appstream`      | `packaging` | `appstreamcli` accepts the metainfo file                                                |
 | `handbook-links` | `packaging` | Links, anchors and pictures of the handbook                                             |
 | `readme-links`   | `packaging` | Links and screenshots of `README.md`                                                    |
+| `release`        | `packaging` | The release tool; the version and date are the same in all files                        |
 | `install-layout` | `packaging` | Exactly the expected files are installed                                                |
 
 A test is reported as skipped when a tool that it needs is missing. Run a group with

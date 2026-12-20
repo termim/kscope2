@@ -25,6 +25,12 @@ The call graph of a function, laid out by Graphviz:
 - To run: cscope, ctags (Universal Ctags; Exuberant Ctags works without the queries about
   classes), dot (Graphviz), make
 
+## Packages
+
+The [releases page](https://github.com/termim/kscope2/releases) has packages for Debian
+13, Ubuntu 26.04, Fedora 45 and openSUSE Leap 16.0. Each is meant for the version of the
+distribution in its name.
+
 ## Build and install
 
     cmake -S . -B build -DCMAKE_BUILD_TYPE=Release

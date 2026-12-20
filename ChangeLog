@@ -3,6 +3,7 @@
 * New: KScope runs on Qt 6 and KDE Frameworks 6, with the KTextEditor component as its
   editor. The versions for KDE 3 end with 1.6.2
 * New: The program is built with CMake instead of the autotools (see INSTALL)
+* New: Packages for Debian 13, Ubuntu 26.04, Fedora 45 and openSUSE Leap 16.0
 * New: Projects of KScope 1.6 open with their open files and bookmarks. Locked queries,
   history pages and call trees are saved in a new format (JSON), and those of KScope 1.6
   are not restored. A message names their files and can delete them; otherwise they stay

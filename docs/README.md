@@ -15,5 +15,5 @@ These pages describe how KScope is built and how its parts work. The user handbo
 | [Editor](editor.md)                         | KTextEditor documents, tabs, completion, bookmarks                     |
 | [Configuration](configuration.md)           | `kscoperc`, value rules, the preferences dialogue                      |
 | [Main window](main-window.md)               | Window, actions, saved state, start-up                                 |
-| [Translations and packaging](packaging.md)  | Catalogues, handbook, desktop files, installed files                   |
+| [Translations and packaging](packaging.md)  | Catalogues, handbook, installed files, packages, CI, releases          |
 | [Translations](translations.md)             | Adding and updating languages                                          |

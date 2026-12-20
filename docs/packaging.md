@@ -77,7 +77,86 @@ complete in spite of this message.
 At run time KScope needs cscope. ctags is needed for the tag list, dot for call graphs and
 make for Project > Make. Images are read by the image plugins of Qt: SVG files need the
 SVG plugin, and further plugins add further formats. Without a plugin, the files open in
-the editor.
+the editor. The icons of menus and toolbars come from the icon theme; without a theme
+such as Breeze, some buttons have no icon.
+
+## Packages
+
+`cpack`, run in the build directory, makes a package for the system that it runs on.
+`cmake/Packaging.cmake` reads `/etc/os-release` and presets the kind of package and the
+release suffix. On other systems nothing is preset: `cpack -G DEB` or `cpack -G RPM`
+chooses.
+
+| System             | Package                                   |
+|--------------------|-------------------------------------------|
+| Debian 13          | `kscope_<version>-1deb13_amd64.deb`       |
+| Ubuntu 26.04       | `kscope_<version>-1ubuntu26.04_amd64.deb` |
+| Fedora 45          | `kscope-<version>-1.fc45.x86_64.rpm`      |
+| openSUSE Leap 16.0 | `kscope-<version>-1.lp160.x86_64.rpm`     |
+
+A package is meant for the version of the distribution in its name. Another version can
+have other versions of the libraries, and the package may then not install.
+
+- The libraries that the program needs are found by `dpkg-shlibdeps` and `rpmbuild`.
+  cscope is required. Ctags, Graphviz, make, the Breeze icons and the SVG plugin of Qt are
+  recommended. On openSUSE, zypper installs recommended packages only with
+  `--recommends`.
+- On Leap the package recommends `universal-ctags` or `ctags`. These two cannot be
+  installed together, and other packages, such as `gdb`, bring in `ctags`. It serves the
+  tag lists, but the queries about classes need `universal-ctags`: remove `ctags` and
+  install `universal-ctags` instead.
+- The deb has the file `LICENSE` a second time as `copyright`, where Debian expects it
+  (`cmake/DebianCopyright.cmake`).
+- The packages are not signed.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on GitHub for every push to a branch and every pull
+request. For each of the four systems, one job builds, tests and packages KScope in the
+image of the distribution. A second job installs the package in a fresh image, checks it
+and removes it again. The steps are scripts in `tools/ci/`:
+
+| Script             | What it does                                                                  |
+|--------------------|-------------------------------------------------------------------------------|
+| `install-deps.sh`  | Installs the packages for building and testing                                |
+| `build.sh`         | Builds, tests and packages a copy of the sources; a skipped test is a failure |
+| `check-package.sh` | Installs a package, checks it, starts the program, removes the package        |
+| `run-local.sh`     | Runs all of this in Docker, for the images given or all four                  |
+| `common.sh`        | Functions of the other scripts: the system, downloads with a time limit       |
+
+Run `tools/ci/run-local.sh` before a push to find failures early. The results are in
+`build/ci/<image>/`. `KSCOPE_CI_JOBS` limits the number of compilers, and
+`KSCOPE_CI_DOCKER_ARGS` passes further arguments to `docker run`:
+
+```sh
+KSCOPE_CI_JOBS=3 KSCOPE_CI_DOCKER_ARGS="--memory 3g" tools/ci/run-local.sh debian:13
+```
+
+The tests run one at a time. If a test may be skipped on purpose, add it with the reason
+to `KNOWN_SKIPS` in `build.sh`.
+
+To support another version of a distribution, change the image in `ci.yml`, in
+`run-local.sh` and in the tables above and in [Building and testing](building.md).
+
+## Making a release
+
+Pushing a version tag publishes the release at once, so do all other steps first:
+
+1. Set the version in `project()` in `CMakeLists.txt`.
+2. Write the version and the date into the first section of `ChangeLog`, the title of
+   `NEWS`, and a new `<release>` in `src/io.github.termim.kscope2.metainfo.xml`. While
+   the date is not known, `ChangeLog` and `NEWS` can have `(?)`.
+3. Run `tools/i18n/messages.sh extract merge`, as the catalogues name the version.
+4. Build and run all tests. `tools/release/release.py check v<version>` also checks that
+   no date is open.
+5. Commit, push the branch, and wait until the CI passes.
+6. Create the tag `v<version>`, such as `v2.0.0`, on this commit, and push the tag.
+
+`.github/workflows/release.yml` then checks the version in all files again, runs the CI,
+and publishes the release on GitHub: the sources as `kscope-<version>.tar.gz`, the four
+packages, and `SHA256SUMS`. The text of the release is the section of `ChangeLog`, as
+`tools/release/release.py notes <version>` prints it. If a step fails, nothing is
+published.
 
 ## Tests
 
@@ -91,6 +170,7 @@ the editor.
 | `handbook-links` | Links, anchors and pictures of the handbook                                       |
 | `readme-links`   | Links and screenshots of `README.md`                                              |
 | `install-layout` | The installed files are those listed above                                        |
+| `release`        | `release.py`; the version and date are the same in all files                      |
 
 All tests run with `LANGUAGE=en_US`, so that an installed catalogue does not translate the
 strings that they compare.
