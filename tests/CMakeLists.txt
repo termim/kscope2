@@ -216,6 +216,18 @@ set_tests_properties(calltree PROPERTIES
     LABELS unit
     ENVIRONMENT "${_test_env};QT_QPA_PLATFORM=offscreen")
 
+# The window with the hierarchy of a class, on recorded class data
+add_executable(tst_classtree tst_classtree.cpp)
+set_target_properties(tst_classtree PROPERTIES AUTOMOC ON)
+target_include_directories(tst_classtree PRIVATE ${PROJECT_SOURCE_DIR}/src)
+target_link_libraries(tst_classtree PRIVATE kscope_core Qt6::Test)
+target_compile_definitions(tst_classtree PRIVATE
+    KSCOPE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+add_test(NAME classtree COMMAND tst_classtree)
+set_tests_properties(classtree PROPERTIES
+    LABELS unit
+    ENVIRONMENT "${_test_env};QT_QPA_PLATFORM=offscreen")
+
 # Editor integration: a real KTextEditor 6 document on the offscreen platform
 add_executable(tst_editor tst_editor.cpp)
 set_target_properties(tst_editor PROPERTIES AUTOMOC ON)

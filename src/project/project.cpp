@@ -266,6 +266,7 @@ void Project::loadSession(Session& sess)
 	// Read the lists of locked query files and call-tree/graph files
 	sess.slQueryFiles = readSessionList(grp, "QueryFiles");
 	sess.slCallTreeFiles = readSessionList(grp, "CallTreeFiles");
+	sess.slClassTreeFiles = readSessionList(grp, "ClassTreeFiles");
 	
 	// Read the list of bookmarks
 	flListFromStringList(sess.fllBookmarks,
@@ -278,7 +279,8 @@ void Project::loadSession(Session& sess)
 	qCDebug(lcProject) << "session loaded: open files" << sess.fllOpenFiles.count()
 		<< "bookmarks" << sess.fllBookmarks.count() << "query files"
 		<< sess.slQueryFiles.count() << "call-tree files"
-		<< sess.slCallTreeFiles.count();
+		<< sess.slCallTreeFiles.count() << "class-tree files"
+		<< sess.slClassTreeFiles.count();
 	
 	// Cache make values
 	m_sMakeCmd = sess.sMakeCmd;
@@ -305,6 +307,12 @@ void Project::storeSession(const Session& sess)
 	grp.writeEntry("QueryFiles", sess.slQueryFiles);
 	grp.writeEntry("CallTreeFiles", sess.slCallTreeFiles);
 	
+	// Projects without class trees keep the file of older versions
+	if (sess.slClassTreeFiles.isEmpty())
+		grp.deleteEntry("ClassTreeFiles");
+	else
+		grp.writeEntry("ClassTreeFiles", sess.slClassTreeFiles);
+	
 	// Write the list of bookmarks
 	stringListFromFlList(slEntry, sess.fllBookmarks);
 	grp.writeEntry("Bookmarks", slEntry);
@@ -320,7 +328,8 @@ void Project::storeSession(const Session& sess)
 	qCDebug(lcProject) << "session stored: open files" << sess.fllOpenFiles.count()
 		<< "bookmarks" << sess.fllBookmarks.count() << "query files"
 		<< sess.slQueryFiles.count() << "call-tree files"
-		<< sess.slCallTreeFiles.count();
+		<< sess.slCallTreeFiles.count() << "class-tree files"
+		<< sess.slClassTreeFiles.count();
 }
 
 /**

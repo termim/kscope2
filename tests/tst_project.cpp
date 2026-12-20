@@ -317,6 +317,7 @@ void TestProject::sessionRoundTrip()
 		sess.sLastFile = slPaths[1];
 		sess.slQueryFiles = QStringList(QString()) + slNames;
 		sess.slCallTreeFiles = slNames + QStringList(QString());
+		sess.slClassTreeFiles = slNames;
 		proj.storeSession(sess);
 		proj.close();
 	}
@@ -336,6 +337,16 @@ void TestProject::sessionRoundTrip()
 	QCOMPARE(sess.sLastFile, slPaths[1]);
 	QCOMPARE(sess.slQueryFiles, slNames);
 	QCOMPARE(sess.slCallTreeFiles, slNames);
+	QCOMPARE(sess.slClassTreeFiles, slNames);
+
+	// The entry is gone after the last class tree
+	QVERIFY(readFile(tmp.path() + "/p/cscope.proj").contains("ClassTreeFiles"));
+	sess.slClassTreeFiles.clear();
+	proj.storeSession(sess);
+	proj.close();
+	const QString sProj = readFile(tmp.path() + "/p/cscope.proj");
+	QVERIFY(sProj.contains("CallTreeFiles"));
+	QVERIFY(!sProj.contains("ClassTreeFiles"));
 }
 
 void TestProject::versionAtTop()

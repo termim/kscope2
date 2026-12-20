@@ -27,8 +27,6 @@
  ***************************************************************************/
 
 #include <QButtonGroup>
-#include <QCloseEvent>
-#include <QFile>
 #include <QFileDialog>
 #include <QShowEvent>
 #include <QStackedWidget>
@@ -38,9 +36,6 @@
 #include "calltree/graphprefdlg.h"
 #include "calltree/graphwidget.h"
 #include "calltree/treewidget.h"
-#include "frontends/sessionfile.h"
-
-Q_LOGGING_CATEGORY(lcCallTree, "kscope.calltree.dlg", QtInfoMsg)
 
 namespace
 {
@@ -74,11 +69,9 @@ static CallTreeIcons& sharedIcons()
 
 /**
  * Class constructor.
- * The dialogue is a separate window with the usual title bar buttons. It is not
- * deleted when closed: the owner deletes it after the closed() signal.
  * @param	pParent	The parent widget
  */
-CallTreeDlg::CallTreeDlg(QWidget* pParent) : QWidget(pParent, Qt::Window)
+CallTreeDlg::CallTreeDlg(QWidget* pParent) : SavedTreeDlg(pParent)
 {
 	setupUi(this);
 
@@ -131,7 +124,7 @@ CallTreeDlg::CallTreeDlg(QWidget* pParent) : QWidget(pParent, Qt::Window)
 	
 	m_pCallingWidget->setMode(TreeWidget::Calling);
 	
-	// Get the default view (load() may override it)
+	// Get the default view (readContents() may override it)
 	m_nDefView = defaultView();
 }
 
@@ -212,43 +205,20 @@ void CallTreeDlg::showEvent(QShowEvent* pEvent)
 }
 
 /**
- * Informs the call tree manager that this object should be removed from the
- * list of call tree dialogues.
- * The close event is received when the dialogue is explicitly closed by the
- * user. This dialogue will not appear when the project is reopened, and it
- * is therefore safe to delete the graph file at this point.
- * @param	pEvent	Information on the closing event 
+ * @return	The format of the files that hold call trees
  */
-void CallTreeDlg::closeEvent(QCloseEvent* pEvent)
+QString CallTreeDlg::fileFormat() const
 {
-	if (!m_sFilePath.isEmpty()) {
-		qCDebug(lcCallTree) << "removing" << m_sFilePath;
-		QFile::remove(m_sFilePath);
-	}
-		
-	emit closed(this);
-	QWidget::closeEvent(pEvent);
+	return FILE_FORMAT;
 }
 
 /**
- * Restores a call tree from the given call tree file.
- * The file is kept until the user closes the dialogue.
- * @param	sProjPath	The full path of the project directory
- * @param	sFileName	The name of the call tree file to load
- * @return	true if successful, false otherwise
+ * Restores a call tree from the contents of its file.
+ * @param	obj	The contents
+ * @return	true if successful, false if they are bad
  */
-bool CallTreeDlg::load(const QString& sProjPath, const QString& sFileName)
+bool CallTreeDlg::readContents(const QJsonObject& obj)
 {
-	QJsonObject obj;
-	
-	// The name comes from the project file
-	if (!SessionFile::isValidName(sFileName))
-		return false;
-	
-	const QString sPath = sProjPath + "/" + sFileName;
-	if (!SessionFile::read(sPath, FILE_FORMAT, obj))
-		return false;
-	
 	// Read the call trees and the graph. A missing one is empty
 	const QJsonValue valCalled = obj.value(CALLED_KEY);
 	const QJsonValue valCalling = obj.value(CALLING_KEY);
@@ -259,7 +229,6 @@ bool CallTreeDlg::load(const QString& sProjPath, const QString& sFileName)
 		!m_pCalledWidget->fromJson(valCalled.toArray()) ||
 		!m_pCallingWidget->fromJson(valCalling.toArray()) ||
 		!m_pGraphWidget->fromJson(valGraph.toObject())) {
-		qCWarning(lcCallTree) << "load: bad contents in" << sPath;
 		return false;
 	}
 	
@@ -268,11 +237,7 @@ bool CallTreeDlg::load(const QString& sProjPath, const QString& sFileName)
 	if (nView >= 0 && nView <= 2)
 		m_nDefView = nView;
 	
-	// Store the file name
-	m_sFileName = sFileName;
-	m_sFilePath = sPath;
-	
-	qCDebug(lcCallTree) << "loaded" << sPath << "view" << m_nDefView
+	qCDebug(lcCallTree) << "call tree read, view" << m_nDefView
 		<< "nodes" << m_pGraphWidget->getNodes().size();
 	
 	// Draw the graph
@@ -281,25 +246,12 @@ bool CallTreeDlg::load(const QString& sProjPath, const QString& sFileName)
 }
 
 /**
- * Writes the contents of the call tree dialog to a call tree file.
- * This method is called for call trees before the owner project is
- * closed. A call tree that has a file uses it again. If writing fails, the
- * previous contents of the file are kept.
- * @param	sProjPath	The full path of the project directory
- * @return	true if successful, false otherwise
+ * @return	The contents of the call tree, for its file
  */
-bool CallTreeDlg::store(const QString& sProjPath)
+QJsonObject CallTreeDlg::contents() const
 {
-	QString sFileName;
 	QJsonObject obj;
 	int nView;
-	
-	// Get the file name to use
-	sFileName = m_sFileName;
-	if (sFileName.isEmpty())
-		sFileName = SessionFile::freeName(sProjPath, m_sRoot);
-	else
-		qCDebug(lcCallTree) << "file name used again:" << sFileName;
 	
 	// A dialogue that was never shown has no checked view button: store the
 	// view it would show
@@ -312,15 +264,7 @@ bool CallTreeDlg::store(const QString& sProjPath)
 	obj[CALLED_KEY] = m_pCalledWidget->toJson();
 	obj[CALLING_KEY] = m_pCallingWidget->toJson();
 	obj[GRAPH_KEY] = m_pGraphWidget->toJson();
-	
-	const QString sPath = sProjPath + "/" + sFileName;
-	if (!SessionFile::write(sPath, FILE_FORMAT, obj))
-		return false;
-	
-	m_sFileName = sFileName;
-	m_sFilePath = sPath;
-	qCDebug(lcCallTree) << "stored" << sPath;
-	return true;
+	return obj;
 }
 
 /**

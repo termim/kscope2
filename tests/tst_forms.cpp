@@ -45,6 +45,7 @@
 #include "query/symboldlg.h"
 
 #include "ui_autocompletionlayout.h"
+#include "ui_classtreelayout.h"
 #include "ui_cscopemsglayout.h"
 #include "ui_filequestionlayout.h"
 #include "ui_graphpreflayout.h"
@@ -181,6 +182,11 @@ void TestForms::setupAll_data()
 	QTest::newRow("autocompletion")
 		<< form<QDialog, Ui::AutoCompletionLayout>() << "AutoCompletionLayout"
 		<< QStringList({"m_pMinCharsSpin:QSpinBox", "m_pOKButton:QPushButton"});
+	QTest::newRow("classtree")
+		<< form<QWidget, Ui::ClassTreeLayout>() << "ClassTreeLayout"
+		<< QStringList({"m_pChildrenButton:QToolButton",
+			"m_pParentsButton:QToolButton", "m_pChildrenWidget:TreeWidget",
+			"m_pParentsWidget:TreeWidget"});
 	QTest::newRow("cscopemsg")
 		<< form<QDialog, Ui::CscopeMsgLayout>() << "CscopeMsgLayout"
 		<< QStringList({"m_pMsgText:QPlainTextEdit",
@@ -298,7 +304,7 @@ void TestForms::symbolTypes()
 		CscopeTool::Called, CscopeTool::Calling, CscopeTool::Text,
 		CscopeTool::Pattern, CscopeTool::FileName, CscopeTool::Including,
 		CscopeTool::None, ClassQuery::Members, ClassQuery::Owner,
-		ClassQuery::Parents, ClassQuery::Children };
+		ClassQuery::Parents, ClassQuery::Children, CscopeTool::None };
 	SymbolDlg dlg;
 
 	dlg.setSymbol(QStringLiteral("foo"));

@@ -28,6 +28,7 @@
 
 #include <utility>
 #include "calltree/treewidget.h"
+#include "frontends/classquery.h"
 #include "query/queryviewdriver.h"
 
 Q_LOGGING_CATEGORY(lcTreeWidget, "kscope.calltree.tree", QtInfoMsg)
@@ -72,14 +73,29 @@ TreeWidget::~TreeWidget()
  */
 void TreeWidget::setMode(Mode mode)
 {
-	m_nQueryType = (mode == Called) ? CscopeTool::Called :
-		CscopeTool::Calling;
-	qCDebug(lcTreeWidget) << "mode" << (mode == Called ? "called" : "calling");
+	switch (mode) {
+	case Called:
+		m_nQueryType = CscopeTool::Called;
+		break;
+	case Calling:
+		m_nQueryType = CscopeTool::Calling;
+		break;
+	case Parents:
+		m_nQueryType = ClassQuery::Parents;
+		break;
+	case Children:
+		m_nQueryType = ClassQuery::Children;
+		break;
+	}
+
+	// A loaded tree may never be queried
+	setNameKind(nameKind(m_nQueryType));
+	qCDebug(lcTreeWidget) << "mode" << mode << "query type" << m_nQueryType;
 }
 
 /**
  * Sets a new root item for the tree.
- * @param	sFunc	The name of the function to serve as root
+ * @param	sFunc	The name of the function or class to serve as root
  */
 void TreeWidget::setRoot(const QString& sFunc)
 {
@@ -195,7 +211,7 @@ bool TreeWidget::fromJson(const QJsonArray& arrItems)
 }
 
 /**
- * Determines whether the calls of an item are known.
+ * Determines whether the children of an item are known.
  * @param	pItem	The item to check
  * @return	true if the item has children, or if it has lost its expand marker
  *			after a query without results
@@ -207,9 +223,30 @@ bool TreeWidget::isQueried(const QTreeWidgetItem* pItem)
 }
 
 /**
+ * Determines what to ask for an item.
+ * The root of a class tree asks with the text of the user. The classes below it
+ * have their full names, and a leading "::" keeps classes with the same last name
+ * apart.
+ * @param	pItem	The item to query
+ * @return	The text of the query
+ */
+QString TreeWidget::queryText(const QTreeWidgetItem* pItem) const
+{
+	const QLatin1String SEP("::");
+	const QString sName = pItem->text(0);
+
+	if (!ClassQuery::isClassType(m_nQueryType) || pItem->parent() == nullptr ||
+		sName.startsWith(SEP)) {
+		return sName;
+	}
+
+	return SEP + sName;
+}
+
+/**
  * Creates a new tree item showing a query result record.
  * The item shows an expand marker until it is queried.
- * @param	sFunc	The name of the function
+ * @param	sFunc	The name of the function or class
  * @param	sFile	The file path
  * @param	sLine	The line number in the above file
  * @param	sText	The line's text
@@ -262,6 +299,8 @@ void TreeWidget::slotQueryItem(QTreeWidgetItem* pItem)
 		return;
 
 	// Run the query
-	qCDebug(lcTreeWidget) << "node queried:" << pItem->text(0);
-	m_pDriver->query(m_nQueryType, pItem->text(0), true, pItem);
+	const QString sText = queryText(pItem);
+	const bool bCase = m_bRootCase || pItem->parent() != nullptr;
+	qCDebug(lcTreeWidget) << "node queried:" << sText << "case" << bCase;
+	m_pDriver->query(m_nQueryType, sText, bCase, pItem);
 }

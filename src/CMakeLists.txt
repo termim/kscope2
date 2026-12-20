@@ -34,8 +34,8 @@ set(kscope_query_SRCS
     historyview.cpp querywidget.cpp queryresultsmenu.cpp queryviewdlg.cpp
     searchresultsdlg.cpp symboldlg.cpp cscopemsgdlg.cpp cscopeprogress.cpp)
 set(kscope_calltree_SRCS
-    calltreemanager.cpp calltreedlg.cpp treewidget.cpp graphwidget.cpp graphnode.cpp
-    graphedge.cpp graphprefdlg.cpp)
+    calltreemanager.cpp savedtreedlg.cpp calltreedlg.cpp classtreedlg.cpp treewidget.cpp
+    graphwidget.cpp graphnode.cpp graphedge.cpp graphprefdlg.cpp)
 set(kscope_editor_SRCS
     editormanager.cpp editortabs.cpp editorpage.cpp ctagslist.cpp symbolcompletion.cpp
     bookmarksdlg.cpp imagepage.cpp editortheme.cpp)
@@ -98,7 +98,7 @@ set(KSCOPE_UI_FORMS
     project/scanprogresslayout.ui project/updatedirlayout.ui
     query/cscopemsglayout.ui query/queryviewlayout.ui query/querywidgetlayout.ui
     query/searchresultslayout.ui query/symbollayout.ui
-    calltree/calltreelayout.ui calltree/graphpreflayout.ui
+    calltree/calltreelayout.ui calltree/classtreelayout.ui calltree/graphpreflayout.ui
     editor/bookmarkslayout.ui
     make/makelayout.ui)
 ki18n_wrap_ui(kscope_UI_HDRS ${KSCOPE_UI_FORMS})

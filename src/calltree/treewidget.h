@@ -37,10 +37,9 @@ class QueryViewDriver;
 Q_DECLARE_LOGGING_CATEGORY(lcTreeWidget)
 
 /**
- * A tree-like widget displaying a hierarchical list of functions.
- * The widget has two modes: called functions and calling functions. Depending
- * on this mode, child items represent functions called by or calling their
- * parent item.
+ * A tree-like widget displaying a hierarchical list of functions or classes.
+ * Depending on its mode, child items represent functions called by or calling
+ * their parent item, or the parents or children of a class.
  * @author Elad Lahav
  */
 class TreeWidget : public QueryView
@@ -54,11 +53,17 @@ public:
 	/**
 	 * The type of tree to display.
 	 */
-	enum Mode { Called, Calling };
+	enum Mode { Called, Calling, Parents, Children };
 	
 	void setMode(Mode);
 	void setRoot(const QString&);
 	void queryRoot();
+
+	/**
+	 * @param	bCase	true if the case matters in the query of the root
+	 */
+	void setRootCase(bool bCase) { m_bRootCase = bCase; }
+
 	QJsonArray toJson() const;
 	bool fromJson(const QJsonArray&);
 	
@@ -67,13 +72,18 @@ public:
 	void queryFinished(uint, QTreeWidgetItem* pParent = nullptr) override;
 	
 private:
-	/** The CscopeTool query type to use (based on the current mode). */
+	/** The query type to use (CscopeTool, ClassQuery), based on the mode. */
 	uint m_nQueryType;
 	
+	/** true if the case matters in the query of the root, which has the text of the
+		user. The other items have names that were found. */
+	bool m_bRootCase = true;
+
 	/** Runs queries and outputs the results as tree items. */
 	QueryViewDriver* m_pDriver;
 	
 	static bool isQueried(const QTreeWidgetItem*);
+	QString queryText(const QTreeWidgetItem*) const;
 
 private slots:
 	void slotQueryItem(QTreeWidgetItem*);

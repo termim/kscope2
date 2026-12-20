@@ -317,7 +317,7 @@ void TestMainWindow::rcActionsResolve()
 }
 
 /**
- * All 52 actions exist under their names.
+ * All 53 actions exist under their names.
  */
 void TestMainWindow::actionsCreated()
 {
@@ -333,14 +333,14 @@ void TestMainWindow::actionsCreated()
 		"cscope_definition", "cscope_called", "cscope_calling", "cscope_text",
 		"cscope_pattern", "cscope_file", "cscope_including", "cscope_quick_def",
 		"cscope_call_tree", "class_members", "class_owner", "class_parents",
-		"class_children", "cscope_rebuild", "go_prev_result",
+		"class_children", "class_tree", "cscope_rebuild", "go_prev_result",
 		"go_next_result", "go_prev_pos", "go_next_pos", "go_history",
 		"go_bookmarks", "view_toggle_tag_list", "view_toggle_filelist_dock",
 		"view_toggle_query_dock", "window_close_all", "window_go_left",
 		"window_go_right", "help_welcome", "query_new", "query_refresh",
 		"query_toggle_locked", "query_close"};
 
-	QCOMPARE(slNames.size(), 52);
+	QCOMPARE(slNames.size(), 53);
 	for (const QString& sName : slNames)
 		QVERIFY2(w->actionCollection()->action(sName) != nullptr, qPrintable(sName));
 
@@ -414,7 +414,7 @@ void TestMainWindow::noShortcuts()
 	QPointer<KScope> w = new KScope();
 
 	for (const char* szName : {"class_members", "class_owner", "class_parents",
-		"class_children", "cscope_rebuild", "project_new", "project_open",
+		"class_children", "class_tree", "cscope_rebuild", "project_new", "project_open",
 		"project_cscope_out", "project_add_rem_files", "project_properties",
 		"project_close", "window_close_all", "query_new", "query_refresh",
 		"query_toggle_locked", "query_close", "help_welcome",
@@ -468,6 +468,7 @@ void TestMainWindow::toolTips_data()
 		{"class_owner", "Find the class that has a member"},
 		{"class_parents", "Find the classes that a class inherits from"},
 		{"class_children", "Find the classes that inherit from a class"},
+		{"class_tree", "Show the children and parents of a class as a tree"},
 		{"cscope_rebuild", "Rebuild the cscope database of the project"},
 		{"go_prev_result", "Go to the previous result of the current query"},
 		{"go_next_result", "Go to the next result of the current query"},
@@ -485,7 +486,7 @@ void TestMainWindow::toolTips_data()
 		{"query_new", "Start a new query on a new page"},
 		{"query_refresh", "Run the query of the current page again"},
 		{"query_close", "Close the current query page"}};
-	QCOMPARE(listRows.size(), 45);
+	QCOMPARE(listRows.size(), 46);
 	for (const auto& row : listRows) {
 		QTest::newRow(row.first) << QString::fromLatin1(row.first)
 			<< QString::fromLatin1(row.second);
@@ -508,7 +509,7 @@ void TestMainWindow::toolTips()
 }
 
 /**
- * The tooltips of all 46 KScope actions are set explicitly and say what the
+ * The tooltips of all 47 KScope actions are set explicitly and say what the
  * action does: not Qt's default from the text, no mnemonic, no final full stop
  * and no shortcut (KXmlGui adds it). The standard actions keep KF6's tooltips.
  */
@@ -524,7 +525,7 @@ void TestMainWindow::toolTipsDescriptive()
 		"cscope_definition", "cscope_called", "cscope_calling", "cscope_text",
 		"cscope_pattern", "cscope_file", "cscope_including", "cscope_quick_def",
 		"cscope_call_tree", "class_members", "class_owner", "class_parents",
-		"class_children", "cscope_rebuild", "go_prev_result",
+		"class_children", "class_tree", "cscope_rebuild", "go_prev_result",
 		"go_next_result", "go_prev_pos", "go_next_pos", "go_history",
 		"go_bookmarks", "view_toggle_tag_list", "view_toggle_filelist_dock",
 		"view_toggle_query_dock", "window_close_all", "window_go_left",
@@ -541,7 +542,7 @@ void TestMainWindow::toolTipsDescriptive()
 		return sPlain;
 	};
 
-	QCOMPARE(slNames.size(), 46);
+	QCOMPARE(slNames.size(), 47);
 	for (const QString& sName : slNames) {
 		const QAction* pAction = w->actionCollection()->action(sName);
 		const QByteArray baName = sName.toLatin1();

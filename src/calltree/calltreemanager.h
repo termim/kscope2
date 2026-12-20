@@ -35,10 +35,13 @@
 #include <QWidget>
 
 class CallTreeDlg;
+class ClassTreeDlg;
+class SavedTreeDlg;
 
 /**
- * Manages all call tree dialogs within the project.
- * Responsible for saving/loading of the call tree dialogs. Requests and
+ * Manages all call tree dialogs and class tree windows within the project.
+ * Responsible for saving/loading of both; each kind has its own list of files.
+ * Requests and
  * settings changes from any dialogue are forwarded through the manager's
  * signals.
  * @author Albert Yosher
@@ -52,14 +55,17 @@ public:
 	~CallTreeManager() override;
 	
 	void saveOpenDialogs(const QString&, QStringList&);
+	void saveClassDialogs(const QString&, QStringList&);
 	QStringList loadOpenDialogs(const QString&, const QStringList&);
+	QStringList loadClassDialogs(const QString&, const QStringList&);
 	CallTreeDlg* addDialog();
+	ClassTreeDlg* addClassDialog();
 	void closeAll();
 	void applyPrefs();
 	
 signals:
 	/**
-	 * Emitted when any call tree dialogue sends a request to view a location
+	 * Emitted when any window sends a request to view a location
 	 * in the source code.
 	 * @param	sPath	The full path of the file to show
 	 * @param	nLine	The line number in this file
@@ -91,12 +97,20 @@ signals:
 	void fontsRequested();
 	 
 private:
-	/** The list of open call tree dialogues. */
+	/** The kinds of windows. */
+	enum Kind { Calls, Classes };
+
+	/** The open windows of both kinds, in the order they were opened. */
 	// owns its items
-	QList<CallTreeDlg*> m_lstDialogs;
+	QList<SavedTreeDlg*> m_lstDialogs;
+
+	static Kind kindOf(const SavedTreeDlg*);
+	void addWindow(SavedTreeDlg*);
+	void saveWindows(Kind, const QString&, QStringList&);
+	QStringList loadWindows(Kind, const QString&, const QStringList&);
 	
 private slots:
-	void slotRemoveDialog(CallTreeDlg*);
+	void slotRemoveDialog(SavedTreeDlg*);
 };
 
 #endif

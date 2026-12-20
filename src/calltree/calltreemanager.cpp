@@ -30,6 +30,7 @@
 #include <QLoggingCategory>
 #include "calltree/calltreemanager.h"
 #include "calltree/calltreedlg.h"
+#include "calltree/classtreedlg.h"
 #include "frontends/sessionfile.h"
 
 Q_LOGGING_CATEGORY(lcCallTreeMgr, "kscope.calltree.manager", QtInfoMsg)
@@ -63,8 +64,125 @@ CallTreeManager::~CallTreeManager()
 void CallTreeManager::saveOpenDialogs(const QString& sProjPath,
 	QStringList& slFiles)
 {
-	// Iterate over the open dialogues
-	for (CallTreeDlg* pDlg : std::as_const(m_lstDialogs)) {
+	saveWindows(Calls, sProjPath, slFiles);
+}
+
+/**
+ * Saves all class trees into the project directory, as saveOpenDialogs() does with
+ * call trees.
+ * @param	sProjPath	The project's directory
+ * @param	slFiles		Holds a list of saved file names, upon return
+ */
+void CallTreeManager::saveClassDialogs(const QString& sProjPath,
+	QStringList& slFiles)
+{
+	saveWindows(Classes, sProjPath, slFiles);
+}
+
+/** 
+ * Loads all call trees according to the list of files 
+ * @param	sProjPath	The project's directory
+ * @param	slFiles		A list of file names to open
+ * @return	The names of files that exist but are damaged or of an older version.
+ *			These files stay on disk
+ */
+QStringList CallTreeManager::loadOpenDialogs(const QString& sProjPath,
+	const QStringList& slFiles)
+{
+	return loadWindows(Calls, sProjPath, slFiles);
+}
+
+/**
+ * Loads all class trees according to the list of files.
+ * @param	sProjPath	The project's directory
+ * @param	slFiles		A list of file names to open
+ * @return	The names of files that exist but cannot be used. They stay on disk
+ */
+QStringList CallTreeManager::loadClassDialogs(const QString& sProjPath,
+	const QStringList& slFiles)
+{
+	return loadWindows(Classes, sProjPath, slFiles);
+}
+
+/** 
+ * Creates a new Call Tree dialogue.
+ * @return	The newly allocated dialogue object
+ */
+CallTreeDlg* CallTreeManager::addDialog() 
+{
+	CallTreeDlg* pDlg;
+	
+	// Create a modeless call tree dialogue
+	pDlg = new CallTreeDlg();
+	addWindow(pDlg);
+	
+	// Forward settings changes and requests
+	connect(pDlg, &CallTreeDlg::defaultViewChanged, this,
+		&CallTreeManager::defaultViewChanged);
+	connect(pDlg, &CallTreeDlg::maxNodeDegreeChanged, this,
+		&CallTreeManager::maxNodeDegreeChanged);
+	connect(pDlg, &CallTreeDlg::orientationChanged, this,
+		&CallTreeManager::orientationChanged);
+	connect(pDlg, &CallTreeDlg::fontsRequested, this,
+		&CallTreeManager::fontsRequested);
+
+	return pDlg;
+}
+
+/**
+ * Creates a new window for the hierarchy of a class.
+ * @return	The newly allocated window
+ */
+ClassTreeDlg* CallTreeManager::addClassDialog()
+{
+	ClassTreeDlg* pDlg = new ClassTreeDlg();
+
+	addWindow(pDlg);
+	return pDlg;
+}
+
+/**
+ * @param	pDlg	A window of the list
+ * @return	Its kind
+ */
+CallTreeManager::Kind CallTreeManager::kindOf(const SavedTreeDlg* pDlg)
+{
+	return qobject_cast<const ClassTreeDlg*>(pDlg) != nullptr ? Classes : Calls;
+}
+
+/**
+ * Adds a new window of either kind to the list.
+ * @param	pDlg	The window
+ */
+void CallTreeManager::addWindow(SavedTreeDlg* pDlg)
+{
+	m_lstDialogs.append(pDlg); 
+	
+	// Open an editor whenever a function or class name is double-clicked
+	connect(pDlg, &SavedTreeDlg::lineRequested, this,
+		&CallTreeManager::lineRequested);
+
+	// Track the closing of the window
+	connect(pDlg, &SavedTreeDlg::closed, this,
+		&CallTreeManager::slotRemoveDialog);
+	
+	qCDebug(lcCallTreeMgr) << "window opened, kind" << kindOf(pDlg)
+		<< "windows:" << m_lstDialogs.size();
+}
+
+/**
+ * Saves all windows of one kind into the project directory.
+ * @param	kind		The kind
+ * @param	sProjPath	The project's directory
+ * @param	slFiles		Holds a list of saved file names, upon return
+ */
+void CallTreeManager::saveWindows(Kind kind, const QString& sProjPath,
+	QStringList& slFiles)
+{
+	for (SavedTreeDlg* pDlg : std::as_const(m_lstDialogs)) {
+		if (kindOf(pDlg) != kind)
+			continue;
+		
 		if (!pDlg->store(sProjPath)) {
 			if (pDlg->getFileName().isEmpty() ||
 				!QFile::exists(sProjPath + "/" + pDlg->getFileName())) {
@@ -78,96 +196,63 @@ void CallTreeManager::saveOpenDialogs(const QString& sProjPath,
 		slFiles += pDlg->getFileName();
 	}
 	
-	qCDebug(lcCallTreeMgr) << "saved" << slFiles.size() << "of"
-		<< m_lstDialogs.size() << "call trees";
+	qCDebug(lcCallTreeMgr) << "saved files:" << slFiles.size() << "kind" << kind;
 }
 
-/** 
- * Loads all call trees according to the list of files 
+/**
+ * Loads all windows of one kind according to a list of files.
+ * @param	kind		The kind
  * @param	sProjPath	The project's directory
  * @param	slFiles		A list of file names to open
- * @return	The names of files that exist but are damaged or of an older version.
- *			These files stay on disk
+ * @return	The names of files that exist but cannot be used
  */
-QStringList CallTreeManager::loadOpenDialogs(const QString& sProjPath,
+QStringList CallTreeManager::loadWindows(Kind kind, const QString& sProjPath,
 	const QStringList& slFiles)
 {
-	QStringList::ConstIterator itr;
 	QStringList slSeen, slUnreadable;
-	CallTreeDlg *pDlg;
+	SavedTreeDlg *pDlg;
 	
-	for (itr = slFiles.begin(); itr != slFiles.end(); ++itr) {
+	for (const QString& sFile : slFiles) {
 		// Two windows cannot share a file
-		if (slSeen.contains(*itr)) {
-			qCWarning(lcCallTreeMgr) << "call tree listed twice:" << *itr;
+		if (slSeen.contains(sFile)) {
+			qCWarning(lcCallTreeMgr) << "call tree listed twice:" << sFile;
 			continue;
 		}
-		slSeen += *itr;
+		slSeen += sFile;
 		
-		// Create a new dialogue for this file
-		pDlg = addDialog();
+		// Create a new window for this file
+		if (kind == Classes)
+			pDlg = addClassDialog();
+		else
+			pDlg = addDialog();
 		
-		// Try to load the graph from the file (the dialogue was never shown,
+		// Try to load the tree from the file (the window was never shown,
 		// so it can be deleted directly)
-		if (!pDlg->load(sProjPath, *itr)) {
-			qCWarning(lcCallTreeMgr) << "dropped call tree" << *itr;
+		if (!pDlg->load(sProjPath, sFile)) {
+			qCWarning(lcCallTreeMgr) << "dropped call tree" << sFile;
 			if (m_lstDialogs.removeOne(pDlg))
 				delete pDlg;
-			if (SessionFile::isUnreadable(sProjPath, *itr))
-				slUnreadable += *itr;
+			if (SessionFile::isUnreadable(sProjPath, sFile))
+				slUnreadable += sFile;
 			continue;
 		}
 		
-		// Show the call tree
+		// Show the tree
 		pDlg->show();
 	}
 	
-	qCDebug(lcCallTreeMgr) << "loaded" << slFiles.size() << "files, unreadable:"
-		<< slUnreadable.size();
+	qCDebug(lcCallTreeMgr) << "loaded" << slFiles.size() << "files of kind" << kind
+		<< "unreadable:" << slUnreadable.size();
 	return slUnreadable;
 }
 
 /** 
- * Creates a new Call Tree dialogue.
- * @return	The newly allocated dialogue object
- */
-CallTreeDlg* CallTreeManager::addDialog() 
-{
-	CallTreeDlg* pDlg;
-	
-	// Create a modeless call tree dialogue
-	pDlg = new CallTreeDlg();
-	m_lstDialogs.append(pDlg); 
-	
-	// Open an editor whenever a function name is double-clicked
-	connect(pDlg, &CallTreeDlg::lineRequested, this,
-		&CallTreeManager::lineRequested);
-	
-	// Forward settings changes and requests
-	connect(pDlg, &CallTreeDlg::defaultViewChanged, this,
-		&CallTreeManager::defaultViewChanged);
-	connect(pDlg, &CallTreeDlg::maxNodeDegreeChanged, this,
-		&CallTreeManager::maxNodeDegreeChanged);
-	connect(pDlg, &CallTreeDlg::orientationChanged, this,
-		&CallTreeManager::orientationChanged);
-	connect(pDlg, &CallTreeDlg::fontsRequested, this,
-		&CallTreeManager::fontsRequested);
-
-	// Track the closing of the call tree dialog
-	connect(pDlg, &CallTreeDlg::closed, this,
-		&CallTreeManager::slotRemoveDialog);
-	
-	qCDebug(lcCallTreeMgr) << "dialogs:" << m_lstDialogs.size();
-	return pDlg;
-}
-
-/** 
- * Closes all Call Tree dialogues.
+ * Closes all windows of both kinds.
  * The dialogues are deleted directly, without a close event.
  */
 void CallTreeManager::closeAll()
 {
-	for (CallTreeDlg* pDlg : std::as_const(m_lstDialogs))
+	for (SavedTreeDlg* pDlg : std::as_const(m_lstDialogs))
 		pDlg->disconnect(this);
 	
 	qDeleteAll(m_lstDialogs);
@@ -175,11 +260,11 @@ void CallTreeManager::closeAll()
 }
 
 /**
- * Applies the shared colours of call graphs to all open dialogues.
+ * Applies changed settings, such as the colours of call graphs, to all windows.
  */
 void CallTreeManager::applyPrefs()
 {
-	for (CallTreeDlg* pDlg : std::as_const(m_lstDialogs))
+	for (SavedTreeDlg* pDlg : std::as_const(m_lstDialogs))
 		pDlg->applyPrefs();
 
 	qCDebug(lcCallTreeMgr) << "colours applied to" << m_lstDialogs.size()
@@ -187,13 +272,13 @@ void CallTreeManager::applyPrefs()
 }
 
 /**
- * Removes a Call Tree dialogue from the list of open Call Trees.
- * This slot is connected to the closed() signal emitted by the dialogue. The
+ * Removes a window of either kind from the list.
+ * This slot is connected to the closed() signal emitted by the window. The
  * dialogue is deleted once control returns to the event loop, since the
  * signal is emitted from its close event.
  * @param	pDlg	The dialogue to remove from the list
  */
-void CallTreeManager::slotRemoveDialog(CallTreeDlg* pDlg) 
+void CallTreeManager::slotRemoveDialog(SavedTreeDlg* pDlg) 
 {
 	// The list owns its items: delete the dialogue once removed
 	if (m_lstDialogs.removeOne(pDlg))

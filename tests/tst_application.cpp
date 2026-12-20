@@ -82,6 +82,7 @@
 #include "app/welcomedlg.h"
 #include "calltree/calltreedlg.h"
 #include "calltree/calltreemanager.h"
+#include "calltree/classtreedlg.h"
 #include "calltree/graphedge.h"
 #include "calltree/graphnode.h"
 #include "calltree/graphprefdlg.h"
@@ -1793,6 +1794,10 @@ private slots:
 	void classDataClosed();
 	void classDataFails();
 	void classDataProperties();
+	void classTree();
+	void classTreeRestored();
+	void classTreeDamaged();
+	void classTreeTheme();
 	void editorMenu();
 	void emptyResults();
 	void resultKeys();
@@ -2328,7 +2333,7 @@ void TestApplication::queryDialog()
 			"Functions called by", "Functions calling", "Find text",
 			"Find EGrep pattern", "Find file", "Files #including",
 			"Call graph for", "Members of class", "Class of member",
-			"Parents of class", "Children of class"}));
+			"Parents of class", "Children of class", "Class hierarchy of"}));
 		QCOMPARE(pDlg->m_pTypeCombo->currentText(),
 			QStringLiteral("Definition of"));
 		QCOMPARE(pDlg->m_pSymbolHC->currentText(), QStringLiteral("log_msg"));
@@ -2417,7 +2422,7 @@ void TestApplication::queryHints()
 		// No hints for files and classes
 		const QStringList slNoHint = {"Find file", "Files #including",
 			"Members of class", "Class of member", "Parents of class",
-			"Children of class"};
+			"Children of class", "Class hierarchy of"};
 		for (int i = 0; i < pDlg->m_pTypeCombo->count(); i++) {
 			pDlg->m_pTypeCombo->setCurrentIndex(i);
 			emit pDlg->m_pTypeCombo->activated(i);
@@ -2962,6 +2967,179 @@ void TestApplication::classDataProperties()
 	box.action("project_properties")->trigger();
 	QTRY_VERIFY_WITH_TIMEOUT(!readFile(sFile).contains(
 		QLatin1String("language:C++\t")), TIMEOUT);
+}
+
+/**
+ * @return	The visible windows with class hierarchies
+ */
+static QList<ClassTreeDlg*> classTrees()
+{
+	QList<ClassTreeDlg*> listDialogs;
+
+	for (QWidget* pWidget : QApplication::topLevelWidgets()) {
+		auto* pDlg = qobject_cast<ClassTreeDlg*>(pWidget);
+		if (pDlg != nullptr && pDlg->isVisible())
+			listDialogs << pDlg;
+	}
+
+	return listDialogs;
+}
+
+/**
+ * Cscope > Classes > Class Hierarchy opens a window, also without Cscope, and a
+ * double click in it goes to the class. Without class data, there is only a message.
+ */
+void TestApplication::classTree()
+{
+	SKIP_WITHOUT_CLASS_DATA();
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.createClasses());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.waitClasses());
+	const int nPages = box.queryTabs()->count();
+	const ToolOff off(BaseTool::Cscope);
+
+	// "class Walker"
+	QVERIFY(box.openAt("zoo.h", 62, 8));
+	onDialog<SymbolDlg>(&context, [](SymbolDlg* pDlg) {
+		QCOMPARE(pDlg->m_pTypeCombo->currentText(),
+			QStringLiteral("Class hierarchy of"));
+		QCOMPARE(pDlg->m_pSymbolHC->currentText(), QStringLiteral("Walker"));
+		QVERIFY(!pDlg->m_pHintButton->isEnabled());
+		pDlg->m_pOKButton->click();
+	});
+	box.action("class_tree")->trigger();
+	QCOMPARE(classTrees().size(), 1);
+	QCOMPARE(box.queryTabs()->count(), nPages);
+	TreeWidget* pTree = classTrees().at(0)->m_pChildrenWidget;
+	QTRY_VERIFY(pTree->isEnabled());
+	QStringList slNames = childTexts(pTree->topLevelItem(0));
+	slNames.sort();
+	QCOMPARE(slNames, (QStringList{"zoo::Dog 68", "zoo::Register 86"}));
+
+	pTree->setCurrentItem(pTree->topLevelItem(0)->child(1));
+	QTest::keyClick(pTree, Qt::Key_Return);
+	QTRY_COMPARE(box.cursor(), QStringLiteral("zoo.h:86:1"));
+
+	// "Case Insensitive" counts for the hierarchy, too
+	classTrees().at(0)->close();
+	QTRY_VERIFY(classTrees().isEmpty());
+	onDialog<SymbolDlg>(&context, [](SymbolDlg* pDlg) {
+		pDlg->m_pSymbolHC->setEditText(QStringLiteral("WALKER"));
+		pDlg->m_pCaseCheck->setChecked(true);
+		pDlg->m_pOKButton->click();
+	});
+	box.action("class_tree")->trigger();
+	QCOMPARE(classTrees().size(), 1);
+	pTree = classTrees().at(0)->m_pChildrenWidget;
+	QTRY_COMPARE(pTree->topLevelItem(0)->childCount(), 2);
+
+	QVERIFY(QFile::remove(ClassIndex::filePath(box.projDir())));
+	ModalRecorder recorder;
+	box.action("class_tree")->trigger();
+	QTRY_COMPARE(recorder.m_slSeen, QStringList{"This project has no class data yet. "
+		"Build it with Cscope > Rebuild database."});
+	QCOMPARE(classTrees().size(), 1);
+}
+
+/**
+ * An open class hierarchy comes back with the project, in a list of its own. After
+ * it was closed, the project file is as it was before.
+ */
+void TestApplication::classTreeRestored()
+{
+	SKIP_WITHOUT_CLASS_DATA();
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.createClasses());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.waitClasses());
+	QVERIFY(box.closeProject());
+	QVERIFY(!box.session().hasKey("ClassTreeFiles"));
+
+	QVERIFY(box.openProject());
+	askQuery(&context, QStringLiteral("zoo::Puppy"));
+	box.action("class_tree")->trigger();
+	QCOMPARE(classTrees().size(), 1);
+	classTrees().at(0)->m_pParentsButton->click();
+	QTRY_VERIFY(classTrees().at(0)->m_pParentsWidget->isEnabled());
+	QVERIFY(box.closeProject());
+	QVERIFY(classTrees().isEmpty());
+	QCOMPARE(box.session().readEntry("ClassTreeFiles", QStringList()),
+		QStringList{"zoo__Puppy1"});
+	QCOMPARE(box.session().readEntry("CallTreeFiles", QStringList()),
+		QStringList());
+
+	QVERIFY(box.openProject());
+	QCOMPARE(classTrees().size(), 1);
+	QPointer<ClassTreeDlg> pDlg = classTrees().at(0);
+	QCOMPARE(pDlg->windowTitle(), QStringLiteral("Parents of zoo::Puppy"));
+	QCOMPARE(childTexts(pDlg->m_pParentsWidget->topLevelItem(0)),
+		QStringList{"zoo::Dog 68"});
+	pDlg->close();
+	QTRY_VERIFY(pDlg.isNull());
+	QVERIFY(!QFile::exists(box.projDir() + QStringLiteral("/zoo__Puppy1")));
+	QVERIFY(box.closeProject());
+	QVERIFY(!box.session().hasKey("ClassTreeFiles"));
+}
+
+/**
+ * A damaged class hierarchy is reported like other saved pages.
+ */
+void TestApplication::classTreeDamaged()
+{
+	Sandbox box;
+	QObject context;
+	QString sText;
+	QStringList slFiles;
+	int nCheckable = 0;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.closeProject());
+
+	QFile file(box.projDir() + QStringLiteral("/Dog1"));
+	QVERIFY(file.open(QIODevice::WriteOnly));
+	file.write("{\"format\":");
+	file.close();
+	KConfigGroup grp = box.session();
+	grp.writeEntry("ClassTreeFiles", QStringList{"Dog1"});
+	QVERIFY(syncConfig(*grp.config()));
+
+	closeLoadError(&context, &sText, &slFiles, &nCheckable);
+	QVERIFY(box.openProject());
+	QCOMPARE(slFiles, QStringList{"Dog1"});
+	QVERIFY(classTrees().isEmpty());
+	QVERIFY(box.closeProject());
+	QVERIFY(!box.session().hasKey("ClassTreeFiles"));
+}
+
+/**
+ * Open class hierarchies follow the theme of the editor.
+ */
+void TestApplication::classTreeTheme()
+{
+	SKIP_WITHOUT_CLASS_DATA();
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.createClasses());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.waitClasses());
+	askQuery(&context, QStringLiteral("Dog"));
+	box.action("class_tree")->trigger();
+	QCOMPARE(classTrees().size(), 1);
+
+	QVERIFY(chooseTheme(QStringLiteral("Dracula")));
+	const QColor clrBase = QColor::fromRgb(KTextEditor::Editor::instance()->theme()
+		.editorColor(KSyntaxHighlighting::Theme::BackgroundColor));
+	for (const TreeWidget* pTree : {classTrees().at(0)->m_pChildrenWidget,
+		classTrees().at(0)->m_pParentsWidget}) {
+		QTRY_COMPARE(pTree->palette().color(QPalette::Base), clrBase);
+	}
 }
 
 /**
@@ -7838,8 +8016,8 @@ void TestApplication::damagedPageReported()
 }
 
 /**
- * A file that is listed as a query page and as a call tree is reported only if
- * neither could load it, and only once.
+ * A file that is listed as a query page, a call tree and a class tree is reported
+ * only if none could load it, and only once.
  */
 void TestApplication::pageListedTwice()
 {
@@ -7860,6 +8038,7 @@ void TestApplication::pageListedTwice()
 		KConfigGroup grp = box.session();
 		grp.writeEntry("QueryFiles", QStringList{sFile, sFile});
 		grp.writeEntry("CallTreeFiles", QStringList{sFile});
+		grp.writeEntry("ClassTreeFiles", QStringList{sFile});
 		return syncConfig(*grp.config());
 	};
 	QVERIFY(listTwice());
@@ -9214,7 +9393,7 @@ void TestApplication::closeProjectActions()
 		"cscope_definition", "cscope_called", "cscope_calling", "cscope_text",
 		"cscope_pattern", "cscope_file", "cscope_including",
 		"cscope_quick_def", "cscope_call_tree", "class_members", "class_owner",
-		"class_parents", "class_children",
+		"class_parents", "class_children", "class_tree",
 		"file_open_file_from_list",
 		"go_prev_result", "go_next_result", "query_new", "query_refresh",
 		"query_toggle_locked", "query_close"};

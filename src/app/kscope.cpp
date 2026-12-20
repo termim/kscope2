@@ -65,6 +65,7 @@
 #include "app/welcomedlg.h"
 #include "calltree/calltreedlg.h"
 #include "calltree/calltreemanager.h"
+#include "calltree/classtreedlg.h"
 #include "calltree/graphwidget.h"
 #include "config/kscopeconfig.h"
 #include "config/preferencesdlg.h"
@@ -74,6 +75,7 @@
 #include "editor/editortabs.h"
 #include "editor/editortheme.h"
 #include "editor/symbolcompletion.h"
+#include "frontends/classquery.h"
 #include "frontends/cscopetool.h"
 #include "frontends/ctagstool.h"
 #include "frontends/datafiles.h"
@@ -888,6 +890,16 @@ void KScope::slotClassChildren()
 }
 
 /**
+ * Handles the "Cscope->Classes->Class Hierarchy..." menu command.
+ * Prompts the user for the name of a class, and shows a window with its children
+ * and parents.
+ */
+void KScope::slotClassTree()
+{
+	slotQuery(SymbolDlg::ClassTree, true);
+}
+
+/**
  * Handles the "Cscope->Rebuild Database..." command.
  * Rebuilds Cscope's database and the class data for the current project. Tells the
  * user if Cscope has not passed its check; the class data does not need it.
@@ -1093,7 +1105,7 @@ void KScope::slotQuery(uint nType, bool bPrompt)
 }
 
 /**
- * Starts a query, or opens a window with a call tree.
+ * Starts a query, or opens a window with a call tree or a class hierarchy.
  * @param	nType	The type chosen in the symbol dialogue (@see SymbolDlg)
  * @param	sSymbol	The symbol
  * @param	bCase	true for a case-sensitive query, false otherwise
@@ -1111,6 +1123,11 @@ void KScope::runQuery(uint nType, const QString& sSymbol, bool bCase)
 		pCallTreeDlg = m_pCallTreeMgr->addDialog();
 		pCallTreeDlg->setRoot(sSymbol);
 		pCallTreeDlg->show();
+	}
+	else if (nType == SymbolDlg::ClassTree) {
+		ClassTreeDlg* pClassTreeDlg = m_pCallTreeMgr->addClassDialog();
+		pClassTreeDlg->setRoot(sSymbol, bCase);
+		pClassTreeDlg->show();
 	}
 	else {
 		// Run the requested query
@@ -1312,7 +1329,7 @@ void KScope::openLastProject()
  * Reopens all files which were open when the project was last closed.
  * In order to reduce the time required by this operation, the GUI of all
  * but the last editor part is not merged with that of the main window.
- * A dialogue names the saved query pages and call trees that cannot be read,
+ * A dialogue names the saved query pages and trees that cannot be read,
  * and can delete their files.
  */
 void KScope::restoreSession()
@@ -1358,18 +1375,22 @@ void KScope::restoreSession()
 	// Reload bookmarks
 	m_pEditTabs->setBookmarks(sess.fllBookmarks);	
 	
-	// Load previously stored queries and call trees
+	// Load previously stored queries, call trees and class trees
 	const QStringList slBadPages = m_pQueryWidget->loadPages(pProj->getPath(),
 		sess.slQueryFiles);
 	const QStringList slBadTrees = m_pCallTreeMgr->loadOpenDialogs(
 		pProj->getPath(), sess.slCallTreeFiles);
+	const QStringList slBadClasses = m_pCallTreeMgr->loadClassDialogs(
+		pProj->getPath(), sess.slClassTreeFiles);
 	QStringList slUnreadable;
-	for (const QString& sName : slBadPages + slBadTrees) {
-		// A file listed as both was loaded if only one of the two reports it.
-		// The user must not delete it
-		if (sess.slQueryFiles.contains(sName) &&
-			sess.slCallTreeFiles.contains(sName) &&
-			slBadPages.contains(sName) != slBadTrees.contains(sName)) {
+	for (const QString& sName : slBadPages + slBadTrees + slBadClasses) {
+		// A file in more than one list was loaded if one of them does not report
+		// it. The user must not delete it
+		if ((sess.slQueryFiles.contains(sName) && !slBadPages.contains(sName)) ||
+			(sess.slCallTreeFiles.contains(sName) &&
+			!slBadTrees.contains(sName)) ||
+			(sess.slClassTreeFiles.contains(sName) &&
+			!slBadClasses.contains(sName))) {
 			qCDebug(lcApp) << "not reported, as it was loaded:" << sName;
 			continue;
 		}
@@ -1583,9 +1604,11 @@ bool KScope::slotCloseProject()
 	if (bStoreSession) {
 		m_pQueryWidget->savePages(pProj->getPath(), sess.slQueryFiles);
 		m_pCallTreeMgr->saveOpenDialogs(pProj->getPath(), sess.slCallTreeFiles);
+		m_pCallTreeMgr->saveClassDialogs(pProj->getPath(),
+			sess.slClassTreeFiles);
 	}
 		
-	// Close all query pages and call trees
+	// Close all query pages, call trees and class trees
 	m_pQueryWidget->slotCloseAll();
 	m_pCallTreeMgr->closeAll();
 	
@@ -1955,7 +1978,11 @@ bool KScope::cscopeReady(const char* szAction)
 bool KScope::queryReady(uint nType)
 {
 	qCDebug(lcApp) << "query requested, type" << nType;
-	if (QueryViewDriver::ensureSource(SymbolDlg::getQueryType(nType)))
+	
+	// The hierarchy is no query itself, but runs these
+	const uint nQueryType = nType == SymbolDlg::ClassTree ?
+		uint(ClassQuery::Children) : SymbolDlg::getQueryType(nType);
+	if (QueryViewDriver::ensureSource(nQueryType))
 		return true;
 
 	qCWarning(lcApp) << "query refused, type" << nType;

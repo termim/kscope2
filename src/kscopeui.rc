@@ -49,6 +49,7 @@
 			<Action name="class_owner"/>
 			<Action name="class_parents"/>
 			<Action name="class_children"/>
+			<Action name="class_tree"/>
 		</Menu>
 	</Menu>
 	<Menu name="go"><text>&amp;Go</text>
@@ -107,6 +108,7 @@
 			<Action name="class_owner"/>
 			<Action name="class_parents"/>
 			<Action name="class_children"/>
+			<Action name="class_tree"/>
 		</Menu>
 	</Menu>
 	<Action name="edit_external_editor"/>
@@ -129,6 +131,7 @@
 		<Action name="class_owner"/>
 		<Action name="class_parents"/>
 		<Action name="class_children"/>
+		<Action name="class_tree"/>
 	</Menu>
 	<Action name="edit_external_editor"/>
 	<Separator/>

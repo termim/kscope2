@@ -54,7 +54,7 @@ public:
 
 	enum { Reference = 0, Definition, Called, Calling, Text, Pattern,
 		FileName, Including, CallTree, ClassMembers, MemberOwner, ClassParents,
-		ClassChildren };
+		ClassChildren, ClassTree };
 	
 	void setType(uint);
 	void setSymbol(const QString&);

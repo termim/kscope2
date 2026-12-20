@@ -48,6 +48,7 @@ public:
 		QString sLastFile;
 		QStringList slQueryFiles;
 		QStringList slCallTreeFiles;
+		QStringList slClassTreeFiles;
 		// owns its items
 		FileLocationList fllBookmarks;
 		QString sMakeCmd;

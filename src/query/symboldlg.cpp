@@ -210,11 +210,12 @@ QString SymbolDlg::promptSymbol(QWidget* pParent, uint& nType,
 
 /**
  * @param	nType	A type of this dialogue
- * @return	true for the queries about classes, false for those of Cscope
+ * @return	true for the queries about classes and the class hierarchy, false for
+ *			those of Cscope
  */
 bool SymbolDlg::isClassEntry(uint nType)
 {
-	return nType >= ClassMembers && nType <= ClassChildren;
+	return nType >= ClassMembers && nType <= ClassTree;
 }
 
 /**
@@ -225,7 +226,7 @@ bool SymbolDlg::isClassEntry(uint nType)
  */
 uint SymbolDlg::getQueryType(uint nType)
 {
-	if (nType == CallTree)
+	if (nType == CallTree || nType == ClassTree)
 		return CscopeTool::None;
 		
 	if (isClassEntry(nType))

@@ -336,6 +336,7 @@ private slots:
 	void slotClassOwner();
 	void slotClassParents();
 	void slotClassChildren();
+	void slotClassTree();
 	void slotRebuildDB();
 	void slotHistoryShow();
 	void slotConfigure();

@@ -136,6 +136,11 @@
            <string>Children of class</string>
           </property>
          </item>
+         <item>
+          <property name="text">
+           <string>Class hierarchy of</string>
+          </property>
+         </item>
         </widget>
        </item>
        <item>

@@ -30,13 +30,10 @@
 #define CALLTREEDLG_H
 
 #include <QIcon>
-#include <QLoggingCategory>
-#include <QWidget>
+#include "calltree/savedtreedlg.h"
 #include "ui_calltreelayout.h"
 
 class QButtonGroup;
-
-Q_DECLARE_LOGGING_CATEGORY(lcCallTree)
 
 /**
  * Icons for the buttons of call tree dialogues.
@@ -76,15 +73,12 @@ struct CallTreeIcons
  * - Call graph, showing both calling and call functions
  * - Called functions tree
  * - Calling functions tree
- * NOTE: This is class is now derived from QWidget instead of QDialog. This 
- * means that call-trees are independent windows, which can be maximised or
- * minimised.
  * The default view and the button icons are shared by all dialogues; the
  * application sets them through the static setters, and stores settings
  * changes reported by the signals.
  * @author Elad Lahav
  */
-class CallTreeDlg : public QWidget, public Ui::CallTreeLayout
+class CallTreeDlg : public SavedTreeDlg, public Ui::CallTreeLayout
 {
 	Q_OBJECT
 	
@@ -93,40 +87,14 @@ public:
 	~CallTreeDlg() override;
 	
 	void setRoot(const QString&);
-	bool load(const QString&, const QString&);
-	bool store(const QString&);
-	void applyPrefs();
+	void applyPrefs() override;
 	
-	/**
-	 * @return	The name of the file that holds this call tree, empty if it was
-	 *			neither loaded nor stored
-	 */
-	QString getFileName() const { return m_sFileName; }
-
 	static void setDefaultView(int);
 	static int defaultView();
 	static void setIcons(const CallTreeIcons&);
 	static const CallTreeIcons& icons();
 
 signals:
-	/**
-	 * Emitted when the user makes a request to view the contents of a
-	 * location in the source code.
-	 * This can be the location of a call, the definition of a function,
-	 * etc.
-	 * @param	sPath	The full path of the file to show
-	 * @param	nLine	The line number in this file
-	 */
-	void lineRequested(const QString& sPath, uint nLine);
-	
-	/**
-	 * Emitted when the user closes the tree view.
-	 * The receiver may delete the dialogue, but only after control returns
-	 * to the event loop (deleteLater()).
-	 * @param	pDlg	This dialogue
-	 */
-	void closed(CallTreeDlg* pDlg);
-	
 	/**
 	 * Emitted when the user selects a view, which becomes the default view.
 	 * @param	nView	The new default view (0 graph, 1 called, 2 calling)
@@ -152,7 +120,9 @@ signals:
 
 protected:
 	void showEvent(QShowEvent*) override;
-	void closeEvent(QCloseEvent*) override;
+	QString fileFormat() const override;
+	bool readContents(const QJsonObject&) override;
+	QJsonObject contents() const override;
 
 protected slots:
 	void slotSaveClicked();
@@ -167,17 +137,6 @@ private:
 		0, 1, 2 select the matching page of m_pStack). */
 	QButtonGroup* m_pViewButtons;
 
-	/** The root function. */
-	QString m_sRoot;
-	
-	/** The name of the file that holds the call tree in the project
-		directory, if there is one. */
-	QString m_sFileName;
-	
-	/** The full path of the file on which the call tree was saved 
-		(empty if this graph was never stored). */
-	QString m_sFilePath;
-		
 	/** The view to show when the dialogue is first displayed. */
 	int m_nDefView;
 	

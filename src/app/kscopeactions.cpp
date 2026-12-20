@@ -227,6 +227,11 @@ void KScopeActions::init()
 		nullptr, nullptr, "class_children", Group::Project);
 	connect(pAction, &QAction::triggered, m_pWindow, &KScope::slotClassChildren);
 
+	pAction = addAction(i18n("Class Hierarch&y..."),
+		i18n("Show the children and parents of a class as a tree"),
+		nullptr, nullptr, "class_tree", Group::Project);
+	connect(pAction, &QAction::triggered, m_pWindow, &KScope::slotClassTree);
+
 	pAction = addAction(i18n("Re&build database"),
 		i18n("Rebuild the cscope database of the project"),
 		"view-refresh", nullptr, "cscope_rebuild", Group::Project);
