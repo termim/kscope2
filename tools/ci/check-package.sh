@@ -46,6 +46,23 @@ compare() {
 	fi
 }
 
+# $1: the packages that the package requires, one per line and without versions
+check_requirements() {
+	local svg name
+	case "$PKG" in
+	apt) svg=qt6-svg-plugins ;;
+	dnf) svg=qt6-qtsvg ;;
+	zypper) svg=libQt6Svg6 ;;
+	esac
+	for name in cscope "$svg"; do
+		if grep -qxF "$name" <<< "$1"; then
+			ok "requires $name"
+		else
+			bad "does not require $name"
+		fi
+	done
+}
+
 # The images of some systems leave out documentation and translations
 case "$PKG" in
 apt)
@@ -73,6 +90,8 @@ if [ "$PKG" = apt ]; then
 	sed -n 's|^[^d][^ ]* \./||p' "$TMP/contents" | LC_ALL=C sort > "$TMP/files"
 	EXTRA=usr/share/doc/kscope/copyright
 	log "recommends: $(dpkg-deb -f "$PACKAGE" Recommends)"
+	check_requirements "$(dpkg-deb -f "$PACKAGE" Depends | tr ',' '\n' |
+		sed 's/^ *//; s/ .*//')"
 else
 	if [ "$PKG" = dnf ]; then
 		RELEASE=1.fc$OS_VERSION
@@ -88,6 +107,7 @@ else
 	sed -n 's|^[^d][^ ]* /||p' "$TMP/contents" | LC_ALL=C sort > "$TMP/files"
 	EXTRA=
 	log "recommends: $(rpm -qp --recommends "$PACKAGE" 2> /dev/null | tr '\n' ' ')"
+	check_requirements "$(rpm -qp --requires "$PACKAGE" 2> /dev/null | sed 's/ .*//')"
 	# Directories of other packages must not belong to this one
 	sed -n 's|^d[^ ]* /||p' "$TMP/contents" | LC_ALL=C sort > "$TMP/dirs"
 	compare "directories of the rpm" "usr/share/doc/kscope usr/share/doc/kscope/handbook" \

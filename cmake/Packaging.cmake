@@ -45,13 +45,15 @@ set(CPACK_INSTALL_DEFAULT_DIRECTORY_PERMISSIONS
 set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
 set(CPACK_DEBIAN_PACKAGE_SECTION devel)
 set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
-set(CPACK_DEBIAN_PACKAGE_DEPENDS "cscope")
+# The SVG plugin draws KScope's own pictures; the linked Svg library does not need it.
+set(CPACK_DEBIAN_PACKAGE_DEPENDS "cscope, qt6-svg-plugins")
 set(CPACK_DEBIAN_PACKAGE_RECOMMENDS
-    "universal-ctags | exuberant-ctags, graphviz, make, breeze-icon-theme, qt6-svg-plugins")
+    "universal-ctags | exuberant-ctags, graphviz, make, breeze-icon-theme")
 
 # --- rpm ------------------------------------------------------------------------------
 set(CPACK_RPM_FILE_NAME RPM-DEFAULT)
 set(CPACK_RPM_PACKAGE_LICENSE "BSD-2-Clause AND GFDL-1.1-or-later")
+# With the SVG plugin, whose package has another name on each system (see below)
 set(CPACK_RPM_PACKAGE_REQUIRES "cscope")
 # Directories that belong to other packages
 set(CPACK_RPM_EXCLUDE_FROM_AUTO_FILELIST_ADDITION
@@ -83,7 +85,8 @@ elseif(_os_id STREQUAL "fedora")
     set(CPACK_RPM_PACKAGE_RELEASE 1)
     set(CPACK_RPM_PACKAGE_RELEASE_DIST ON)
     set(_release "1.fc${_os_version}")
-    set(_rpm_recommends ctags graphviz make breeze-icon-theme qt6-qtsvg)
+    string(APPEND CPACK_RPM_PACKAGE_REQUIRES ", qt6-qtsvg")
+    set(_rpm_recommends ctags graphviz make breeze-icon-theme)
 elseif(_os_id STREQUAL "opensuse-leap")
     # Leap defines no dist tag. Its packages ctags and universal-ctags have the same
     # file but declare no conflict, and gdb brings in ctags: accept either of them.
@@ -91,7 +94,8 @@ elseif(_os_id STREQUAL "opensuse-leap")
     set(CPACK_GENERATOR RPM)
     set(CPACK_RPM_PACKAGE_RELEASE "1.lp${_leap}")
     set(_release ${CPACK_RPM_PACKAGE_RELEASE})
-    set(_rpm_recommends "(universal-ctags or ctags)" graphviz make kf6-breeze-icons libQt6Svg6)
+    string(APPEND CPACK_RPM_PACKAGE_REQUIRES ", libQt6Svg6")
+    set(_rpm_recommends "(universal-ctags or ctags)" graphviz make kf6-breeze-icons)
 endif()
 
 # CPack has no variable for "Recommends" of an rpm before CMake 4; these lines go into the

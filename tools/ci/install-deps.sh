@@ -19,6 +19,7 @@ detect_system
 case "$PKG" in
 apt)
 	PACKAGES=(g++ cmake ninja-build extra-cmake-modules qt6-base-dev qt6-base-dev-tools
+		qt6-svg-dev qt6-svg-plugins
 		libkf6texteditor-dev libkf6config-dev libkf6i18n-dev libkf6xmlgui-dev
 		libkf6coreaddons-dev gettext python3 cscope universal-ctags graphviz make
 		desktop-file-utils appstream dpkg-dev file fonts-dejavu-core locales git)
@@ -26,6 +27,7 @@ apt)
 dnf)
 	# util-linux: runuser, for build.sh
 	PACKAGES=(gcc-c++ cmake ninja-build extra-cmake-modules qt6-qtbase-devel
+		qt6-qtsvg-devel qt6-qtsvg
 		kf6-ktexteditor-devel kf6-kconfig-devel kf6-ki18n-devel kf6-kxmlgui-devel
 		kf6-kcoreaddons-devel gettext python3 cscope ctags graphviz make
 		desktop-file-utils appstream rpm-build dejavu-sans-fonts glibc-langpack-en git
@@ -33,7 +35,8 @@ dnf)
 	;;
 zypper)
 	PACKAGES=(gcc-c++ cmake ninja kf6-extra-cmake-modules qt6-base-devel qt6-widgets-devel
-		qt6-test-devel kf6-ktexteditor-devel kf6-kconfig-devel kf6-ki18n-devel
+		qt6-test-devel qt6-svg-devel libQt6Svg6 kf6-ktexteditor-devel kf6-kconfig-devel
+		kf6-ki18n-devel
 		kf6-kxmlgui-devel kf6-kcoreaddons-devel gettext-tools python3 cscope
 		universal-ctags graphviz make desktop-file-utils AppStream rpm-build dejavu-fonts
 		git diffutils findutils util-linux)

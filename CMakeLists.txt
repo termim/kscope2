@@ -20,7 +20,7 @@ include(KDEInstallDirs)
 include(ECMInstallIcons)
 
 # --- Dependencies ------------------------------------------------------------
-find_package(Qt6 6.6 REQUIRED COMPONENTS Core Widgets)  # 6.6: QRegularExpression::NonPathWildcardConversion
+find_package(Qt6 6.6 REQUIRED COMPONENTS Core Widgets Svg)  # 6.6: QRegularExpression::NonPathWildcardConversion
 find_package(KF6 REQUIRED COMPONENTS TextEditor Config I18n XmlGui CoreAddons)
 
 # --- Options -------------------------------------------------------------------

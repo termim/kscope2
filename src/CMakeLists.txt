@@ -121,6 +121,7 @@ target_compile_definitions(kscope_core PUBLIC HAVE_CONFIG_H TRANSLATION_DOMAIN="
 # ConfigGui: KConfig needs it to read and write fonts.
 target_link_libraries(kscope_core PUBLIC
     Qt6::Widgets
+    Qt6::Svg
     KF6::TextEditor
     KF6::ConfigCore
     KF6::ConfigGui
@@ -137,6 +138,7 @@ target_compile_definitions(kscope PRIVATE HAVE_CONFIG_H)
 target_link_libraries(kscope PRIVATE
     kscope_core
     Qt6::Widgets
+    Qt6::Svg
     KF6::TextEditor
     KF6::ConfigCore
     KF6::ConfigGui
