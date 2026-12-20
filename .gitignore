@@ -74,6 +74,11 @@ Testing/
 .devin/
 .vscode/
 
+# GitHub: only the workflows, also if .github is ignored globally
+!/.github/
+/.github/*
+!/.github/workflows/
+
 # Test data: recorded tool output and the makefiles of the sample project
 !/tests/**/*.out
 !/tests/**/Makefile

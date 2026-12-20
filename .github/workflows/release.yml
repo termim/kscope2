@@ -1,0 +1,67 @@
+# Publishes a release when a version tag such as v2.0.0 is pushed: checks the version in
+# all files, runs the CI, and creates the release with the sources and all packages.
+# See docs/packaging.md.
+name: Release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  version:
+    name: Check the version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: tools/release/release.py check "$GITHUB_REF_NAME"
+
+  ci:
+    needs: version
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    name: Publish the release
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: package-*
+          merge-multiple: true
+          path: dist
+      - name: Collect the files
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          shopt -s nullglob
+          debs=(dist/*.deb)
+          rpms=(dist/*.rpm)
+          ls -l dist
+          if [ ${#debs[@]} -ne 2 ] || [ ${#rpms[@]} -ne 2 ]; then
+            echo "expected 2 deb and 2 rpm files, got ${#debs[@]} and ${#rpms[@]}" >&2
+            exit 1
+          fi
+          git archive --format=tar.gz --prefix="kscope-$version/" \
+            --output="dist/kscope-$version.tar.gz" HEAD
+          tools/release/release.py notes "$version" > notes.md
+          cd dist
+          sha256sum -- * > ../SHA256SUMS
+          mv ../SHA256SUMS .
+          cat SHA256SUMS
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag \
+            --title "KScope ${GITHUB_REF_NAME#v}" --notes-file notes.md dist/*

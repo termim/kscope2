@@ -1,0 +1,88 @@
+# Builds, tests and packages KScope on each supported distribution, then installs each
+# package in a clean system and checks it. The same steps run locally with
+# tools/ci/run-local.sh. Also called by release.yml.
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+# A newer push cancels the older run of its branch, but never a release. The prefix is
+# fixed: in a called workflow, github.workflow is the name of the caller.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type == 'branch' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: Build (${{ matrix.image }})
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: &systems
+        include:
+          - {name: debian-13, image: "debian:13"}
+          - {name: ubuntu-26.04, image: "ubuntu:26.04"}
+          - {name: fedora-45, image: "fedora:45"}
+          - {name: opensuse-leap-16.0, image: "opensuse/leap:16.0"}
+    steps:
+      - &install-git
+        name: Install git
+        timeout-minutes: 10
+        run: |
+          if command -v apt-get; then
+            apt-get update
+            apt-get install -y --no-install-recommends ca-certificates git
+          elif command -v dnf; then
+            dnf -y --setopt=fedora-cisco-openh264.enabled=0 install git-core gzip tar
+          else
+            zypper --non-interactive install --no-recommends git-core gzip tar
+          fi
+      - uses: actions/checkout@v7
+      - name: Install the build packages
+        run: tools/ci/install-deps.sh
+      - name: Build, test and package
+        run: tools/ci/build.sh build/ci
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package-${{ matrix.name }}
+          path: |
+            build/ci/*.deb
+            build/ci/*.rpm
+          if-no-files-found: error
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: logs-${{ matrix.name }}
+          path: build/ci/logs
+          if-no-files-found: ignore
+
+  package:
+    name: Check the package (${{ matrix.image }})
+    needs: build
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: *systems
+    steps:
+      - *install-git
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: package-${{ matrix.name }}
+          path: build/ci
+      - name: Install, check and remove the package
+        run: tools/ci/check-package.sh build/ci/kscope*

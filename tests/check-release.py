@@ -1,0 +1,184 @@
+#!/usr/bin/env python3
+#
+# check-release.py - test tools/release/release.py and the versions of this source tree.
+#
+# Usage:
+#   tests/check-release.py <source-dir>
+#
+# Checks that the files of the source tree agree about the version, then runs release.py
+# on changed copies of these files in a temporary directory.
+#
+# Exit status: 0 if every test passes, 1 if one fails or on bad usage.
+
+"""Test tools/release/release.py."""
+
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+SOURCE = None
+METAINFO = os.path.join("src", "io.github.termim.kscope2.metainfo.xml")
+FILES = ("CMakeLists.txt", "ChangeLog", "NEWS", METAINFO)
+
+
+def release(*args, root=None):
+    """Run release.py on a source tree; return the CompletedProcess with text output."""
+    return subprocess.run(
+        [sys.executable, "-B", os.path.join(SOURCE, "tools", "release", "release.py"),
+         "--root", root or SOURCE] + list(args),
+        capture_output=True, encoding="utf-8")
+
+
+class SourceTreeTest(unittest.TestCase):
+    """The real files."""
+
+    def test_versions_agree(self):
+        result = release("check")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "")
+
+    def test_notes_of_old_versions(self):
+        result = release("notes", "1.6.1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(result.stdout.startswith("* "))
+        self.assertNotIn("10-Jul-2007", result.stdout)
+
+        # The last section of the file
+        result = release("notes", "0.1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.splitlines()[0], "* First public release")
+        self.assertEqual(result.stdout.splitlines()[-1], "* Basic project management")
+
+    def test_notes_of_2_0_0(self):
+        result = release("notes", "2.0.0")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        lines = result.stdout.splitlines()
+        self.assertTrue(all(line.startswith("* ") for line in lines))
+        self.assertEqual(lines[0], "* New: KScope runs on Qt 6 and KDE Frameworks 6, with "
+                         "the KTextEditor component as its editor. The versions for KDE 3 "
+                         "end with 1.6.2")
+
+
+class ChangedTreeTest(unittest.TestCase):
+    """Copies of the files, set to version 3.1.4 of 5 March 2027."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = self.tmp.name
+        os.mkdir(os.path.join(self.root, "src"))
+        for name in FILES:
+            shutil.copy(os.path.join(SOURCE, name), os.path.join(self.root, name))
+        self.change("CMakeLists.txt", r"^project\(kscope VERSION [0-9.]+",
+                    "project(kscope VERSION 3.1.4")
+        self.change("ChangeLog", r"\A.*\n",
+                    "3.1.4 (5-Mar-2027)\n\n* New: One <b> and *.c\n  and more\n"
+                    "* Fixed: Two\n\n3.0.0 (1-Jan-2027)\n")
+        self.change("NEWS", r"\A.*\n", "KScope 3.1.4 (5-Mar-2027)\n")
+        self.change(METAINFO, r"<releases>",
+                    '<releases><release version="3.1.4" date="2027-03-05"/>')
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def change(self, name, pattern, text):
+        """Replace the only match of a pattern in a file."""
+        path = os.path.join(self.root, name)
+        with open(path, encoding="utf-8") as f:
+            old = f.read()
+        new, count = re.subn(pattern, lambda match: text, old, flags=re.MULTILINE)
+        self.assertEqual(count, 1, "%s: %s" % (name, pattern))
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(new)
+
+    def check_fails(self, args, *messages):
+        """Expect that "check" fails and reports all the messages."""
+        result = release("check", *args, root=self.root)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        for message in messages:
+            self.assertIn(message, result.stderr)
+
+    def check_passes(self, *args):
+        """Expect that "check" passes."""
+        result = release("check", *args, root=self.root)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_complete_release(self):
+        self.check_passes()
+        self.check_passes("v3.1.4")
+
+    def test_invalid_tags(self):
+        for tag in ("v3.1", "3.1.4", "v3.1.4-rc1", "v3.1.4\n", "v3.1.4.0", ""):
+            with self.subTest(tag=tag):
+                self.check_fails([tag], "is not v<n>.<n>.<n>")
+
+    def test_tag_of_another_version(self):
+        self.check_fails(["v3.1.5"], "3.1.5 in the tag", "3.1.4 in NEWS")
+
+    def test_each_file_is_compared(self):
+        changes = {"CMakeLists.txt": r"VERSION 3\.1\.4", "ChangeLog": r"\A3\.1\.4",
+                   "NEWS": r"\AKScope 3\.1\.4", METAINFO: r'version="3\.1\.4"'}
+        for name, pattern in changes.items():
+            with self.subTest(name=name):
+                self.change(name, pattern, pattern.replace("\\A", "").replace("\\", "")
+                            .replace("3.1.4", "3.1.5"))
+                self.check_fails([], "different versions", "3.1.5 in " + name.replace(
+                    os.sep, "/"))
+                self.change(name, pattern.replace("4", "5"), pattern.replace("\\A", "")
+                            .replace("\\", ""))
+                self.check_passes()
+
+    def test_open_date(self):
+        self.change("ChangeLog", r"\A.*$", "3.1.4 (?)")
+        self.check_passes()
+        self.check_fails(["v3.1.4"], "ChangeLog: the date is still open")
+        self.change("NEWS", r"\A.*$", "KScope 3.1.4 (?)")
+        self.check_passes()
+        self.check_fails(["v3.1.4"], "ChangeLog: the date is still open",
+                         "NEWS: the date is still open")
+
+    def test_missing_date(self):
+        self.change("NEWS", r"\A.*$", "KScope 3.1.4")
+        self.check_fails([], "NEWS: the first line is not")
+        self.check_fails(["v3.1.4"], "NEWS: the first line is not")
+
+    def test_different_dates(self):
+        self.change("NEWS", r"\A.*$", "KScope 3.1.4 (6-Mar-2027)")
+        for args in ([], ["v3.1.4"]):
+            self.check_fails(args, "different dates", "2027-03-06 in NEWS",
+                             "2027-03-05 in ChangeLog")
+
+    def test_invalid_date(self):
+        self.change("NEWS", r"\A.*$", "KScope 3.1.4 (31-Feb-2027)")
+        self.check_fails([], 'NEWS: invalid date "31-Feb-2027"')
+
+    def test_all_problems_at_once(self):
+        self.change("ChangeLog", r"\A.*$", "3.1.5 (?)")
+        self.change("NEWS", r"\A.*$", "KScope 3.1.4 (6-Mar-2027)")
+        self.check_fails(["v3.1"], "is not v<n>.<n>.<n>", "ChangeLog: the date is still open",
+                         "different versions", "different dates")
+
+    def test_notes(self):
+        result = release("notes", "3.1.4", root=self.root)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout,
+                         "* New: One \\<b> and \\*.c and more\n* Fixed: Two\n")
+
+    def test_notes_of_unknown_version(self):
+        for version in ("3.1.5", "3.1", "3x1x4"):
+            with self.subTest(version=version):
+                result = release("notes", version, root=self.root)
+                self.assertEqual(result.returncode, 1)
+                self.assertEqual(result.stdout, "")
+                self.assertIn("no section for version", result.stderr)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2 or not os.path.isdir(sys.argv[1]):
+        sys.stderr.write("usage: check-release.py <source-dir>\n")
+        sys.exit(1)
+    SOURCE = os.path.abspath(sys.argv.pop())
+    unittest.main()

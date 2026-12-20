@@ -1,0 +1,218 @@
+#!/usr/bin/env python3
+#
+# release.py - check the version of a release in all files, and print its notes.
+#
+# Usage:
+#   tools/release/release.py [--root <source-dir>] check [<tag>]
+#   tools/release/release.py [--root <source-dir>] notes <version>
+#
+# check  compares the version and date in CMakeLists.txt (version only), the first
+#        section of ChangeLog, NEWS and the newest <release> of the metainfo file. With a
+#        tag, v<n>.<n>.<n>, the version must also be that of the tag, and every file must
+#        have a date. Without a tag, a date may still be open, as in "2.1.0 (?)".
+# notes  prints the section of ChangeLog for this version as Markdown, with one line for
+#        each entry, as GitHub shows every line break.
+#
+# Messages go to standard error as "[release] ..."; standard output has only the notes.
+#
+# Exit status: 0 on success, 1 if a check fails, the version has no section, or on bad
+# usage.
+
+"""Check the version of a release and print its notes."""
+
+import argparse
+import datetime
+import os
+import re
+import sys
+import xml.etree.ElementTree as ElementTree
+
+CMAKE = "CMakeLists.txt"
+CHANGELOG = "ChangeLog"
+NEWS = "NEWS"
+METAINFO = "src/io.github.termim.kscope2.metainfo.xml"
+
+TAG = re.compile(r"v([0-9]+\.[0-9]+\.[0-9]+)")
+PROJECT = re.compile(r"^project\(kscope VERSION ([0-9.]+)", re.MULTILINE)
+SECTION = re.compile(r"^([0-9]+(?:\.[0-9]+)+) \((.*)\)$")
+NEWS_TITLE = re.compile(r"^KScope ([0-9.]+) \((.*)\)$")
+DATE = re.compile(r"([0-9]{1,2})-([A-Z][a-z]{2})-([0-9]{4})")
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov",
+          "Dec")
+OPEN = "?"
+
+
+class ReleaseError(Exception):
+    """A file that cannot be read as expected."""
+
+
+def log(message):
+    """Print a message on standard error."""
+    print("[release] %s" % message, file=sys.stderr)
+
+
+def read(root, name):
+    """Return the contents of a UTF-8 file of the source tree."""
+    try:
+        with open(os.path.join(root, name), encoding="utf-8") as f:
+            return f.read()
+    except (OSError, UnicodeDecodeError) as error:
+        raise ReleaseError("%s: %s" % (name, error)) from error
+
+
+def parse_date(text):
+    """Return the date in "15-Dec-2026" or "2026-12-15"; None if it is still open.
+
+    Month names are always English, whatever the locale is.
+    """
+    if text in (OPEN, "", None):
+        return None
+    match = DATE.fullmatch(text)
+    try:
+        if match and match.group(2) in MONTHS:
+            return datetime.date(int(match.group(3)), MONTHS.index(match.group(2)) + 1,
+                                 int(match.group(1)))
+        if re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", text):
+            return datetime.date.fromisoformat(text)
+    except ValueError:
+        pass
+    raise ReleaseError('invalid date "%s"' % text)
+
+
+def cmake_version(root):
+    """Return the version of project() and no date text."""
+    match = PROJECT.search(read(root, CMAKE))
+    if not match:
+        raise ReleaseError("%s: no project(kscope VERSION ...)" % CMAKE)
+    return match.group(1), None
+
+
+def changelog_version(root):
+    """Return the version and date text of the first section."""
+    for line in read(root, CHANGELOG).splitlines():
+        match = SECTION.match(line)
+        if match:
+            return match.groups()
+    raise ReleaseError("%s: no section" % CHANGELOG)
+
+
+def news_version(root):
+    """Return the version and date text of the title."""
+    lines = read(root, NEWS).splitlines()
+    match = NEWS_TITLE.match(lines[0]) if lines else None
+    if not match:
+        raise ReleaseError('%s: the first line is not "KScope <version> (<date>)"' % NEWS)
+    return match.groups()
+
+
+def metainfo_version(root):
+    """Return the version and date text of the release with the highest version."""
+    try:
+        releases = ElementTree.fromstring(read(root, METAINFO)).findall("releases/release")
+        newest = max(releases, key=lambda r: [int(n) for n in r.get("version").split(".")])
+    except (ElementTree.ParseError, ValueError, AttributeError) as error:
+        raise ReleaseError("%s: no usable <release>: %s" % (METAINFO, error)) from error
+    return newest.get("version"), newest.get("date", OPEN)
+
+
+def check(root, tag):
+    """Compare all files, with a tag if it is not None; return the list of problems."""
+    problems, versions, dates = [], {}, {}
+
+    if tag is not None:
+        match = TAG.fullmatch(tag)
+        if match:
+            versions["tag"] = match.group(1)
+        else:
+            problems.append('tag "%s" is not v<n>.<n>.<n>' % tag)
+
+    for name, function in ((CMAKE, cmake_version), (CHANGELOG, changelog_version),
+                           (NEWS, news_version), (METAINFO, metainfo_version)):
+        try:
+            versions[name], text = function(root)
+        except ReleaseError as error:
+            problems.append(str(error))
+            continue
+        log("%s: version %s%s" % (name, versions[name],
+                                  "" if text is None else ", date %s" % text))
+        if text is None:
+            continue
+        try:
+            date = parse_date(text)
+        except ReleaseError as error:
+            problems.append("%s: %s" % (name, error))
+            continue
+        if date is not None:
+            dates[name] = date
+        elif tag is not None:
+            problems.append("%s: the date is still open" % name)
+
+    for what, values in (("versions", versions), ("dates", dates)):
+        if len(set(values.values())) > 1:
+            problems.append("different %s: %s" % (what, ", ".join(
+                "%s in %s" % (value, name) if name != "tag" else "%s in the tag" % value
+                for name, value in values.items())))
+    return problems
+
+
+def notes(root, version):
+    """Return the section of a version as Markdown."""
+    entries, found = [], False
+    for line in read(root, CHANGELOG).splitlines():
+        match = SECTION.match(line)
+        if match:
+            if found:
+                break
+            found = match.group(1) == version
+        elif found and line.startswith("* "):
+            entries.append(line[2:].strip())
+        elif found and line.strip():
+            if not entries:
+                raise ReleaseError("%s: section %s does not start with an entry"
+                                   % (CHANGELOG, version))
+            entries[-1] += " " + line.strip()
+    if not found:
+        raise ReleaseError("%s: no section for version %s" % (CHANGELOG, version))
+    if not entries:
+        raise ReleaseError("%s: section %s is empty" % (CHANGELOG, version))
+    # Plain text: no HTML tags and no emphasis
+    return "".join("* %s\n" % re.sub(r"([\\<*`])", r"\\\1", entry) for entry in entries)
+
+
+def main(argv):
+    """Entry point."""
+    parser = argparse.ArgumentParser(prog="release.py", description=__doc__)
+    parser.add_argument("--root", default=os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "..", ".."),
+        help="the source tree (default: the one of this script)")
+    commands = parser.add_subparsers(dest="command", required=True)
+    command = commands.add_parser("check", help="compare the versions and dates")
+    command.add_argument("tag", nargs="?")
+    command = commands.add_parser("notes", help="print the notes of a version")
+    command.add_argument("version")
+    try:
+        args = parser.parse_args(argv)
+    except SystemExit as stop:
+        return 1 if stop.code else 0
+
+    if args.command == "check":
+        problems = check(args.root, args.tag)
+        for problem in problems:
+            log("ERROR: %s" % problem)
+        if not problems:
+            log("all versions and dates agree")
+        return 1 if problems else 0
+
+    try:
+        text = notes(args.root, args.version)
+    except ReleaseError as error:
+        log("ERROR: %s" % error)
+        return 1
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stdout.write(text)
+    log("notes of %s: %d entries" % (args.version, text.count("\n")))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
