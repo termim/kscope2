@@ -41,24 +41,12 @@ class SourceTreeTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, "")
 
-    def test_notes_of_old_versions(self):
-        result = release("notes", "1.6.1")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertTrue(result.stdout.startswith("* "))
-        self.assertNotIn("10-Jul-2007", result.stdout)
-
-        # The last section of the file
-        result = release("notes", "0.1")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout.splitlines()[0], "* First public release")
-        self.assertEqual(result.stdout.splitlines()[-1], "* Basic project management")
-
     def test_notes_of_2_0_0(self):
         result = release("notes", "2.0.0")
         self.assertEqual(result.returncode, 0, result.stderr)
         lines = result.stdout.splitlines()
         self.assertTrue(all(line.startswith("* ") for line in lines))
-        self.assertEqual(lines[0], "* New: KScope runs on Qt 6 and KDE Frameworks 6, with "
+        self.assertEqual(lines[0], "* New: KScope2 runs on Qt 6 and KDE Frameworks 6, with "
                          "the KTextEditor component as its editor. The versions for KDE 3 "
                          "end with 1.6.2")
 
@@ -77,7 +65,7 @@ class ChangedTreeTest(unittest.TestCase):
         self.change("ChangeLog", r"\A.*\n",
                     "3.1.4 (5-Mar-2027)\n\n* New: One <b> and *.c\n  and more\n"
                     "* Fixed: Two\n\n3.0.0 (1-Jan-2027)\n")
-        self.change("NEWS", r"\A.*\n", "KScope 3.1.4 (5-Mar-2027)\n")
+        self.change("NEWS", r"\A.*\n", "KScope2 3.1.4 (5-Mar-2027)\n")
         self.change(METAINFO, r"<releases>",
                     '<releases><release version="3.1.4" date="2027-03-05"/>')
 
@@ -120,7 +108,7 @@ class ChangedTreeTest(unittest.TestCase):
 
     def test_each_file_is_compared(self):
         changes = {"CMakeLists.txt": r"VERSION 3\.1\.4", "ChangeLog": r"\A3\.1\.4",
-                   "NEWS": r"\AKScope 3\.1\.4", METAINFO: r'version="3\.1\.4"'}
+                   "NEWS": r"\AKScope2 3\.1\.4", METAINFO: r'version="3\.1\.4"'}
         for name, pattern in changes.items():
             with self.subTest(name=name):
                 self.change(name, pattern, pattern.replace("\\A", "").replace("\\", "")
@@ -135,29 +123,29 @@ class ChangedTreeTest(unittest.TestCase):
         self.change("ChangeLog", r"\A.*$", "3.1.4 (?)")
         self.check_passes()
         self.check_fails(["v3.1.4"], "ChangeLog: the date is still open")
-        self.change("NEWS", r"\A.*$", "KScope 3.1.4 (?)")
+        self.change("NEWS", r"\A.*$", "KScope2 3.1.4 (?)")
         self.check_passes()
         self.check_fails(["v3.1.4"], "ChangeLog: the date is still open",
                          "NEWS: the date is still open")
 
     def test_missing_date(self):
-        self.change("NEWS", r"\A.*$", "KScope 3.1.4")
+        self.change("NEWS", r"\A.*$", "KScope2 3.1.4")
         self.check_fails([], "NEWS: the first line is not")
         self.check_fails(["v3.1.4"], "NEWS: the first line is not")
 
     def test_different_dates(self):
-        self.change("NEWS", r"\A.*$", "KScope 3.1.4 (6-Mar-2027)")
+        self.change("NEWS", r"\A.*$", "KScope2 3.1.4 (6-Mar-2027)")
         for args in ([], ["v3.1.4"]):
             self.check_fails(args, "different dates", "2027-03-06 in NEWS",
                              "2027-03-05 in ChangeLog")
 
     def test_invalid_date(self):
-        self.change("NEWS", r"\A.*$", "KScope 3.1.4 (31-Feb-2027)")
+        self.change("NEWS", r"\A.*$", "KScope2 3.1.4 (31-Feb-2027)")
         self.check_fails([], 'NEWS: invalid date "31-Feb-2027"')
 
     def test_all_problems_at_once(self):
         self.change("ChangeLog", r"\A.*$", "3.1.5 (?)")
-        self.change("NEWS", r"\A.*$", "KScope 3.1.4 (6-Mar-2027)")
+        self.change("NEWS", r"\A.*$", "KScope2 3.1.4 (6-Mar-2027)")
         self.check_fails(["v3.1"], "is not v<n>.<n>.<n>", "ChangeLog: the date is still open",
                          "different versions", "different dates")
 
@@ -166,6 +154,19 @@ class ChangedTreeTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout,
                          "* New: One \\<b> and \\*.c and more\n* Fixed: Two\n")
+
+    def test_notes_of_old_versions(self):
+        with open(os.path.join(self.root, "ChangeLog"), "a", encoding="utf-8") as f:
+            f.write("\n2.9.1 (9-Jan-2026)\n\n* New: Three\n* Fixed: Four\n"
+                    "\n0.1 (3-Jul-2025)\n* First release\n* Last line\n")
+        result = release("notes", "2.9.1", root=self.root)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "* New: Three\n* Fixed: Four\n")
+
+        # The last section of the file, without an empty line after its title
+        result = release("notes", "0.1", root=self.root)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "* First release\n* Last line\n")
 
     def test_notes_of_unknown_version(self):
         for version in ("3.1.5", "3.1", "3x1x4"):

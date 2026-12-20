@@ -1,6 +1,6 @@
-# KScope's Main Menu
+# KScope2's Main Menu
 
-This section describes the menu entries declared by KScope only. Additional entries may be added to the main menu by the embedded editor (e.g., **Edit**, **View** or **Tools**.) Please refer to the editor's manual for a description of the commands under these sub-menus.
+This section describes the menu entries declared by KScope2 only. Additional entries may be added to the main menu by the embedded editor (e.g., **Edit**, **View** or **Tools**.) Please refer to the editor's manual for a description of the commands under these sub-menus.
 
 Each command has a tooltip that says what it does. It appears when the mouse rests on a toolbar button or on a menu entry, together with the shortcut of the command. The tooltip of the Lock/Unlock button of the query window says whether a click locks or unlocks the current query page.
 
@@ -20,9 +20,9 @@ Each command has a tooltip that says what it does. It appears when the mouse res
 
 - **File → Quit** (Ctrl+Q)
 
-  Quits KScope
+  Quits KScope2
 
-Other file operations such as **Save** and **Print** are not integral KScope actions, but are rather defined by the type of editor used.
+Other file operations such as **Save** and **Print** are not integral KScope2 actions, but are rather defined by the type of editor used.
 
 ## The Edit Menu
 
@@ -214,7 +214,7 @@ While no file is open, this menu shows only **Global Bookmarks**. See
 
 - **Window → Close All**
 
-  Closes all open editor windows. If files have unsaved changes, KScope asks once whether
+  Closes all open editor windows. If files have unsaved changes, KScope2 asks once whether
   to save them. If a file cannot be saved, all files stay open.
 
 - **Window → Go Left** (Alt+Shift+Left Arrow)
@@ -236,21 +236,21 @@ This menu displays the full path of each file edited in an open window. Clicking
 
 - **Settings → Configure Keyboard Shortcuts...**
 
-  Opens the KDE Frameworks shortcut dialogue, which assigns different shortcuts to KScope
+  Opens the KDE Frameworks shortcut dialogue, which assigns different shortcuts to KScope2
   commands.
 
-- **Settings → Configure KScope...**
+- **Settings → Configure KScope2...**
 
-  Displays the KScope configuration dialogue
+  Displays the KScope2 configuration dialogue
 
 - **Settings → Configure Editor...**
 
   Displays the settings of the embedded editor. Its **Color Themes** page also sets the
-  [colours of all windows](editing.md#the-colour-theme) of KScope.
+  [colours of all windows](editing.md#the-colour-theme) of KScope2.
 
 ## The Help Menu
 
-- **Help → KScope Handbook** (F1)
+- **Help → KScope2 Handbook** (F1)
 
   Opens this handbook in a viewer window.
 
@@ -265,15 +265,15 @@ This menu displays the full path of each file edited in an open window. Clicking
 
 - **Help → Show Welcome Message...**
 
-  Shows the welcome message that KScope displays when it is run for the first time.
+  Shows the welcome message that KScope2 displays when it is run for the first time.
 
 - **Help → Report Bug...**
 
   Opens the bug report dialogue.
 
-- **Help → About KScope**
+- **Help → About KScope2**
 
-  Shows the version, authors and licence of KScope.
+  Shows the version, authors and licence of KScope2.
 
 - **Help → About KDE**
 

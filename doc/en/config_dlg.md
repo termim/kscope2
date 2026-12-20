@@ -1,17 +1,17 @@
 # The Configuration Dialogue
 
-The configuration dialogue is the main tool for setting parameters required by KScope, or adjusting the user's preferences. The dialogue is displayed the first time KScope is run, and can be invoked later by using the **Settings → Configure KScope...** menu command.
+The configuration dialogue is the main tool for setting parameters required by KScope2, or adjusting the user's preferences. The dialogue is displayed the first time KScope2 is run, and can be invoked later by using the **Settings → Configure KScope2...** menu command.
 
 The dialogue is composed of several pages, each of which handles a different set of parameters.
 
 ## The Programmes Page
 
-KScope serves as a front-end to several console-based programmes: Cscope, Ctags and Dot
-(which is part of the Graphviz suite). KScope runs these programmes directly, without a
-shell. Enter the full path of each programme, or leave a field empty to let KScope look
+KScope2 serves as a front-end to several console-based programmes: Cscope, Ctags and Dot
+(which is part of the Graphviz suite). KScope2 runs these programmes directly, without a
+shell. Enter the full path of each programme, or leave a field empty to let KScope2 look
 for the programme in the directories of your `PATH`.
 
-KScope checks each programme before it uses it:
+KScope2 checks each programme before it uses it:
 
 | Programme | Names looked for                                                            | Check                                                                               |
 |-----------|-----------------------------------------------------------------------------|-------------------------------------------------------------------------------------|
@@ -19,7 +19,7 @@ KScope checks each programme before it uses it:
 | Ctags     | `ctags-universal`, `ctags`, `exctags`, `ctags-exuberant`, `exuberant-ctags` | `ctags --help` lists `--excmd=number` (Exuberant or Universal Ctags)                |
 | Dot       | `dot`                                                                       | `dot -Tplain` lays out a small graph                                                |
 
-If Cscope supports `-v`, KScope uses it to show the progress of long operations, such as
+If Cscope supports `-v`, KScope2 uses it to show the progress of long operations, such as
 building the cross-reference database or running a long query. It was added in Cscope
 15.5; a newer Cscope is recommended.
 
@@ -58,13 +58,13 @@ page: the text area shows the error in red, and the label of the field shows a r
 Its tooltip says "Not found" or "Could not be verified". The cross and the error go away
 when you edit the field. **Cancel** changes nothing, also after Guess.
 
-When KScope starts, it checks the programmes with the saved paths. A saved path is used as
-it is; an empty field is looked up by the names above. If a programme fails, this page
-opens with the failed programmes marked. If you close it with **Cancel**, KScope works
+When KScope2 starts, it checks the programmes with the saved paths. A saved path is used
+as it is; an empty field is looked up by the names above. If a programme fails, this page
+opens with the failed programmes marked. If you close it with **Cancel**, KScope2 works
 without the features of those programmes: without Cscope there are no queries and no
 database, without Ctags no tag lists and no queries about classes, and without Dot no call
 graphs. An action that needs
-such a programme tells you "Configure Cscope first: Settings > Configure KScope >
+such a programme tells you "Configure Cscope first: Settings > Configure KScope2 >
 Programmes." (for Ctags and Dot only once).
 
 ## The Fonts Page
@@ -89,13 +89,13 @@ The colours of these windows are those of the editor, see
 
 ## The Options Page
 
-This page allows the user to configure certain parameters that affect the behaviour of KScope.
+This page allows the user to configure certain parameters that affect the behaviour of KScope2.
 
 ![The Options page](pref_opts.png)
 
 - **External Editor**
 
-  Specifies a command line for invoking an external editor application. KScope will
+  Specifies a command line for invoking an external editor application. KScope2 will
   replace the escape sequence %F with the file path, quoted for the shell, and the
   sequence %L with the current line number.
 
@@ -104,43 +104,43 @@ This page allows the user to configure certain parameters that affect the behavi
   The program for **Open in External Program** in the menu of the
   [file tree](editing.md). Enter its path or its name, without options. If the program
   needs options, write a small script that starts it, and enter the path of the script. If
-  the field is empty, KScope asks for a program when it needs one.
+  the field is empty, KScope2 asks for a program when it needs one.
 
 - **Read-Only Mode**
 
-  If set, the embedded editor will be work in read-only mode, i.e., KScope will not allow any changes to the displayed source files (but you can still use the external editor).
+  If set, the embedded editor will be work in read-only mode, i.e., KScope2 will not allow any changes to the displayed source files (but you can still use the external editor).
 
 - **Open Last Project on Start-Up**
 
-  Determines whether KScope should automatically attempt to load the last active project when started.
+  Determines whether KScope2 should automatically attempt to load the last active project when started.
 
 - **Automatic Tag Highlighting**
 
-  If set, KScope will highlight tags in the tag list based on the current position of the text cursor.
+  If set, KScope2 will highlight tags in the tag list based on the current position of the text cursor.
 
 - **Brief Tab Captions for Query Pages**
 
   This option allows some space to be saved by using shortcuts for the page titles in the query window.
 
-- **Warn When a File is Modified Outside KScope**
+- **Warn When a File is Modified Outside KScope2**
 
   If set, the editor shows a message in its view whenever a file that is open for editing
-  in KScope is changed on the hard drive.
+  in KScope2 is changed on the hard drive.
 
 - **Automatically Sort Files in the File List**
 
-  By default, KScope will sort the files in the project's file list whenever a project is loaded. However, such behaviour may not be suitable for large projects on older machines, causing KScope to hang for long periods when loading such projects. Uncheck this option to avoid automatic sorting.
+  By default, KScope2 will sort the files in the project's file list whenever a project is loaded. However, such behaviour may not be suitable for large projects on older machines, causing KScope2 to hang for long periods when loading such projects. Uncheck this option to avoid automatic sorting.
 
 - **System Profile**
 
-  Allows the choice between a fast and a slow system configuration. The fast profile will take certain actions automatically which are not appropriate for a slower system (for example, automatic database rebuilds and auto-completion are enabled by default for fast systems and disabled for slow systems). Note that the terms "fast" and "slow" do not necessarily refer to the particular machine which runs KScope, but rather to the complete environment (e.g., a fast machine may still be using a relatively slow file server).
+  Allows the choice between a fast and a slow system configuration. The fast profile will take certain actions automatically which are not appropriate for a slower system (for example, automatic database rebuilds and auto-completion are enabled by default for fast systems and disabled for slow systems). Note that the terms "fast" and "slow" do not necessarily refer to the particular machine which runs KScope2, but rather to the complete environment (e.g., a fast machine may still be using a relatively slow file server).
 
 - **Editor Popup Menu**
 
   Provides two choices for the embedded editor's context menu:
 
   - Embedded: A menu with Cscope actions is included as a sub-menu of the editor's own context menu.
-  - KScope Only: Only Cscope actions are available through the context menu.
+  - KScope2 Only: Only Cscope actions are available through the context menu.
 
   The second choice provides quicker access to Cscope commands, but the editor's menu is discarded.
 

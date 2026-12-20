@@ -1,18 +1,18 @@
-Installing KScope
-=================
+Installing KScope2
+==================
 
 Packages for Debian 13, Ubuntu 26.04, Fedora 45 and openSUSE Leap 16.0 are on the
 releases page, https://github.com/termim/kscope2/releases. Install one with the package
 manager of the distribution, which also installs the libraries that it needs:
 
-    Debian, Ubuntu:  sudo apt install ./kscope_*.deb
-    Fedora:          sudo dnf install ./kscope-*.rpm
+    Debian, Ubuntu:  sudo apt install ./kscope2_*.deb
+    Fedora:          sudo dnf install ./kscope2-*.rpm
     openSUSE:        sudo zypper install --recommends --allow-unsigned-rpm \
-                         ./kscope-*.rpm
+                         ./kscope2-*.rpm
 
 To build it yourself, read on.
 
-KScope is built with CMake and KDE's Extra CMake Modules. The file docs/building.md
+KScope2 is built with CMake and KDE's Extra CMake Modules. The file docs/building.md
 lists the required packages, the options and the tests.
 
 Configure and build:

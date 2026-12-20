@@ -1,8 +1,8 @@
 # Working with Projects
 
-Before any significant work can be done with KScope, the user needs to define a project. A KScope project is a set of source files, which Cscope uses to create its cross-reference database. Unlike many other project-based environments, KScope is not intrusive: it only uses three files to define the project (with additional two files if the inverted index option is used, and one for the index of classes). These files reside on a user-specified folder that does not have to be related to the location of the source files. Thus, KScope does not require any source files to be moved, and does not affect the structure of the source tree.
+Before any significant work can be done with KScope2, the user needs to define a project. A KScope2 project is a set of source files, which Cscope uses to create its cross-reference database. Unlike many other project-based environments, KScope2 is not intrusive: it only uses three files to define the project (with additional two files if the inverted index option is used, and one for the index of classes). These files reside on a user-specified folder that does not have to be related to the location of the source files. Thus, KScope2 does not require any source files to be moved, and does not affect the structure of the source tree.
 
-The files used by a KScope project are:
+The files used by a KScope2 project are:
 
 - **`cscope.proj`**
 
@@ -28,7 +28,7 @@ The files used by a KScope project are:
 
   The index of [classes](query_system.md#classes), built by Universal Ctags (optional)
 
-The only limitation imposed by KScope is that these files have to reside in the same directory, referred to as the project's directory. The project's directory has the same name as the project (which means that project names should conform to the file-system conventions), and can be placed by the user under any directory. Normally, a user will create a `projects` sub-directory under his or her home directory, and create all projects there. However, this is only a convention, and, as explained above, the user can choose any other method he or she prefers. Furthermore, the project's directory can later be moved to another parent directory, without any risk of data loss.
+The only limitation imposed by KScope2 is that these files have to reside in the same directory, referred to as the project's directory. The project's directory has the same name as the project (which means that project names should conform to the file-system conventions), and can be placed by the user under any directory. Normally, a user will create a `projects` sub-directory under his or her home directory, and create all projects there. However, this is only a convention, and, as explained above, the user can choose any other method he or she prefers. Furthermore, the project's directory can later be moved to another parent directory, without any risk of data loss.
 
 ## Creating a New Project
 
@@ -46,14 +46,14 @@ Note that this dialogue is intended for creating an empty project only, and has 
 
 - **Path**
 
-  The full path of the directory under which the new project will be created. KScope will create a new directory under this one, and name it after the project. Thus this path does not need to point directly to the project's directory, but rather to the project's parent directory. For example, if a user wants to create a project called "my\_project" under his local `projects` directory, the project's name should be set to "my\_project" and the path to `/home/my_username/projects`. This will set the project's directory to `/home/my_username/projects/my_project`.
+  The full path of the directory under which the new project will be created. KScope2 will create a new directory under this one, and name it after the project. Thus this path does not need to point directly to the project's directory, but rather to the project's parent directory. For example, if a user wants to create a project called "my\_project" under his local `projects` directory, the project's name should be set to "my\_project" and the path to `/home/my_username/projects`. This will set the project's directory to `/home/my_username/projects/my_project`.
 
 - **Source Root (Optional)**
 
   The top-level directory that contains the source files to be included in the project.
-  This path only serves as a hint to KScope, as files may later be added from different
+  This path only serves as a hint to KScope2, as files may later be added from different
   directories as well. By default, this value is set to your home directory, which is also
-  used if the given directory does not exist. KScope shows the paths of files under the
+  used if the given directory does not exist. KScope2 shows the paths of files under the
   source root relative to it, unless it is the root directory of the file system.
 
 #### Completing Paths
@@ -106,7 +106,7 @@ the list.
 
 - **Refresh database automatically**
 
-  KScope can rebuild the cross-reference database automatically, a process which is triggered when a source file is saved. If this option is selected, the user needs to specify the time (in seconds) that should elapse after each file save operation and before the database is rebuilt.
+  KScope2 can rebuild the cross-reference database automatically, a process which is triggered when a source file is saved. If this option is selected, the user needs to specify the time (in seconds) that should elapse after each file save operation and before the database is rebuilt.
 
 - **Use symbol auto-completion**
 
@@ -128,12 +128,12 @@ the list.
 
   Accepts the values entered in the dialogue, and creates a new project. If any mandatory values were omitted, or not entered correctly, the user is prompted.
 
-  If the chosen directory already contains a project, KScope asks whether to open that
+  If the chosen directory already contains a project, KScope2 asks whether to open that
   project instead. Answer **No** to return to the dialogue and choose another
   directory.
 
   If the `cscope.proj` file of that project is damaged, or not compatible with this version
-  of KScope, KScope offers these choices:
+  of KScope2, KScope2 offers these choices:
 
   - **Repair** keeps the settings found in the file, and takes only missing ones from the
     dialogue.
@@ -144,11 +144,11 @@ the list.
   `cscope.proj.bak` in the same directory (or `cscope.proj.bak2` and so on, if there is
   one already).
 
-  If the directory of the new project exists but does not contain a project, KScope creates
-  the project in it. Files in this directory are kept. A file list for Cscope
+  If the directory of the new project exists but does not contain a project, KScope2
+  creates the project in it. Files in this directory are kept. A file list for Cscope
   (`cscope.files`) that is already there becomes the list of source files of the project.
 
-  If the project cannot be created, KScope shows the reason and then returns to the
+  If the project cannot be created, KScope2 shows the reason and then returns to the
   dialogue, which keeps the entered values.
 
 - **Cancel**
@@ -207,7 +207,7 @@ The project's list of source files is maintained by the **Project Files** dialog
 
 - **Update**
 
-  Compares the list with the files on the disk. KScope looks for listed files that do not
+  Compares the list with the files on the disk. KScope2 looks for listed files that do not
   exist any more, and for files in the source root and its sub-directories that are not
   listed. It then asks whether to remove the missing files, and whether to add the new
   ones; **Show Details...** lists them, and the window can be made larger to read a long
@@ -226,7 +226,7 @@ The project's list of source files is maintained by the **Project Files** dialog
 
   Closes the dialogue without modifying the list of project files.
 
-Once the list of project files changes (either when files are first added to the project, or upon any subsequent modification), KScope informs Cscope to rebuild the cross-reference database.
+Once the list of project files changes (either when files are first added to the project, or upon any subsequent modification), KScope2 informs Cscope to rebuild the cross-reference database.
 
 ## Opening an Existing Project
 
@@ -257,18 +257,18 @@ Existing projects can be opened using the **Project → Open...** menu command. 
 
   Closes the dialogue without opening a project.
 
-When a project is closed, it saves session information, such as source files being edited and the contents of locked queries. The session is restored when that project is opened again. If KScope ends unexpectedly, the session from the last time the project was closed is restored. Windows with call trees and class hierarchies are restored, too. Locked queries, history pages and call trees that were saved by an older version of KScope cannot be restored, and neither can damaged files. A message tells how many there are. Click "Show Details..." to see the names of their files. To delete files that you no longer need, check them and click "Delete Selected". They are deleted permanently. All other files stay in the project directory. Files that cannot be deleted have no check-box: they are marked "(permissions problem)" or "(used by the project)".
+When a project is closed, it saves session information, such as source files being edited and the contents of locked queries. The session is restored when that project is opened again. If KScope2 ends unexpectedly, the session from the last time the project was closed is restored. Windows with call trees and class hierarchies are restored, too. Locked queries, history pages and call trees that were saved by an older version of KScope cannot be restored, and neither can damaged files. A message tells how many there are. Click "Show Details..." to see the names of their files. To delete files that you no longer need, check them and click "Delete Selected". They are deleted permanently. All other files stay in the project directory. Files that cannot be deleted have no check-box: they are marked "(permissions problem)" or "(used by the project)".
 
-KScope opens a project in three steps. Each step starts when the one before has ended:
+KScope2 opens a project in three steps. Each step starts when the one before has ended:
 
-1. KScope compares the list of files with the disk. If this takes longer, a window shows
-   that KScope is looking for missing and new files. Click **Cancel** to skip the
+1. KScope2 compares the list of files with the disk. If this takes longer, a window shows
+   that KScope2 is looking for missing and new files. Click **Cancel** to skip the
    comparison. If files are missing or new, the window described
    [below](#missing-and-new-files) opens.
-2. KScope restores the session. If saved pages cannot be loaded, the message described
+2. KScope2 restores the session. If saved pages cannot be loaded, the message described
    above opens.
-3. KScope invokes Cscope, which checks whether any files have been modified since the last
-   time, and rebuilds the cross-reference database if so. This step is left out if
+3. KScope2 invokes Cscope, which checks whether any files have been modified since the
+   last time, and rebuilds the cross-reference database if so. This step is left out if
    automatic rebuilding is turned off for the project. Universal Ctags builds the index of
    [classes](query_system.md#classes) at the same time, also if there is none yet and
    automatic rebuilding is turned off.
@@ -311,7 +311,7 @@ opens. To avoid this, choose a narrower source root or fewer file types in the
 ### Messages of Cscope
 
 Cscope reads all files of the project when it builds the database. Two windows show what
-it reports. They do not block KScope, and always belong to the last build: the next build
+it reports. They do not block KScope2, and always belong to the last build: the next build
 replaces their contents, and closing the project closes them.
 
 - **Missing Files Found** lists files of the project that do not exist. It opens after
@@ -332,13 +332,13 @@ See the [New Project dialogue](#creating-a-new-project) for a description of the
 
 Temporary projects are created when a user opens a cscope.out file directly. This option is useful for working on projects created by some other Cscope front-end (Cscope's ncurses interface, Vi, >Emacs, etc.), or simply using Cscope's `-b` command-line parameter.
 
-To open a database file, use the **Project → Open Cscope.out...** menu command. If the file is a valid Cscope cross-reference database, KScope will invoke Cscope using this file, and will be ready to accept queries on the database. Cscope.out files can also be opened through the command line, which means that you can simply drag a Cscope.out file, and drop it over KScope's programme icon.
+To open a database file, use the **Project → Open Cscope.out...** menu command. If the file is a valid Cscope cross-reference database, KScope2 will invoke Cscope using this file, and will be ready to accept queries on the database. Cscope.out files can also be opened through the command line, which means that you can simply drag a Cscope.out file, and drop it over KScope2's programme icon.
 
-Note, however, that most project management options provided by KScope will not be available for temporary projects: the file list for the project will be empty, users will not be able to add or remove files, and the project properties dialogue will not be available. You will also need to rebuild the database manually when making any changes. KScope's rebuild command assumes the database has been updated, and only re-runs Cscope.
+Note, however, that most project management options provided by KScope2 will not be available for temporary projects: the file list for the project will be empty, users will not be able to add or remove files, and the project properties dialogue will not be available. You will also need to rebuild the database manually when making any changes. KScope2's rebuild command assumes the database has been updated, and only re-runs Cscope.
 
 ## Building Projects
 
-While KScope was not designed as an IDE with a complete write-build-debug cycle, it does provide a simple GUI for building projects. The command **Project → Make Project** displays a dialogue, which can be used to invoke any external tool on a given directory. By default, it runs `make` on the project's source root. The output of the command will be displayed in the dialogue's **Output** pane, with any errors or warnings marked-up, similar to links in a browser. Clicking on a link will jump to an editor page showing the source file and line responsible for the message. A list of all abnormal messages also appears in the dialogue's **Errors and Warnings** pane.
+While KScope2 was not designed as an IDE with a complete write-build-debug cycle, it does provide a simple GUI for building projects. The command **Project → Make Project** displays a dialogue, which can be used to invoke any external tool on a given directory. By default, it runs `make` on the project's source root. The output of the command will be displayed in the dialogue's **Output** pane, with any errors or warnings marked-up, similar to links in a browser. Clicking on a link will jump to an editor page showing the source file and line responsible for the message. A list of all abnormal messages also appears in the dialogue's **Errors and Warnings** pane.
 
 Both panes use the fixed-width font that is set in the desktop, so that the marks of a
 compiler are right below the code they point to.

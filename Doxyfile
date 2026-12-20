@@ -3,7 +3,7 @@
 #---------------------------------------------------------------------------
 # Project related configuration options
 #---------------------------------------------------------------------------
-PROJECT_NAME           = KScope
+PROJECT_NAME           = KScope2
 PROJECT_NUMBER         = 1.3.3
 OUTPUT_DIRECTORY       = 
 CREATE_SUBDIRS         = NO

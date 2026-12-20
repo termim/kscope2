@@ -35,7 +35,7 @@ METAINFO = "src/io.github.termim.kscope2.metainfo.xml"
 TAG = re.compile(r"v([0-9]+\.[0-9]+\.[0-9]+)")
 PROJECT = re.compile(r"^project\(kscope2 VERSION ([0-9.]+)", re.MULTILINE)
 SECTION = re.compile(r"^([0-9]+(?:\.[0-9]+)+) \((.*)\)$")
-NEWS_TITLE = re.compile(r"^KScope ([0-9.]+) \((.*)\)$")
+NEWS_TITLE = re.compile(r"^KScope2 ([0-9.]+) \((.*)\)$")
 DATE = re.compile(r"([0-9]{1,2})-([A-Z][a-z]{2})-([0-9]{4})")
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov",
           "Dec")
@@ -101,7 +101,7 @@ def news_version(root):
     lines = read(root, NEWS).splitlines()
     match = NEWS_TITLE.match(lines[0]) if lines else None
     if not match:
-        raise ReleaseError('%s: the first line is not "KScope <version> (<date>)"' % NEWS)
+        raise ReleaseError('%s: the first line is not "KScope2 <version> (<date>)"' % NEWS)
     return match.groups()
 
 

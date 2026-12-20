@@ -308,6 +308,10 @@ add_test(NAME handbook-links
 add_test(NAME readme-links
          COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tests/check-readme.py
                  ${PROJECT_SOURCE_DIR})
+# The name of the program in all texts that a user sees, and in the desktop files.
+add_test(NAME names
+         COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tests/check-names.py
+                 ${PROJECT_SOURCE_DIR})
 # Translation tools: new catalogues, statistics, desktop entry and metainfo.
 add_test(NAME i18n-tools
          COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tests/check-i18n-tools.py
@@ -317,7 +321,7 @@ add_test(NAME release
          COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tests/check-release.py
                  ${PROJECT_SOURCE_DIR})
 set_tests_properties(i18n-catalog i18n-tools desktop-file appstream handbook-links
-    readme-links release
+    readme-links names release
     PROPERTIES
     LABELS packaging SKIP_RETURN_CODE 2 TIMEOUT 120 ENVIRONMENT "${_test_env}")
 # Install rules: exact list of installed files (packaging contract).

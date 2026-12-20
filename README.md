@@ -1,6 +1,6 @@
-# KScope
+# KScope2
 
-KScope is a source-browsing and editing environment for C and C-style languages. It
+KScope2 is a source-browsing and editing environment for C and C-style languages. It
 combines the KDE text editor (Kate) component with Cscope, Ctags and Graphviz:
 
 - Cscope queries: references, definitions, callers, called functions, text, patterns,
@@ -12,11 +12,11 @@ combines the KDE text editor (Kate) component with Cscope, Ctags and Graphviz:
 - An editor with tag lists, bookmarks, a position history and symbol completion
 - Make output with links to the errors
 
-![The KScope main window with the tag list, an editor, the file list and the query window](doc/en/main_window.png)
+![The KScope2 main window with the tag list, an editor, the file list and the query window](doc/en/main_window.png)
 
 The call graph of a function, laid out by Graphviz:
 
-![A call graph in KScope](doc/en/call_graph.png)
+![A call graph in KScope2](doc/en/call_graph.png)
 
 ## Requirements
 
@@ -41,8 +41,8 @@ More in the file [INSTALL](INSTALL) and in [docs/building.md](docs/building.md).
 
 ## Getting started
 
-Start `kscope` and follow the Welcome message: check the paths of the tools, then create
-a project with Project > New Project. The handbook is under Help > KScope Handbook; its
+Start `kscope2` and follow the Welcome message: check the paths of the tools, then create
+a project with Project > New Project. The handbook is under Help > KScope2 Handbook; its
 pages are also in [doc/en/index.md](doc/en/index.md).
 
 You can also pass a project directory, a cscope.proj file, a cscope.out file or source
@@ -50,9 +50,12 @@ files on the command line.
 
 ## Coming from KScope 1.6
 
-Projects open with their files and bookmarks, and the settings are copied on the first
-start. Saved queries, history pages and call trees are not restored. The files
-[ChangeLog](ChangeLog) and [NEWS](NEWS) list what is different.
+KScope2 can be installed beside KScope 1.6: its command, package, icon and settings file
+have other names.
+
+Projects open with their files and bookmarks, and the settings of KScope 1.6 for KDE 3
+are copied on the first start. Saved queries, history pages and call trees are not
+restored. The files [ChangeLog](ChangeLog) and [NEWS](NEWS) list what is different.
 
 KScope 1.6.2, the last version for Qt 3 and KDE 3, is kept in the git tag `v1.6.2`.
 

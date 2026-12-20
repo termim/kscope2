@@ -1,8 +1,8 @@
 # The Query System
 
-The most important task of KScope is to execute Cscope queries and display their results. Queries are always performed on the cross-reference database of the active project.
+The most important task of KScope2 is to execute Cscope queries and display their results. Queries are always performed on the cross-reference database of the active project.
 
-KScope currently supports the following query types:
+KScope2 currently supports the following query types:
 
 - Find all references to a symbol
 - Find a symbol's global definition
@@ -18,9 +18,9 @@ KScope currently supports the following query types:
 
 A symbol, as referred to in the above list, may be a function, a global variable, a structure, a union or a type definition.
 
-The cross-reference database may become obsolete when source files are modified, resulting in inaccurate (or simply wrong) query results. KScope has two ways for refreshing the database, manual and automatic. Manual database rebuilds are available through the **Cscope → Rebuild Database** menu command. Selecting this command will instruct Cscope to immediately rebuild the cross-reference database.
+The cross-reference database may become obsolete when source files are modified, resulting in inaccurate (or simply wrong) query results. KScope2 has two ways for refreshing the database, manual and automatic. Manual database rebuilds are available through the **Cscope → Rebuild Database** menu command. Selecting this command will instruct Cscope to immediately rebuild the cross-reference database.
 
-Automatic database rebuilds are enabled per-project, an option controlled by the **Project Properties** dialogue. Since a database rebuild may be a time and resource-consuming operation, KScope does not invoke this procedure after every change to the source code. Instead, changes to the code initiate a timer (whose value is determined by the user in the **Project Properties** dialogue). Once this timer elapses, KScope instructs Cscope to rebuild the database. Code modifications that occur while the timer is running reset its value.
+Automatic database rebuilds are enabled per-project, an option controlled by the **Project Properties** dialogue. Since a database rebuild may be a time and resource-consuming operation, KScope2 does not invoke this procedure after every change to the source code. Instead, changes to the code initiate a timer (whose value is determined by the user in the **Project Properties** dialogue). Once this timer elapses, KScope2 instructs Cscope to rebuild the database. Code modifications that occur while the timer is running reset its value.
 
 A project's database is also updated whenever that project is opened.
 
@@ -76,21 +76,21 @@ To start a query from the main menu, select the desired query type from the **Cs
 
   Choose this option to match symbols containing the given text.
 
-Any text selected in the editor when a query is requested will be automatically copied to the query dialogue. If no text is selected, KScope attempts to guess the requested symbol from the current location of the cursor.
+Any text selected in the editor when a query is requested will be automatically copied to the query dialogue. If no text is selected, KScope2 attempts to guess the requested symbol from the current location of the cursor.
 
-Each menu item is associated with a keyboard shortcut. These shortcuts follow the convention of using the Ctrl key, together with the numeric query index used by Cscope (this should allow experienced Cscope users to get quickly acquainted with KScope). For example, use Ctrl+1 to look-up a symbol's definition. The call-tree is an exception to this convention (as it is not a native Cscope query). See the [Command Reference](index.md#command-reference) for a complete listing of all menu and shortcut options.
+Each menu item is associated with a keyboard shortcut. These shortcuts follow the convention of using the Ctrl key, together with the numeric query index used by Cscope (this should allow experienced Cscope users to get quickly acquainted with KScope2). For example, use Ctrl+1 to look-up a symbol's definition. The call-tree is an exception to this convention (as it is not a native Cscope query). See the [Command Reference](index.md#command-reference) for a complete listing of all menu and shortcut options.
 
 > **Note:** The EGrep query is invoked using Ctrl+5, as Ctrl+6 is already used by Kate.
 
 The third way of starting a query is by right-clicking inside an editor window. This invokes the context-menu, that displays the same options as in the **Cscope** section of the main menu. Using a context-menu is easy when combined with a symbol selection in the editor: position the text cursor inside a symbol, and then right click to display the context-menu.
 
-A query may take some time to complete, depending on its type and the size of the project. KScope displays a progress indicator during long queries. If Cscope's `-v` command line option is used, this progress indication is accurate, and displays the percentage of files already searched in. In case this option was omitted (e.g., if working with a version of Cscope prior to 15.5), KScope will present a dummy progress bar, used simply to indicate that a query is running, and that KScope has not frozen. Please refer to the section [Configuring KScope](index.md#configuring-kscope) for more information.
+A query may take some time to complete, depending on its type and the size of the project. KScope2 displays a progress indicator during long queries. If Cscope's `-v` command line option is used, this progress indication is accurate, and displays the percentage of files already searched in. In case this option was omitted (e.g., if working with a version of Cscope prior to 15.5), KScope2 will present a dummy progress bar, used simply to indicate that a query is running, and that KScope2 has not frozen. Please refer to the section [Configuring KScope2](index.md#configuring-kscope2) for more information.
 
 ## The Query Results Window
 
-When a query has terminated, its output is displayed in the query window, at the bottom of KScope's main window. This window can manage several result pages simultaneously, with each page holding the results of a different query. Each page is associated with a tab that displays a summary of the query that generated these results. This tab is used to bring the results page forward, and is also associated with several page operations through a close button and a context menu.
+When a query has terminated, its output is displayed in the query window, at the bottom of KScope2's main window. This window can manage several result pages simultaneously, with each page holding the results of a different query. Each page is associated with a tab that displays a summary of the query that generated these results. This tab is used to bring the results page forward, and is also associated with several page operations through a close button and a context menu.
 
-By default, query results are displayed in the currently active page, overriding any prior contents. To keep a results page unchanged, the page needs to be "locked". Locked query pages are never overridden. The contents of these pages are also saved when the project is closed, and are restored when the project is reopened. If KScope ends unexpectedly, the pages come back as they were when the project was last closed. To lock a project, either click the **Lock/Unlock Query** toggle button to the right of the query window, or use the context menu (available by right-clicking the page's tab.) The same methods can also be used to unlock a query.
+By default, query results are displayed in the currently active page, overriding any prior contents. To keep a results page unchanged, the page needs to be "locked". Locked query pages are never overridden. The contents of these pages are also saved when the project is closed, and are restored when the project is reopened. If KScope2 ends unexpectedly, the pages come back as they were when the project was last closed. To lock a project, either click the **Lock/Unlock Query** toggle button to the right of the query window, or use the context menu (available by right-clicking the page's tab.) The same methods can also be used to unlock a query.
 
 New query pages can also be created explicitly, by using either the **New Query** button to the right of the query window, or the context menu available by right-clicking the tab area of the query window.
 
@@ -104,7 +104,7 @@ Each entry in a query results page represents a symbol or text string that compl
 
 By default, results are sorted according to the file name. This can be changed by clicking the column headers of the results list.
 
-The entries in a query results page can be used as shortcuts to editing the line in which the symbol or text string were found (or lines in that vicinity.) This is done by either double-clicking a result entry, or by selecting this entry and hitting the Enter key. As a result, KScope will open an editor window displaying the file referred to in the selected entry, and set the cursor to the beginning of the appropriate line.
+The entries in a query results page can be used as shortcuts to editing the line in which the symbol or text string were found (or lines in that vicinity.) This is done by either double-clicking a result entry, or by selecting this entry and hitting the Enter key. As a result, KScope2 will open an editor window displaying the file referred to in the selected entry, and set the cursor to the beginning of the appropriate line.
 
 If a query results in a single entry, this entry is automatically selected for display.
 
@@ -150,7 +150,7 @@ Right-clicking a query result in either a query window or a call-tree dialogue d
 
 ## Filtering Query Results
 
-It is often the case that a query results in an abundance of information. KScope allows
+It is often the case that a query results in an abundance of information. KScope2 allows
 the user to filter query results in order to show only those results that the user finds
 interesting, an action referred to as "Filtering". Filtering is done by matching patterns
 on any of the query record fields (file name, function, line number and line text). File
@@ -199,7 +199,7 @@ The Filter Query Results dialogue is invoked from the query context menu (see [Q
 
 ## Classes
 
-Cscope does not know classes. For queries about them, KScope uses a second index, which
+Cscope does not know classes. For queries about them, KScope2 uses a second index, which
 **Universal Ctags** builds from the files of the project. The commands are in the menu
 **Cscope → Classes** and in the context menu of the editor:
 
@@ -254,7 +254,7 @@ them, and then add the files.
 ### Limits
 
 - The queries need Universal Ctags. With Exuberant Ctags, a message says so; all other
-  parts of KScope work as before. See
+  parts of KScope2 work as before. See
   [The Programmes Page](config_dlg.md#the-programmes-page).
 - Names are compared, and not resolved as a compiler does. If several classes fit the name
   of a parent, all of them are shown.
@@ -267,7 +267,7 @@ them, and then add the files.
 
 ## Displaying Call-Trees and Graphs
 
-Tracing a sequence of calls in the code base is a common task in code analysis. To facilitate this task, KScope offers two mechanisms for visualising the relationships between different functions in a project: the Call-Tree and the Call-Graph. Both of these mechanisms are provided through the **Call Graph Dialogue** which can be invoked on a function name in a similar way to a regular Cscope query.
+Tracing a sequence of calls in the code base is a common task in code analysis. To facilitate this task, KScope2 offers two mechanisms for visualising the relationships between different functions in a project: the Call-Tree and the Call-Graph. Both of these mechanisms are provided through the **Call Graph Dialogue** which can be invoked on a function name in a similar way to a regular Cscope query.
 
 ### Call Trees
 

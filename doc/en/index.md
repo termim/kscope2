@@ -1,4 +1,4 @@
-# The KScope Handbook
+# The KScope2 Handbook
 
 Elad Lahav (elad_lahav@users.sourceforge.net), the original version for KDE 3
 
@@ -8,17 +8,17 @@ Copyright 2003-2007 Elad Lahav
 
 Copyright 2026 Mikhail Terekhov
 
-KScope is a source-editing environment for KDE, based on Cscope.
+KScope2 is a source-editing environment for KDE, based on Cscope.
 
 This documentation is licensed under the terms of the GNU Free Documentation License,
 Version 1.1 or any later version (see the file LICENSE.FDL).
 
 ## Introduction
 
-- [About KScope](about.md)
+- [About KScope2](about.md)
 - [Quick Start](quick_start.md)
 
-## Using KScope
+## Using KScope2
 
 - [The Main Window](main_window.md)
 - [Working with Projects](projects.md)
@@ -27,17 +27,17 @@ Version 1.1 or any later version (see the file LICENSE.FDL).
 - [Position History](pos_history.md)
 - [Bookmarks](bookmarks.md)
 
-## Configuring KScope
+## Configuring KScope2
 
 - [The Configuration Dialogue](config_dlg.md)
 
 ## Command Reference
 
-- [KScope's Main Menu](main_menu.md)
+- [KScope2's Main Menu](main_menu.md)
 
 ## Credits and License
 
-KScope
+KScope2
 
 Programme copyright 2003-2007 Elad Lahav elad\_lahav@users.sourceforge.net
 

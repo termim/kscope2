@@ -2,21 +2,21 @@
 
 ## The Editor
 
-KScope does not provide its own editor. Instead, it embeds the KTextEditor component of
+KScope2 does not provide its own editor. Instead, it embeds the KTextEditor component of
 KDE Frameworks 6, the editor that Kate and KWrite also use. The editor's own settings,
-such as fonts and indentation, belong to the editor and are not controlled by KScope.
+such as fonts and indentation, belong to the editor and are not controlled by KScope2.
 
 In any matter related to operating or configuring the editor, please refer to the manual of the editor itself.
 
 ## The Colour Theme
 
-All windows of KScope have the colours of the editor's colour theme: the menus, the
+All windows of KScope2 have the colours of the editor's colour theme: the menus, the
 lists, the query results, the call graphs, the dialogues and this handbook. To choose a
 theme, use **Settings → Configure Editor...**, open the **Color Themes** page and select
 the theme on its **Default Theme** tab. The windows change when you click **OK** or
-**Apply**. KScope remembers the theme.
+**Apply**. KScope2 remembers the theme.
 
-- With automatic selection, the first entry of the list, KScope keeps the colours of the
+- With automatic selection, the first entry of the list, KScope2 keeps the colours of the
   desktop, and the editor uses a theme that fits them. This is the default.
 - **View → Editor Color Theme** changes the colours of the current editor only, until its
   file is closed. The other editors and windows keep theirs.
@@ -29,7 +29,7 @@ the theme on its **Default Theme** tab. The windows change when you click **OK**
 
 ## Opening Files for Editing
 
-Files are usually opened for editing as part of a project. However, KScope enables the user to edit an occasional file that is not related to the project, through the **File → Open...** menu command. Note, however, that query results on files outside a project are meaningless.
+Files are usually opened for editing as part of a project. However, KScope2 enables the user to edit an occasional file that is not related to the project, through the **File → Open...** menu command. Note, however, that query results on files outside a project are meaningless.
 
 Once a project has been opened, the list of all project files appears in the file list, to
 the right of the editing area. Each file entry in the list shows an icon for the file's
@@ -56,7 +56,7 @@ Click a file in the tree with the right mouse button to open a menu with command
 - **Show Image** shows an [image](#images) in a tab.
 - **Edit Image Source** opens an image that is a text file, such as SVG or XPM, in the
   editor.
-- **Open in External Program** opens an image in another program. The first time, KScope
+- **Open in External Program** opens an image in another program. The first time, KScope2
   asks for the program and remembers it. You can change it later under **Image Program**
   on the Options page.
 - **Open Containing Folder** shows the folder of the file in the file browser.
@@ -69,13 +69,13 @@ the project with this directory and its subdirectories:
 - A dialogue shows the source files that are not in the project, and the files of the
   project that do not exist any more. Click **OK** to change the project, or **Cancel** to
   leave it as it is. Missing files are kept unless you check their group.
-- If there is nothing to change, KScope says **No new or missing files**.
+- If there is nothing to change, KScope2 says **No new or missing files**.
 
 New files are found by the file types of the project. Files in hidden subdirectories are
 not found, unless you update the hidden directory itself. The command is not available for
 temporary projects.
 
-The menu also has two options. They apply to all projects, and KScope remembers them:
+The menu also has two options. They apply to all projects, and KScope2 remembers them:
 
 - **List Folders First** lists directories before files. Without the check mark, they are
   mixed and sorted by name.
@@ -86,10 +86,10 @@ example that the directory does not exist or that you have no permission to read
 
 > **Note:** To decrease the loading time of projects, files and directories are only added to the tree when their parent directory is expanded. Therefore directories will not be marked as expandable by default, even if they are not empty.
 
-For each file opened, KScope creates a separate editor window, inside the editing area.
+For each file opened, KScope2 creates a separate editor window, inside the editing area.
 Each editor is associated with a tab, displaying the name of the edited file and a close
-button. Thus KScope provides a convenient multi-editor environment. You can switch between
-open files by selecting their respective tabs, or by using the **Window** menu.
+button. Thus KScope2 provides a convenient multi-editor environment. You can switch
+between open files by selecting their respective tabs, or by using the **Window** menu.
 
 Drag a tab to move it to another place. The order of the tabs is kept with the project. To
 take a file to another program, such as a file manager, hold the Ctrl key while you drag
@@ -107,7 +107,7 @@ tab, which does not have to be the current one:
   saves all files with unsaved changes.
 - **Copy Path** copies the full path of the file to the clipboard.
 
-If several files are closed and some of them have unsaved changes, KScope asks once
+If several files are closed and some of them have unsaved changes, KScope2 asks once
 whether to save them. If a file cannot be saved, all files stay open.
 
 ### Images
@@ -126,11 +126,11 @@ The file list, query results and files dropped on the window always use the edit
 
 ### New Files
 
-To work on a new file, the user first needs to create it using the **File → New...** menu command. This opens an empty editor, that is not associated with a file name or path. Upon saving the work in this new editor, KScope will prompt the user for a file name and directory. Note that this does not add the file to the project. The user still needs to invoke the **Project Files** dialogue and add the new file to an open project.
+To work on a new file, the user first needs to create it using the **File → New...** menu command. This opens an empty editor, that is not associated with a file name or path. Upon saving the work in this new editor, KScope2 will prompt the user for a file name and directory. Note that this does not add the file to the project. The user still needs to invoke the **Project Files** dialogue and add the new file to an open project.
 
 ## File Tags
 
-In addition to being a front-end to Cscope, KScope also uses Ctags to display a list of symbols defined in the current file. Each editor window is added a list of these symbols to its left. This list displays the name of a symbol, its type (as a graphic shape), and the line where it is defined. Double-clicking a symbol, or selecting it and hitting the Enter key, sets the cursor to the beginning of this symbol's definition line. The list of symbols is refreshed whenever a file is saved.
+In addition to being a front-end to Cscope, KScope2 also uses Ctags to display a list of symbols defined in the current file. Each editor window is added a list of these symbols to its left. This list displays the name of a symbol, its type (as a graphic shape), and the line where it is defined. Double-clicking a symbol, or selecting it and hitting the Enter key, sets the cursor to the beginning of this symbol's definition line. The list of symbols is refreshed whenever a file is saved.
 
 The edit-box above the list of symbols can be used for quick symbol look-ups. Entering text in this box selects the first symbol whose name begins with this text.
 
@@ -138,7 +138,7 @@ By default, tags are sorted by to their name in ascending order. Click on a colu
 
 ## Other File Options
 
-KScope's **File** menu includes further options, such as saving, printing and closing files. In addition, specific editors can offer extended features under the **Tools** menu (e.g., syntax highlighting, indentation, etc.)
+KScope2's **File** menu includes further options, such as saving, printing and closing files. In addition, specific editors can offer extended features under the **Tools** menu (e.g., syntax highlighting, indentation, etc.)
 
 ## Symbol Completion
 
@@ -148,7 +148,7 @@ of all globally declared symbols, it can be queried for a complete symbol name b
 given prefix. There are two types of symbol completion: manual and automatic. Manual
 symbol completion is always available, and can be invoked by the **Edit → Complete
 Symbol** menu command (or, more conveniently, by pressing Ctrl+Space). Once a completion
-request has been issued, KScope uses the characters immediately preceding the current
+request has been issued, KScope2 uses the characters immediately preceding the current
 cursor position as a prefix, and queries the database for possible completions. These
 completions are displayed in the editor's completion list, which narrows as more
 characters are typed; the source line of each completion is shown next to its symbol. The
@@ -157,13 +157,13 @@ selected symbol. The Esc key hides the list without completing the symbol.
 
 ### Automatic Symbol Completion
 
-In addition to manual symbol completion, KScope can also provide automatic completion based on changes made by the user to the edited source code. Specifically, KScope tracks changes to the edited file, and if certain criteria are met, initiates a symbol completion query to the cross-reference database. Once a completion list is displayed, symbol completion behaves in the same way as in the manual case.
+In addition to manual symbol completion, KScope2 can also provide automatic completion based on changes made by the user to the edited source code. Specifically, KScope2 tracks changes to the edited file, and if certain criteria are met, initiates a symbol completion query to the cross-reference database. Once a completion list is displayed, symbol completion behaves in the same way as in the manual case.
 
 Automatic symbol completion is configured on a per-project basis. This feature is enabled or disabled via the **Use Symbol Auto-Completion** check-box in the **New Project** dialogue (this option can also be changed after a project has been created by invoking the **Project Properties** dialogue).
 
 > **Note:** For performance reasons, it is highly recommended that automatic symbol completion will be used in conjunction with the inverted-index option.
 
-As mentioned above, KScope uses several parameters to decide whether automatic symbol completion should be initiated. These parameters can be configured by clicking on the **Options...** button in the **New Project** dialogue (or, later, in the **Project Properties** dialogue). Clicking this button invokes the **Auto-Completion Properties** dialogue.
+As mentioned above, KScope2 uses several parameters to decide whether automatic symbol completion should be initiated. These parameters can be configured by clicking on the **Options...** button in the **New Project** dialogue (or, later, in the **Project Properties** dialogue). Clicking this button invokes the **Auto-Completion Properties** dialogue.
 
 ![The auto-completion properties dialogue](autocomp_dlg.png)
 
