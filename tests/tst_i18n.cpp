@@ -28,6 +28,7 @@
 
 #include <QDialog>
 #include <QFile>
+#include <QJsonObject>
 #include <QMenuBar>
 #include <QPointer>
 #include <QTemporaryDir>
@@ -38,6 +39,8 @@
 #include <KLocalizedString>
 
 #include "app/kscope.h"
+#include "frontends/classquery.h"
+#include "query/querypage.h"
 #include "ui_openprojectlayout.h"
 
 #ifndef KSCOPE_SOURCE_DIR
@@ -125,6 +128,16 @@ QString catalogueTranslation(const QString& sLang, const QString& sMsgId)
 	if (sVar.isEmpty()) \
 		QSKIP("no translation for " sMsgId)
 
+/**
+ * A query page that shows its file name.
+ */
+class NamedPage : public QueryPage
+{
+public:
+	using QueryPage::getFileName;
+	using QueryPage::readProperties;
+};
+
 } // namespace
 
 /**
@@ -141,6 +154,7 @@ private slots:
 	void sourceString();
 	void formString();
 	void xmlguiMenu();
+	void classPageFileName();
 	void russianCatalogue();
 	void englishFallback();
 
@@ -271,6 +285,23 @@ void TestI18n::xmlguiMenu()
 	qDebug() << "expected" << sExpected << "menus" << slTexts;
 	delete w;
 	QVERIFY(bFound);
+}
+
+/**
+ * The file name of a page with a class query is not translated. The Chinese caption
+ * starts with the name of the class, and "History" is the name of history pages.
+ */
+void TestI18n::classPageFileName()
+{
+	QTemporaryDir dir;
+	NamedPage page;
+
+	QVERIFY(page.readProperties({
+		{ QStringLiteral("type"), int(ClassQuery::Members) },
+		{ QStringLiteral("text"), QStringLiteral("HistoryView") }
+	}));
+	QVERIFY(page.getCaption().startsWith(QLatin1String("HistoryView")));
+	QCOMPARE(page.getFileName(dir.path()), QStringLiteral("Members_of_HistoryView1"));
 }
 
 /**
