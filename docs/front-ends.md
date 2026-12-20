@@ -1,6 +1,6 @@
 # Tool front-ends
 
-KScope runs cscope, ctags, dot and make as separate processes. Each has a front-end class
+KScope2 runs cscope, ctags, dot and make as separate processes. Each has a front-end class
 that builds the command line, runs the process and parses its output. The command lines
 and output formats are described in [File formats and tools](formats.md#6-external-tools).
 
@@ -181,9 +181,9 @@ Names are compared, not resolved as a compiler does:
 ## Data files
 
 `DataFiles` (`src/frontends/datafiles.h`) finds the handbook, which is installed with
-KScope. It searches these directories in this order:
+KScope2. It searches these directories in this order:
 
-1. `share` next to the executable. Only the build creates it, so `build/src/kscope` uses
+1. `share` next to the executable. Only the build creates it, so `build/src/kscope2` uses
    the handbook of its own source tree.
 2. `XDG_DATA_HOME`
 3. `XDG_DATA_DIRS`
@@ -270,7 +270,7 @@ time-out, report), parses the recorded output of the checks
 
 `tests/tst_classquery.cpp` checks the class data: the rules of names, the lines of the
 file, the queries on recorded output for each language
-(`tests/tooldata/fixtures/classes/`), and the builds, also of the sources of KScope
+(`tests/tooldata/fixtures/classes/`), and the builds, also of the sources of KScope2
 itself. Builds with the real ctags are skipped without Universal Ctags.
 
 `tests/tst_sessionfile.cpp` checks the names of session files, reading and writing.

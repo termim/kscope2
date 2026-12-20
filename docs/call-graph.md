@@ -101,7 +101,7 @@ convert their contents with `toJson()` and `fromJson()`.
   work again after loading.
 - The file is deleted when the user closes the window.
 
-Save As writes the graph as a dot file, which KScope does not read again.
+Save As writes the graph as a dot file, which KScope2 does not read again.
 `Encoder::quoteName()` puts names that are not C identifiers in quotes for dot.
 
 ## Class hierarchies

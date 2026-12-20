@@ -1,7 +1,7 @@
 # Translations
 
-KScope uses gettext catalogues through KI18n. Each language has one catalogue,
-`po/<lang>/kscope.po`. The template `po/kscope.pot` holds the messages of the program,
+KScope2 uses gettext catalogues through KI18n. Each language has one catalogue,
+`po/<lang>/kscope2.po`. The template `po/kscope2.pot` holds the messages of the program,
 of its forms and menus, and the texts of the desktop entry and the AppStream metainfo.
 `tools/i18n/messages.sh` keeps the template and the catalogues up to date.
 
@@ -24,15 +24,15 @@ The first four rows come with gettext.
 tools/i18n/messages.sh init <lang>
 ```
 
-`<lang>` is a language code such as `de`, a language with a country such as `pt_BR`, or
-a language with a script such as `sr@latin`. `init` creates `po/<lang>/kscope.po` from the
+`<lang>` is a language code such as `de`, a language with a country such as `pt_BR`, or a
+language with a script such as `sr@latin`. `init` creates `po/<lang>/kscope2.po` from the
 template, with the plural forms of the language, and refuses a catalogue that exists.
 
 Then:
 
 1. Fill in `Language-Team` and `Last-Translator` in the header of the catalogue.
 2. Translate the messages. `NAME OF TRANSLATORS` and `EMAIL OF TRANSLATORS` take the
-   names and e-mail addresses shown in Help > About KScope, separated by commas.
+   names and e-mail addresses shown in Help > About KScope2, separated by commas.
 3. Run `cmake -B build`: `ki18n_install(po)` finds the new directory only when CMake runs
    again. The build then compiles the catalogue.
 4. Run `tools/i18n/messages.sh merge check`, so that the desktop entry and the metainfo
@@ -69,7 +69,7 @@ Fuzzy messages are not used by the program; it shows the English text instead.
 - The `Keywords` of the desktop entry are a list separated by `;` and must end with `;`.
   Keep the English keywords and add the translated ones; otherwise `merge` skips the
   translation and prints a warning.
-- Do not translate the names of programs and formats: KScope, Cscope, Ctags, Graphviz,
+- Do not translate the names of programs and formats: KScope2, Cscope, Ctags, Graphviz,
   dot, make, Kate, EGrep.
 
 `messages.sh check` runs `msgfmt --check --check-accelerators='&'` on every catalogue, so
@@ -90,7 +90,7 @@ translated.
 A built catalogue can be tried without installing it:
 
 ```sh
-XDG_DATA_DIRS=build:/usr/share LANGUAGE=<lang> build/src/kscope
+XDG_DATA_DIRS=build:/usr/share LANGUAGE=<lang> build/src/kscope2
 ```
 
 ## State of the catalogues

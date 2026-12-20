@@ -1,6 +1,6 @@
 # Lists and query pages
 
-All lists of KScope are `QTreeWidget`s, except for the file tree, which is a `QTreeView`
+All lists of KScope2 are `QTreeWidget`s, except for the file tree, which is a `QTreeView`
 on a `QFileSystemModel`.
 
 | Class                      | What it shows                                                                            |

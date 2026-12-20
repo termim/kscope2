@@ -5,7 +5,7 @@
 
 ## Project Overview
 
-KScope is a source-browsing and editing environment built on Cscope, Ctags and Graphviz.
+KScope2 is a source-browsing and editing environment built on Cscope, Ctags and Graphviz.
 It uses Qt 6 and a few KDE Frameworks 6 libraries. Version 1.6.2, for Qt 3 and KDE 3, is
 kept in the git tag `v1.6.2`; its projects and settings must stay readable.
 
@@ -20,11 +20,11 @@ kept in the git tag `v1.6.2`; its projects and settings must stay readable.
 ## Project Structure
 
 ```
-kscope/
+kscope2/
 ├── src/                  # Application sources, one directory per module; includes
 │   │                     #   name the module ("query/queryview.h")
 │   ├── app/              # Main window, actions, pictures, shared widgets, dialogues
-│   ├── config/           # Global settings (kscoperc) and the preferences dialogue
+│   ├── config/           # Global settings (kscope2rc) and the preferences dialogue
 │   ├── frontends/        # QProcess front-ends of cscope, ctags, dot, make, their checks;
 │   │                     #   class data from ctags; data files
 │   ├── project/          # Projects, file lists, source tree scanning, their dialogues
@@ -33,12 +33,13 @@ kscope/
 │   ├── editor/           # KTextEditor pages and tabs, tag list, completion, bookmarks
 │   ├── make/             # Make dialogue
 │   ├── images/           # Embedded pictures and the application icon (*.svg)
-│   ├── CMakeLists.txt    # Module source lists, kscope_core, kscope, install rules
+│   ├── CMakeLists.txt    # Module source lists, kscope_core, kscope2, install rules
 │   ├── main.cpp          # Program entry
 │   └── kscope.qrc, kscopeui.rc, desktop entry, metainfo
 ├── doc/en/               # Markdown user handbook with screenshots
 ├── docs/                 # Developer documentation (one page per part)
-├── tests/                # Qt Tests (tst_*.cpp) and check scripts (check-*)
+├── tests/                # Qt Tests (tst_*.cpp) and check scripts (check-*), such
+│   │                     #   as check-names.py for the name of the program
 │   ├── fixtures/         # Project and settings files, saved pages, fake tools
 │   └── tooldata/         # Sample C project, sources with classes, recorded output
 ├── tools/
@@ -48,7 +49,7 @@ kscope/
 │   └── release/          # release.py: checks the version, prints the release notes
 ├── cmake/                # Packages with CPack (Packaging.cmake)
 ├── .github/workflows/    # CI and release on GitHub
-├── po/                   # gettext catalogues (kscope.pot, zh_CN, ru)
+├── po/                   # gettext catalogues (kscope2.pot, zh_CN, ru)
 ├── templates/            # File header templates (cpp, h) for new sources
 ├── libgraph/             # Empty placeholder directory
 ├── CMakeLists.txt        # Top-level CMake + ECM build
@@ -97,11 +98,11 @@ kscope/
 | src/editor/editorpage.h/.cpp       | One KTextEditor document + view with its tag list                           |
 | src/editor/editortheme.h/.cpp      | Reads the colour theme of KTextEditor, tells when it changes                |
 | src/editor/imagepage.h/.cpp        | One image, read only, in an editor tab                                      |
-| src/app/handbookdlg.h/.cpp         | Handbook viewer for Help > KScope Handbook                                  |
+| src/app/handbookdlg.h/.cpp         | Handbook viewer for Help > KScope2 Handbook                                 |
 | src/app/imageviewerdlg.h/.cpp      | Asks which program should open images                                       |
 | src/app/loaderrordlg.h/.cpp        | Lists saved pages that cannot be loaded and deletes their files             |
 | src/project/imagefile.h/.cpp       | Tells whether a file is an image, is text or can be shown                   |
-| src/CMakeLists.txt                 | Module source lists, `kscope_core`, `kscope`, install rules                 |
+| src/CMakeLists.txt                 | Module source lists, `kscope_core`, `kscope2`, install rules                |
 | cmake/Packaging.cmake              | deb and rpm packages: names, dependencies, release suffix                   |
 | tools/ci/run-local.sh              | Runs the CI in Docker                                                       |
 | tests/CMakeLists.txt               | Registration of all tests                                                   |
@@ -110,7 +111,7 @@ kscope/
 
 | Document                   | Path                  | Description                                         |
 |----------------------------|-----------------------|-----------------------------------------------------|
-| README                     | README.md             | What KScope is, screenshots, build, homepage        |
+| README                     | README.md             | What KScope2 is, screenshots, build, homepage       |
 | INSTALL                    | INSTALL               | Configure, build, test and install commands         |
 | Index                      | docs/README.md        | Index of the developer documentation                |
 | Building and testing       | docs/building.md      | Build, options, dependencies, tests                 |

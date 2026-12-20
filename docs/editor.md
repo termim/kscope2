@@ -1,6 +1,6 @@
 # Editor
 
-KScope embeds KTextEditor, the editor component of Kate.
+KScope2 embeds KTextEditor, the editor component of Kate.
 
 | Class              | Task                                                                            |
 |--------------------|---------------------------------------------------------------------------------|
@@ -13,23 +13,23 @@ KScope embeds KTextEditor, the editor component of Kate.
 | `TabWidget`        | A `QTabWidget` with a button that lists the tabs; also used by the query window |
 
 Documents come from `KTextEditor::Editor::instance()`. If there is no editor component,
-KScope shows one message per window and opens nothing.
+KScope2 shows one message per window and opens nothing.
 
 ## Behaviour
 
-- **Positions.** KScope counts lines and columns from 1, KTextEditor from 0. The columns
-  of KScope are those on the screen: a tab counts up to the next tab stop.
+- **Positions.** KScope2 counts lines and columns from 1, KTextEditor from 0. The columns
+  of KScope2 are those on the screen: a tab counts up to the next tab stop.
   `EditorPage::getCursorPos()` and `setCursorPos()` convert with the tab width of the
   document.
 - **Bookmarks** are marks of the document. A line can have other marks, too, so compare
   the bookmark bit (`Document::markType01`), not the whole value. `Document::marks()` has
-  no order; KScope returns bookmarks in the order of their lines. KTextEditor fills its
+  no order; KScope2 returns bookmarks in the order of their lines. KTextEditor fills its
   bookmark menu only when the menu opens, so `EditorPage::getBookmarkActions()` emits
   `aboutToShow()` and returns the entries for the Bookmarks menu of the main window. The
   page takes the same menu out of the Go menu of the view, but not out of the context
   menu.
 - **Shortcuts.** Some default shortcuts of the editor, such as Ctrl+Space, are also used
-  by KScope. Qt runs neither of two actions with the same shortcut, so
+  by KScope2. Qt runs neither of two actions with the same shortcut, so
   `KScope::dropEditorShortcuts()` removes them from the actions of the editor. The actions
   stay in the menus.
 - **Files changed on disk.** KTextEditor watches the files and shows a message in the
@@ -86,7 +86,7 @@ finished.
 theme. `colors()` returns the `ThemeColors` that were read last. `AppTheme` makes the
 [colours of the windows](main-window.md#colour-theme) from them.
 
-- KTextEditor stores the theme and restores it at start-up. KScope stores nothing.
+- KTextEditor stores the theme and restores it at start-up. KScope2 stores nothing.
 - `changed()` is emitted if any colour, the name or the automatic selection has changed.
   `Editor::configChanged()`, to which the class listens, is emitted for other settings,
   too, twice for a new theme, and with a delay.

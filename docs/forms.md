@@ -1,6 +1,6 @@
 # Forms and dialogs
 
-KScope has 25 Qt Designer forms, `src/<module>/*.ui`, each in the directory of the class
+KScope2 has 25 Qt Designer forms, `src/<module>/*.ui`, each in the directory of the class
 that uses it. That class inherits the generated `Ui::` class. The generated `ui_*.h` are
 all in the build directory of `src/`, so they are included without a directory. In a
 form, the header of a custom widget names the module, too:
@@ -35,7 +35,7 @@ XDlg::XDlg(QWidget* pParent) : QDialog(pParent)
 - The `Ui::` class is inherited publicly, because other classes use some widgets of a
   form. For example, `PreferencesDlg` reads `m_pPrefFrontend->m_pCtagsURL`.
 - A form contains only connections between Qt classes, such as a Cancel button to
-  `reject()`. Connections to KScope's own slots are made in the constructor, where the
+  `reject()`. Connections to KScope2's own slots are made in the constructor, where the
   compiler checks them.
 - Forms contain only Qt classes, `HistoryCombo` and `UrlRequester`. Every widget has a
   unique name. The test `forms-format` checks both.
@@ -135,7 +135,7 @@ The mode `Directory` offers directories only, the mode `File` directories and al
 
 `OpenProjectDlg` replaces a `cscope.proj` file by its directory: in the field on
 `urlSelected()`, and in `getPath()` for a path that was typed or left with Tab. It returns
-any other file unchanged, as KScope opens it as a `cscope.out` database.
+any other file unchanged, as KScope2 opens it as a `cscope.out` database.
 
 ## HistoryCombo
 

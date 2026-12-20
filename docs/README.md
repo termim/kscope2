@@ -1,6 +1,6 @@
-# KScope developer documentation
+# KScope2 developer documentation
 
-These pages describe how KScope is built and how its parts work. The user handbook is in
+These pages describe how KScope2 is built and how its parts work. The user handbook is in
 [doc/en](../doc/en/index.md).
 
 | Page                                        | Contents                                                               |
@@ -13,7 +13,7 @@ These pages describe how KScope is built and how its parts work. The user handbo
 | [Lists and query pages](item-views.md)      | Query views, file and tag lists, list settings                         |
 | [Call trees and call graphs](call-graph.md) | The graph view, layout by dot, saved call trees                        |
 | [Editor](editor.md)                         | KTextEditor documents, tabs, completion, bookmarks                     |
-| [Configuration](configuration.md)           | `kscoperc`, value rules, the preferences dialogue                      |
+| [Configuration](configuration.md)           | `kscope2rc`, value rules, the preferences dialogue                     |
 | [Main window](main-window.md)               | Window, actions, saved state, start-up                                 |
 | [Translations and packaging](packaging.md)  | Catalogues, handbook, installed files, packages, CI, releases          |
 | [Translations](translations.md)             | Adding and updating languages                                          |

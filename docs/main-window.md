@@ -4,7 +4,7 @@
 |---------------------------|--------------------------------------------------------------|
 | `KScope`                  | The main window, a `KXmlGuiWindow`; connects all other parts |
 | `KScopeActions`           | The actions of the menus and the toolbar                     |
-| `KScopePixmaps`           | KScope's own pictures, and icons of the icon theme           |
+| `KScopePixmaps`           | KScope2's own pictures, and icons of the icon theme          |
 | `AppTheme`                | Gives all windows the colours of the editor theme            |
 | `QueryWidget`, `FileView` | The contents of the two docks                                |
 | `OpenProjectDlg`          | Opens a project or removes it from the recent projects       |
@@ -68,7 +68,7 @@ tooltip is logged as a warning.
   of no editor are merged, as each editor brings the same entry.
   `KScope::updateConfigureEditor()` decides it when the current editor changes. Both
   entries open the same dialogue. The entry of the editor also gets the shortcut that the
-  user has set for the one of KScope, as hidden actions do not react to shortcuts.
+  user has set for the one of KScope2, as hidden actions do not react to shortcuts.
 - The query page menu also opens where there is no page. It then disables all actions
   except `query_new` while it is open.
 
@@ -78,8 +78,8 @@ All windows have the colours of the [editor theme](editor.md#colour-theme). `App
 (`src/app/apptheme.h`) applies them:
 
 1. The constructor of `KScope` creates `EditorTheme` and `AppTheme` after the settings
-   were loaded and before any widget with colours. KTextEditor may create `kscoperc`,
-   and the settings of KScope 1.6 are copied only if that file does not exist.
+   were loaded and before any widget with colours. KTextEditor may create `kscope2rc`,
+   and earlier settings are copied only if that file does not exist.
 2. `AppTheme::apply()` sets the palette of the application and a KDE colour scheme. With
    automatic selection it restores the colours of the desktop instead.
 3. `KScope::applyViewSettings()` passes the colours to the lists and graphs, whose
@@ -113,12 +113,12 @@ All windows have the colours of the [editor theme](editor.md#colour-theme). `App
 
 ## Saved state
 
-| What                                      | Where                                                 |
-|-------------------------------------------|-------------------------------------------------------|
-| Size, position and state of the window    | `$XDG_STATE_HOME/kscopestaterc`, group `[MainWindow]` |
-| Toolbar, menu bar and status bar settings | `~/.config/kscoperc`, group `[Qt6MainWindow]`         |
-| Layout of the docks                       | `~/.config/kscoperc`, key `Workspace/Qt6State`        |
-| Changed shortcuts                         | `~/.local/share/kxmlgui5/kscope/kscopeui.rc`          |
+| What                                      | Where                                                  |
+|-------------------------------------------|--------------------------------------------------------|
+| Size, position and state of the window    | `$XDG_STATE_HOME/kscope2staterc`, group `[MainWindow]` |
+| Toolbar, menu bar and status bar settings | `~/.config/kscope2rc`, group `[Qt6MainWindow]`         |
+| Layout of the docks                       | `~/.config/kscope2rc`, key `Workspace/Qt6State`        |
+| Changed shortcuts                         | `~/.local/share/kxmlgui5/kscope2/kscopeui.rc`          |
 
 KDE Frameworks write all except the layout of the docks, which `KScope::queryClose()`
 saves. At start-up it is restored last, so it decides. Without a saved layout, the query
@@ -128,8 +128,8 @@ KDE Frameworks also save the look of the buttons of each toolbar, which the user
 change with a right-click. So `KScope::applyToolBarStyle()` changes the toolbars only when
 the setting `Options/ToolBarStyle` has changed:
 
-- It stores KScope's settings at once. KDE Frameworks save the toolbars before the window
-  closes, but KScope stores its settings only in `queryClose()`. After a crash, the
+- It stores KScope2's settings at once. KDE Frameworks save the toolbars before the window
+  closes, but KScope2 stores its settings only in `queryClose()`. After a crash, the
   setting and the toolbars would differ, and the setting could not reset them.
 - For the desktop default it tries the styles until `KToolBar::saveSettings()` writes no
   style, which means that it is the default. `KToolBar::applySettings()` cannot restore
@@ -141,9 +141,9 @@ The groups `[MainWindow*]` and `[Shortcuts]`, the toolbar groups and the dock ke
 ## Start-up and command line
 
 ```sh
-kscope [path...]     # a project directory, a cscope.proj, a cscope.out or source files
-kscope --version
-kscope --help
+kscope2 [path...]    # a project directory, a cscope.proj, a cscope.out or source files
+kscope2 --version
+kscope2 --help
 ```
 
 `main()` sets up the translations and `KAboutData`, parses the command line and shows the
@@ -157,7 +157,7 @@ On the very first start, the window is maximised and the Welcome message and the
 preferences are shown. To see this again without losing your settings:
 
 ```sh
-XDG_CONFIG_HOME=$(mktemp -d) KDEHOME=$(mktemp -d) build/src/kscope
+XDG_CONFIG_HOME=$(mktemp -d) KDEHOME=$(mktemp -d) build/src/kscope2
 ```
 
 ## Check of the file list
@@ -233,12 +233,12 @@ it; no program is checked twice.
   that waited for the check starts.
 - If a tool failed, `slotCscopeVerified()` opens the preferences on the Programmes page,
   with the failed tools marked (`configure(true)`, which calls
-  `PreferencesDlg::showToolFailures()`). There is no message box. After Cancel, KScope
+  `PreferencesDlg::showToolFailures()`). There is no message box. After Cancel, KScope2
   runs without the features of the failed tools.
 - On the first start, the preferences are opened by the constructor, already with the
   marks (`m_bStartupConfigShown`); the start-up check opens no second dialogue.
 - The handler of `BaseTool` calls `slotToolUnavailable()` from the event loop for each
-  refused run. It shows "Configure Cscope first: Settings > Configure KScope >
+  refused run. It shows "Configure Cscope first: Settings > Configure KScope2 >
   Programmes." each time, and the same for Ctags and Dot once per run (their runs are not
   started by the user). Messages wait while the preferences are open and until the
   start-up check was reported (`m_nPendingTools`), so the preferences come first.
@@ -312,23 +312,23 @@ is nothing to change, and calls `Project::updateFileList()` after OK.
   `Options/ImageViewer` with the path as its only argument. If there is none, or if it
   does not start, `ImageViewerDlg` asks for one; it is stored once it has started. Unlike
   the external editor, it is started by `QProcess::startDetached()` without a shell: the
-  path needs no quotes, and KScope notices that the program does not exist.
+  path needs no quotes, and KScope2 notices that the program does not exist.
 - **Current tab.** While an image is shown there is no current editor: the actions of
   `Group::File` are disabled, and the status bar shows no position. `m_sCurFilePath` and
   `m_nCurLine` still belong to the last editor. The session stores no images.
-- **Icons** have freedesktop names and come from the icon theme, except for KScope's own
+- **Icons** have freedesktop names and come from the icon theme, except for KScope2's own
   pictures. These are SVG files in `src/images/`, and `src/kscope.qrc` embeds them at
   `:/kscope/pics/` under their file names. `KScopePixmaps::getIcon()` returns a `QIcon`
   of the file, not a pixmap, so that the picture is sharp at every size and on screens
   with a scale of 2. A missing icon is logged. [Pictures](building.md#pictures) tells how
   to add one.
 - **SVG plugin.** Qt draws SVG files with a plugin, which it loads at run time. Linking
-  `Qt6::Svg` does not replace it. If it is missing, KScope runs without its own pictures:
+  `Qt6::Svg` does not replace it. If it is missing, KScope2 runs without its own pictures:
   it logs one warning about the plugin, and "icon not found" for each icon. The packages
   require it.
-- **Global Bookmarks** has KScope's own star (`bookmark.svg`) in the menu and the toolbar,
-  whatever the icon theme has for bookmarks.
-- **Window icon.** The constructor of `KScope` sets the embedded `sc-apps-kscope.svg` as
+- **Global Bookmarks** has KScope2's own star (`bookmark.svg`) in the menu and the
+  toolbar, whatever the icon theme has for bookmarks.
+- **Window icon.** The constructor of `KScope` sets the embedded `sc-apps-kscope2.svg` as
   the icon of the application, which all windows and dialogues use.
 - **Drops.** Only local files are opened.
 - **Saved pages.** If saved query pages, call trees or class hierarchies cannot be
@@ -357,7 +357,7 @@ is nothing to change, and calls `Project::updateFileList()` after OK.
 | `application` | `tests/tst_application.cpp` | The whole program on the sample project with the real cscope, ctags, dot and make: queries, class queries and hierarchies, builds of the class data, call graphs, editor, images, make, sessions, projects, the steps of opening a project, missing files reported by cscope, the menu of the file tree, start-up with failed tools, actions and automatic runs of unavailable tools, the theme in all windows |
 | `theme`       | `tests/tst_theme.cpp`       | Reading the theme of the editor, the signal, palette, colour scheme and contrast for all installed themes                                                                                                                                                                                                                                                                                                      |
 
-`mainwindow` and `application` start with an own `kscoperc` and own `XDG_*` directories,
+`mainwindow` and `application` start with an own `kscope2rc` and own `XDG_*` directories,
 and delete the saved window state after each test. Otherwise a layout from an earlier test
 would hide docks in the next one. `application` is skipped if cscope or ctags is missing.
 Without dot, it uses `tests/fixtures/fake-dot.sh`, so that the start-up check passes, and

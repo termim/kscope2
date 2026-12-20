@@ -1,7 +1,7 @@
 # Projects and scanning
 
 A project is a directory with a `cscope.proj` file, the list of source files in
-`cscope.files` and the cscope database. KScope can also open a `cscope.out` file as a
+`cscope.files` and the cscope database. KScope2 can also open a `cscope.out` file as a
 temporary project. The files are described in
 [File formats and tools](formats.md#1-cscopeproj-the-project-file). The project directory
 also holds the [class data](front-ends.md#class-data), which `KScope` builds and the
@@ -76,7 +76,7 @@ the [check when a project opens](main-window.md#check-of-the-file-list) and for
   `dir` can be listed under another name. A hidden `dir` is scanned, but not its hidden
   sub-directories. If `dir` does not exist, all its listed files are missing.
 - An entry is missing only if it exists neither relative to the project directory, as
-  cscope reads it, nor relative to the source root, as KScope reads it. Entries that are
+  cscope reads it, nor relative to the source root, as KScope2 reads it. Entries that are
   not valid UTF-8 are never missing, because their real path is unknown.
 
 `missingEntries()` serves the [results of a cscope

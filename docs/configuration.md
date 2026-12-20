@@ -1,17 +1,24 @@
 # Configuration
 
-KScope keeps its global settings in `kscoperc`. `KScopeConfig`
+KScope2 keeps its global settings in `kscope2rc`. `KScopeConfig`
 (`src/config/kscopeconfig.h`) reads and writes the file, and `Config()` returns the one
 object of the program. The groups and keys are described in
-[File formats and tools](formats.md#3-kscoperc-the-global-settings).
+[File formats and tools](formats.md#3-kscope2rc-the-global-settings).
 
 ## File location
 
-The file is `~/.config/kscoperc` (`QStandardPaths::GenericConfigLocation`). KScope 1.6
-used `$KDEHOME/share/config/kscoperc`, where `KDEHOME` is `~/.kde` by default. If only the
-old file exists, it is copied once, on the first start, with the message
-`migrated settings from ...`. The old file is never changed, so that KScope 1.6 can still
-be used beside the new version.
+The file is `~/.config/kscope2rc` (`QStandardPaths::GenericConfigLocation`). If it does
+not exist, the first of these files that exists is copied to it, with the message
+`migrated settings from ...`:
+
+1. `~/.config/kscoperc`, from before the program was named KScope2
+   (`KScopeConfig::previousFilePath()`)
+2. `$KDEHOME/share/config/kscoperc` of KScope 1.6, where `KDEHOME` is `~/.kde` by default
+   (`KScopeConfig::legacyFilePath()`)
+
+The earlier files are never changed, so that KScope 1.6 can still be used beside KScope2.
+The copy can always be written, also if the earlier file is read-only. If the copy fails,
+a warning is logged and the program starts with the default settings.
 
 `KScopeConfig::setFilePath()` selects another file, for tests. Nothing is copied to it.
 
@@ -39,7 +46,7 @@ The values are read and written with the typed functions of KConfig; see
 [Value rules](formats.md#value-rules). A number that stands for no option, such as
 `CtagSortOrder=17`, gives the default and a warning.
 
-KScope has no colours of its own: all windows use the
+KScope2 has no colours of its own: all windows use the
 [theme of the editor](editor.md#colour-theme). The group `Colors` of older files is
 neither read nor written. The groups `KTextEditor *` belong to the editor, which stores
 its settings and the theme in the same file.
@@ -83,10 +90,10 @@ function of KConfig for this has another name since version 6.33. `Project` uses
 
 ## Tests
 
-| Test           | Source                       | Checks                                                                                                                                        |
-|----------------|------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------|
-| `kscopeconfig` | `tests/tst_kscopeconfig.cpp` | Native values, files of KScope 1.6, unchanged colours, defaults, recent projects, fonts, invalid numbers, copying the old file, window layout |
-| `preferences`  | `tests/tst_preferences.cpp`  | Start page, Apply, checks of the tools and their marks, Guess, font list, Defaults, options                                                   |
+| Test           | Source                       | Checks                                                                                                                                           |
+|----------------|------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------|
+| `kscopeconfig` | `tests/tst_kscopeconfig.cpp` | Native values, files of KScope 1.6, unchanged colours, defaults, recent projects, fonts, invalid numbers, copying an earlier file, window layout |
+| `preferences`  | `tests/tst_preferences.cpp`  | Start page, Apply, checks of the tools and their marks, Guess, font list, Defaults, options                                                      |
 
 `tests/fixtures/kscoperc/` has four cases in the same layout as the [project
 fixtures](project.md#tests): `cases/<case>.in` describes the settings,

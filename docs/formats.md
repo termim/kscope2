@@ -1,6 +1,6 @@
 # File formats and tools
 
-This page describes the files that KScope reads and writes, and the command lines and
+This page describes the files that KScope2 reads and writes, and the command lines and
 output of the tools that it runs. The project files and settings of KScope 1.6 have the
 same formats and must stay readable. Its [saved query pages](#4-saved-query-pages) and
 [call trees](#5-saved-call-trees-and-call-graphs) have another format and are not loaded.
@@ -10,7 +10,7 @@ directory with the sources.
 
 ## 1. `cscope.proj`: the project file
 
-`cscope.proj` is a KConfig file. KScope opens the project *directory*. Opening fails if
+`cscope.proj` is a KConfig file. KScope2 opens the project *directory*. Opening fails if
 `Version` is not 2 or if the key `Name` is missing.
 
 `ProjectManager::repair()` makes such a file usable again. It saves the old file as
@@ -87,9 +87,9 @@ TabWidth=0
 
 ### Value rules
 
-`cscope.proj` and `kscoperc` are read and written with the typed functions of KF6 KConfig,
-which also understand the files of KScope 1.6. These are the results, also for values that
-only an editor can write:
+`cscope.proj` and `kscope2rc` are read and written with the typed functions of KF6
+KConfig, which also understand the files of KScope 1.6. These are the results, also for
+values that only an editor can write:
 
 | Value in the file                     | Result                                                                                                                                                 |
 |---------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -101,7 +101,7 @@ only an editor can write:
 | `$HOME/x`                             | Not expanded                                                                                                                                           |
 | Font `Sans Serif,9,-1,5,75,0,0,0,0,0` | The form of `QFont::toString()`. Files of KScope 1.6 have the ten fields of Qt 3, with other numbers for the weight (75 is bold), which Qt understands |
 
-KScope adds these rules:
+KScope2 adds these rules:
 
 - `FileTypes` is not a KConfig list: its items are separated by spaces. It is read as a
   string and split; empty parts are dropped.
@@ -114,7 +114,7 @@ Groups and keys of `cscope.proj` are sorted.
 
 ### Temporary projects
 
-KScope can open a `cscope.out` file without a project. Its first line must start with
+KScope2 can open a `cscope.out` file without a project. Its first line must start with
 `cscope`, a number and more text. The directory of the file becomes the project directory
 and the root of the sources; options have their defaults, and no option is passed to
 cscope. No `cscope.proj` is read or written.
@@ -130,17 +130,17 @@ cscope, and of ctags for the [class data](#63-ctags-for-the-class-data).
 - `Project::addFile()` appends the path of a new file.
 - `Project::updateFileList()` removes and adds single entries. It keeps the option lines
   and all bytes of the other entries, also if they are not UTF-8.
-- KScope does not quote or escape the paths that it writes.
+- KScope2 does not quote or escape the paths that it writes.
 
 cscope reads the file by itself, as it runs in the project directory. It resolves a
 relative path against the project directory, and accepts a path in double quotes, which it
 needs if the path has a space. `DirScanner::check()` accepts both forms when it looks for
-missing files, and also tries a relative path in the source root, as KScope's lists do.
+missing files, and also tries a relative path in the source root, as KScope2's lists do.
 
-## 3. `kscoperc`: the global settings
+## 3. `kscope2rc`: the global settings
 
-The file is `~/.config/kscoperc`; [Configuration](configuration.md#file-location)
-describes how the settings of KScope 1.6 are taken over. Values follow the
+The file is `~/.config/kscope2rc`; [Configuration](configuration.md#file-location)
+describes how earlier settings are taken over, also those of KScope 1.6. Values follow the
 [value rules](#value-rules).
 
 | Group           | Key                                         | Type     | Default             | Meaning                                                                                 |
@@ -160,7 +160,7 @@ describes how the settings of KScope 1.6 are taken over. Values follow the
 | `Options`       | `AutoSortFiles`                             | bool     | `true`              | Sort the file list                                                                      |
 | `Options`       | `ExternalEditor`                            | string   | `kate --line %L %F` | Command; `%F` is the file, `%L` the line                                                |
 | `Options`       | `SystemProfile`                             | enum     | 0                   | 0 fast, 1 slow                                                                          |
-| `Options`       | `EditorPopup`                               | enum     | 0                   | Context menu: 0 that of the editor, 1 only KScope's                                     |
+| `Options`       | `EditorPopup`                               | enum     | 0                   | Context menu: 0 that of the editor, 1 only KScope2's                                    |
 | `Options`       | `GraphOrientation`                          | string   | `TB`                | `TB`, `LR`, `BT` or `RL`                                                                |
 | `Options`       | `GraphMaxNodeDegree`                        | int      | 10                  | Maximal number of calls per graph node                                                  |
 | `Options`       | `DefGraphView`                              | int      | 0                   | 0 graph, 1 called functions, 2 calling functions                                        |
@@ -175,7 +175,7 @@ describes how the settings of KScope 1.6 are taken over. Values follow the
 
 KTextEditor keeps its settings in the same file, in groups that start with `KTextEditor`.
 The [colours of all windows](main-window.md#colour-theme) come from the theme in
-`KTextEditor Renderer`. KScope only reads the key `Auto Color Theme Selection` of it.
+`KTextEditor Renderer`. KScope2 only reads the key `Auto Color Theme Selection` of it.
 
 ## 4. Saved query pages
 
@@ -183,10 +183,10 @@ When a project is closed, every locked query page is saved to a file in the proj
 directory and its name is added to `Session/QueryFiles`. The pages are loaded when the
 project is opened. A name that starts with `History` belongs to a history page.
 
-The files stay while the project is open. If KScope ends without closing the project, the
+The files stay while the project is open. If KScope2 ends without closing the project, the
 pages of the last time are therefore still there. When the project is closed, a loaded
 page is saved under its old name, and the files of loaded pages that are no longer needed
-are deleted. KScope deletes other files only if the user asks for it
+are deleted. KScope2 deletes other files only if the user asks for it
 ([Files that cannot be loaded](#files-that-cannot-be-loaded)), and replaces a file only
 after the new one was written completely.
 
@@ -256,7 +256,7 @@ hierarchies) if it could be loaded from one of them.
 | 23   | Children of a class | `Children of `         | `CHD `        |
 
 The types up to 8 are those of cscope. Types 20 to 23 are queries of the [class
-data](front-ends.md#class-data); their captions are translated. An older KScope cannot
+data](front-ends.md#class-data); their captions are translated. An older version cannot
 load pages with these types, and reports them. Example of a query page, formatted for
 reading:
 
@@ -331,14 +331,14 @@ the tree of calling functions and the graph:
 - `queried` is `true` if the calls of the item are known. An item without children is
   then shown without an expand marker. Other items are queried when they are opened.
 - `zoom` is 1 if it is not a positive number.
-- KScope writes nodes and calls in the order of their names. The order has no meaning when
-  a file is read.
+- KScope2 writes nodes and calls in the order of their names. The order has no meaning
+  when a file is read.
 - The node of several calls that are not shown has a name such as `00a1`: 0 and three
   hexadecimal digits. Its calls have neither file, line nor text.
 - Colours come from the theme of the editor, font and orientation from the settings.
 
 Save As writes the graph for [dot](#64-dot), without the information about the calls.
-KScope does not read such files.
+KScope2 does not read such files.
 
 ### Saved class hierarchies
 
@@ -368,8 +368,8 @@ Open windows with class hierarchies are saved in the same way, with their names 
 
 ## 6. External tools
 
-KScope runs the tools with the [front-ends](front-ends.md). All output is decoded with the
-encoding of the locale.
+KScope2 runs the tools with the [front-ends](front-ends.md). All output is decoded with
+the encoding of the locale.
 
 ### 6.1 cscope
 
@@ -400,7 +400,7 @@ cscope: 2 lines
 - The call graph gives a maximal number of records. If cscope reports more, the query is
   aborted.
 - A record is `file function line text`. If the second word is a number, the function is
-  missing and the number is the line; KScope then shows `<global>`. A file path with a
+  missing and the number is the line; KScope2 then shows `<global>`. A file path with a
   space is not read correctly.
 
 Output of a rebuild: `Building cross-reference...`, then
@@ -434,7 +434,7 @@ the shell. Each line of the output is a tag:
 <name>\t<file>\t<line>;"\t<kind>[\t<extension fields...>]
 ```
 
-KScope uses the name, the line and the first letter of the kind. Lines that start with
+KScope2 uses the name, the line and the first letter of the kind. Lines that start with
 `ctags:` are skipped.
 
 | Kind | Shown as  | Kind     | Shown as   |
@@ -519,7 +519,7 @@ graph G {
 - Save As writes a directed graph: `digraph` and `->` instead of `graph` and `--`.
 
 dot also quotes names in its output. It breaks a name of more than 128 characters into
-lines, with `\` at the end of each. KScope reads these lines of the output:
+lines, with `\` at the end of each. KScope2 reads these lines of the output:
 
 | Line                                                 | Used fields                                         |
 |------------------------------------------------------|-----------------------------------------------------|
@@ -537,8 +537,8 @@ added as a margin. The program must be named `dot`.
 /bin/sh -c "<command> 2>&1"
 ```
 
-The working directory is the one chosen in the Make dialogue. KScope looks for these texts
-in each line:
+The working directory is the one chosen in the Make dialogue. KScope2 looks for these
+texts in each line:
 
 | Text                                                           | Effect                                                                        |
 |----------------------------------------------------------------|-------------------------------------------------------------------------------|
@@ -552,7 +552,7 @@ All other text is shown as it was printed, with its indentation. Empty lines are
 
 ### 6.6 Checks of the tools
 
-KScope checks each tool at start-up and when the preferences are applied
+KScope2 checks each tool at start-up and when the preferences are applied
 ([BaseTool](front-ends.md#checks-of-the-tools)). Each program runs without a shell, in the
 current directory, and must end within 2 seconds.
 
