@@ -1,4 +1,4 @@
-2.0.0 (15-Dec-2026)
+2.0.0 (20-Dec-2026)
 
 * New: KScope2 runs on Qt 6 and KDE Frameworks 6, with the KTextEditor component as its
   editor. The versions for KDE 3 end with 1.6.2

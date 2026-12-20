@@ -52,7 +52,7 @@
     <display_length compare="ge">768</display_length>
   </requires>
   <releases>
-    <release version="2.0.0" date="2026-12-15">
+    <release version="2.0.0" date="2026-12-20">
       <description>
         <p>KScope2 now runs on Qt 6 and KDE Frameworks 6. Projects and settings
         of KScope 1.6 are taken over.</p>
