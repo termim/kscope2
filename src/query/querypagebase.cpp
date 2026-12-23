@@ -165,8 +165,13 @@ bool QueryPageBase::load(const QString& sProjPath, const QString& sFileName)
  */
 void QueryPageBase::addRecords(const QJsonArray& arrRecords)
 {
-	for (const QJsonValue& val : arrRecords)
-		m_pView->addJsonRecord(val.toObject());
+	for (const QJsonValue& val : arrRecords) {
+		QTreeWidgetItem* pItem = m_pView->addJsonRecord(val.toObject());
+
+		// Only the "No results" item has no location
+		if (pItem->text(1).isEmpty() && pItem->text(2).isEmpty())
+			QueryView::markNoResults(pItem);
+	}
 }
 
 /**

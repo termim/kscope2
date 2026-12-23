@@ -30,12 +30,19 @@
 #define SEARCHRESULTSDLG_H
 
 #include <QDialog>
-#include <QRegularExpression>
+#include <QStringList>
+#include <QTimer>
+#include <optional>
+#include "query/queryfilter.h"
 #include "ui_searchresultslayout.h"
+
+class QAction;
 
 /**
  * A dialogue for defining searches on query results.
- * The dialogue is activated from the query results menu.
+ * The dialogue is activated from the query results menu, and from the tabs of the
+ * query and Make windows. It tells about every change with the edited() signal, so
+ * that the results can follow while it is open.
  * @author Elad Lahav
  */
 class SearchResultsDlg : public QDialog, public Ui::SearchResultsLayout
@@ -46,17 +53,30 @@ public:
 	explicit SearchResultsDlg(QWidget* pParent = nullptr);
 	~SearchResultsDlg();
 
+	void setColumns(const QString& sFirst, const QList<int>& listHidden);
 	void setColumn(int);
 	int getColumn();
 	void getPattern(QRegularExpression&);
+	std::optional<QueryFilter> filter();
+
+	/** Forgets the texts of earlier searches. */
+	static void resetHistory();
 		
 	/**
 	 * @return	true if the search pattern should be negated, false otherwise
 	 */
 	bool isNegated() { return m_pNegateCheck->isChecked(); }
 	
+signals:
+	/**
+	 * Emitted shortly after the last change of the search, but not while the
+	 * pattern is invalid.
+	 */
+	void edited();
+
 protected slots:
 	void accept() override;
+	void done(int nResult) override;
 	
 private:
 	/** Possible search types. */
@@ -70,6 +90,23 @@ private:
 	
 	/** Remembers the last value of the Negate Search check-box. */
 	static bool s_bNegate;
+
+	/** The texts of earlier searches, newest first. */
+	static QStringList s_slHistory;
+
+	/** Delays the edited() signal until the user stops typing. */
+	QTimer m_timer;
+
+	/** Marks the text field while the pattern is invalid. */
+	QAction* m_pErrorAction;
+
+	/** The tooltip of the text field while the pattern is valid. */
+	QString m_sToolTip;
+
+	int searchType() const;
+
+private slots:
+	void slotChanged();
 };
 
 #endif

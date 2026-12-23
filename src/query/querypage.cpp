@@ -126,7 +126,7 @@ void QueryPage::query(uint nType, const QString& sText, bool bCase)
 }
 
 /**
- * Re-runs the last query.
+ * Re-runs the last query. The filters of the view stay.
  */
 void QueryPage::refresh()
 {
@@ -144,13 +144,14 @@ void QueryPage::refresh()
 }
 
 /**
- * Resets the query page by deleting all records.
+ * Resets the query page by deleting all records and filters.
  * The page gets a new file when it is saved, as its contents have nothing to
  * do with the previous one.
  */
 void QueryPage::clear()
 {
 	m_pView->clear();
+	m_pView->clearFilters();
 	m_pView->setNameKind(QueryView::Function);
 	m_nType = CscopeTool::None;
 	m_sText = QString();

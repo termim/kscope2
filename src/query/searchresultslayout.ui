@@ -30,7 +30,17 @@
       </widget>
      </item>
      <item>
-      <widget class="QLineEdit" name="m_pSearchEdit" />
+      <widget class="HistoryCombo" name="m_pSearchHC">
+       <property name="sizePolicy">
+        <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+         <horstretch>0</horstretch>
+         <verstretch>0</verstretch>
+        </sizepolicy>
+       </property>
+       <property name="toolTip">
+        <string>Show only the rows that contain this text</string>
+       </property>
+      </widget>
      </item>
     </layout>
    </item>
@@ -39,7 +49,7 @@
      <item>
       <widget class="QLabel" name="textLabel1">
        <property name="text">
-        <string>Search In:</string>
+        <string>Search In Columns:</string>
        </property>
        <property name="wordWrap">
         <bool>false</bool>
@@ -64,6 +74,9 @@
      </item>
      <item>
       <widget class="QComboBox" name="m_pColumnCB">
+       <property name="toolTip">
+        <string>The column to search; All searches every visible column</string>
+       </property>
        <item>
         <property name="text">
          <string>Function</string>
@@ -84,6 +97,11 @@
          <string>Text</string>
         </property>
        </item>
+       <item>
+        <property name="text">
+         <string>All</string>
+        </property>
+       </item>
       </widget>
      </item>
     </layout>
@@ -96,6 +114,9 @@
      <layout class="QVBoxLayout">
       <item>
        <widget class="QRadioButton" name="m_pTextRadio">
+        <property name="toolTip">
+         <string>Search for the text exactly as typed</string>
+        </property>
         <property name="text">
          <string>Plain Text</string>
         </property>
@@ -103,6 +124,9 @@
       </item>
       <item>
        <widget class="QRadioButton" name="m_pRegExpRadio">
+        <property name="toolTip">
+         <string>Search with a regular expression, such as ^src/.*\.c$</string>
+        </property>
         <property name="text">
          <string>RegE&amp;xp</string>
         </property>
@@ -110,6 +134,9 @@
       </item>
       <item>
        <widget class="QRadioButton" name="m_pSimpRegExpRadio">
+        <property name="toolTip">
+         <string>Search with wildcards: * for any text, ? for one character</string>
+        </property>
         <property name="text">
          <string>Simplified RegExp</string>
         </property>
@@ -120,6 +147,9 @@
    </item>
    <item>
     <widget class="QCheckBox" name="m_pCaseSenCheck">
+     <property name="toolTip">
+      <string>Tell upper and lower case apart</string>
+     </property>
      <property name="text">
       <string>Case Sensitive</string>
      </property>
@@ -127,6 +157,9 @@
    </item>
    <item>
     <widget class="QCheckBox" name="m_pNegateCheck">
+     <property name="toolTip">
+      <string>Hide the matching rows and show all others</string>
+     </property>
      <property name="text">
       <string>Negate Search</string>
      </property>
@@ -152,6 +185,9 @@
      </item>
      <item>
       <widget class="QPushButton" name="m_pOKButton">
+       <property name="toolTip">
+        <string>Keep the filter</string>
+       </property>
        <property name="text">
         <string>OK</string>
        </property>
@@ -159,6 +195,9 @@
      </item>
      <item>
       <widget class="QPushButton" name="m_pCancelButton">
+       <property name="toolTip">
+        <string>Close without this filter</string>
+       </property>
        <property name="text">
         <string>Cancel</string>
        </property>
@@ -169,13 +208,21 @@
   </layout>
  </widget>
  <layoutdefault spacing="6" margin="11" />
+ <customwidgets>
+  <customwidget>
+   <class>HistoryCombo</class>
+   <extends>QComboBox</extends>
+   <header location="local">app/historycombo.h</header>
+  </customwidget>
+ </customwidgets>
  <tabstops>
-  <tabstop>m_pSearchEdit</tabstop>
+  <tabstop>m_pSearchHC</tabstop>
   <tabstop>m_pColumnCB</tabstop>
   <tabstop>m_pTextRadio</tabstop>
   <tabstop>m_pRegExpRadio</tabstop>
   <tabstop>m_pSimpRegExpRadio</tabstop>
   <tabstop>m_pCaseSenCheck</tabstop>
+  <tabstop>m_pNegateCheck</tabstop>
   <tabstop>m_pOKButton</tabstop>
   <tabstop>m_pCancelButton</tabstop>
  </tabstops>

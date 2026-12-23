@@ -28,8 +28,8 @@
 
 #include <QApplication>
 #include <QClipboard>
+#include <QElapsedTimer>
 #include <QHeaderView>
-#include <QRegularExpression>
 #include <QStyledItemDelegate>
 #include <KLocalizedString>
 #include "query/queryview.h"
@@ -54,6 +54,9 @@ Q_LOGGING_CATEGORY(lcQueryView, "kscope.query.view", QtInfoMsg)
 
 /** Column holding the texts of the lines. */
 #define TEXT_COL 3
+
+/** Data of the "No results" item, which no filter hides. */
+#define NO_RESULTS_ROLE (Qt::UserRole + 1)
 
 namespace {
 
@@ -147,7 +150,8 @@ QueryView::QueryView(QWidget* pParent) :
 	QTreeWidget(pParent),
 	m_nNextIndex(0),
 	m_bSortable(true),
-	m_nameKind(Function)
+	m_nameKind(Function),
+	m_bFilterDlg(false)
 {
 	// Create the popup-menu
 	m_pQueryMenu = new QueryResultsMenu(this);
@@ -283,6 +287,10 @@ void QueryView::setSourceRoot(const QString& sRoot)
 			pView->setColumnWidth(FILE_COL, nWidth);
 		}
 
+		// Filters match the shown paths
+		if (pView->isFiltered() || pView->m_preview)
+			pView->applyFilters();
+
 		pView->viewport()->update();
 		nViews++;
 	}
@@ -339,10 +347,13 @@ QTreeWidgetItem* QueryView::addRecord(const QString& sFunc,
 	QueryViewItem* pItem;
 
 	pItem = newItem(sFunc, sFile, sLine, sText);
-	if (pParent)
+	if (pParent) {
 		pParent->addChild(pItem);
-	else
+	}
+	else {
 		addTopLevelItem(pItem);
+		filterNewItem(pItem);
+	}
 
 	return pItem;
 }
@@ -407,7 +418,8 @@ void QueryView::select(QTreeWidgetItem* pItem)
 /**
  * Selects the next record in the list (if one exists).
  * The function selects the next item as follows:
- * - The first item in the list, if there is no current item
+ * - The first visible item in the list, if there is no current item
+ * - The next visible item, if a filter hides the current item
  * - The current item, if it is not selected
  * - The item immediately below the current item, otherwise
  */
@@ -422,7 +434,10 @@ void QueryView::selectNext()
 	// Find the next record
 	pItem = currentItem();
 	if (pItem == nullptr) {
-		pItem = topLevelItem(0);
+		pItem = visibleItem(0, 1);
+	}
+	else if (pItem->isHidden()) {
+		pItem = visibleItem(indexOfTopLevelItem(pItem), 1);
 	}
 	else if (pItem->isSelected()) {
 		pItem = itemBelow(pItem);
@@ -437,7 +452,8 @@ void QueryView::selectNext()
 /**
  * Selects the previous record in the list (if one exists).
  * The function selects the previous item as follows:
- * - The first item in the list, if there is no current item
+ * - The first visible item in the list, if there is no current item
+ * - The previous visible item, if a filter hides the current item
  * - The current item, if it is not selected
  * - The item immediately above the current item, otherwise
  */
@@ -452,7 +468,10 @@ void QueryView::selectPrev()
 	// Find the item immediately above this one
 	pItem = currentItem();
 	if (pItem == nullptr) {
-		pItem = topLevelItem(0);
+		pItem = visibleItem(0, 1);
+	}
+	else if (pItem->isHidden()) {
+		pItem = visibleItem(indexOfTopLevelItem(pItem), -1);
 	}
 	else if (pItem->isSelected()) {
 		pItem = itemAbove(pItem);
@@ -462,6 +481,22 @@ void QueryView::selectPrev()
 
 	// Select the new item
 	select(pItem);
+}
+
+/**
+ * Finds a top-level item that no filter hides.
+ * @param	nIndex	The index to start from
+ * @param	nStep	1 to look downwards, -1 to look upwards
+ * @return	The first visible item, or nullptr if there is none
+ */
+QTreeWidgetItem* QueryView::visibleItem(int nIndex, int nStep) const
+{
+	for (; nIndex >= 0 && nIndex < topLevelItemCount(); nIndex += nStep) {
+		if (!topLevelItem(nIndex)->isHidden())
+			return topLevelItem(nIndex);
+	}
+
+	return nullptr;
 }
 
 /**
@@ -485,16 +520,37 @@ void QueryView::queryFinished(uint nRecords, QTreeWidgetItem* pParent)
 	// Auto-select a single record (no need to emit the show() signal in
 	// that case)
 	if (nRecords == 1) {
-		select(pParent ? pParent->child(0) : topLevelItem(0));
+		QTreeWidgetItem* pItem = pParent ? pParent->child(0) : topLevelItem(0);
+
+		// Do not open a record that the user has filtered out, or while the
+		// user is choosing what to see
+		if (pItem != nullptr && (pItem->isHidden() || m_bFilterDlg)) {
+			qCDebug(lcQueryView) << "single record not opened, hidden"
+				<< pItem->isHidden() << "filter dialogue" << m_bFilterDlg;
+			emit needToShow();
+			return;
+		}
+
+		select(pItem);
 		return;
 	}
 
 	// Report a query that has returned an empty record set
 	if (nRecords == 0)
-		addRecord(i18n("No results"), "", "", "", pParent);
+		markNoResults(addRecord(i18n("No results"), "", "", "", pParent));
 
 	// Data is available, instruct the owner object to show the view
 	emit needToShow();
+}
+
+/**
+ * Marks the item that tells about an empty result, so that filters never hide it.
+ * @param	pItem	The item, already in the view
+ */
+void QueryView::markNoResults(QTreeWidgetItem* pItem)
+{
+	pItem->setData(FUNC_COL, NO_RESULTS_ROLE, true);
+	pItem->setHidden(false);
 }
 
 /**
@@ -646,73 +702,193 @@ void QueryView::slotCopy(QTreeWidgetItem* pItem, int nCol)
 }
 
 /**
- * Hides all items in the page that do not meet the given search criteria.
+ * Checks whether the text of an item matches the pattern of a filter.
+ * File paths are matched as they are shown, relative to the source root.
+ * @param	pItem	The item to check
+ * @param	filter	The filter, whose bNegate is not used here
+ * @return	true if the column of the filter matches, or, for AllColumns, if any
+ *			column does that is not hidden
+ */
+bool QueryView::matches(const QTreeWidgetItem* pItem,
+	const QueryFilter& filter) const
+{
+	const bool bAll = (filter.nCol == AllColumns);
+	const int nFirst = bAll ? 0 : filter.nCol;
+	const int nLast = bAll ? columnCount() - 1 : filter.nCol;
+
+	for (int nCol = nFirst; nCol <= nLast; nCol++) {
+		if (bAll && isColumnHidden(nCol))
+			continue;
+
+		QString sText = pItem->text(nCol);
+		if (nCol == FILE_COL)
+			sText = ProjectBase::relativePath(sText, getSourceRoot());
+
+		if (filter.re.match(sText).hasMatch())
+			return true;
+	}
+
+	return false;
+}
+
+/**
+ * Determines whether an item should be visible.
+ * @param	pItem	The item to check
+ * @return	true if the item passes all filters and the preview, or if it is the
+ *			"No results" item
+ */
+bool QueryView::passesFilters(const QTreeWidgetItem* pItem) const
+{
+	if (pItem->data(FUNC_COL, NO_RESULTS_ROLE).toBool())
+		return true;
+
+	for (const QueryFilter& filter : m_listFilters) {
+		if (matches(pItem, filter) == filter.bNegate)
+			return false;
+	}
+
+	return !m_preview || matches(pItem, *m_preview) != m_preview->bNegate;
+}
+
+/**
+ * Hides a new top-level item that does not pass the filters.
+ * @param	pItem	The item, already in the view: others cannot be hidden
+ */
+void QueryView::filterNewItem(QTreeWidgetItem* pItem)
+{
+	if ((isFiltered() || m_preview) && !passesFilters(pItem))
+		pItem->setHidden(true);
+}
+
+/**
+ * Shows the top-level items that pass the filters, and hides all others.
+ */
+void QueryView::applyFilters()
+{
+	// Updates may be off already, until a running query ends
+	const bool bUpdates = updatesEnabled();
+	const int nItems = topLevelItemCount();
+	QElapsedTimer timer;
+	int nHidden = 0;
+	bool bChanged = false;
+
+	timer.start();
+	if (bUpdates)
+		setUpdatesEnabled(false);
+
+	for (int i = 0; i < nItems; i++) {
+		QTreeWidgetItem* pItem = topLevelItem(i);
+		const bool bHide = !passesFilters(pItem);
+
+		nHidden += bHide ? 1 : 0;
+		if (pItem->isHidden() != bHide) {
+			pItem->setHidden(bHide);
+			bChanged = true;
+		}
+	}
+
+	// The current item may have moved out of sight
+	if (bChanged && currentItem() != nullptr && !currentItem()->isHidden())
+		scrollToItem(currentItem());
+
+	if (bUpdates)
+		setUpdatesEnabled(true);
+
+	qCDebug(lcQueryView) << "filters applied:" << m_listFilters.size()
+		<< "preview" << m_preview.has_value() << "hidden" << nHidden << "visible"
+		<< nItems - nHidden << "ms" << timer.elapsed();
+}
+
+/**
+ * Sets the filter that is being edited, on top of the others.
+ * @param	preview	The filter, or nothing to show the rows as without it
+ */
+void QueryView::setPreview(const std::optional<QueryFilter>& preview)
+{
+	if (!preview && !m_preview)
+		return;
+
+	if (preview) {
+		qCDebug(lcQueryView) << "preview set, column" << preview->nCol << "negate"
+			<< preview->bNegate;
+	}
+	else {
+		qCDebug(lcQueryView) << "preview removed";
+	}
+
+	m_preview = preview;
+	applyFilters();
+}
+
+/**
+ * Removes all filters and shows the items they have hidden.
+ */
+void QueryView::clearFilters()
+{
+	const bool bFiltered = isFiltered();
+
+	qCDebug(lcQueryView) << "filters removed:" << m_listFilters.size();
+	m_listFilters.clear();
+	applyFilters();
+
+	if (bFiltered)
+		emit filterChanged(false);
+}
+
+/**
+ * Lets the user add a filter in a dialogue. The rows follow the dialogue while it
+ * is open. OK keeps the filter, Cancel shows the rows as they were before.
+ * A new filter works on the results of the previous ones.
  * This slot is connected to the filter() signal of the QueryResultsMenu
  * object.
- * The search is incremental: only visible items are checked, so that a new
- * search goes over the results of the previous one.
- * File paths are matched as they are shown, relative to the source root.
- * @param	nCol	The list column to search in
+ * @param	nCol	The column that the dialogue suggests. Any number that is not a
+ *					column, such as -1 for a click beside the columns, stands
+ *					for AllColumns
  */
 void QueryView::slotFilter(int nCol)
 {
 	SearchResultsDlg dlg(this);
-	QRegularExpression re;
-	QTreeWidgetItem* pItem;
-	QString sText;
-	bool bNegate;
-	int i, nHidden;
+	QList<int> listHidden;
 
 	// Prepare the dialogue
+	for (int i = 0; i < columnCount(); i++) {
+		if (isColumnHidden(i))
+			listHidden.append(i);
+	}
+	dlg.setColumns(headerItem()->text(FUNC_COL), listHidden);
 	dlg.setColumn(nCol);
+	connect(&dlg, &SearchResultsDlg::edited, this,
+		[this, &dlg]() { setPreview(dlg.filter()); });
 
 	// Show the dialogue
-	if (dlg.exec() != QDialog::Accepted)
+	m_bFilterDlg = true;
+	const bool bAccepted = (dlg.exec() == QDialog::Accepted);
+	m_bFilterDlg = false;
+
+	const std::optional<QueryFilter> filter = dlg.filter();
+	qCDebug(lcQueryView) << "filter dialogue accepted" << bAccepted;
+	if (!bAccepted || !filter) {
+		setPreview(std::nullopt);
 		return;
-
-	// Get the selected regular expression
-	dlg.getPattern(re);
-	bNegate = dlg.isNegated();
-
-	// Disable visual updates while search is in progress
-	setUpdatesEnabled(false);
-
-	// Iterate over all items in the list, filtering visible items only
-	nHidden = 0;
-	for (i = 0; i < topLevelItemCount(); i++) {
-		pItem = topLevelItem(i);
-		if (pItem->isHidden())
-			continue;
-
-		sText = pItem->text(nCol);
-		if (nCol == FILE_COL)
-			sText = ProjectBase::relativePath(sText, getSourceRoot());
-
-		if ((!re.match(sText).hasMatch()) != bNegate) {
-			pItem->setHidden(true);
-			nHidden++;
-		}
 	}
 
-	// Redraw the list
-	setUpdatesEnabled(true);
-	qCDebug(lcQueryView) << "filter column" << nCol << "pattern" << re.pattern()
-		<< "negate" << bNegate << "hidden" << nHidden << "paths relative to"
-		<< getSourceRoot();
+	// The filter takes the place of its preview
+	m_preview.reset();
+	m_listFilters.append(*filter);
+	applyFilters();
+	if (m_listFilters.size() == 1)
+		emit filterChanged(true);
 }
 
 /**
- * Makes all list items visible.
+ * Makes all list items visible, and removes the filters.
  * This slot is connected to the showAll() signal of the QueryResultsMenu
  * object.
  */
 void QueryView::slotShowAll()
 {
-	int i;
-
 	qCDebug(lcQueryView) << "show all";
-	for (i = 0; i < topLevelItemCount(); i++)
-		topLevelItem(i)->setHidden(false);
+	clearFilters();
 }
 
 /**

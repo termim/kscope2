@@ -194,9 +194,61 @@ void answerFilter(const QString& sText, bool bCaseSensitive)
 		pDlg->m_pTextRadio->setChecked(true);
 		pDlg->m_pCaseSenCheck->setChecked(bCaseSensitive);
 		pDlg->m_pNegateCheck->setChecked(false);
-		pDlg->m_pSearchEdit->setText(sText);
+		pDlg->m_pSearchHC->setCurrentText(sText);
 		pDlg->m_pOKButton->click();
 	});
+}
+
+// Opens the filter dialogue of a view and runs a function while it is open. The
+// function closes the dialogue.
+void withFilter(QueryView& view, int nCol,
+	const std::function<void(SearchResultsDlg*)>& func)
+{
+	// The timer ends with this object, also if no dialogue has opened
+	QObject context;
+	bool bDone = false;
+
+	QTimer::singleShot(0, &context, [&func, &bDone]() {
+		auto* pDlg = qobject_cast<SearchResultsDlg*>(
+			QApplication::activeModalWidget());
+		QVERIFY(pDlg);
+		pDlg->m_pTextRadio->setChecked(true);
+		pDlg->m_pCaseSenCheck->setChecked(true);
+		pDlg->m_pNegateCheck->setChecked(false);
+		func(pDlg);
+		bDone = true;
+
+		// A failed check in the function leaves the dialogue open
+		if (pDlg->isVisible())
+			pDlg->reject();
+	});
+	view.slotFilter(nCol);
+	QVERIFY(bDone);
+}
+
+// The rows that no filter hides, as "file:line", without the directories.
+QString visibleRows(const QueryView& view)
+{
+	QStringList slRows;
+
+	for (int i = 0; i < view.topLevelItemCount(); i++) {
+		const QTreeWidgetItem* pItem = view.topLevelItem(i);
+		if (!pItem->isHidden()) {
+			slRows << pItem->text(1).section('/', -1) + ':' +
+				pItem->text(2);
+		}
+	}
+
+	return slRows.join(' ');
+}
+
+// Fills a view with three rows. The word "alpha" is in another column of each.
+void addThreeRows(QueryView& view)
+{
+	view.setSortingEnabled(false);
+	view.addRecord("alpha", "/p/a.c", "10", "one");
+	view.addRecord("beta", "/p/alpha.c", "20", "two");
+	view.addRecord("gamma", "/p/c.c", "30", "alpha three");
 }
 
 } // namespace
@@ -213,6 +265,17 @@ private slots:
 	void querySortNumericLine();
 	void queryUnsortedWhileRunning();
 	void queryFilterShowAll();
+	void filterColumns_data();
+	void filterColumns();
+	void filterPreview();
+	void filterOnFilter();
+	void filterInvalidPattern();
+	void filterNewRows();
+	void filterNoResults();
+	void filterSingleRecord();
+	void filterSelectNextPrev();
+	void filterSourceRoot();
+	void filterTreeRoot();
 	void queryNoResults();
 	void selectNextPrev();
 	void copyToClipboard();
@@ -398,6 +461,424 @@ void TestQueryViews::queryFilterShowAll()
 		QVERIFY(!view.topLevelItem(i)->isHidden());
 }
 
+void TestQueryViews::filterColumns_data()
+{
+	QTest::addColumn<int>("clicked");
+	QTest::addColumn<int>("chosen");
+	QTest::addColumn<bool>("negate");
+	QTest::addColumn<bool>("hideFirst");
+	QTest::addColumn<QString>("text");
+	QTest::addColumn<QString>("visible");
+
+	const int nAll = QueryView::AllColumns;
+	QTest::newRow("function") << 0 << 0 << false << false << "alpha" << "a.c:10";
+	QTest::newRow("file") << 1 << 1 << false << false << "alpha" << "alpha.c:20";
+	QTest::newRow("line") << 2 << 2 << false << false << "20" << "alpha.c:20";
+	QTest::newRow("text") << 3 << 3 << false << false << "alpha" << "c.c:30";
+	QTest::newRow("all") << nAll << nAll << false << false << "alpha"
+		<< "a.c:10 alpha.c:20 c.c:30";
+	QTest::newRow("all, one row") << nAll << nAll << false << false << "beta"
+		<< "alpha.c:20";
+	QTest::newRow("function, negated") << 0 << 0 << true << false << "alpha"
+		<< "alpha.c:20 c.c:30";
+	QTest::newRow("file, negated") << 1 << 1 << true << false << "alpha"
+		<< "a.c:10 c.c:30";
+	QTest::newRow("line, negated") << 2 << 2 << true << false << "20"
+		<< "a.c:10 c.c:30";
+	QTest::newRow("text, negated") << 3 << 3 << true << false << "alpha"
+		<< "a.c:10 alpha.c:20";
+	QTest::newRow("all, negated") << nAll << nAll << true << false << "beta"
+		<< "a.c:10 c.c:30";
+	QTest::newRow("all without a hidden column") << nAll << nAll << false << true
+		<< "alpha" << "alpha.c:20 c.c:30";
+	QTest::newRow("the chosen column counts") << 1 << 3 << false << false
+		<< "alpha" << "c.c:30";
+	QTest::newRow("all chosen") << 1 << nAll << false << false << "gamma"
+		<< "c.c:30";
+	QTest::newRow("beside the columns") << -1 << nAll << false << false << "two"
+		<< "alpha.c:20";
+}
+
+/**
+ * The filter searches the column of the dialogue; All searches the visible ones.
+ */
+void TestQueryViews::filterColumns()
+{
+	QFETCH(int, clicked);
+	QFETCH(int, chosen);
+	QFETCH(bool, negate);
+	QFETCH(bool, hideFirst);
+	QFETCH(QString, text);
+	QFETCH(QString, visible);
+
+	QueryView view;
+	addThreeRows(view);
+	view.setColumnHidden(0, hideFirst);
+	withFilter(view, clicked, [&](SearchResultsDlg* pDlg) {
+		QCOMPARE(pDlg->getColumn(),
+			clicked < 0 ? QueryView::AllColumns : clicked);
+		pDlg->m_pColumnCB->setCurrentIndex(chosen);
+		pDlg->m_pNegateCheck->setChecked(negate);
+		pDlg->m_pSearchHC->setCurrentText(text);
+		pDlg->m_pOKButton->click();
+	});
+	QCOMPARE(visibleRows(view), visible);
+	QVERIFY(view.isFiltered());
+}
+
+/**
+ * The rows follow the dialogue before OK, and Cancel brings them back.
+ */
+void TestQueryViews::filterPreview()
+{
+	QueryView view;
+	addThreeRows(view);
+	const QString sAll = visibleRows(view);
+	QSignalSpy spy(&view, &QueryView::filterChanged);
+
+	withFilter(view, QueryView::AllColumns, [&](SearchResultsDlg* pDlg) {
+		pDlg->m_pSearchHC->setCurrentText("beta");
+		QCOMPARE(visibleRows(view), sAll);
+		QTRY_COMPARE(visibleRows(view), QString("alpha.c:20"));
+		QVERIFY(!view.isFiltered());
+
+		// Every widget has an effect
+		pDlg->m_pNegateCheck->setChecked(true);
+		QTRY_COMPARE(visibleRows(view), QString("a.c:10 c.c:30"));
+		pDlg->m_pNegateCheck->setChecked(false);
+		pDlg->m_pSearchHC->setCurrentText("BETA");
+		QTRY_COMPARE(visibleRows(view), QString());
+		pDlg->m_pCaseSenCheck->setChecked(false);
+		QTRY_COMPARE(visibleRows(view), QString("alpha.c:20"));
+		pDlg->m_pColumnCB->setCurrentIndex(3);
+		QTRY_COMPARE(visibleRows(view), QString());
+		pDlg->m_pSearchHC->setCurrentText("t?o");
+		QTest::qWait(200);
+		QCOMPARE(visibleRows(view), QString());
+		pDlg->m_pSimpRegExpRadio->setChecked(true);
+		QTRY_COMPARE(visibleRows(view), QString("alpha.c:20"));
+
+		// Without a text there is no filter, negated or not
+		pDlg->m_pSearchHC->clearEditText();
+		QTRY_COMPARE(visibleRows(view), sAll);
+		pDlg->m_pNegateCheck->setChecked(true);
+		QTest::qWait(200);
+		QCOMPARE(visibleRows(view), sAll);
+		pDlg->m_pNegateCheck->setChecked(false);
+
+		pDlg->m_pSearchHC->setCurrentText("two");
+		QTRY_COMPARE(visibleRows(view), QString("alpha.c:20"));
+		pDlg->m_pCancelButton->click();
+	});
+	QCOMPARE(visibleRows(view), sAll);
+	QVERIFY(!view.isFiltered());
+	QCOMPARE(spy.count(), 0);
+
+	// OK does not wait for the preview
+	withFilter(view, QueryView::AllColumns, [&](SearchResultsDlg* pDlg) {
+		pDlg->m_pSearchHC->setCurrentText("beta");
+		pDlg->m_pOKButton->click();
+	});
+	QCOMPARE(visibleRows(view), QString("alpha.c:20"));
+	QCOMPARE(spy.count(), 1);
+	QCOMPARE(spy.at(0).at(0).toBool(), true);
+	QTest::qWait(200);
+	QCOMPARE(visibleRows(view), QString("alpha.c:20"));
+
+	view.slotShowAll();
+	QCOMPARE(visibleRows(view), sAll);
+	QCOMPARE(spy.count(), 2);
+	QCOMPARE(spy.at(1).at(0).toBool(), false);
+	view.slotShowAll();
+	QCOMPARE(spy.count(), 2);
+}
+
+/**
+ * A second filter works on the rows that the first has left.
+ */
+void TestQueryViews::filterOnFilter()
+{
+	QueryView view;
+	addThreeRows(view);
+	QSignalSpy spy(&view, &QueryView::filterChanged);
+	const auto filter = [&view](const QString& sText, bool bOK) {
+		withFilter(view, QueryView::AllColumns, [&](SearchResultsDlg* pDlg) {
+			pDlg->m_pSearchHC->setCurrentText(sText);
+			QTest::qWait(200);
+			(bOK ? pDlg->m_pOKButton : pDlg->m_pCancelButton)->click();
+		});
+		return visibleRows(view);
+	};
+
+	QCOMPARE(filter("0", true), QString("a.c:10 alpha.c:20 c.c:30"));
+	QCOMPARE(filter("t", true), QString("alpha.c:20 c.c:30"));
+	QCOMPARE(filter("beta", false), QString("alpha.c:20 c.c:30"));
+	QCOMPARE(filter("one", false), QString("alpha.c:20 c.c:30"));
+	QCOMPARE(filter("", true), QString("alpha.c:20 c.c:30"));
+	QCOMPARE(filter("one", true), QString());
+	QCOMPARE(spy.count(), 1);
+
+	view.slotShowAll();
+	QCOMPARE(visibleRows(view), QString("a.c:10 alpha.c:20 c.c:30"));
+	QCOMPARE(spy.count(), 2);
+}
+
+/**
+ * An invalid pattern leaves the rows of the last valid one.
+ */
+void TestQueryViews::filterInvalidPattern()
+{
+	QueryView view;
+	addThreeRows(view);
+
+	withFilter(view, QueryView::AllColumns, [&](SearchResultsDlg* pDlg) {
+		pDlg->m_pRegExpRadio->setChecked(true);
+		pDlg->m_pSearchHC->setCurrentText("^two$");
+		QTRY_COMPARE(visibleRows(view), QString("alpha.c:20"));
+		pDlg->m_pSearchHC->setCurrentText("(");
+		QTest::qWait(200);
+		QCOMPARE(visibleRows(view), QString("alpha.c:20"));
+		QVERIFY(!pDlg->m_pOKButton->isEnabled());
+		QMetaObject::invokeMethod(pDlg, "accept");
+		QVERIFY(pDlg->isVisible());
+		pDlg->m_pCancelButton->click();
+	});
+	QCOMPARE(visibleRows(view), QString("a.c:10 alpha.c:20 c.c:30"));
+	QVERIFY(!view.isFiltered());
+}
+
+/**
+ * Rows that are added later obey the filter and the preview; clearing the view
+ * keeps the filter.
+ */
+void TestQueryViews::filterNewRows()
+{
+	QueryView view;
+	HistoryView history;
+
+	for (QueryView* pView : {&view, static_cast<QueryView*>(&history)}) {
+		withFilter(*pView, 1, [&](SearchResultsDlg* pDlg) {
+			pDlg->m_pSearchHC->setCurrentText("main");
+			pDlg->m_pOKButton->click();
+		});
+		pView->addRecord("f", "/p/main.c", "1", "x");
+		pView->addRecord("f", "/p/util.c", "2", "x");
+		QCOMPARE(visibleRows(*pView), QString("main.c:1"));
+
+		pView->clear();
+		QVERIFY(pView->isFiltered());
+		pView->addRecord("f", "/p/util.c", "3", "x");
+		pView->addRecord("f", "/p/main.c", "4", "x");
+		QCOMPARE(visibleRows(*pView), QString("main.c:4"));
+
+		// The preview of another filter
+		withFilter(*pView, 2, [&](SearchResultsDlg* pDlg) {
+			pDlg->m_pSearchHC->setCurrentText("5");
+			QTRY_COMPARE(visibleRows(*pView), QString());
+			pView->addRecord("f", "/p/main.c", "5", "x");
+			pView->addRecord("f", "/p/main.c", "6", "x");
+			pView->addRecord("f", "/p/util.c", "5", "x");
+			QCOMPARE(visibleRows(*pView), QString("main.c:5"));
+			pDlg->m_pCancelButton->click();
+		});
+		QStringList slRows = visibleRows(*pView).split(' ');
+		slRows.sort();
+		QCOMPARE(slRows, (QStringList{"main.c:4", "main.c:5", "main.c:6"}));
+	}
+
+	// New query on a page
+	QueryPage page;
+	QueryView* pView = page.findChild<QueryView*>();
+	pView->addRecord("f", "/p/util.c", "3", "x");
+	withFilter(*pView, 1, [&](SearchResultsDlg* pDlg) {
+		pDlg->m_pSearchHC->setCurrentText("main");
+		pDlg->m_pOKButton->click();
+	});
+	QCOMPARE(visibleRows(*pView), QString());
+	page.clear();
+	QVERIFY(!pView->isFiltered());
+}
+
+/**
+ * No filter hides the "No results" row, also in a page that was loaded.
+ */
+void TestQueryViews::filterNoResults()
+{
+	QueryView view;
+	const auto filter = [](QueryView& v) {
+		withFilter(v, QueryView::AllColumns, [&](SearchResultsDlg* pDlg) {
+			pDlg->m_pSearchHC->setCurrentText("xyz");
+			pDlg->m_pOKButton->click();
+		});
+	};
+
+	// The filter is there first, as after Refresh
+	filter(view);
+	runQuery(view, QByteArray("cscope: 0 lines\n"));
+	QCOMPARE(view.topLevelItemCount(), 1);
+	QVERIFY(!view.topLevelItem(0)->isHidden());
+	view.slotShowAll();
+	filter(view);
+	QVERIFY(!view.topLevelItem(0)->isHidden());
+
+	QTemporaryDir dir;
+	QString sFile;
+	{
+		QueryPage page;
+		page.query(CscopeTool::Definition, QStringLiteral("x"), true);
+		QTRY_VERIFY(!page.isRunning());
+		QueryView* pView = page.findChild<QueryView*>();
+		pView->clear();
+		pView->queryFinished(0);
+		QVERIFY(page.save(dir.path(), sFile));
+	}
+	QueryPage page;
+	QVERIFY(page.load(dir.path(), sFile));
+	QueryView* pView = page.findChild<QueryView*>();
+	QCOMPARE(pView->topLevelItemCount(), 1);
+	filter(*pView);
+	QVERIFY(!pView->topLevelItem(0)->isHidden());
+}
+
+/**
+ * A single record is not opened if a filter hides it or while the user is still
+ * choosing the filter.
+ */
+void TestQueryViews::filterSingleRecord()
+{
+	const QByteArray baOne("cscope: 1 lines\n"
+		"/p/util.c log_msg 7 void log_msg(void)\n");
+
+	{
+		QueryView view;
+		withFilter(view, 1, [&](SearchResultsDlg* pDlg) {
+			pDlg->m_pSearchHC->setCurrentText("main");
+			pDlg->m_pOKButton->click();
+		});
+		QSignalSpy spyShow(&view, &QueryView::needToShow);
+		QSignalSpy spyLine(&view, &QueryView::lineRequested);
+		runQuery(view, baOne);
+		QCOMPARE(view.topLevelItemCount(), 1);
+		QCOMPARE(visibleRows(view), QString());
+		QCOMPARE(spyLine.count(), 0);
+		QCOMPARE(spyShow.count(), 1);
+	}
+	{
+		QueryView view;
+		QSignalSpy spyShow(&view, &QueryView::needToShow);
+		QSignalSpy spyLine(&view, &QueryView::lineRequested);
+		withFilter(view, 1, [&](SearchResultsDlg* pDlg) {
+			view.addRecord("log_msg", "/p/util.c", "7", "x");
+			view.queryFinished(1);
+			pDlg->m_pCancelButton->click();
+		});
+		QCOMPARE(visibleRows(view), QString("util.c:7"));
+		QCOMPARE(spyLine.count(), 0);
+		QCOMPARE(spyShow.count(), 1);
+	}
+}
+
+/**
+ * The next and previous result are visible ones, whatever a filter hides.
+ */
+void TestQueryViews::filterSelectNextPrev()
+{
+	QueryView view;
+	view.setSortingEnabled(false);
+	for (int i = 1; i <= 6; i++) {
+		view.addRecord("f", (i == 2 || i == 5) ? "/p/main.c" : "/p/util.c",
+			QString::number(i), "x");
+	}
+	const auto filter = [&view](const QString& sText) {
+		view.slotShowAll();
+		withFilter(view, 1, [&](SearchResultsDlg* pDlg) {
+			pDlg->m_pSearchHC->setCurrentText(sText);
+			pDlg->m_pOKButton->click();
+		});
+	};
+	const auto current = [&view]() { return view.currentItem()->text(2); };
+
+	// The first row is hidden
+	filter("main");
+	view.setCurrentItem(nullptr);
+	view.selectNext();
+	QCOMPARE(current(), QString("2"));
+	view.setCurrentItem(nullptr);
+	view.selectPrev();
+	QCOMPARE(current(), QString("2"));
+
+	// The current row is hidden
+	view.setCurrentItem(view.topLevelItem(2));
+	view.selectNext();
+	QCOMPARE(current(), QString("5"));
+	view.setCurrentItem(view.topLevelItem(3));
+	view.selectPrev();
+	QCOMPARE(current(), QString("2"));
+
+	// No visible row in this direction
+	QSignalSpy spy(&view, &QueryView::lineRequested);
+	view.setCurrentItem(view.topLevelItem(5));
+	view.selectNext();
+	QCOMPARE(current(), QString("6"));
+	view.setCurrentItem(view.topLevelItem(0));
+	view.selectPrev();
+	QCOMPARE(current(), QString("1"));
+	filter("nothing");
+	view.setCurrentItem(nullptr);
+	view.selectNext();
+	QCOMPARE(view.currentItem(), nullptr);
+	QCOMPARE(spy.count(), 0);
+}
+
+/**
+ * Filters follow a new source root, as they match the shown paths.
+ */
+void TestQueryViews::filterSourceRoot()
+{
+	QueryView view;
+	view.addRecord("f", "/p/src/a.c", "1", "x");
+	view.addRecord("f", "/q/src/b.c", "2", "x");
+	withFilter(view, 1, [&](SearchResultsDlg* pDlg) {
+		pDlg->m_pRegExpRadio->setChecked(true);
+		pDlg->m_pSearchHC->setCurrentText("^src/");
+		pDlg->m_pOKButton->click();
+	});
+	QCOMPARE(visibleRows(view), QString());
+	QueryView::setSourceRoot("/p");
+	QCOMPARE(visibleRows(view), QString("a.c:1"));
+	QueryView::setSourceRoot("/q");
+	QCOMPARE(visibleRows(view), QString("b.c:2"));
+}
+
+/**
+ * A new root of a tree starts without filters.
+ */
+void TestQueryViews::filterTreeRoot()
+{
+	TreeWidget tree;
+	const auto filter = [&tree]() {
+		withFilter(tree, 0, [&](SearchResultsDlg* pDlg) {
+			pDlg->m_pSearchHC->setCurrentText("other");
+			pDlg->m_pOKButton->click();
+		});
+		return tree.topLevelItem(0)->isHidden();
+	};
+
+	tree.setRoot("main");
+	QVERIFY(filter());
+	tree.setRoot("run_app");
+	QVERIFY(!tree.isFiltered());
+	QVERIFY(!tree.topLevelItem(0)->isHidden());
+
+	const QJsonArray arrItems = tree.toJson();
+	QVERIFY(filter());
+	QVERIFY(tree.fromJson(arrItems));
+	QVERIFY(!tree.topLevelItem(0)->isHidden());
+
+	// The root of a loaded tree has no location, but is no "No results" row
+	QVERIFY(filter());
+}
+
 void TestQueryViews::queryNoResults()
 {
 	{
@@ -552,7 +1033,7 @@ void TestQueryViews::relativePathsFilter()
 			QVERIFY(pDlg);
 			pDlg->m_pRegExpRadio->setChecked(true);
 			pDlg->m_pNegateCheck->setChecked(false);
-			pDlg->m_pSearchEdit->setText(sPattern);
+			pDlg->m_pSearchHC->setCurrentText(sPattern);
 			pDlg->m_pOKButton->click();
 		});
 		view.slotFilter(1);

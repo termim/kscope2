@@ -71,6 +71,7 @@ QTreeWidgetItem* HistoryView::addRecord(const QString& /* sFunc */,
 	pItem = newItem("", sFile, sLine, sText);
 	insertTopLevelItem(0, pItem);
 	setCurrentItem(pItem);
+	filterNewItem(pItem);
 	qCDebug(lcQueryPage) << "history record added:" << sFile << sLine;
 
 	return pItem;

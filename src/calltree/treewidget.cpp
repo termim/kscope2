@@ -104,6 +104,9 @@ void TreeWidget::setRoot(const QString& sFunc)
 	// Remove the current root, if any
 	delete topLevelItem(0);
 
+	// The filters were meant for the old root
+	clearFilters();
+
 	// Create a new root item
 	pRoot = QueryView::addRecord(sFunc, "", "", "", nullptr);
 	pRoot->setChildIndicatorPolicy(QTreeWidgetItem::ShowIndicator);
@@ -180,6 +183,7 @@ bool TreeWidget::fromJson(const QJsonArray& arrItems)
 	}
 
 	clear();
+	clearFilters();
 	for (const QJsonValue& val : arrItems) {
 		const QJsonObject obj = val.toObject();
 

@@ -26,14 +26,23 @@
  *
  ***************************************************************************/
 
+#include <QAction>
+#include <QLineEdit>
 #include <QLoggingCategory>
+#include <QSignalBlocker>
+#include <QStandardItemModel>
 #include "query/searchresultsdlg.h"
+#include "query/queryview.h"
 
 Q_LOGGING_CATEGORY(lcSearchResults, "kscope.query.searchresults", QtInfoMsg)
 
 int SearchResultsDlg::s_nType = PlainText;
 bool SearchResultsDlg::s_bCaseSensitive = true;
 bool SearchResultsDlg::s_bNegate = false;
+QStringList SearchResultsDlg::s_slHistory;
+
+/** The time in ms between the last change and the edited() signal. */
+#define EDIT_DELAY 150
 
 /**
  * Class constructor.
@@ -43,6 +52,20 @@ SearchResultsDlg::SearchResultsDlg(QWidget* pParent) : QDialog(pParent)
 {
 	setupUi(this);
 	setModal(true);
+
+	// Offer the texts of earlier searches, but start with an empty field
+	m_pSearchHC->setDuplicatesEnabled(false);
+	m_pSearchHC->setHistoryItems(s_slHistory);
+	qCDebug(lcSearchResults) << "history entries" << s_slHistory.size();
+
+	QLineEdit* pEdit = m_pSearchHC->lineEdit();
+	pEdit->setClearButtonEnabled(true);
+	m_pErrorAction = pEdit->addAction(
+		QIcon(QStringLiteral(":/kscope/pics/tool_failed.svg")),
+		QLineEdit::TrailingPosition);
+	m_pErrorAction->setObjectName("error_action");
+	m_pErrorAction->setVisible(false);
+	m_sToolTip = m_pSearchHC->toolTip();
 
 	// Select the last selected type radio button
 	switch (s_nType) {
@@ -67,6 +90,21 @@ SearchResultsDlg::SearchResultsDlg(QWidget* pParent) : QDialog(pParent)
 	// clicked
 	connect(m_pOKButton, &QPushButton::clicked, this, &SearchResultsDlg::accept);
 	connect(m_pCancelButton, &QPushButton::clicked, this, &QDialog::reject);
+
+	// Tell about changes when the user stops typing
+	m_timer.setSingleShot(true);
+	m_timer.setInterval(EDIT_DELAY);
+	connect(&m_timer, &QTimer::timeout, this, &SearchResultsDlg::edited);
+	connect(m_pSearchHC, &QComboBox::editTextChanged, this,
+		&SearchResultsDlg::slotChanged);
+	connect(m_pColumnCB, &QComboBox::currentIndexChanged, this,
+		&SearchResultsDlg::slotChanged);
+	for (QAbstractButton* pButton : std::initializer_list<QAbstractButton*>{
+		m_pTextRadio, m_pRegExpRadio, m_pSimpRegExpRadio, m_pCaseSenCheck,
+		m_pNegateCheck}) {
+		connect(pButton, &QAbstractButton::toggled, this,
+			&SearchResultsDlg::slotChanged);
+	}
 }
 
 /**
@@ -77,20 +115,59 @@ SearchResultsDlg::~SearchResultsDlg()
 }
 
 /**
- * Determines the default column on which to search.
- * The column's name appears in the column combo-box.
+ * Fits the list of columns to those of a view.
+ * @param	sFirst		The title of the first column
+ * @param	listHidden	The columns that the view does not show
  */
-void SearchResultsDlg::setColumn(int nCol)
+void SearchResultsDlg::setColumns(const QString& sFirst,
+	const QList<int>& listHidden)
 {
-	m_pColumnCB->setCurrentIndex(nCol);
+	auto* pModel = qobject_cast<QStandardItemModel*>(m_pColumnCB->model());
+
+	m_pColumnCB->setItemText(0, sFirst);
+	if (pModel == nullptr) {
+		qCWarning(lcSearchResults) << "hidden columns cannot be disabled";
+		return;
+	}
+
+	for (int nCol = 0; nCol < QueryView::AllColumns; nCol++)
+		pModel->item(nCol)->setEnabled(!listHidden.contains(nCol));
 }
 
 /**
- * @return	The selected column on which to perform the search
+ * Determines the default column on which to search.
+ * The column's name appears in the column combo-box.
+ * @param	nCol	The column. All is selected instead of one that does not
+ *					exist or is not shown
+ */
+void SearchResultsDlg::setColumn(int nCol)
+{
+	// Only changes by the user are reported
+	const QSignalBlocker blocker(m_pColumnCB);
+	const bool bUsable = nCol >= 0 && nCol < QueryView::AllColumns &&
+		(m_pColumnCB->model()->index(nCol, 0).flags() & Qt::ItemIsEnabled);
+
+	m_pColumnCB->setCurrentIndex(bUsable ? nCol : QueryView::AllColumns);
+}
+
+/**
+ * @return	The selected column on which to perform the search, or
+ *			QueryView::AllColumns
  */
 int SearchResultsDlg::getColumn()
 {
 	return m_pColumnCB->currentIndex();
+}
+
+/**
+ * @return	The type of search that is selected now
+ */
+int SearchResultsDlg::searchType() const
+{
+	if (m_pRegExpRadio->isChecked())
+		return RegExp;
+
+	return m_pSimpRegExpRadio->isChecked() ? SimpRegExp : PlainText;
 }
 
 /**
@@ -101,10 +178,10 @@ void SearchResultsDlg::getPattern(QRegularExpression& re)
 {
 	QString sPattern;
 	
-	sPattern = m_pSearchEdit->text();
+	sPattern = m_pSearchHC->currentText();
 	
 	// Create the regular expression
-	switch (s_nType) {
+	switch (searchType()) {
 	case PlainText:
 		re.setPattern(QRegularExpression::escape(sPattern));
 		break;
@@ -122,9 +199,66 @@ void SearchResultsDlg::getPattern(QRegularExpression& re)
 	}
 	
 	// Set the case-(in)sensitive parameter
-	re.setPatternOptions(s_bCaseSensitive ?
+	re.setPatternOptions(m_pCaseSenCheck->isChecked() ?
 		QRegularExpression::NoPatternOption :
 		QRegularExpression::CaseInsensitiveOption);
+}
+
+/**
+ * @return	The filter that the widgets describe now, or nothing if the text is
+ *			empty or the pattern is invalid
+ */
+std::optional<QueryFilter> SearchResultsDlg::filter()
+{
+	QueryFilter filter;
+
+	if (m_pSearchHC->currentText().isEmpty())
+		return std::nullopt;
+
+	getPattern(filter.re);
+	if (!filter.re.isValid())
+		return std::nullopt;
+
+	filter.nCol = getColumn();
+	filter.bNegate = isNegated();
+	return filter;
+}
+
+/**
+ * Forgets the texts of earlier searches, as they belong to a project.
+ */
+void SearchResultsDlg::resetHistory()
+{
+	qCDebug(lcSearchResults) << "history emptied:" << s_slHistory.size();
+	s_slHistory.clear();
+}
+
+/**
+ * Checks the pattern after a change, and starts the timer of the edited() signal.
+ * An invalid pattern disables the OK button, and the text field shows the error.
+ */
+void SearchResultsDlg::slotChanged()
+{
+	QRegularExpression re;
+
+	getPattern(re);
+	const bool bValid = re.isValid();
+	const QString sToolTip = bValid ? m_sToolTip : re.errorString();
+
+	qCDebug(lcSearchResults) << "changed: column" << getColumn() << "type"
+		<< searchType() << "case sensitive" << m_pCaseSenCheck->isChecked()
+		<< "negate" << isNegated() << "valid" << bValid << "text length"
+		<< m_pSearchHC->currentText().size();
+
+	m_pOKButton->setEnabled(bValid);
+	m_pErrorAction->setVisible(!bValid);
+	m_pErrorAction->setToolTip(sToolTip);
+	m_pSearchHC->setToolTip(sToolTip);
+
+	if (bValid)
+		m_timer.start();
+	else
+		m_timer.stop();
 }
 
 /**
@@ -133,22 +267,19 @@ void SearchResultsDlg::getPattern(QRegularExpression& re)
  */
 void SearchResultsDlg::accept()
 {
-	QString sText;
-		
-	// Determine the selected type and store its value for the next invocation
-	if (m_pTextRadio->isChecked())
-		s_nType = PlainText;
-	else if (m_pRegExpRadio->isChecked())
-		s_nType = RegExp;
-	else if (m_pSimpRegExpRadio->isChecked())
-		s_nType = SimpRegExp;
-	
-	// Determine search parameters
+	const QString sText = m_pSearchHC->currentText();
+	QRegularExpression re;
+
+	getPattern(re);
+	if (!re.isValid()) {
+		qCDebug(lcSearchResults) << "accept refused, invalid pattern";
+		return;
+	}
+
+	// Store the search parameters for the next invocation
+	s_nType = searchType();
 	s_bCaseSensitive = m_pCaseSenCheck->isChecked();
 	s_bNegate = m_pNegateCheck->isChecked();
-	
-	// Remove white space from the search text
-	sText = m_pSearchEdit->text();
 	qCDebug(lcSearchResults) << "accept, type" << s_nType << "case sensitive"
 		<< s_bCaseSensitive << "negate" << s_bNegate << "empty text"
 		<< sText.isEmpty();
@@ -157,8 +288,20 @@ void SearchResultsDlg::accept()
 		return;
 	}
 
+	m_pSearchHC->addToHistory(sText);
+	s_slHistory = m_pSearchHC->historyItems();
+
 	// Close the dialogue
 	QDialog::accept();
 }
 
-
+/**
+ * Closes the dialogue. Changes are not reported any more: the owner reads the
+ * result itself, and storing the text in the history can count as a change.
+ * @param	nResult	The result code
+ */
+void SearchResultsDlg::done(int nResult)
+{
+	m_timer.stop();
+	QDialog::done(nResult);
+}

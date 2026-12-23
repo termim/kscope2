@@ -32,6 +32,8 @@
 #include <QJsonObject>
 #include <QLoggingCategory>
 #include <QTreeWidget>
+#include <optional>
+#include "query/queryfilter.h"
 
 class QueryResultsMenu;
 
@@ -72,6 +74,8 @@ private:
  * relative to it, but the items keep the paths as they were added.
  * The widget owns a popup menu which allows users to copy information
  * from records, filter records, and more.
+ * Filters hide top-level rows, also those that are added later. They stay when
+ * the view is cleared, until clearFilters() is called.
  * @author Elad Lahav
  */
 class QueryView : public QTreeWidget
@@ -84,6 +88,9 @@ public:
 
 	/** What the first column shows. */
 	enum NameKind { Function, Class, Member };
+
+	/** Stands for all visible columns in a filter: the index after the last one. */
+	static constexpr int AllColumns = 4;
 
 	static NameKind nameKind(uint nType);
 	void setNameKind(NameKind kind);
@@ -102,6 +109,12 @@ public:
 	virtual void queryProgress();
 	virtual void queryFinished(uint, QTreeWidgetItem* pParent = nullptr);
 	void suspendSorting();
+	static void markNoResults(QTreeWidgetItem* pItem);
+
+	/** @return	true if a filter is on; the preview of a new one does not count */
+	bool isFiltered() const { return !m_listFilters.isEmpty(); }
+
+	void clearFilters();
 
 	/**
 	 * Provides an iterator over the visible top-level query results.
@@ -169,6 +182,12 @@ signals:
 	 */
 	void lineRequested(const QString& sFile, uint nLine);
 
+	/**
+	 * Emitted when the first filter is added, and when the filters are removed.
+	 * @param	bFiltered	true if a filter is on now, false otherwise
+	 */
+	void filterChanged(bool bFiltered);
+
 public slots:
 	virtual void slotRecordSelected(QTreeWidgetItem*);
 	virtual void slotFindDef(const QString&);
@@ -184,9 +203,15 @@ protected:
 	QueryViewItem* newItem(const QString&, const QString&, const QString&,
 		const QString&);
 	void setSortable(bool bSortable);
+	void filterNewItem(QTreeWidgetItem* pItem);
 
 private:
 	static QString& sourceRoot();
+	bool matches(const QTreeWidgetItem* pItem, const QueryFilter& filter) const;
+	bool passesFilters(const QTreeWidgetItem* pItem) const;
+	void applyFilters();
+	void setPreview(const std::optional<QueryFilter>& preview);
+	QTreeWidgetItem* visibleItem(int nIndex, int nStep) const;
 
 	/** Insertion counter for new items (see QueryViewItem). */
 	quint64 m_nNextIndex;
@@ -196,6 +221,15 @@ private:
 
 	/** What the first column shows (see setNameKind()). */
 	NameKind m_nameKind;
+
+	/** The filters. A row must pass all of them. */
+	QList<QueryFilter> m_listFilters;
+
+	/** The filter that is being edited in the dialogue, if any. */
+	std::optional<QueryFilter> m_preview;
+
+	/** true while the filter dialogue of this view is open. */
+	bool m_bFilterDlg;
 
 private slots:
 	void slotContextMenu(const QPoint&);

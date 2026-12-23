@@ -98,6 +98,7 @@
 #include "query/queryviewdlg.h"
 #include "query/queryviewdriver.h"
 #include "query/querywidget.h"
+#include "query/searchresultsdlg.h"
 #include "query/symboldlg.h"
 
 Q_LOGGING_CATEGORY(lcApp, "kscope.app", QtInfoMsg)
@@ -1625,6 +1626,7 @@ bool KScope::slotCloseProject()
 
 	// Reset queried symbols history
 	SymbolDlg::resetHistory();
+	SearchResultsDlg::resetHistory();
 	
     // Remove any remaining status bar messages
     statusBar()->showMessage("");

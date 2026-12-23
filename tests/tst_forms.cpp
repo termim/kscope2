@@ -24,6 +24,7 @@
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTimer>
+#include <QToolButton>
 #include <QtTest>
 #include <KLocalizedString>
 
@@ -41,6 +42,7 @@
 #include "project/scanprogressdlg.h"
 #include "project/updatedirdlg.h"
 #include "query/cscopemsgdlg.h"
+#include "query/queryview.h"
 #include "query/searchresultsdlg.h"
 #include "query/symboldlg.h"
 
@@ -152,6 +154,10 @@ private slots:
 	void openProjectPath();
 	void openProjectTyped();
 	void searchResultsPersist();
+	void searchResultsWidgets();
+	void searchResultsEdited();
+	void searchResultsInvalid();
+	void searchResultsHistory();
 	void scanProgress();
 	void cscopeMsg();
 	void missingFiles();
@@ -245,7 +251,7 @@ void TestForms::setupAll_data()
 		<< QStringList({"m_pText:QLabel", "m_pCancelButton:QPushButton"});
 	QTest::newRow("searchresults")
 		<< form<QDialog, Ui::SearchResultsLayout>() << "SearchResultsLayout"
-		<< QStringList({"m_pColumnCB:QComboBox", "m_pSearchEdit:QLineEdit"});
+		<< QStringList({"m_pColumnCB:QComboBox", "m_pSearchHC:HistoryCombo"});
 	QTest::newRow("symbol")
 		<< form<QDialog, Ui::SymbolLayout>() << "SymbolLayout"
 		<< QStringList({"m_pSymbolHC:HistoryCombo", "m_pHintList:QTreeWidget",
@@ -656,7 +662,7 @@ void TestForms::searchResultsPersist()
 		dlg.m_pRegExpRadio->setChecked(true);
 		dlg.m_pCaseSenCheck->setChecked(false);
 		dlg.m_pNegateCheck->setChecked(true);
-		dlg.m_pSearchEdit->setText("x");
+		dlg.m_pSearchHC->setCurrentText("x");
 		static_cast<QDialog&>(dlg).accept();
 		QCOMPARE(dlg.result(), int(QDialog::Accepted));
 	}
@@ -668,7 +674,7 @@ void TestForms::searchResultsPersist()
 		QVERIFY(dlg.m_pNegateCheck->isChecked());
 		QVERIFY(dlg.isNegated());
 
-		dlg.m_pSearchEdit->setText("a.b");
+		dlg.m_pSearchHC->setCurrentText("a.b");
 		QRegularExpression re;
 		dlg.getPattern(re);
 		QCOMPARE(re.pattern(), QString("a.b"));
@@ -680,7 +686,7 @@ void TestForms::searchResultsPersist()
 	{
 		// An empty search text rejects the dialog
 		SearchResultsDlg dlg;
-		dlg.m_pSearchEdit->clear();
+		dlg.m_pSearchHC->clearEditText();
 		static_cast<QDialog&>(dlg).accept();
 		QCOMPARE(dlg.result(), int(QDialog::Rejected));
 	}
@@ -690,10 +696,208 @@ void TestForms::searchResultsPersist()
 		dlg.m_pTextRadio->setChecked(true);
 		dlg.m_pCaseSenCheck->setChecked(true);
 		dlg.m_pNegateCheck->setChecked(false);
-		dlg.m_pSearchEdit->setText("x");
+		dlg.m_pSearchHC->setCurrentText("x");
 		static_cast<QDialog&>(dlg).accept();
 		QCOMPARE(dlg.result(), int(QDialog::Accepted));
 	}
+}
+
+/**
+ * The texts of the filter dialogue, and its list of columns.
+ */
+void TestForms::searchResultsWidgets()
+{
+	SearchResultsDlg dlg;
+	const auto enabled = [&dlg]() {
+		QString sResult;
+		for (int i = 0; i < dlg.m_pColumnCB->count(); i++) {
+			sResult += (dlg.m_pColumnCB->model()->index(i, 0).flags() &
+				Qt::ItemIsEnabled) ? '1' : '0';
+		}
+		return sResult;
+	};
+
+	QCOMPARE(dlg.textLabel1->text(), QString("Search In Columns:"));
+	QCOMPARE(dlg.m_pColumnCB->itemText(QueryView::AllColumns), QString("All"));
+	QCOMPARE(dlg.m_pColumnCB->count(), QueryView::AllColumns + 1);
+
+	const QList<std::pair<QWidget*, QString>> listToolTips = {
+		{dlg.m_pSearchHC, "Show only the rows that contain this text"},
+		{dlg.m_pColumnCB,
+			"The column to search; All searches every visible column"},
+		{dlg.m_pTextRadio, "Search for the text exactly as typed"},
+		{dlg.m_pRegExpRadio,
+			"Search with a regular expression, such as ^src/.*\\.c$"},
+		{dlg.m_pSimpRegExpRadio,
+			"Search with wildcards: * for any text, ? for one character"},
+		{dlg.m_pCaseSenCheck, "Tell upper and lower case apart"},
+		{dlg.m_pNegateCheck, "Hide the matching rows and show all others"},
+		{dlg.m_pOKButton, "Keep the filter"},
+		{dlg.m_pCancelButton, "Close without this filter"}};
+	for (const auto& [pWidget, sToolTip] : listToolTips)
+		QCOMPARE(pWidget->toolTip(), sToolTip);
+
+	// Any number that is not a column stands for All
+	for (int nCol : {0, 1, 2, 3, 4, -1, 5}) {
+		dlg.setColumn(nCol);
+		QCOMPARE(dlg.getColumn(), nCol < 0 ? 4 : qMin(nCol, 4));
+	}
+
+	QCOMPARE(enabled(), QString("11111"));
+	dlg.setColumns("Class", {0});
+	QCOMPARE(dlg.m_pColumnCB->itemText(0), QString("Class"));
+	QCOMPARE(enabled(), QString("01111"));
+	dlg.setColumn(0);
+	QCOMPARE(dlg.getColumn(), int(QueryView::AllColumns));
+	dlg.setColumn(1);
+	QCOMPARE(dlg.getColumn(), 1);
+}
+
+/**
+ * Quick changes are reported once, when they have stopped.
+ */
+void TestForms::searchResultsEdited()
+{
+	SearchResultsDlg dlg;
+	QSignalSpy spy(&dlg, &SearchResultsDlg::edited);
+
+	dlg.setColumn(1);
+	QTest::qWait(200);
+	QCOMPARE(spy.count(), 0);
+
+	QTest::keyClicks(dlg.m_pSearchHC->lineEdit(), "abc");
+	QCOMPARE(spy.count(), 0);
+	QTRY_COMPARE(spy.count(), 1);
+	QTest::qWait(200);
+	QCOMPARE(spy.count(), 1);
+
+	// Type, case, negate and column, one after the other
+	const QList<std::function<void()>> listChanges = {
+		[&]() { dlg.m_pRegExpRadio->setChecked(true); },
+		[&]() { dlg.m_pCaseSenCheck->toggle(); },
+		[&]() { dlg.m_pNegateCheck->toggle(); },
+		[&]() { dlg.m_pColumnCB->setCurrentIndex(3); }};
+	for (const auto& change : listChanges) {
+		spy.clear();
+		change();
+		QTRY_COMPARE(spy.count(), 1);
+	}
+
+	// Closing the dialogue drops a change that was not reported yet
+	spy.clear();
+	QTest::keyClicks(dlg.m_pSearchHC->lineEdit(), "d");
+	dlg.reject();
+	QTest::qWait(200);
+	QCOMPARE(spy.count(), 0);
+}
+
+/**
+ * An invalid pattern disables OK, and the field shows the error.
+ */
+void TestForms::searchResultsInvalid()
+{
+	SearchResultsDlg dlg;
+	QSignalSpy spy(&dlg, &SearchResultsDlg::edited);
+	const QString sToolTip = dlg.m_pSearchHC->toolTip();
+	auto* pError = dlg.findChild<QAction*>("error_action");
+
+	QVERIFY(pError);
+	QVERIFY(!pError->icon().isNull());
+	QVERIFY(!pError->isVisible());
+	dlg.m_pTextRadio->setChecked(true);
+	dlg.m_pSearchHC->setCurrentText("(");
+	QVERIFY(dlg.m_pOKButton->isEnabled());
+	QTRY_COMPARE(spy.count(), 1);
+	QVERIFY(dlg.filter().has_value());
+
+	dlg.m_pRegExpRadio->setChecked(true);
+	QVERIFY(!dlg.m_pOKButton->isEnabled());
+	QVERIFY(pError->isVisible());
+	QCOMPARE(dlg.m_pSearchHC->toolTip(),
+		QRegularExpression("(").errorString());
+	QVERIFY(!dlg.filter().has_value());
+	static_cast<QDialog&>(dlg).accept();
+	QCOMPARE(dlg.result(), int(QDialog::Rejected));
+	QTest::qWait(200);
+	QCOMPARE(spy.count(), 1);
+
+	dlg.m_pSearchHC->setCurrentText("(a)");
+	QVERIFY(dlg.m_pOKButton->isEnabled());
+	QVERIFY(!pError->isVisible());
+	QCOMPARE(dlg.m_pSearchHC->toolTip(), sToolTip);
+	QTRY_COMPARE(spy.count(), 2);
+}
+
+/**
+ * The texts of earlier searches: only OK with a text adds one.
+ */
+void TestForms::searchResultsHistory()
+{
+	const auto history = []() {
+		return SearchResultsDlg().m_pSearchHC->historyItems();
+	};
+	const auto search = [&history](const QString& sText, bool bOK) {
+		SearchResultsDlg dlg;
+		dlg.m_pTextRadio->setChecked(true);
+		dlg.m_pSearchHC->setCurrentText(sText);
+		(bOK ? dlg.m_pOKButton : dlg.m_pCancelButton)->click();
+		return history();
+	};
+
+	SearchResultsDlg::resetHistory();
+	QCOMPARE(search("one", true), QStringList("one"));
+	QCOMPARE(search("(", true), (QStringList{"(", "one"}));
+	QCOMPARE(search("two", false), (QStringList{"(", "one"}));
+	QCOMPARE(search("", true), (QStringList{"(", "one"}));
+	QCOMPARE(search("one", true), (QStringList{"one", "("}));
+	QCOMPARE(search(" One ", true), (QStringList{" One ", "one", "("}));
+
+	SearchResultsDlg dlg;
+	QSignalSpy spy(&dlg, &SearchResultsDlg::edited);
+	QCOMPARE(dlg.m_pSearchHC->currentText(), QString());
+	QVERIFY(!dlg.m_pSearchHC->duplicatesEnabled());
+	QTest::qWait(200);
+	QCOMPARE(spy.count(), 0);
+
+	// Choosing an entry, one that is no regular expression too
+	dlg.m_pSearchHC->setCurrentIndex(1);
+	QCOMPARE(dlg.m_pSearchHC->currentText(), QString("one"));
+	QTRY_COMPARE(spy.count(), 1);
+	dlg.m_pRegExpRadio->setChecked(true);
+	QTRY_COMPARE(spy.count(), 2);
+	dlg.m_pSearchHC->setCurrentIndex(2);
+	QVERIFY(!dlg.m_pOKButton->isEnabled());
+	dlg.m_pTextRadio->setChecked(true);
+	QTRY_COMPARE(spy.count(), 3);
+
+	// The clear button empties the field, not the history
+	QLineEdit* pEdit = dlg.m_pSearchHC->lineEdit();
+	QVERIFY(pEdit->isClearButtonEnabled());
+	dlg.show();
+	QVERIFY(QTest::qWaitForWindowExposed(&dlg));
+	auto* pClear = pEdit->findChild<QAction*>("_q_qlineeditclearaction");
+	QVERIFY(pClear);
+	QToolButton* pClearButton = nullptr;
+	for (QObject* pObj : pClear->associatedObjects()) {
+		if (auto* pButton = qobject_cast<QToolButton*>(pObj))
+			pClearButton = pButton;
+	}
+	QVERIFY(pClearButton);
+	pClearButton->click();
+	QCOMPARE(pEdit->text(), QString());
+	QTRY_COMPARE(spy.count(), 4);
+	QCOMPARE(dlg.m_pSearchHC->count(), 3);
+
+	// No report after OK, though the history has changed
+	dlg.m_pSearchHC->setCurrentText("one");
+	dlg.m_pOKButton->click();
+	QCOMPARE(dlg.filter()->re.pattern(), QString("one"));
+	QTest::qWait(200);
+	QCOMPARE(spy.count(), 4);
+	QCOMPARE(history(), (QStringList{"one", " One ", "("}));
+
+	SearchResultsDlg::resetHistory();
+	QCOMPARE(history(), QStringList());
 }
 
 void TestForms::scanProgress()

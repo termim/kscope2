@@ -1806,6 +1806,7 @@ private slots:
 	void queryRefresh();
 	void resultMenus();
 	void resultFilter();
+	void filterHistory();
 	void queryWindowHides();
 	void callGraphWindow();
 	void calledTree();
@@ -3474,7 +3475,8 @@ void TestApplication::resultFilter()
 			slColumns << pDlg->m_pColumnCB->itemText(i);
 
 		QCOMPARE(pDlg->windowTitle(), QStringLiteral("Filter Query Results"));
-		QCOMPARE(slColumns, (QStringList{"Function", "File", "Line", "Text"}));
+		QCOMPARE(slColumns, (QStringList{"Function", "File", "Line", "Text",
+			"All"}));
 		QCOMPARE(pDlg->m_pColumnCB->currentText(), QStringLiteral("File"));
 		QCOMPARE(pDlg->m_pRegExpRadio->text().remove('&'),
 			QStringLiteral("RegExp"));
@@ -3483,7 +3485,7 @@ void TestApplication::resultFilter()
 		pDlg->m_pTextRadio->setChecked(true);
 		pDlg->m_pCaseSenCheck->setChecked(true);
 		pDlg->m_pNegateCheck->setChecked(false);
-		pDlg->m_pSearchEdit->setText(QStringLiteral("/util"));
+		pDlg->m_pSearchHC->setCurrentText(QStringLiteral("/util"));
 		pDlg->m_pOKButton->click();
 	});
 	QVERIFY(chooseEntry(box.resultMenu(0, 1), QStringLiteral("Filter...")));
@@ -3493,7 +3495,7 @@ void TestApplication::resultFilter()
 	onDialog<SearchResultsDlg>(&context, [](SearchResultsDlg* pDlg) {
 		QCOMPARE(pDlg->m_pColumnCB->currentText(), QStringLiteral("Function"));
 		pDlg->m_pRegExpRadio->setChecked(true);
-		pDlg->m_pSearchEdit->setText(QStringLiteral("^run"));
+		pDlg->m_pSearchHC->setCurrentText(QStringLiteral("^run"));
 		pDlg->m_pOKButton->click();
 	});
 	QVERIFY(chooseEntry(box.resultMenu(0, 0), QStringLiteral("Filter...")));
@@ -3512,13 +3514,53 @@ void TestApplication::resultFilter()
 	onDialog<SearchResultsDlg>(&context, [](SearchResultsDlg* pDlg) {
 		pDlg->m_pTextRadio->setChecked(true);
 		pDlg->m_pNegateCheck->setChecked(true);
-		pDlg->m_pSearchEdit->setText(QStringLiteral("/util"));
+		pDlg->m_pSearchHC->setCurrentText(QStringLiteral("/util"));
 		pDlg->m_pOKButton->click();
 	});
 	QVERIFY(chooseEntry(box.resultMenu(0, 1), QStringLiteral("Filter...")));
 	QCOMPARE(visible(), slMain);
 	QVERIFY(chooseEntry(box.resultMenu(1, 1), QStringLiteral("Show All")));
 	QCOMPARE(visible(), slAll);
+}
+
+/**
+ * The filter dialogue offers the texts of earlier filters, until the project is
+ * closed.
+ */
+void TestApplication::filterHistory()
+{
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+
+	// Other tests leave their texts
+	SearchResultsDlg::resetHistory();
+	const auto filter = [&](const QString& sText) {
+		QStringList slHistory;
+		onDialog<SearchResultsDlg>(&context, [&](SearchResultsDlg* pDlg) {
+			slHistory = pDlg->m_pSearchHC->historyItems();
+			pDlg->m_pTextRadio->setChecked(true);
+			pDlg->m_pNegateCheck->setChecked(false);
+			pDlg->m_pSearchHC->setCurrentText(sText);
+			pDlg->m_pOKButton->click();
+		});
+		if (!chooseEntry(box.resultMenu(0, 1), QStringLiteral("Filter...")))
+			return QStringList("no menu");
+		return slHistory;
+	};
+
+	QVERIFY(box.openProject());
+	QVERIFY(box.query(CscopeTool::Reference, QStringLiteral("log_msg")));
+	QCOMPARE(filter(QStringLiteral("src")), QStringList());
+	QCOMPARE(filter(QStringLiteral("main")), QStringList("src"));
+	box.currentView()->slotShowAll();
+	QCOMPARE(filter(QStringLiteral("util")), (QStringList{"main", "src"}));
+
+	box.action("project_close")->trigger();
+	QVERIFY(box.openProject());
+	QVERIFY(box.query(CscopeTool::Reference, QStringLiteral("log_msg")));
+	QCOMPARE(filter(QStringLiteral("src")), QStringList());
 }
 
 /**
@@ -3714,7 +3756,7 @@ void TestApplication::calledTree()
 			SearchResultsDlg* pFilterDlg) {
 			pFilterDlg->m_pTextRadio->setChecked(true);
 			pFilterDlg->m_pNegateCheck->setChecked(false);
-			pFilterDlg->m_pSearchEdit->setText(QLatin1String(szPattern));
+			pFilterDlg->m_pSearchHC->setCurrentText(QLatin1String(szPattern));
 			pFilterDlg->m_pOKButton->click();
 		});
 		QVERIFY(chooseEntry(menu(pRoot->child(5)),
