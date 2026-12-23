@@ -365,3 +365,29 @@ compiler are right below the code they point to.
 - **Close**
 
   Closes the dialogue.
+
+### Finding Text in the Output
+
+Press Ctrl+F, click the button with the magnifier on the **Output** tab, or choose
+**Find...** in the context menu of this tab. A find bar opens below the output. While you
+type, the first match is selected and the other visible matches are highlighted.
+
+- **Next**, or Enter, goes to the next match. After the last one, the search continues at
+  the start.
+- **Previous**, or Shift+Enter, goes to the previous match.
+- **Case Sensitive** tells upper and lower case apart.
+- The button at the end of the bar, or Escape, closes the bar.
+
+If text is selected in one line of the output when the bar opens, it is used as the text
+to find.
+
+### Filtering Errors and Warnings
+
+The button with the funnel on the **Errors and Warnings** tab filters the list, in the
+same way as on the tabs of the query window (see
+[Filtering Query Results](query_system.md#filtering-query-results)). **Filter...** and
+**Show All** are also in the context menu of the tab and of the list. The filter stays on
+when you run the command again.
+
+Ctrl+Shift+F filters the list while **Errors and Warnings** is shown, and opens the find
+bar while **Output** is shown.

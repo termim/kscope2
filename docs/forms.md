@@ -1,6 +1,6 @@
 # Forms and dialogs
 
-KScope2 has 25 Qt Designer forms, `src/<module>/*.ui`, each in the directory of the class
+KScope2 has 26 Qt Designer forms, `src/<module>/*.ui`, each in the directory of the class
 that uses it. That class inherits the generated `Ui::` class. The generated `ui_*.h` are
 all in the build directory of `src/`, so they are included without a directory. In a
 form, the header of a custom widget names the module, too:
@@ -29,9 +29,9 @@ XDlg::XDlg(QWidget* pParent) : QDialog(pParent)
 }
 ```
 
-- The base class is that of the form: `QDialog` (17 forms) or `QWidget` (8 forms:
-  `calltree`, `classtree`, `fileview`, `make`, `preffont`, `preffrontend`, `prefopt` and
-  `querywidget`).
+- The base class is that of the form: `QDialog` (17 forms) or `QWidget` (9 forms:
+  `calltree`, `classtree`, `fileview`, `findbar`, `make`, `preffont`, `preffrontend`,
+  `prefopt` and `querywidget`).
 - The `Ui::` class is inherited publicly, because other classes use some widgets of a
   form. For example, `PreferencesDlg` reads `m_pPrefFrontend->m_pCtagsURL`.
 - A form contains only connections between Qt classes, such as a Cancel button to
@@ -45,6 +45,13 @@ XDlg::XDlg(QWidget* pParent) : QDialog(pParent)
   `QButtonGroup` that is created in code; their ids are the page numbers of the stack.
 - The order of the types in the list of `SymbolDlg` is that of its enumeration. Change
   both together.
+- `SearchResultsDlg` is the filter dialogue. It keeps the type and both check boxes for
+  the next time, and the texts of earlier filters until the project is closed. `filter()`
+  returns the filter as it is typed now, or nothing if it is empty or invalid. The order
+  of the columns in its list is that of `QueryView`, with All at the end
+  ([filters](item-views.md#behaviour)).
+- `FindBar` is a widget on the form of `MakeDlg`. Both share the shortcut letters of one
+  window, so check them together, also in the translations.
 - `MissingFilesDlg` shows missing and new files of the project. It is used in two ways,
   with different titles: modal while a project opens (`ProjectCheck`), and not modal after
   a build (`CscopeRun`). `setFiles()` draws the text and shows only the buttons that have
@@ -164,18 +171,18 @@ entry is chosen.
 | `kscope.app.welcome`          | Clicked links of the Welcome message                                        |
 | `kscope.app.loaderror`        | Saved pages that can be deleted or not, numbers of deleted and failed files |
 | `kscope.query.cscopemsg`      | Size of each message, messages cleared                                      |
-| `kscope.query.searchresults`  | Accepted settings of the Search Results dialogue                            |
+| `kscope.query.searchresults`  | Changes and accepted settings of the filter dialogue                        |
 | `kscope.project`              | The New Project and Scan Progress dialogues                                 |
 | `kscope.project.missingfiles` | Numbers of missing and new files shown                                      |
 | `kscope.project.open`         | Recent projects, `cscope.proj` replaced by its directory                    |
 
 ## Tests
 
-| Test           | Source                      | Checks                                                                                                                                                                                                                                      |
-|----------------|-----------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `forms-format` | `tests/check-forms.sh`      | Allowed classes, unique names, no messages from `uic`, `tr2i18n()` in the headers                                                                                                                                                           |
-| `formwidgets`  | `tests/tst_formwidgets.cpp` | `expandPath()`, the completion and the history rules above                                                                                                                                                                                  |
-| `forms`        | `tests/tst_forms.cpp`       | The forms and their connections, `NewProjectDlg`, `SearchResultsDlg`, `ScanProgressDlg`, `CscopeMsgDlg`, `MissingFilesDlg`, `FileQuestionDlg`, `WelcomeDlg`, `ImageViewerDlg`, `UpdateDirDlg`, `LoadErrorDlg`, the path of `OpenProjectDlg` |
+| Test           | Source                      | Checks                                                                                                                                                                                                                                                                                          |
+|----------------|-----------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `forms-format` | `tests/check-forms.sh`      | Allowed classes, unique names, no messages from `uic`, `tr2i18n()` in the headers                                                                                                                                                                                                               |
+| `formwidgets`  | `tests/tst_formwidgets.cpp` | `expandPath()`, the completion and the history rules above                                                                                                                                                                                                                                      |
+| `forms`        | `tests/tst_forms.cpp`       | The forms and their connections, `NewProjectDlg`, `SearchResultsDlg`, `ScanProgressDlg`, `CscopeMsgDlg`, `MissingFilesDlg`, `FileQuestionDlg`, `WelcomeDlg`, `ImageViewerDlg`, `UpdateDirDlg`, `LoadErrorDlg`, `FindBar`, the shortcut letters of the Make window, the path of `OpenProjectDlg` |
 
 ## See also
 

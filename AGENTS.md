@@ -31,7 +31,7 @@ kscope2/
 │   ├── query/            # Query views, pages and window; cscope messages
 │   ├── calltree/         # Call trees, call graphs and class hierarchies
 │   ├── editor/           # KTextEditor pages and tabs, tag list, completion, bookmarks
-│   ├── make/             # Make dialogue
+│   ├── make/             # Make dialogue and its find bar
 │   ├── images/           # Embedded pictures and the application icon (*.svg)
 │   ├── CMakeLists.txt    # Module source lists, kscope_core, kscope2, install rules
 │   ├── main.cpp          # Program entry
@@ -71,6 +71,11 @@ kscope2/
 | src/app/kscopepixmaps.h/.cpp       | Embedded pictures (`kscope.qrc`, SVG) and theme icons                       |
 | src/app/apptheme.h/.cpp            | Colours of all windows from the editor theme: palette, KDE colour scheme    |
 | src/query/querywidget.h/.cpp       | Query window: query pages on tabs, page menu, lock and close                |
+| src/query/queryfilter.h            | One filter of a query view                                                  |
+| src/query/filterbutton.h/.cpp      | Filter button on the tabs of the query and Make windows                     |
+| src/query/searchresultsdlg.h/.cpp  | Filter dialogue of the query views                                          |
+| src/make/makedlg.h/.cpp            | Make window: output with a find bar, errors with a filter                   |
+| src/make/findbar.h/.cpp            | Finds text in the output of make                                            |
 | src/frontends/frontend.h/.cpp      | `QProcess`-based base class of the tool front-ends                          |
 | src/frontends/basetool.h/.cpp      | Base of cscope, ctags, dot: checks of the programs, availability            |
 | src/frontends/cscopetool.h/.cpp    | Cscope process control, queries and output parsing                          |

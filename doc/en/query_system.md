@@ -138,11 +138,14 @@ Right-clicking a query result in either a query window or a call-tree dialogue d
 
 - **Filter...**
 
-  Displays the Filter Query Results dialogue. See the section [Filtering Query Results](#filtering-query-results) for a detailed description of this option.
+  Displays the Filter Query Results dialogue. See the section
+  [Filtering Query Results](#filtering-query-results) for a detailed description of this
+  option.
 
 - **Show All**
 
-  Displays all query results. This option reverts the effects of any filters previously applied.
+  Displays all query results. This option reverts the effects of any filters previously
+  applied.
 
 - **Remove Item**
 
@@ -157,17 +160,31 @@ on any of the query record fields (file name, function, line number and line tex
 names are matched as they are shown: for files under the source root, the pattern is
 compared to the path relative to it.
 
-The Filter Query Results dialogue is invoked from the query context menu (see [Query Result Options](#query-results-options)).
+The Filter Query Results dialogue can be opened in several ways:
+
+- Click the button with the funnel on the tab of a query page.
+- Choose **Filter...** in the context menu of the tab.
+- Press Ctrl+Shift+F. This filters the current query page, also from an editor. If the
+  query window is hidden, it becomes visible.
+- Choose **Filter...** in the context menu of the results (see
+  [Query Results Options](#query-results-options)).
+
+The results change while you type, so you see at once what the filter does.
 
 ![The Filter Query Results dialogue](query_filter.png)
 
 - **Search For**
 
-  Enter the pattern to match in the query result records. This pattern is interpreted based on the Search Type selection.
+  Enter the pattern to match in the query result records. This pattern is interpreted
+  based on the Search Type selection. The list offers the patterns that you have used
+  since the project was opened, the newest first. The button at the end of the field
+  clears it.
 
-- **Search In**
+- **Search In Columns**
 
-  The record field in which to look for the search pattern. By default, this is the field over which the context menu was invoked.
+  The record field in which to look for the search pattern. **All** looks in every column
+  that is shown. If the dialogue was opened from the context menu of the results, the
+  field under the mouse is selected, otherwise **All**.
 
 - **Search Type**
 
@@ -189,13 +206,28 @@ The Filter Query Results dialogue is invoked from the query context menu (see [Q
 
   Check for a case sensitive search, uncheck for a case insensitive one.
 
+- **Negate Search**
+
+  Check to hide the results that match the pattern, and to show all others.
+
 - **OK**
 
-  Filters the query results based on the given information.
+  Keeps the filter. If **Search For** is empty, no filter is added.
 
 - **Cancel**
 
-  Closes the dialogue without filtering the results.
+  Closes the dialogue and shows the results as they were before.
+
+If a regular expression is not valid, the field shows an error sign and **OK** is
+disabled. Hold the mouse over the sign to see what is wrong.
+
+While a filter is on, the funnel on the tab has a red cross. Click it to show all results
+again, or choose **Show All** in the context menu of the tab or of the results.
+
+A second filter works on the results that the first one has left. To add one, use the
+context menus or Ctrl+Shift+F, as the button on the tab now removes the filters.
+**Show All** removes all of them. **Refresh** keeps the filters and applies them to the
+new results; a new query removes them.
 
 ## Classes
 

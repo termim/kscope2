@@ -69,6 +69,10 @@ tooltip is logged as a warning.
   `KScope::updateConfigureEditor()` decides it when the current editor changes. Both
   entries open the same dialogue. The entry of the editor also gets the shortcut that the
   user has set for the one of KScope2, as hidden actions do not react to shortcuts.
+- `query_filter` (Ctrl+Shift+F) and `query_show_all` belong to the menu of the query
+  pages. The shortcut works in the whole window: `KScope::slotQueryFilter()` shows the
+  query window first if it is hidden. The Make window has a shortcut of its own with the
+  same keys.
 - The query page menu also opens where there is no page. It then disables all actions
   except `query_new` while it is open.
 

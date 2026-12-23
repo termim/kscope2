@@ -15,6 +15,9 @@ on a `QFileSystemModel`.
 | `QueryWidget`              | The query window: pages on tabs, page menu, lock and close                               |
 | `QueryViewDriver`          | Runs a query of cscope or of the class data, and adds the records to a view              |
 | `QueryResultsMenu`         | The context menu of query results                                                        |
+| `SearchResultsDlg`         | The filter dialogue of a `QueryView`                                                     |
+| `FilterButton`             | The button with the funnel on a tab: opens the filter dialogue or removes the filters    |
+| `FindBar`                  | Finds text in the output of make                                                         |
 
 Dialogues with such lists are `QueryViewDlg`, `SymbolDlg`, `BookmarksDlg`, `MakeDlg` and
 `ProjectFilesDlg`.
@@ -34,6 +37,23 @@ Dialogues with such lists are `QueryViewDlg`, `SymbolDlg`, `BookmarksDlg`, `Make
   shortened: `FileList` keeps the path as item data, and a `QueryView` shortens it in a
   delegate, so `text(1)`, saved files and requests to open a file have the stored path.
   Tool-tips and Copy File give the absolute path. The filter matches the path as shown.
+- **Filters.** A `QueryView` keeps a list of `QueryFilter`s (`src/query/queryfilter.h`),
+  and a top-level row must pass all of them. Rows that are added later are filtered, too.
+  `clear()` keeps the filters, so that they survive Refresh and a new run of make.
+  `clearFilters()` removes them: Show All, a new query on the page, and a new root of a
+  tree. `AllColumns` searches every column that is not hidden. No filter hides the row "No
+  results" (`markNoResults()`).
+- **Preview.** While the filter dialogue is open, `SearchResultsDlg::edited()` reports
+  each change 150 ms after the last key. `QueryView` then applies the edited filter on top
+  of the others. OK adds it to the list, and Cancel drops it. An invalid pattern is not
+  reported, so the rows stay. A single result does not open its file while the dialogue is
+  open or if a filter hides it.
+- **Filter button.** `FilterButton` follows `QueryView::filterChanged()`, as menus and new
+  queries change the filters, too. `FilterButton::addToTab()` puts it on the side of the
+  tab that has no close button, inside a plain widget: Breeze paints a background behind
+  tool buttons that are direct children of a tab bar. A button on a tab does not select
+  the tab, so its owner does that on `aboutToAct()`. It must not do so on `pressed()`: a
+  tab that is cut off would scroll away from the pointer, and the click would be lost.
 - **Icons of the file list.** The first column shows the same icons as the file tree:
   `FileView` gives the list the icon provider of the tree's `QFileSystemModel`. The list
   does not take the icons from the tree itself, which reads only opened directories. An
@@ -82,6 +102,14 @@ Dialogues with such lists are `QueryViewDlg`, `SymbolDlg`, `BookmarksDlg`, `Make
   each at the top.
 - **Make errors.** `MakeDlg` sets the fixed font of the system for its output and its list
   of errors. The fonts of the preferences do not apply to them.
+- **Find bar.** The current match of `FindBar` (`src/make/findbar.h`) is the selection of
+  the output. The search starts 150 ms after the last key, or at once with Next, Previous
+  and Enter. The other matches are extra selections, but only in the visible lines, as
+  the output can be very long. They are renewed after scrolling, a new size, new output
+  and a new palette, once per pass of the event loop. `MakeDlg::appendOutput()` keeps the
+  selection and the scroll position, because `QTextBrowser::append()` makes a selection
+  longer that ends at the end of the text. Escape closes the bar; its shortcut is enabled
+  only while the bar is open.
 - **Call trees** query a function when its node is opened for the first time.
 - **Sources of a query.** `QueryViewDriver` runs `ClassQuery` for the types 20 to 23
   ([class data](front-ends.md#class-data)), and cscope for all others.
@@ -122,12 +150,16 @@ to static setters at start-up and after the preferences change; see
 | `FileView::setExtEditorEnabled(bool)`                | Whether the menu of the tree can open the external editor                      |
 | `FileView::setUpdateEnabled(bool)`                   | Whether the menu of the tree can update the file list; false without a project |
 | `QueryWidget::setTabIcons(QIcon, QIcon)`             | Icons of unlocked and locked query pages                                       |
+| `FilterButton::setIcons(QIcon, QIcon)`               | Icons of the filter button without and with a filter                           |
+| `MakeDlg::setFindIcon(QIcon)`                        | Icon of the find button of the Make window                                     |
 | `QueryWidget::setBriefCaptions(bool)`                | Short captions of query pages                                                  |
 | `SymbolDlg::setFastProfile(bool)`                    | Whether the hint list starts by itself                                         |
 
 The source root is not a setting but belongs to the project. `KScope::setSourceRoot()`
 passes it to `FileView::setRoot()` and the static `QueryView::setSourceRoot()` when a
 project is opened, its properties change, or it is closed (then the root is empty).
+The texts of earlier filters also belong to the project: `KScope` calls
+`SearchResultsDlg::resetHistory()` when it is closed.
 
 When the user clicks a header of the tag list, `CtagsList::sortOrderChanged()` reports the
 new order. `EditorPage` forwards the signal and `KScope` stores the order. In the same
@@ -136,30 +168,33 @@ in the menu of the file tree.
 
 ## Logging
 
-| Category                   | Messages                                                                         |
-|----------------------------|----------------------------------------------------------------------------------|
-| `kscope.app.searchlist`    | Searches, keys, selected items                                                   |
-| `kscope.query.view`        | Records added, sorting, filter, source root, removed rows                        |
-| `kscope.query.resultsmenu` | Menu shown, chosen action                                                        |
-| `kscope.query.driver`      | Start and end of queries                                                         |
-| `kscope.query.viewdlg`     | Queries of the results dialogue                                                  |
-| `kscope.query.page`        | Pages created, saved and loaded, names used again, bad files, history            |
-| `kscope.query.widget`      | Pages added, closed and loaded, page menu, files kept or removed                 |
-| `kscope.query.symbol`      | Hint queries                                                                     |
-| `kscope.calltree.tree`     | Nodes queried, trees saved and loaded, items with a bad level                    |
-| `kscope.make`              | Start of make, errors, failures to run                                           |
-| `kscope.editor.bookmarks`  | Selected bookmark                                                                |
-| `kscope.editor.ctags`      | Tags loaded, sort order, search for the current line                             |
-| `kscope.project.filelist`  | Settings, sorting, root directory, tree menu with path and kind of item, options |
-| `kscope.project`           | The Project Files dialogue                                                       |
+| Category                     | Messages                                                                         |
+|------------------------------|----------------------------------------------------------------------------------|
+| `kscope.app.searchlist`      | Searches, keys, selected items                                                   |
+| `kscope.query.view`          | Records added, sorting, filter, source root, removed rows                        |
+| `kscope.query.filterbutton`  | Clicks and state of the filter buttons                                           |
+| `kscope.query.searchresults` | The filter dialogue: changes, accepted settings, history                         |
+| `kscope.query.resultsmenu`   | Menu shown, chosen action                                                        |
+| `kscope.query.driver`        | Start and end of queries                                                         |
+| `kscope.query.viewdlg`       | Queries of the results dialogue                                                  |
+| `kscope.query.page`          | Pages created, saved and loaded, names used again, bad files, history            |
+| `kscope.query.widget`        | Pages added, closed and loaded, page menu, files kept or removed                 |
+| `kscope.query.symbol`        | Hint queries                                                                     |
+| `kscope.calltree.tree`       | Nodes queried, trees saved and loaded, items with a bad level                    |
+| `kscope.make`                | Start of make, errors, failures to run, menu of the tabs                         |
+| `kscope.make.findbar`        | Find bar opened and closed, searches, number of highlights                       |
+| `kscope.editor.bookmarks`    | Selected bookmark                                                                |
+| `kscope.editor.ctags`        | Tags loaded, sort order, search for the current line                             |
+| `kscope.project.filelist`    | Settings, sorting, root directory, tree menu with path and kind of item, options |
+| `kscope.project`             | The Project Files dialogue                                                       |
 
 ## Tests
 
-| Test          | Source                      | Checks                                                                                                                          |
-|---------------|-----------------------------|---------------------------------------------------------------------------------------------------------------------------------|
-| `queryviews`  | `tests/tst_queryviews.cpp`  | Results, sorting, filter, next and previous, copy, relative paths, saved pages, class queries, history, call trees, make errors |
-| `querywidget` | `tests/tst_querywidget.cpp` | Pages, captions (also of class queries), lock, closing, page menu, saved pages and their files                                  |
-| `lists`       | `tests/tst_lists.cpp`       | Search order and keys, file list and tree, kinds of images, relative paths, project files, tag list, symbol hints               |
+| Test          | Source                      | Checks                                                                                                                                                     |
+|---------------|-----------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `queryviews`  | `tests/tst_queryviews.cpp`  | Results, sorting, filter, next and previous, copy, relative paths, saved pages, class queries, history, call trees, make errors and their filter, find bar |
+| `querywidget` | `tests/tst_querywidget.cpp` | Pages, captions (also of class queries), lock, closing, page menu, filter buttons, saved pages and their files                                             |
+| `lists`       | `tests/tst_lists.cpp`       | Search order and keys, file list and tree, kinds of images, relative paths, project files, tag list, symbol hints                                          |
 
 Widgets that start cscope themselves run `tests/fixtures/fake-cscope.sh` in these tests.
 It prints the file named by `KSCOPE_FAKE_CSCOPE_OUT` and writes each call to
