@@ -7,7 +7,7 @@
 # Usage:
 #   tests/check-forms.sh <src-dir> <uic> <generated-dir>
 #
-#   <src-dir>        source directory whose module directories hold the 25 .ui
+#   <src-dir>        source directory whose module directories hold the 26 .ui
 #                    files, as <src-dir>/<module>/<form>.ui (normally src/)
 #   <uic>            the Qt 6 uic executable
 #   <generated-dir>  build directory holding the generated ui_*.h headers
@@ -25,7 +25,7 @@ fi
 SRC=$1
 UIC=$2
 GEN=$3
-NFORMS=25
+NFORMS=26
 FAILED=0
 
 fail() {

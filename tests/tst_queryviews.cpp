@@ -23,12 +23,18 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QMenu>
+#include <QPointer>
 #include <QScopeGuard>
 #include <QScrollBar>
 #include <QSignalSpy>
 #include <QStyledItemDelegate>
+#include <QTabBar>
 #include <QTemporaryDir>
+#include <QTextBlock>
+#include <QTextBrowser>
 #include <QTimer>
+#include <QToolButton>
 #include <QtTest>
 #include <KLocalizedString>
 
@@ -37,7 +43,9 @@
 #include "frontends/classquery.h"
 #include "frontends/cscopetool.h"
 #include "frontends/ctagstool.h"
+#include "make/findbar.h"
 #include "make/makedlg.h"
+#include "query/filterbutton.h"
 #include "query/historypage.h"
 #include "query/historyview.h"
 #include "query/querypage.h"
@@ -251,6 +259,48 @@ void addThreeRows(QueryView& view)
 	view.addRecord("gamma", "/p/c.c", "30", "alpha three");
 }
 
+// Exposes the function that adds a line of make to the output.
+struct TMakeDlg : MakeDlg { using MakeDlg::slotShowOutput; };
+
+// One line of make, as its front-end reports it.
+struct TToken : FrontendToken
+{
+	explicit TToken(const QString& sData) { m_sData = sData; }
+};
+
+// Adds lines of HTML to the output of the Make window, as its front-end does.
+void addOutput(MakeDlg& dlg, const QStringList& slLines)
+{
+	for (const QString& sLine : slLines) {
+		TToken token(sLine);
+		(dlg.*(&TMakeDlg::slotShowOutput))(&token);
+	}
+}
+
+// Opens the menu of a tab of the Make window and chooses an entry. Returns all entries.
+QStringList tabMenuTexts(MakeDlg& dlg, int nTab, const QString& sChoose)
+{
+	QTabBar* pBar = dlg.tabWidget2->tabBar();
+	QStringList slTexts;
+	QPointer<QAction> pChosen;
+
+	emit pBar->customContextMenuRequested(pBar->tabRect(nTab).center());
+	QPointer<QMenu> pMenu = qobject_cast<QMenu*>(QApplication::activePopupWidget());
+	if (!pMenu)
+		return {"no menu"};
+
+	for (QAction* pAction : pMenu->actions()) {
+		slTexts << pAction->text().remove('&');
+		if (slTexts.constLast() == sChoose)
+			pChosen = pAction;
+	}
+	if (pChosen)
+		pChosen->trigger();
+	if (pMenu)
+		pMenu->close();
+	return slTexts;
+}
+
 } // namespace
 
 class TestQueryViews : public QObject
@@ -307,6 +357,11 @@ private slots:
 	void treeSave();
 	void makeErrors();
 	void makeFonts();
+	void makeFilter();
+	void findBarOpens();
+	void findBarSearch();
+	void findBarPositions();
+	void findBarHighlights();
 };
 
 void TestQueryViews::initTestCase()
@@ -1845,6 +1900,398 @@ void TestQueryViews::makeErrors()
 	QCOMPARE(spyFile.count(), 2);
 	QCOMPARE(spyFile.at(1).at(0).toString(), QStringLiteral("/tmp/R&D/a.c"));
 	QCOMPARE(spyFile.at(1).at(1).toUInt(), 8u);
+}
+
+/**
+ * The tab Errors and Warnings has a filter button and a menu. New errors and a new run
+ * obey the filter. All skips the hidden Function column.
+ */
+void TestQueryViews::makeFilter()
+{
+	MakeDlg dlg;
+	QueryView* pView = dlg.m_pErrorView;
+	QTabWidget* pTabs = dlg.tabWidget2;
+	auto* pButton = pTabs->tabBar()->findChild<FilterButton*>();
+	QVERIFY(pButton);
+	dlg.show();
+	QVERIFY(QTest::qWaitForWindowExposed(&dlg));
+	QCOMPARE(pTabs->currentWidget(), dlg.m_pOutputPage);
+
+	pView->setSortingEnabled(false);
+	pView->addRecord("warning", "/p/a.c", "1", "warning: unused");
+	pView->addRecord("warning", "/p/b.c", "2", "error: missing");
+	QCOMPARE(pButton->toolTip(), QString("Filter the results"));
+
+	// A click selects the tab
+	answerFilter("warning", true);
+	QTest::mouseClick(pButton, Qt::LeftButton);
+	QCOMPARE(pTabs->currentWidget(), dlg.m_pErrorsPage);
+	QCOMPARE(visibleRows(*pView), QString("a.c:1"));
+	QCOMPARE(pButton->toolTip(), QString("Remove the filter"));
+
+	pView->addRecord("", "/p/c.c", "3", "warning: shadow");
+	pView->addRecord("", "/p/d.c", "4", "error: syntax");
+	QCOMPARE(visibleRows(*pView), QString("a.c:1 c.c:3"));
+
+	// Another run
+	dlg.m_pCommandHistory->setCurrentText("true");
+	dlg.slotMake();
+	QTRY_VERIFY(dlg.m_pMakeButton->isEnabled());
+	QCOMPARE(pView->topLevelItemCount(), 0);
+	QVERIFY(pView->isFiltered());
+	pView->addRecord("", "/p/e.c", "5", "error: syntax");
+	pView->addRecord("", "/p/f.c", "6", "warning: shadow");
+	QCOMPARE(visibleRows(*pView), QString("f.c:6"));
+
+	// The menu
+	pTabs->setCurrentWidget(dlg.m_pOutputPage);
+	QCOMPARE(tabMenuTexts(dlg, 1, "Show All"),
+		(QStringList{"Filter...", "Show All"}));
+	QCOMPARE(pTabs->currentWidget(), dlg.m_pErrorsPage);
+	QCOMPARE(visibleRows(*pView), QString("e.c:5 f.c:6"));
+	answerFilter("error", true);
+	QCOMPARE(tabMenuTexts(dlg, 1, "Filter...").size(), 2);
+	QCOMPARE(visibleRows(*pView), QString("e.c:5"));
+
+	// Beside the tabs
+	QTabBar* pBar = pTabs->tabBar();
+	emit pBar->customContextMenuRequested(QPoint(pBar->width() + 50, 2));
+	QVERIFY(QApplication::activePopupWidget() == nullptr);
+
+	// Ctrl+Shift+F filters the visible rows
+	dlg.activateWindow();
+	QVERIFY(QTest::qWaitForWindowActive(&dlg));
+	pView->addRecord("", "/p/g.c", "7", "error: two");
+	QCOMPARE(visibleRows(*pView), QString("e.c:5 g.c:7"));
+	answerFilter("two", true);
+	QTest::keyClick(&dlg, Qt::Key_F, Qt::ControlModifier | Qt::ShiftModifier);
+	QCOMPARE(visibleRows(*pView), QString("g.c:7"));
+	QCOMPARE(pTabs->currentWidget(), dlg.m_pErrorsPage);
+	QVERIFY(dlg.m_pFindBar->isHidden());
+}
+
+/**
+ * All ways to open the find bar show the output and focus the field.
+ */
+void TestQueryViews::findBarOpens()
+{
+	MakeDlg dlg;
+	QTabWidget* pTabs = dlg.tabWidget2;
+	FindBar* pBar = dlg.m_pFindBar;
+	QTextBrowser* pOutput = dlg.m_pOutputBrowser;
+	QToolButton* pButton = nullptr;
+	for (auto side : {QTabBar::LeftSide, QTabBar::RightSide}) {
+		if (QWidget* pHolder = pTabs->tabBar()->tabButton(0, side))
+			pButton = pHolder->findChild<QToolButton*>();
+	}
+	QVERIFY(pButton);
+	QCOMPARE(pButton->toolTip(), QString("Find text in the output"));
+	QCOMPARE(pButton->focusPolicy(), Qt::NoFocus);
+	addOutput(dlg, {"first line", "Second line", "third"});
+	dlg.show();
+	dlg.activateWindow();
+	QVERIFY(QTest::qWaitForWindowActive(&dlg));
+	QVERIFY(pBar->isHidden());
+
+	// Escape does nothing without the bar
+	pOutput->setFocus();
+	QTest::keyClick(pOutput, Qt::Key_Escape);
+	QVERIFY(dlg.isVisible());
+
+	const QList<std::pair<const char*, std::function<void()>>> listWays = {
+		{"Ctrl+F", [&]() { QTest::keyClick(&dlg, Qt::Key_F, Qt::ControlModifier); }},
+		{"button", [&]() { QTest::mouseClick(pButton, Qt::LeftButton); }},
+		{"menu", [&]() {
+			QCOMPARE(tabMenuTexts(dlg, 0, "Find..."), QStringList("Find...")); }},
+		{"Ctrl+Shift+F", [&]() { QTest::keyClick(&dlg, Qt::Key_F,
+			Qt::ControlModifier | Qt::ShiftModifier); }}};
+	for (const auto& [szWay, open] : listWays) {
+		for (QWidget* pPage : {dlg.m_pErrorsPage, dlg.m_pOutputPage}) {
+			// On the errors, Ctrl+Shift+F is the filter
+			if (pPage == dlg.m_pErrorsPage && !qstrcmp(szWay, "Ctrl+Shift+F"))
+				continue;
+
+			dlg.activateWindow();
+			QVERIFY(QTest::qWaitForWindowActive(&dlg));
+			pTabs->setCurrentWidget(pPage);
+			open();
+			QVERIFY2(pBar->isVisible(), szWay);
+			QCOMPARE(pTabs->currentWidget(), dlg.m_pOutputPage);
+			QTRY_VERIFY2(pBar->m_pFindEdit->hasFocus(), szWay);
+
+			QTest::keyClick(pBar->m_pFindEdit, Qt::Key_Escape);
+			QVERIFY2(pBar->isHidden(), szWay);
+			QVERIFY(pOutput->hasFocus());
+			QVERIFY(dlg.isVisible());
+		}
+	}
+
+	// A selection within one line becomes the text
+	const auto select = [pOutput](int nStart, int nEnd) {
+		QTextCursor cursor(pOutput->document());
+		cursor.setPosition(nStart);
+		cursor.setPosition(nEnd, QTextCursor::KeepAnchor);
+		pOutput->setTextCursor(cursor);
+	};
+	select(6, 10);
+	pBar->openBar();
+	QCOMPARE(pBar->m_pFindEdit->text(), QString("line"));
+	QCOMPARE(pBar->m_pFindEdit->selectedText(), QString("line"));
+	QCOMPARE(pOutput->textCursor().selectionStart(), 6);
+
+	// Two lines do not; the text stays
+	select(6, 14);
+	pBar->openBar();
+	QCOMPARE(pBar->m_pFindEdit->text(), QString("line"));
+
+	// The case of the typed text stays, though the match differs
+	pBar->m_pFindEdit->setText("SECOND");
+	QTRY_COMPARE(pOutput->textCursor().selectedText(), QString("Second"));
+	pBar->openBar();
+	QCOMPARE(pBar->m_pFindEdit->text(), QString("SECOND"));
+
+	// A text that was typed just now stays, too, though its search has not started
+	pBar->m_pFindEdit->setText("line");
+	pBar->openBar();
+	QCOMPARE(pBar->m_pFindEdit->text(), QString("line"));
+	QCOMPARE(pOutput->textCursor().selectedText(), QString("line"));
+	pBar->m_pFindEdit->setText("second");
+	pBar->closeBar();
+	QCOMPARE(pOutput->extraSelections().size(), 0);
+	pBar->openBar();
+	QCOMPARE(pBar->m_pFindEdit->text(), QString("second"));
+	QCOMPARE(pOutput->textCursor().selectedText(), QString("Second"));
+
+	pBar->m_pCloseButton->click();
+	QVERIFY(pBar->isHidden());
+	QCOMPARE(pOutput->extraSelections().size(), 0);
+}
+
+/**
+ * Finding while typing, the next and previous match, case, no match.
+ */
+void TestQueryViews::findBarSearch()
+{
+	MakeDlg dlg;
+	FindBar* pBar = dlg.m_pFindBar;
+	QTextBrowser* pOutput = dlg.m_pOutputBrowser;
+	QLineEdit* pEdit = pBar->m_pFindEdit;
+	const auto match = [pOutput]() {
+		const QTextCursor cursor = pOutput->textCursor();
+		return QString("%1:%2 %3").arg(cursor.block().blockNumber())
+			.arg(cursor.selectionStart() - cursor.block().position())
+			.arg(cursor.selectedText());
+	};
+
+	addOutput(dlg, {"cc main.c", "Main unit", "a  main", "mark"});
+	dlg.show();
+	dlg.activateWindow();
+	QVERIFY(QTest::qWaitForWindowActive(&dlg));
+	pBar->openBar();
+	QVERIFY(!pBar->m_pNextButton->isEnabled());
+	QVERIFY(!pBar->m_pPrevButton->isEnabled());
+
+	// More letters keep the match while it fits
+	QTest::keyClicks(pEdit, "ma");
+	QVERIFY(!pOutput->textCursor().hasSelection());
+	QTRY_COMPARE(match(), QString("0:3 ma"));
+	QTest::keyClicks(pEdit, "r");
+	QTRY_COMPARE(match(), QString("3:0 mar"));
+	QTest::keyClick(pEdit, Qt::Key_Backspace);
+	QTRY_COMPARE(match(), QString("3:0 ma"));
+	QTest::keyClicks(pEdit, "in");
+	QTRY_COMPARE(match(), QString("0:3 main"));
+	QVERIFY(pBar->m_pNextButton->isEnabled());
+	QVERIFY(pBar->m_pResultLabel->isHidden());
+
+	// Next and previous, with the buttons and the keys
+	pBar->m_pNextButton->click();
+	QCOMPARE(match(), QString("1:0 Main"));
+	QTest::keyClick(pEdit, Qt::Key_Return);
+	QCOMPARE(match(), QString("2:3 main"));
+	QTest::keyClick(pEdit, Qt::Key_Enter);
+	QCOMPARE(match(), QString("0:3 main"));
+	pBar->m_pPrevButton->click();
+	QCOMPARE(match(), QString("2:3 main"));
+	QTest::keyClick(pEdit, Qt::Key_Return, Qt::ShiftModifier);
+	QCOMPARE(match(), QString("1:0 Main"));
+	QVERIFY(pEdit->hasFocus());
+
+	// The current match does not fit any more
+	QVERIFY(!pBar->m_pCaseCheck->isChecked());
+	pBar->m_pCaseCheck->setChecked(true);
+	QTRY_COMPARE(match(), QString("2:3 main"));
+	QTest::keyClick(pEdit, Qt::Key_Return);
+	QCOMPARE(match(), QString("0:3 main"));
+	QTest::keyClick(pEdit, Qt::Key_Return);
+	QCOMPARE(match(), QString("2:3 main"));
+
+	// Nothing is selected without a match
+	pEdit->setText("mainly");
+	QTRY_VERIFY(pBar->m_pResultLabel->isVisible());
+	QCOMPARE(pBar->m_pResultLabel->text(), QString("No matches"));
+	QVERIFY(!pOutput->textCursor().hasSelection());
+	QTest::keyClick(pEdit, Qt::Key_Return);
+	QVERIFY(pBar->m_pResultLabel->isVisible());
+
+	// A line with a match arrives
+	addOutput(dlg, {"nothing"});
+	QTest::qWait(200);
+	QVERIFY(pBar->m_pResultLabel->isVisible());
+	addOutput(dlg, {"mainly"});
+	QTRY_VERIFY(pBar->m_pResultLabel->isHidden());
+
+	pEdit->setText("mainly none");
+	QTRY_VERIFY(pBar->m_pResultLabel->isVisible());
+	pEdit->clear();
+	QVERIFY(pBar->m_pResultLabel->isHidden());
+	QVERIFY(!pBar->m_pNextButton->isEnabled());
+	QTRY_COMPARE(pOutput->extraSelections().size(), 0);
+
+	// Next does not wait for the search of a new text
+	pEdit->setText("main");
+	pBar->m_pNextButton->click();
+	QCOMPARE(pOutput->textCursor().selectedText(), QString("main"));
+	QVERIFY(pBar->m_pResultLabel->isHidden());
+
+	// The bar and its text stay in the next run, which has no match at first
+	dlg.m_pCommandHistory->setCurrentText("true");
+	dlg.slotMake();
+	QTRY_VERIFY(dlg.m_pMakeButton->isEnabled());
+	QVERIFY(pBar->isVisible());
+	QCOMPARE(pEdit->text(), QString("main"));
+	QTRY_COMPARE(pOutput->extraSelections().size(), 0);
+	QTRY_VERIFY(pBar->m_pResultLabel->isVisible());
+	addOutput(dlg, {"main"});
+	QTRY_COMPARE(pOutput->extraSelections().size(), 1);
+	QVERIFY(pBar->m_pResultLabel->isHidden());
+}
+
+/**
+ * Every match in a line is highlighted, and nothing else.
+ */
+void TestQueryViews::findBarPositions()
+{
+	MakeDlg dlg;
+	FindBar* pBar = dlg.m_pFindBar;
+	const auto matches = [&dlg]() {
+		QStringList slMatches;
+		for (const QTextEdit::ExtraSelection& sel :
+			dlg.m_pOutputBrowser->extraSelections()) {
+			slMatches << QString("%1:%2 %3").arg(QString::number(
+				sel.cursor.blockNumber()), QString::number(
+				sel.cursor.selectionStart() - sel.cursor.block().position()),
+				sel.cursor.selectedText());
+		}
+		return slMatches;
+	};
+
+	addOutput(dlg, {"a main  Main", "mark", "mainmain"});
+	dlg.show();
+	QVERIFY(QTest::qWaitForWindowExposed(&dlg));
+	pBar->openBar();
+	pBar->m_pFindEdit->setText("main");
+	QTRY_COMPARE(matches(),
+		(QStringList{"0:2 main", "0:8 Main", "2:0 main", "2:4 main"}));
+	pBar->m_pCaseCheck->setChecked(true);
+	QTRY_COMPARE(matches(), (QStringList{"0:2 main", "2:0 main", "2:4 main"}));
+}
+
+/**
+ * The matches are highlighted in the visible lines only, and follow scrolling, a new
+ * size, new output and a new palette. New output leaves the current match alone.
+ */
+void TestQueryViews::findBarHighlights()
+{
+	MakeDlg dlg;
+	FindBar* pBar = dlg.m_pFindBar;
+	QTextBrowser* pOutput = dlg.m_pOutputBrowser;
+	QScrollBar* pScroll = pOutput->verticalScrollBar();
+	const auto lines = [pOutput]() {
+		QList<int> listLines;
+		for (const QTextEdit::ExtraSelection& sel : pOutput->extraSelections())
+			listLines << sel.cursor.block().blockNumber();
+		return listLines;
+	};
+	const auto visible = [pOutput]() {
+		const QRect rect = pOutput->viewport()->rect();
+		QList<int> listLines;
+		for (int i = pOutput->cursorForPosition(rect.topLeft()).blockNumber();
+			i <= pOutput->cursorForPosition(rect.bottomRight()).blockNumber(); i++)
+			listLines << i;
+		return listLines;
+	};
+
+	QStringList slLines;
+	for (int i = 0; i < 300; i++)
+		slLines << QString("<a href=\"a.c&1\">match</a> %1").arg(i);
+	addOutput(dlg, slLines);
+	dlg.show();
+	dlg.activateWindow();
+	QVERIFY(QTest::qWaitForWindowActive(&dlg));
+	pScroll->setValue(0);
+	pBar->openBar();
+	pBar->m_pFindEdit->setText("match");
+	QCOMPARE(lines(), QList<int>());
+	QTRY_COMPARE(lines(), visible());
+	QVERIFY(lines().size() > 5);
+	QVERIFY2(lines().size() < 100, qPrintable(QString::number(lines().size())));
+
+	pScroll->setValue(pScroll->maximum() / 2);
+	QTRY_COMPARE(lines(), visible());
+	QVERIFY(lines().constFirst() > 50);
+	const qsizetype nCount = lines().size();
+	dlg.resize(dlg.width(), dlg.height() + 200);
+	QTRY_VERIFY(visible().size() > nCount);
+	QTRY_COMPARE(lines(), visible());
+
+	// The colours follow the palette, and the links keep theirs
+	const auto background = [pOutput]() {
+		return pOutput->extraSelections().at(0).format.background().color();
+	};
+	QVERIFY(!pOutput->extraSelections().at(0).format.hasProperty(
+		QTextFormat::ForegroundBrush));
+	const QColor clrOld = background();
+	QPalette pal = dlg.palette();
+	pal.setColor(QPalette::Base, Qt::black);
+	pal.setColor(QPalette::Highlight, Qt::red);
+	pal.setColor(QPalette::Link, Qt::yellow);
+	dlg.setPalette(pal);
+	QTRY_VERIFY(background() != clrOld);
+	QVERIFY(background().red() > 50 && background().green() == 0);
+	QCOMPARE(pOutput->document()->begin().begin().fragment().charFormat()
+		.foreground().color(), QColor(Qt::yellow));
+
+	// Scrolled up: neither the view nor the match moves. The match is at the end of
+	// the output, where QTextBrowser would make it longer
+	pBar->m_pFindEdit->setText("299");
+	QTRY_COMPARE(pOutput->textCursor().selectedText(), QString("299"));
+	QVERIFY(pOutput->textCursor().selectionEnd() ==
+		pOutput->document()->characterCount() - 1);
+	pScroll->setValue(100);
+	addOutput(dlg, {"299 more"});
+	QCOMPARE(pScroll->value(), 100);
+	QCOMPARE(pOutput->textCursor().selectedText(), QString("299"));
+
+	// At the end: the view follows, the match stays
+	pBar->m_pFindEdit->setText("more");
+	QTRY_COMPARE(pOutput->textCursor().selectedText(), QString("more"));
+	pScroll->setValue(pScroll->maximum());
+
+	// Enough lines to move the match out of sight, whatever the size of the font
+	const int nNew = int(visible().size()) + 10;
+	QVERIFY(nNew <= slLines.size());
+	addOutput(dlg, slLines.mid(0, nNew));
+	QCOMPARE(pScroll->value(), pScroll->maximum());
+	QCOMPARE(pOutput->textCursor().selectedText(), QString("more"));
+	QTRY_COMPARE(lines(), QList<int>());
+	pBar->m_pFindEdit->setText("match");
+	QTRY_COMPARE(pOutput->textCursor().selectedText(), QString("match"));
+	pScroll->setValue(pScroll->maximum());
+	QTRY_COMPARE(lines(), visible());
+	addOutput(dlg, slLines.mid(0, 3));
+	QTRY_COMPARE(lines(), visible());
+	QCOMPARE(lines().constLast(), int(slLines.size()) + nNew + 3);
 }
 
 /**

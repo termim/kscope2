@@ -105,6 +105,7 @@
 #include "frontends/cscopetool.h"
 #include "frontends/ctagstool.h"
 #include "frontends/dottool.h"
+#include "make/findbar.h"
 #include "make/makedlg.h"
 #include "project/dirscanner.h"
 #include "project/filelist.h"
@@ -1864,6 +1865,7 @@ private slots:
 	void projectTabWidth();
 	void makeProject();
 	void makeErrors();
+	void makeFilterFind();
 	void makeStop();
 	void makeHistory();
 	void firstRun();
@@ -6142,6 +6144,78 @@ void TestApplication::makeErrors()
 	QVERIFY(run());
 	QVERIFY(pOutput->toPlainText().endsWith(QStringLiteral("Error")));
 	QCOMPARE(pErrors->topLevelItemCount(), slRows.size());
+}
+
+/**
+ * The errors of a real build can be filtered, also in the next run, and its output can
+ * be searched.
+ */
+void TestApplication::makeFilterFind()
+{
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(box.copyMakefiles());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	MakeDlg* pDlg = box.makeWindow();
+	QVERIFY(pDlg != nullptr);
+	QTabWidget* pTabs = pDlg->tabWidget2;
+	const auto run = [pDlg]() {
+		pDlg->m_pMakeButton->click();
+		return QTest::qWaitFor([pDlg]() {
+			return pDlg->m_pMakeButton->isEnabled(); }, TIMEOUT);
+	};
+	const auto shown = [pDlg]() {
+		QStringList slRows;
+		for (int i = 0; i < pDlg->m_pErrorView->topLevelItemCount(); i++) {
+			const QTreeWidgetItem* pItem = pDlg->m_pErrorView->topLevelItem(i);
+			if (!pItem->isHidden())
+				slRows << pItem->text(3);
+		}
+		return slRows;
+	};
+	const auto press = [pDlg](Qt::KeyboardModifiers mods) {
+		pDlg->activateWindow();
+		QVERIFY(QTest::qWaitForWindowActive(pDlg));
+		QTest::keyClick(pDlg, Qt::Key_F, mods);
+	};
+
+	pDlg->m_pCommandHistory->setCurrentText(QStringLiteral("make broken"));
+	QVERIFY(run());
+	const QStringList slAll = shown();
+	const QStringList slUnused = slAll.filter(QStringLiteral("unused_variable"));
+	QVERIFY2(!slUnused.isEmpty() && slUnused.size() < slAll.size(),
+		qPrintable(slAll.join('\n')));
+
+	pTabs->setCurrentWidget(pDlg->m_pErrorsPage);
+	onDialog<SearchResultsDlg>(&context, [](SearchResultsDlg* pFilter) {
+		pFilter->m_pTextRadio->setChecked(true);
+		pFilter->m_pNegateCheck->setChecked(false);
+		pFilter->m_pSearchHC->setCurrentText(QStringLiteral("unused_variable"));
+		pFilter->m_pOKButton->click();
+	});
+	press(Qt::ControlModifier | Qt::ShiftModifier);
+	QCOMPARE(shown(), slUnused);
+	QVERIFY(run());
+	QCOMPARE(pDlg->m_pErrorView->topLevelItemCount(), slAll.size());
+	QCOMPARE(shown(), slUnused);
+
+	// Find in the output
+	press(Qt::ControlModifier);
+	QCOMPARE(pTabs->currentWidget(), pDlg->m_pOutputPage);
+	QTRY_VERIFY(pDlg->m_pFindBar->m_pFindEdit->hasFocus());
+	QTest::keyClicks(pDlg->m_pFindBar->m_pFindEdit,
+		QStringLiteral("undeclared_symbol"));
+	QTextBrowser* pOutput = pDlg->m_pOutputBrowser;
+	QTRY_COMPARE(pOutput->textCursor().selectedText(),
+		QStringLiteral("undeclared_symbol"));
+	const int nFirst = pOutput->textCursor().position();
+	QTRY_VERIFY(!pOutput->extraSelections().isEmpty());
+	QTest::keyClick(pDlg->m_pFindBar->m_pFindEdit, Qt::Key_Return);
+	QVERIFY(pOutput->textCursor().position() > nFirst);
+	QCOMPARE(pOutput->textCursor().selectedText(),
+		QStringLiteral("undeclared_symbol"));
 }
 
 /**

@@ -62,7 +62,7 @@ public:
 	enum LoadPixName { TabUnlocked, TabLocked, Bookmarks, TabRW, TabRO, 
 		TabSave, TabFileList, TabFileTree, TabList, ButtonSaveAs, ButtonZoomIn,
 		ButtonZoomOut, ButtonRotate, ButtonPref, CalledTree,
-		CallingTree, CallGraph, Filter, FilterClear };
+		CallingTree, CallGraph, Filter, FilterClear, Find };
 	
 	void init();
 	void release();

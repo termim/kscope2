@@ -41,7 +41,7 @@ set(kscope_editor_SRCS
     editormanager.cpp editortabs.cpp editorpage.cpp ctagslist.cpp symbolcompletion.cpp
     bookmarksdlg.cpp imagepage.cpp editortheme.cpp)
 set(kscope_make_SRCS
-    makedlg.cpp)
+    makedlg.cpp findbar.cpp)
 
 set(KSCOPE_MODULES app config frontends project query calltree editor make)
 
@@ -101,7 +101,7 @@ set(KSCOPE_UI_FORMS
     query/searchresultslayout.ui query/symbollayout.ui
     calltree/calltreelayout.ui calltree/classtreelayout.ui calltree/graphpreflayout.ui
     editor/bookmarkslayout.ui
-    make/makelayout.ui)
+    make/findbarlayout.ui make/makelayout.ui)
 ki18n_wrap_ui(kscope_UI_HDRS ${KSCOPE_UI_FORMS})
 # Qt resources: the XMLGUI file (found by KXmlGui at :/kxmlgui5/kscope2/) and the
 # application's own pictures (:/kscope/pics/), so the GUI works uninstalled.

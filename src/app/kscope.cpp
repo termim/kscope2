@@ -193,6 +193,7 @@ KScope::KScope(QWidget* pParent) : KXmlGuiWindow(pParent)
 	EditorTabs::setIcons({GET_ICON(TabRW), GET_ICON(TabRO), GET_ICON(TabSave)});
 	QueryWidget::setTabIcons(GET_ICON(TabUnlocked), GET_ICON(TabLocked));
 	FilterButton::setIcons(GET_ICON(Filter), GET_ICON(FilterClear));
+	MakeDlg::setFindIcon(GET_ICON(Find));
 	
 	// Create the main child widgets
 	m_pEditTabs = new EditorTabs(this);
@@ -399,6 +400,7 @@ void KScope::releaseSharedIcons()
 	EditorTabs::setIcons({});
 	QueryWidget::setTabIcons(QIcon(), QIcon());
 	FilterButton::setIcons(QIcon(), QIcon());
+	MakeDlg::setFindIcon(QIcon());
 	CtagsList::setTypeIcons({});
 	CallTreeDlg::setIcons({});
 	Pixmaps().release();

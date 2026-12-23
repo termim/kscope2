@@ -66,6 +66,9 @@
        <item>
         <widget class="QTextBrowser" name="m_pOutputBrowser" />
        </item>
+       <item>
+        <widget class="FindBar" name="m_pFindBar" />
+       </item>
       </layout>
      </widget>
      <widget class="QWidget" name="m_pErrorsPage">
@@ -140,6 +143,11 @@
  </widget>
  <layoutdefault spacing="6" margin="11" />
  <customwidgets>
+  <customwidget>
+   <class>FindBar</class>
+   <extends>QWidget</extends>
+   <header location="local">make/findbar.h</header>
+  </customwidget>
   <customwidget>
    <class>QueryView</class>
    <extends>QWidget</extends>

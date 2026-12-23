@@ -29,6 +29,8 @@
 #ifndef MAKEDLG_H
 #define MAKEDLG_H
 
+#include <QIcon>
+#include <QPoint>
 #include <QWidget>
 #include "ui_makelayout.h"
 
@@ -41,6 +43,8 @@ class FrontendToken;
  * locations.
  * The make process is determined by a user-specified command, and is run in
  * a user-specified directory. Controls are provided for modifying these values.
+ * The list of errors can be filtered, and the output has a find bar. Both have a button
+ * and a menu on their tabs.
  * @author Elad Lahav
  */
 class MakeDlg : public QWidget, public Ui::MakeLayout
@@ -55,6 +59,8 @@ public:
 	void setCommand(const QString&);
 	QString getDir() const;
 	void setDir(const QString&);
+	
+	static void setFindIcon(const QIcon& icon);
 	
 public slots:
 	void slotMake();
@@ -83,6 +89,12 @@ private:
 
 	QColor resultColor(int nState) const;
 	void recolorOutput();
+	void appendOutput(const QString& sHtml);
+	void addTabButtons();
+	void filterErrors();
+	void openFindBar();
+	void slotTabMenu(const QPoint& ptLocal);
+	void slotFilterOrFind();
 };
 
 #endif

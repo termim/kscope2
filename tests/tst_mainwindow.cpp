@@ -996,6 +996,7 @@ void TestMainWindow::pixmapsLoaded()
 		{"query_locked", GET_ICON(TabLocked), 16},
 		{"query_filter", GET_ICON(Filter), 16},
 		{"query_filter_clear", GET_ICON(FilterClear), 16},
+		{"find", GET_ICON(Find), 16},
 		{"bookmark", GET_ICON(Bookmarks), 16},
 		{"file_rw", GET_ICON(TabRW), 16},
 		{"file_ro", GET_ICON(TabRO), 16},

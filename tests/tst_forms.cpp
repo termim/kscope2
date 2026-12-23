@@ -35,6 +35,8 @@
 #include "app/welcomedlg.h"
 #include "frontends/classquery.h"
 #include "frontends/cscopetool.h"
+#include "make/findbar.h"
+#include "make/makedlg.h"
 #include "project/filequestiondlg.h"
 #include "project/missingfilesdlg.h"
 #include "project/newprojectdlg.h"
@@ -50,6 +52,7 @@
 #include "ui_classtreelayout.h"
 #include "ui_cscopemsglayout.h"
 #include "ui_filequestionlayout.h"
+#include "ui_findbarlayout.h"
 #include "ui_graphpreflayout.h"
 #include "ui_imageviewerlayout.h"
 #include "ui_loaderrorlayout.h"
@@ -158,6 +161,8 @@ private slots:
 	void searchResultsEdited();
 	void searchResultsInvalid();
 	void searchResultsHistory();
+	void findBarWidgets();
+	void makeShortcutLetters();
 	void scanProgress();
 	void cscopeMsg();
 	void missingFiles();
@@ -202,6 +207,11 @@ void TestForms::setupAll_data()
 		<< QStringList({"m_pTextLabel:QLabel", "m_pFilesText:QPlainTextEdit",
 			"m_pDetailsButton:QPushButton", "m_pYesButton:QPushButton",
 			"m_pNoButton:QPushButton"});
+	QTest::newRow("findbar")
+		<< form<QWidget, Ui::FindBarLayout>() << "FindBarLayout"
+		<< QStringList({"m_pFindEdit:QLineEdit", "m_pResultLabel:QLabel",
+			"m_pPrevButton:QPushButton", "m_pNextButton:QPushButton",
+			"m_pCaseCheck:QCheckBox", "m_pCloseButton:QToolButton"});
 	QTest::newRow("graphpref")
 		<< form<QDialog, Ui::GraphPrefLayout>() << "GraphPrefLayout"
 		<< QStringList({"m_pMaxDegSpin:QSpinBox"});
@@ -898,6 +908,53 @@ void TestForms::searchResultsHistory()
 
 	SearchResultsDlg::resetHistory();
 	QCOMPARE(history(), QStringList());
+}
+
+/**
+ * The tooltips of the find bar.
+ */
+void TestForms::findBarWidgets()
+{
+	FindBar bar;
+	const QList<std::pair<QWidget*, QString>> listToolTips = {
+		{bar.m_pFindEdit, "The text to find in the output"},
+		{bar.m_pResultLabel, "The output does not contain this text"},
+		{bar.m_pPrevButton, "Go to the previous match"},
+		{bar.m_pNextButton, "Go to the next match"},
+		{bar.m_pCaseCheck, "Tell upper and lower case apart"},
+		{bar.m_pCloseButton, "Close the find bar"}};
+
+	for (const auto& [pWidget, sToolTip] : listToolTips)
+		QCOMPARE(pWidget->toolTip(), sToolTip);
+	QVERIFY(bar.isHidden());
+	QVERIFY(!bar.m_pCloseButton->icon().isNull());
+	QVERIFY(!bar.m_pCaseCheck->isChecked());
+	QCOMPARE(bar.m_pFindLabel->buddy(), bar.m_pFindEdit);
+}
+
+/**
+ * No shortcut letter is used twice in the Make window with its find bar.
+ */
+void TestForms::makeShortcutLetters()
+{
+	MakeDlg dlg;
+	QStringList slKeys;
+
+	for (const QWidget* pWidget : dlg.findChildren<QWidget*>()) {
+		QString sText;
+		if (auto* pButton = qobject_cast<const QAbstractButton*>(pWidget))
+			sText = pButton->text();
+		else if (auto* pLabel = qobject_cast<const QLabel*>(pWidget))
+			sText = pLabel->text();
+		slKeys << QKeySequence::mnemonic(sText).toString();
+	}
+	for (int i = 0; i < dlg.tabWidget2->count(); i++)
+		slKeys << QKeySequence::mnemonic(dlg.tabWidget2->tabText(i)).toString();
+	slKeys.removeAll(QString());
+	slKeys.sort();
+
+	QCOMPARE(slKeys, (QStringList{"Alt+C", "Alt+F", "Alt+M", "Alt+N", "Alt+P",
+		"Alt+S", "Alt+T", "Alt+X"}));
 }
 
 void TestForms::scanProgress()

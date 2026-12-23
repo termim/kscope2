@@ -390,6 +390,9 @@ QIcon KScopePixmaps::getIcon(LoadPixName name) const
 	
 	case FilterClear:
 		return load(QStringLiteral("query_filter_clear"), SMALL_SIZE);
+	
+	case Find:
+		return load(QStringLiteral("find"), SMALL_SIZE);
 	}
 
 	return QIcon();
