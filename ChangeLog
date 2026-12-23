@@ -1,3 +1,22 @@
+2.1.0 (?)
+
+* New: Each tab of the query window and the tab "Errors and Warnings" of the Make window
+  have a button with a funnel, which filters the list. While a filter is on, the funnel
+  has a red cross, and a click removes the filter. The menus of these tabs have the same
+  commands
+* New: The rows change while you type in the filter dialogue. Cancel brings them back
+* New: The filter dialogue can search all columns, and offers the texts of earlier
+  filters until the project is closed. The tabs open it with all columns
+* New: A find bar searches the output in the Make window (Ctrl+F, or the button with a
+  magnifier on the tab "Output")
+* New: Ctrl+Shift+F filters the current query page. In the Make window, it filters the
+  errors or finds text in the output, whichever tab is shown
+* Fixed: "Search In" in the filter dialogue had no effect: the filter always used the
+  column that was clicked
+* Fixed: An invalid regular expression hid all results. Now the dialogue shows the error,
+  and the results stay
+* Fixed: "Refresh" and new errors of make ignored the filter
+
 2.0.0 (20-Dec-2026)
 
 * New: KScope2 runs on Qt 6 and KDE Frameworks 6, with the KTextEditor component as its

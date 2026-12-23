@@ -52,6 +52,13 @@
     <display_length compare="ge">768</display_length>
   </requires>
   <releases>
+    <release version="2.1.0" date="2026-12-23">
+      <description>
+        <p>Query results and the errors of make can be filtered from their tabs,
+        while you type and in all columns. A find bar searches the output of
+        make.</p>
+      </description>
+    </release>
     <release version="2.0.0" date="2026-12-20">
       <description>
         <p>KScope2 now runs on Qt 6 and KDE Frameworks 6. Projects and settings

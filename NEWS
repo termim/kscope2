@@ -1,19 +1,12 @@
-KScope2 2.0.0 (20-Dec-2026)
-===========================
+KScope2 2.1.0 (?)
+=================
 
-KScope2 runs on current desktops again: this version is a port of KScope 1.6.2 from Qt 3
-and KDE 3 to Qt 6 and KDE Frameworks 6.
+Results are easier to narrow down, and the output of make can be searched.
 
-- The program is named KScope2 and its command is kscope2, so that it can be installed
-  beside KScope 1.6.
-- It works like 1.6.2. The differences are listed in the file ChangeLog.
-- New are queries about classes (Cscope > Classes): members, parents, children and the
-  class hierarchy, for C++, Java, Python and other languages. They need Universal Ctags.
-- Projects of KScope 1.6 open with their files and bookmarks, but without their locked
-  queries, history pages and call trees. Your settings are copied on the first start.
-  Window layout, toolbars and changed shortcuts start with the defaults.
-- All windows have the colours of the editor's theme (Settings > Configure Editor). The
-  Colours page of the preferences is gone, and your colours from 1.6 are not used.
-- If your external editor command has quotes around %F, remove them: KScope2 now quotes
-  the file name itself.
-- The build uses CMake; see the file INSTALL.
+- A button with a funnel on each tab of the query window, and on the errors in the Make
+  window, filters the list. The rows change while you type, and the filter can search all
+  columns. A click on the crossed funnel shows all rows again.
+- A find bar in the Make window finds text in the output (Ctrl+F).
+- Ctrl+Shift+F filters the current query page, also from the editor.
+- The filter now uses the column that is chosen in its dialogue, and an invalid regular
+  expression no longer hides all results.
