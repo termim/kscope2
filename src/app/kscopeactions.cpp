@@ -321,6 +321,18 @@ void KScopeActions::init()
 	connect(m_pLockAction, &QAction::toggled, this,
 		&KScopeActions::slotUpdateLockToolTip);
 
+	pAction = addAction(i18n("&Filter..."),
+		i18n("Show only some results of the current query page"),
+		nullptr, "Ctrl+Shift+F", "query_filter", Group::Project);
+	pAction->setIcon(GET_ICON(Filter));
+	connect(pAction, &QAction::triggered, m_pWindow, &KScope::slotQueryFilter);
+
+	pAction = addAction(i18n("&Show All"),
+		i18n("Remove the filters of the current query page"),
+		nullptr, nullptr, "query_show_all", Group::Project);
+	connect(pAction, &QAction::triggered, m_pWindow->m_pQueryWidget,
+		&QueryWidget::slotShowAllCurrent);
+
 	pAction = addAction(i18n("&Close"),
 		i18n("Close the current query page"),
 		"tab-close", nullptr, "query_close", Group::Project);

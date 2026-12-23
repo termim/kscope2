@@ -1,5 +1,5 @@
 <!DOCTYPE gui>
-<gui name="kscope2" version="5" translationDomain="kscope2">
+<gui name="kscope2" version="6" translationDomain="kscope2">
 <MenuBar>
 	<Menu name="file"><text>&amp;File</text>
 		<Merge/>
@@ -86,6 +86,9 @@
 	<Action name="query_new"/>
 	<Action name="query_refresh"/>
 	<Action name="query_toggle_locked"/>
+	<Separator/>
+	<Action name="query_filter"/>
+	<Action name="query_show_all"/>
 	<Separator/>
 	<Action name="query_close"/>
 </Menu>

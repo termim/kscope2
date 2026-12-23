@@ -339,6 +339,7 @@ private slots:
 	void slotClassTree();
 	void slotRebuildDB();
 	void slotHistoryShow();
+	void slotQueryFilter();
 	void slotConfigure();
 	void slotConfigureEditor();
 	void slotCloseAllWindows();

@@ -82,6 +82,8 @@ public slots:
 	void slotLockCurrent(bool);
 	void slotLockCurrent();
 	void slotRefreshCurrent();
+	void slotFilterCurrent();
+	void slotShowAllCurrent();
 	void slotNextResult();
 	void slotPrevResult();
 	void slotCloseCurrent();
@@ -126,6 +128,7 @@ private:
 	QStringList m_slLoadedFiles;
 	
 	void setPageCaption(QueryPageBase*);
+	void addFilterButton(QueryPageBase* pPage);
 	
 	/**
 	 * @return	The active page in the tab widget

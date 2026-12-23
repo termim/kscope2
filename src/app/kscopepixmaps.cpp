@@ -384,6 +384,12 @@ QIcon KScopePixmaps::getIcon(LoadPixName name) const
 			
 	case CallGraph:
 		return load(QStringLiteral("call_graph"), TOOLBAR_SIZE);
+	
+	case Filter:
+		return load(QStringLiteral("query_filter"), SMALL_SIZE);
+	
+	case FilterClear:
+		return load(QStringLiteral("query_filter_clear"), SMALL_SIZE);
 	}
 
 	return QIcon();

@@ -34,6 +34,7 @@
 #include <QMessageBox>
 #include <QTabBar>
 #include <KLocalizedString>
+#include "query/filterbutton.h"
 #include "query/querywidget.h"
 #include "frontends/sessionfile.h"
 
@@ -304,6 +305,20 @@ void QueryWidget::setPageCaption(QueryPageBase* pPage)
 }
 
 /**
+ * Puts a filter button on the tab of a page.
+ * @param	pPage	The page
+ */
+void QueryWidget::addFilterButton(QueryPageBase* pPage)
+{
+	FilterButton* pButton = pPage->createFilterButton();
+
+	// Unlike a click on the tab, one on the button does not select the page
+	connect(pButton, &FilterButton::aboutToAct, pPage,
+		[this, pPage]() { setCurrentPage(pPage); });
+	FilterButton::addToTab(m_pQueryTabs, m_pQueryTabs->indexOf(pPage), pButton);
+}
+
+/**
  * Sets the tab icons of unlocked and locked pages.
  * Called by the application before any query widget is created.
  * @param	iconUnlocked	The icon of an unlocked page
@@ -344,6 +359,7 @@ void QueryWidget::addQueryPage()
 	// Add the page, and set it as the current one
 	m_pQueryTabs->insertTab(m_nQueryPages++, pPage, settings().iconUnlocked,
 		"Query");
+	addFilterButton(pPage);
 	setCurrentPage(pPage);
 	
 	// Emit the lineRequested() signal when a query record is selected on 
@@ -406,6 +422,30 @@ void QueryWidget::slotRefreshCurrent()
 	
 	// Clear the current page contents
 	pPage->refresh();
+}
+
+/**
+ * Opens the filter dialogue for the current page. Nothing happens without a page.
+ */
+void QueryWidget::slotFilterCurrent()
+{
+	QueryPageBase* pPage = currentPage();
+	
+	qCDebug(lcQueryWidget) << "filter page" << m_pQueryTabs->currentIndex();
+	if (pPage != nullptr)
+		pPage->filter();
+}
+
+/**
+ * Removes the filters of the current page. Nothing happens without a page.
+ */
+void QueryWidget::slotShowAllCurrent()
+{
+	QueryPageBase* pPage = currentPage();
+	
+	qCDebug(lcQueryWidget) << "show all of page" << m_pQueryTabs->currentIndex();
+	if (pPage != nullptr)
+		pPage->showAll();
 }
 
 /**
@@ -762,6 +802,7 @@ void QueryWidget::findHistoryPage()
 
 	// Add the page, and set it as the current one
 	m_pQueryTabs->addTab(m_pHistPage, settings().iconUnlocked, QString());
+	addFilterButton(m_pHistPage);
 	setPageCaption(m_pHistPage);
 
 	// Emit the lineRequested() signal when a query record is selected on 

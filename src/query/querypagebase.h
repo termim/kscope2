@@ -35,6 +35,7 @@
 #include <QWidget>
 #include "app/listprefs.h"
 
+class FilterButton;
 class QueryView;
 
 Q_DECLARE_LOGGING_CATEGORY(lcQueryPage)
@@ -63,7 +64,9 @@ public:
 	bool save(const QString&, QString&);
 	void selectNext();
 	void selectPrev();
-	
+	FilterButton* createFilterButton();
+	void filter();
+	void showAll();
 	
 	/**
 	 * Determines whether this page can be locked.

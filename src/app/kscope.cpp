@@ -93,6 +93,7 @@
 #include "project/scanprogressdlg.h"
 #include "project/updatedirdlg.h"
 #include "query/cscopemsgdlg.h"
+#include "query/filterbutton.h"
 #include "query/querypage.h"
 #include "query/querypagebase.h"
 #include "query/queryviewdlg.h"
@@ -191,6 +192,7 @@ KScope::KScope(QWidget* pParent) : KXmlGuiWindow(pParent)
 	TabWidget::setListIcon(GET_ICON(TabList));
 	EditorTabs::setIcons({GET_ICON(TabRW), GET_ICON(TabRO), GET_ICON(TabSave)});
 	QueryWidget::setTabIcons(GET_ICON(TabUnlocked), GET_ICON(TabLocked));
+	FilterButton::setIcons(GET_ICON(Filter), GET_ICON(FilterClear));
 	
 	// Create the main child widgets
 	m_pEditTabs = new EditorTabs(this);
@@ -396,6 +398,7 @@ void KScope::releaseSharedIcons()
 	TabWidget::setListIcon(QIcon());
 	EditorTabs::setIcons({});
 	QueryWidget::setTabIcons(QIcon(), QIcon());
+	FilterButton::setIcons(QIcon(), QIcon());
 	CtagsList::setTypeIcons({});
 	CallTreeDlg::setIcons({});
 	Pixmaps().release();
@@ -2593,6 +2596,21 @@ void KScope::slotHistoryShow()
 {
 	toggleQueryWindow(true);
 	m_pQueryWidget->selectActiveHistory();
+}
+
+/**
+ * Handles the "Filter..." command of the query page menu.
+ * Its shortcut also works while the query window is hidden, so the window is shown
+ * first. A visible window is left alone, as toggleQueryWindow() would change whether it
+ * is hidden after a selection.
+ */
+void KScope::slotQueryFilter()
+{
+	qCDebug(lcApp) << "filter query page, window hidden:"
+		<< m_pQueryDock->isHidden();
+	if (m_pQueryDock->isHidden())
+		toggleQueryWindow(true);
+	m_pQueryWidget->slotFilterCurrent();
 }
 
 /**

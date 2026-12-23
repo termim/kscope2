@@ -11,6 +11,8 @@
     <file alias="file_ro.svg">images/file_ro.svg</file>
     <file alias="file_rw.svg">images/file_rw.svg</file>
     <file alias="file_save.svg">images/file_save.svg</file>
+    <file alias="query_filter.svg">images/query_filter.svg</file>
+    <file alias="query_filter_clear.svg">images/query_filter_clear.svg</file>
     <file alias="query_locked.svg">images/query_locked.svg</file>
     <file alias="query_unlocked.svg">images/query_unlocked.svg</file>
     <file alias="sc-apps-kscope2.svg">images/sc-apps-kscope2.svg</file>

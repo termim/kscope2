@@ -2,7 +2,8 @@
  * tst_querywidget: Qt Test for QueryWidget: the QTabWidget
  * tab API (insertion order, icons, captions and tool tips), the settings passed
  * in through static setters (tab icons, brief captions), closing pages with and
- * without the locked-page prompt, and the page menu shown without a page.
+ * without the locked-page prompt, the page menu shown without a page, and the filter
+ * buttons on the tabs.
  *
  * Queries run /bin/true instead of cscope, so pages get their captions without
  * any output.
@@ -15,14 +16,18 @@
 #include <QAbstractButton>
 #include <QAction>
 #include <QApplication>
+#include <QContextMenuEvent>
 #include <QDir>
 #include <QMenu>
 #include <QMessageBox>
 #include <QPixmap>
+#include <QPointer>
 #include <QRegularExpression>
+#include <QScopeGuard>
 #include <QTabBar>
 #include <QTemporaryDir>
 #include <QTimer>
+#include <QToolButton>
 #include <QTreeWidget>
 #include <QtTest>
 #include <KLocalizedString>
@@ -30,9 +35,11 @@
 
 #include "frontends/classquery.h"
 #include "frontends/cscopetool.h"
+#include "query/filterbutton.h"
 #include "query/querypagebase.h"
 #include "query/queryview.h"
 #include "query/querywidget.h"
+#include "query/searchresultsdlg.h"
 
 namespace {
 
@@ -168,6 +175,84 @@ bool writeFile(const QString& sPath, const QByteArray& ba)
 	return file.open(QIODevice::WriteOnly) && file.write(ba) == ba.size();
 }
 
+/**
+ * @param	widget	The query window
+ * @param	nIndex	The index of a page
+ * @return	The filter button on the tab of the page, nullptr if there is none
+ */
+FilterButton* filterButton(const QueryWidget& widget, int nIndex)
+{
+	const QTabBar* pBar = widget.m_pQueryTabs->tabBar();
+
+	for (auto side : {QTabBar::LeftSide, QTabBar::RightSide}) {
+		QWidget* pHolder = pBar->tabButton(nIndex, side);
+		auto* pButton = pHolder ? pHolder->findChild<FilterButton*>() : nullptr;
+		if (pButton != nullptr)
+			return pButton;
+	}
+
+	return nullptr;
+}
+
+/**
+ * Types a text in the filter dialogue that opens next, and presses OK or Cancel.
+ * @param	pContext	An object living as long as the calling test function
+ * @param	sText		The text
+ * @param	pOpened		Set to true when the dialogue was found
+ * @param	bOK			true for OK, false for Cancel
+ */
+void answerFilter(QObject* pContext, const QString& sText, bool* pOpened,
+	bool bOK = true)
+{
+	QTimer::singleShot(50, pContext, [=]() {
+		auto* pDlg = qobject_cast<SearchResultsDlg*>(
+			QApplication::activeModalWidget());
+		if (pDlg == nullptr)
+			return;
+
+		*pOpened = pDlg->getColumn() == QueryView::AllColumns;
+		pDlg->m_pTextRadio->setChecked(true);
+		pDlg->m_pNegateCheck->setChecked(false);
+		pDlg->m_pSearchHC->setCurrentText(sText);
+		(bOK ? pDlg->m_pOKButton : pDlg->m_pCancelButton)->click();
+	});
+}
+
+/**
+ * Adds a locked page as addLockedPage(), whose query has ended.
+ * @param	widget	The query window
+ * @param	sText	The text of the query
+ * @return	true if successful
+ */
+bool addFinishedPage(QueryWidget& widget, const QString& sText)
+{
+	addLockedPage(widget, sText);
+	QWidget* pWidget = widget.m_pQueryTabs->currentWidget();
+	auto* pPage = qobject_cast<QueryPage*>(pWidget);
+	if (!QTest::qWaitFor([pPage]() { return !pPage->isRunning(); }))
+		return false;
+
+	// The query itself has no results, which adds a row
+	auto* pView = pPage->findChild<QueryView*>();
+	qDeleteAll(pView->findItems(QStringLiteral("No results"), Qt::MatchExactly));
+	return pView->topLevelItemCount() == s_listRecords.size();
+}
+
+/**
+ * @param	widget	The query window
+ * @param	nIndex	The index of a page
+ * @return	The number of visible records
+ */
+int shownRecords(const QueryWidget& widget, int nIndex)
+{
+	auto* pView = widget.m_pQueryTabs->widget(nIndex)->findChild<QueryView*>();
+	int nShown = 0;
+
+	for (int i = 0; i < pView->topLevelItemCount(); i++)
+		nShown += !pView->topLevelItem(i)->isHidden();
+	return nShown;
+}
+
 /** A saved page without records. */
 const QByteArray s_baPage("{\"format\":\"kscope-query\",\"version\":1,"
 	"\"type\":4,\"text\":\"victim\"}");
@@ -200,6 +285,10 @@ private slots:
 	void nameListedTwice();
 	void foreignFilesKept();
 	void failedSaveKeepsFile();
+	void filterButtons();
+	void filterStates();
+	void filterOtherTab();
+	void filterWhileRunning();
 
 private:
 	/** Icon passed for unlocked pages. */
@@ -207,6 +296,12 @@ private:
 
 	/** Icon passed for locked pages. */
 	QIcon m_iconLocked;
+
+	/** Icon passed for filter buttons without a filter. */
+	QIcon m_iconFilter;
+
+	/** Icon passed for filter buttons with a filter. */
+	QIcon m_iconClear;
 };
 
 /**
@@ -227,6 +322,9 @@ void TestQueryWidget::initTestCase()
 	m_iconUnlocked = colourIcon(Qt::green);
 	m_iconLocked = colourIcon(Qt::red);
 	QueryWidget::setTabIcons(m_iconUnlocked, m_iconLocked);
+	m_iconFilter = colourIcon(Qt::blue);
+	m_iconClear = colourIcon(Qt::yellow);
+	FilterButton::setIcons(m_iconFilter, m_iconClear);
 	QueryWidget::setBriefCaptions(false);
 }
 
@@ -714,6 +812,214 @@ void TestQueryWidget::failedSaveKeepsFile()
 	QFile file(dir.filePath("page1"));
 	QVERIFY(file.open(QIODevice::ReadOnly));
 	QCOMPARE(file.readAll(), s_baPage);
+}
+
+/**
+ * New, history and loaded pages have a filter button beside the lock icon and the
+ * close button. It goes away with its page.
+ */
+void TestQueryWidget::filterButtons()
+{
+	QTemporaryDir dir;
+	QueryWidget widget;
+	QTabWidget* pTabs = widget.m_pQueryTabs;
+
+	QVERIFY(dir.isValid());
+	QVERIFY(writeFile(dir.filePath("Search1"), s_baPage));
+	QCOMPARE(widget.loadPages(dir.path(), {"Search1"}), QStringList());
+	widget.addQueryPage();
+	widget.addHistoryRecord(QStringLiteral("/src/main.c"), 12, QString());
+	QCOMPARE(pTabs->count(), 3);
+
+	const auto closeSide = static_cast<QTabBar::ButtonPosition>(
+		pTabs->tabBar()->style()->styleHint(
+		QStyle::SH_TabBar_CloseButtonPosition, nullptr, pTabs->tabBar()));
+	for (int i = 0; i < pTabs->count(); i++) {
+		FilterButton* pButton = filterButton(widget, i);
+		QVERIFY2(pButton != nullptr, qPrintable(QString::number(i)));
+		QVERIFY(pTabs->tabBar()->tabButton(i, closeSide) != nullptr);
+		QVERIFY(!pTabs->tabBar()->tabButton(i, closeSide)->isAncestorOf(pButton));
+
+		// Breeze paints a background behind direct children of the tab bar
+		QVERIFY(pButton->parentWidget() != pTabs->tabBar());
+		QVERIFY(sameIcon(pTabs->tabIcon(i),
+			i == 0 ? m_iconLocked : m_iconUnlocked));
+		QVERIFY(sameIcon(pButton->icon(), m_iconFilter));
+		QCOMPARE(pButton->focusPolicy(), Qt::NoFocus);
+		QVERIFY(pButton->autoRaise());
+	}
+
+	const QPointer<FilterButton> pGone = filterButton(widget, 1);
+	pTabs->setCurrentIndex(1);
+	widget.slotCloseCurrent();
+	QTRY_VERIFY(pGone == nullptr);
+	QCOMPARE(widget.findChildren<FilterButton*>().size(), 2);
+	widget.slotLockCurrent(false);
+	widget.slotCloseAll();
+	QTRY_COMPARE(widget.findChildren<FilterButton*>().size(), 0);
+}
+
+/**
+ * The button shows whether its page has a filter: a click opens the dialogue or
+ * removes the filter. Menus and new queries change the button, too.
+ */
+void TestQueryWidget::filterStates()
+{
+	QueryWidget widget;
+
+	QVERIFY(addFinishedPage(widget, QStringLiteral("first")));
+	QVERIFY(addFinishedPage(widget, QStringLiteral("second")));
+	FilterButton* pButton = filterButton(widget, 1);
+	QVERIFY(pButton != nullptr);
+	const auto state = [&](bool bFiltered, int nShown) {
+		return sameIcon(pButton->icon(), bFiltered ? m_iconClear : m_iconFilter) &&
+			pButton->toolTip() == QLatin1String(bFiltered ? "Remove the filter" :
+			"Filter the results") && shownRecords(widget, 1) == nShown;
+	};
+	const auto open = [&](const std::function<void()>& fn, const QString& sText,
+		bool bOK = true) {
+		// The timer ends with this object, also if no dialogue has opened
+		QObject context;
+		bool bOpened = false;
+		answerFilter(&context, sText, &bOpened, bOK);
+		fn();
+		return bOpened;
+	};
+	const auto click = [pButton]() { pButton->click(); };
+
+	QVERIFY(state(false, 2));
+	QVERIFY(open(click, QStringLiteral("main"), false));
+	QVERIFY(state(false, 2));
+	QVERIFY(open(click, QString()));
+	QVERIFY(state(false, 2));
+	QVERIFY(open(click, QStringLiteral("main")));
+	QVERIFY(state(true, 1));
+	QCOMPARE(shownRecords(widget, 0), 2);
+	QVERIFY(sameIcon(filterButton(widget, 0)->icon(), m_iconFilter));
+
+	// A second filter, then one click removes both
+	QVERIFY(open([&]() { widget.slotFilterCurrent(); }, QStringLiteral("xyz")));
+	QVERIFY(state(true, 0));
+	QVERIFY(!open(click, QString()));
+	QVERIFY(state(false, 2));
+
+	// The commands of the menu
+	QVERIFY(open([&]() { widget.slotFilterCurrent(); }, QStringLiteral("main")));
+	QVERIFY(state(true, 1));
+	widget.slotShowAllCurrent();
+	QVERIFY(state(false, 2));
+
+	// A filter without a result, and a new query
+	QVERIFY(open(click, QStringLiteral("xyz")));
+	QVERIFY(state(true, 0));
+	widget.slotLockCurrent(false);
+	QVERIFY(state(true, 0));
+	QTRY_VERIFY(!qobject_cast<QueryPage*>(
+		widget.m_pQueryTabs->currentWidget())->isRunning());
+	widget.initQuery(CscopeTool::Text, QStringLiteral("third"), true);
+	QCOMPARE(widget.m_pQueryTabs->count(), 2);
+	QVERIFY(state(false, 0));
+
+	// Nothing happens without a page
+	QueryWidget empty;
+	QVERIFY(!open([&]() { empty.slotFilterCurrent(); }, QString()));
+	empty.slotShowAllCurrent();
+}
+
+/**
+ * The button of another tab selects this tab first, and a right click on a button
+ * opens the menu of its tab.
+ */
+void TestQueryWidget::filterOtherTab()
+{
+	QueryWidget widget;
+	QObject context;
+	QMenu menu;
+	QTabWidget* pTabs = widget.m_pQueryTabs;
+
+	menu.addAction(QStringLiteral("New"));
+	widget.setPageMenu(&menu, nullptr);
+	QVERIFY(addFinishedPage(widget, QStringLiteral("first")));
+	QVERIFY(addFinishedPage(widget, QStringLiteral("second")));
+	widget.resize(600, 300);
+	widget.show();
+	QVERIFY(QTest::qWaitForWindowExposed(&widget));
+
+	bool bOpened = false;
+	QCOMPARE(pTabs->currentIndex(), 1);
+	answerFilter(&context, QStringLiteral("main"), &bOpened);
+
+	// A tab that is cut off would scroll away from the pointer if it was selected now
+	QTest::mousePress(filterButton(widget, 0), Qt::LeftButton);
+	QCOMPARE(pTabs->currentIndex(), 1);
+	QTest::mouseRelease(filterButton(widget, 0), Qt::LeftButton);
+	QVERIFY(bOpened);
+	QCOMPARE(pTabs->currentIndex(), 0);
+	QCOMPARE(shownRecords(widget, 0), 1);
+	QCOMPARE(shownRecords(widget, 1), 2);
+
+	// Removing the filter selects the tab, too
+	pTabs->setCurrentIndex(1);
+	QTest::mouseClick(filterButton(widget, 0), Qt::LeftButton);
+	QCOMPARE(pTabs->currentIndex(), 0);
+	QCOMPARE(shownRecords(widget, 0), 2);
+
+	for (int i : {1, 0}) {
+		FilterButton* pButton = filterButton(widget, i);
+		int nMenuTab = -1;
+		QTimer::singleShot(50, &context, [&]() {
+			if (menu.isVisible())
+				nMenuTab = pTabs->currentIndex();
+			menu.close();
+		});
+		QContextMenuEvent event(QContextMenuEvent::Mouse,
+			pButton->rect().center(),
+			pButton->mapToGlobal(pButton->rect().center()));
+		QApplication::sendEvent(pButton, &event);
+		QTRY_COMPARE(nMenuTab, i);
+	}
+}
+
+/**
+ * A filter that is chosen while the query runs also applies to the records that
+ * arrive afterwards.
+ */
+void TestQueryWidget::filterWhileRunning()
+{
+	QTemporaryDir dir;
+	const QString sProgram = dir.filePath(QStringLiteral("cscope"));
+	const auto restore = qScopeGuard([]() {
+		CscopeTool::setProgramPath(QStringLiteral("/bin/true"));
+	});
+
+	// Waits for the file "go" between the records
+	QVERIFY(writeFile(sProgram, "#!/bin/sh\ncd \"$(dirname \"$0\")\"\n"
+		"echo 'cscope: 3 lines'\necho '/p/a.c one 1 x'\n"
+		"while [ ! -e go ]; do sleep 0.05; done\n"
+		"echo '/p/main.c two 2 x'\necho '/p/a.c three 3 x'\n"));
+	QVERIFY(QFile::setPermissions(sProgram, QFile::ReadOwner | QFile::WriteOwner |
+		QFile::ExeOwner));
+	CscopeTool::setProgramPath(sProgram);
+
+	QueryWidget widget;
+	QObject context;
+	widget.initQuery(CscopeTool::Reference, QStringLiteral("x"), true);
+	auto* pPage = qobject_cast<QueryPage*>(widget.m_pQueryTabs->currentWidget());
+	auto* pView = pPage->findChild<QueryView*>();
+	QTRY_VERIFY(pPage->isRunning());
+
+	bool bOpened = false;
+	answerFilter(&context, QStringLiteral("main"), &bOpened);
+	filterButton(widget, 0)->click();
+	QVERIFY(bOpened);
+	QVERIFY(pPage->isRunning());
+	QVERIFY(writeFile(dir.filePath(QStringLiteral("go")), ""));
+	QTRY_VERIFY(!pPage->isRunning());
+	QCOMPARE(pView->topLevelItemCount(), 3);
+	QCOMPARE(shownRecords(widget, 0), 1);
+	QVERIFY(pView->updatesEnabled());
+	widget.slotShowAllCurrent();
+	QCOMPARE(shownRecords(widget, 0), 3);
 }
 
 QTEST_MAIN(TestQueryWidget)

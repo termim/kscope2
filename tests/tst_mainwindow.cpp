@@ -367,6 +367,17 @@ void TestMainWindow::guiLoaded()
 			szName);
 	}
 
+	// The menu of the query tabs
+	QStringList slEntries;
+	for (const QAction* pAction : qobject_cast<QMenu*>(w->guiFactory()->container(
+		QStringLiteral("query_popup"), w))->actions()) {
+		slEntries << (pAction->isSeparator() ? QStringLiteral("-") :
+			pAction->objectName());
+	}
+	QCOMPARE(slEntries, (QStringList{"query_new", "query_refresh",
+		"query_toggle_locked", "-", "query_filter", "query_show_all", "-",
+		"query_close"}));
+
 	// Bookmarks stands between Go and Window, and not in Go
 	QStringList slTitles;
 	for (const QAction* pAction : w->menuBar()->actions())
@@ -415,7 +426,7 @@ void TestMainWindow::rcActionsResolve()
 }
 
 /**
- * All 53 actions exist under their names.
+ * All 55 actions exist under their names.
  */
 void TestMainWindow::actionsCreated()
 {
@@ -436,9 +447,9 @@ void TestMainWindow::actionsCreated()
 		"go_bookmarks", "view_toggle_tag_list", "view_toggle_filelist_dock",
 		"view_toggle_query_dock", "window_close_all", "window_go_left",
 		"window_go_right", "help_welcome", "query_new", "query_refresh",
-		"query_toggle_locked", "query_close"};
+		"query_toggle_locked", "query_filter", "query_show_all", "query_close"};
 
-	QCOMPARE(slNames.size(), 53);
+	QCOMPARE(slNames.size(), 55);
 	for (const QString& sName : slNames)
 		QVERIFY2(w->actionCollection()->action(sName) != nullptr, qPrintable(sName));
 
@@ -466,7 +477,7 @@ void TestMainWindow::defaultShortcuts_data()
 		{"file_save_all", "Ctrl+L"}, {"go_prev_result", "Alt+Up"},
 		{"go_next_result", "Alt+Down"}, {"go_prev_pos", "Alt+Left"},
 		{"go_next_pos", "Alt+Right"}, {"go_history", "Ctrl+H"},
-		{"go_bookmarks", "Ctrl+Shift+G"},
+		{"go_bookmarks", "Ctrl+Shift+G"}, {"query_filter", "Ctrl+Shift+F"},
 		{"view_toggle_filelist_dock", "Ctrl+/"},
 		{"view_toggle_query_dock", "Ctrl+."},
 		{"view_toggle_tag_list", "Ctrl+'"},
@@ -515,7 +526,7 @@ void TestMainWindow::noShortcuts()
 		"class_children", "class_tree", "cscope_rebuild", "project_new", "project_open",
 		"project_cscope_out", "project_add_rem_files", "project_properties",
 		"project_close", "window_close_all", "query_new", "query_refresh",
-		"query_toggle_locked", "query_close", "help_welcome",
+		"query_toggle_locked", "query_show_all", "query_close", "help_welcome",
 		"options_configure_editor"}) {
 		const QAction* pAction = w->actionCollection()->action(
 			QLatin1String(szName));
@@ -583,8 +594,10 @@ void TestMainWindow::toolTips_data()
 		{"help_welcome", "Show the welcome message of the first start"},
 		{"query_new", "Start a new query on a new page"},
 		{"query_refresh", "Run the query of the current page again"},
+		{"query_filter", "Show only some results of the current query page"},
+		{"query_show_all", "Remove the filters of the current query page"},
 		{"query_close", "Close the current query page"}};
-	QCOMPARE(listRows.size(), 46);
+	QCOMPARE(listRows.size(), 48);
 	for (const auto& row : listRows) {
 		QTest::newRow(row.first) << QString::fromLatin1(row.first)
 			<< QString::fromLatin1(row.second);
@@ -607,7 +620,7 @@ void TestMainWindow::toolTips()
 }
 
 /**
- * The tooltips of all 47 KScope actions are set explicitly and say what the
+ * The tooltips of all 49 KScope actions are set explicitly and say what the
  * action does: not Qt's default from the text, no mnemonic, no final full stop
  * and no shortcut (KXmlGui adds it). The standard actions keep KF6's tooltips.
  */
@@ -628,7 +641,7 @@ void TestMainWindow::toolTipsDescriptive()
 		"go_bookmarks", "view_toggle_tag_list", "view_toggle_filelist_dock",
 		"view_toggle_query_dock", "window_close_all", "window_go_left",
 		"window_go_right", "help_welcome", "query_new", "query_refresh",
-		"query_toggle_locked", "query_close"};
+		"query_toggle_locked", "query_filter", "query_show_all", "query_close"};
 
 	// The text of the action as Qt shows it without a tooltip
 	auto plainText = [](const QAction* pAction) {
@@ -640,7 +653,7 @@ void TestMainWindow::toolTipsDescriptive()
 		return sPlain;
 	};
 
-	QCOMPARE(slNames.size(), 47);
+	QCOMPARE(slNames.size(), 49);
 	for (const QString& sName : slNames) {
 		const QAction* pAction = w->actionCollection()->action(sName);
 		const QByteArray baName = sName.toLatin1();
@@ -981,6 +994,8 @@ void TestMainWindow::pixmapsLoaded()
 	} icons[] = {
 		{"query_unlocked", GET_ICON(TabUnlocked), 16},
 		{"query_locked", GET_ICON(TabLocked), 16},
+		{"query_filter", GET_ICON(Filter), 16},
+		{"query_filter_clear", GET_ICON(FilterClear), 16},
 		{"bookmark", GET_ICON(Bookmarks), 16},
 		{"file_rw", GET_ICON(TabRW), 16},
 		{"file_ro", GET_ICON(TabRO), 16},

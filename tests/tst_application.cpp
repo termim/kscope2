@@ -119,6 +119,7 @@
 #include "project/scanprogressdlg.h"
 #include "project/updatedirdlg.h"
 #include "query/cscopemsgdlg.h"
+#include "query/filterbutton.h"
 #include "query/querypage.h"
 #include "query/queryresultsmenu.h"
 #include "query/queryview.h"
@@ -1807,6 +1808,8 @@ private slots:
 	void resultMenus();
 	void resultFilter();
 	void filterHistory();
+	void filterTabMenu();
+	void filterShortcut();
 	void queryWindowHides();
 	void callGraphWindow();
 	void calledTree();
@@ -3330,7 +3333,8 @@ void TestApplication::queryPages()
 	});
 	emit pTabs->tabBar()->customContextMenuRequested(
 		pTabs->tabBar()->tabRect(nTab).center());
-	QCOMPARE(slEntries, (QStringList{"New", "Refresh", "Lock/Unlock", "Close"}));
+	QCOMPARE(slEntries, (QStringList{"New", "Refresh", "Lock/Unlock",
+		"Filter...", "Show All", "Close"}));
 	QCOMPARE(pTabs->currentIndex(), nTab);
 
 	// Closing: no question, then the question for a locked page
@@ -3561,6 +3565,180 @@ void TestApplication::filterHistory()
 	QVERIFY(box.openProject());
 	QVERIFY(box.query(CscopeTool::Reference, QStringLiteral("log_msg")));
 	QCOMPARE(filter(QStringLiteral("src")), QStringList());
+}
+
+/**
+ * The menu of a query tab filters its page. Refresh keeps the filter, and a new query
+ * on the page removes it.
+ */
+void TestApplication::filterTabMenu()
+{
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.query(CscopeTool::Reference, QStringLiteral("log_msg")));
+	auto* pMenu = qobject_cast<QMenu*>(box.m_pWindow->guiFactory()->container(
+		QStringLiteral("query_popup"), box.m_pWindow));
+	QVERIFY(pMenu != nullptr);
+	QTabBar* pBar = box.queryTabs()->tabBar();
+	auto* pButton = pBar->findChild<FilterButton*>();
+	QVERIFY(pButton != nullptr);
+	const auto shown = [&box]() {
+		const QueryView* pView = box.currentView();
+		int nShown = 0;
+		for (int i = 0; i < pView->topLevelItemCount(); i++)
+			nShown += !pView->topLevelItem(i)->isHidden();
+		return nShown;
+	};
+	const auto choose = [&](const QString& sEntry) {
+		bool bChosen = false;
+		QTimer::singleShot(50, &context, [&]() {
+			bChosen = pMenu->isVisible() && chooseEntry(pMenu, sEntry);
+			pMenu->close();
+		});
+		emit pBar->customContextMenuRequested(pBar->tabRect(0).center());
+		return bChosen;
+	};
+
+	QCOMPARE(shown(), 8);
+	onDialog<SearchResultsDlg>(&context, [](SearchResultsDlg* pDlg) {
+		QCOMPARE(pDlg->m_pColumnCB->currentText(), QStringLiteral("All"));
+		pDlg->m_pTextRadio->setChecked(true);
+		pDlg->m_pCaseSenCheck->setChecked(true);
+		pDlg->m_pNegateCheck->setChecked(false);
+		pDlg->m_pSearchHC->setCurrentText(QStringLiteral("src/util"));
+		pDlg->m_pOKButton->click();
+	});
+	QVERIFY(choose(QStringLiteral("Filter...")));
+	QCOMPARE(shown(), 1);
+	QCOMPARE(pButton->toolTip(), QStringLiteral("Remove the filter"));
+
+	box.action("query_refresh")->trigger();
+	QVERIFY(box.waitQuery());
+	QCOMPARE(box.currentView()->topLevelItemCount(), 8);
+	QCOMPARE(shown(), 1);
+	QVERIFY(choose(QStringLiteral("Show All")));
+	QCOMPARE(shown(), 8);
+	QCOMPARE(pButton->toolTip(), QStringLiteral("Filter the results"));
+
+	// The button does the same
+	onDialog<SearchResultsDlg>(&context, [](SearchResultsDlg* pDlg) {
+		pDlg->m_pSearchHC->setCurrentText(QStringLiteral("src/util"));
+		pDlg->m_pOKButton->click();
+	});
+	QTest::mouseClick(pButton, Qt::LeftButton);
+	QCOMPARE(shown(), 1);
+
+	QVERIFY(box.query(CscopeTool::Reference, QStringLiteral("shape_area")));
+	QCOMPARE(box.queryTabs()->count(), 1);
+	QCOMPARE(shown(), box.currentView()->topLevelItemCount());
+	QCOMPARE(pButton->toolTip(), QStringLiteral("Filter the results"));
+}
+
+/**
+ * Ctrl+Shift+F filters the current query page wherever the focus is, and shows a
+ * hidden query window first.
+ */
+void TestApplication::filterShortcut()
+{
+	Sandbox box;
+	QObject context;
+	QVERIFY(box.create());
+	QVERIFY(box.openWindow());
+	const auto* pDock = box.m_pWindow->findChild<QDockWidget*>(
+		QStringLiteral("QueryDock"));
+	QSignalSpy spy(box.action("query_filter"), &QAction::triggered);
+	const auto press = [&](QWidget* pWidget) {
+		const qsizetype nCount = spy.count();
+		box.m_pWindow->activateWindow();
+		if (!QTest::qWaitForWindowActive(box.m_pWindow))
+			return false;
+
+		QTest::keyClick(pWidget, Qt::Key_F, Qt::ControlModifier |
+			Qt::ShiftModifier);
+		return spy.count() == nCount + 1;
+	};
+	const auto filter = [&](const QString& sText) {
+		onDialog<SearchResultsDlg>(&context, [sText](SearchResultsDlg* pDlg) {
+			QCOMPARE(pDlg->m_pColumnCB->currentText(), QStringLiteral("All"));
+			pDlg->m_pTextRadio->setChecked(true);
+			pDlg->m_pNegateCheck->setChecked(false);
+			pDlg->m_pSearchHC->setCurrentText(sText);
+			pDlg->m_pOKButton->click();
+		});
+	};
+	const auto shown = [&box]() {
+		const QueryView* pView = box.currentView();
+		int nShown = 0;
+		for (int i = 0; i < pView->topLevelItemCount(); i++)
+			nShown += !pView->topLevelItem(i)->isHidden();
+		return nShown;
+	};
+
+	// Without a project and without a page
+	{
+		ModalGuard guard;
+		box.m_pWindow->activateWindow();
+		QVERIFY(QTest::qWaitForWindowActive(box.m_pWindow));
+		QVERIFY(!box.action("query_filter")->isEnabled());
+		QVERIFY(!press(box.m_pWindow));
+		QTest::qWait(100);
+		QVERIFY(box.openProject());
+		box.queries()->slotCloseAll();
+		QVERIFY(press(box.m_pWindow));
+		QTest::qWait(100);
+		QCOMPARE(guard.m_slSeen, QStringList());
+	}
+
+	QVERIFY(box.openAt("src/main.c", 1, 1));
+	QVERIFY(box.query(CscopeTool::Reference, QStringLiteral("log_msg")));
+	QVERIFY(pDock->isVisible());
+	QWidget* pEditor = box.editorFocus();
+	QVERIFY(pEditor != nullptr);
+	filter(QStringLiteral("src/"));
+	QVERIFY(press(pEditor));
+	QCOMPARE(shown(), 7);
+
+	// On top of a filter
+	pEditor = box.editorFocus();
+	QVERIFY(pEditor != nullptr);
+	filter(QStringLiteral("util"));
+	QVERIFY(press(pEditor));
+	QCOMPARE(shown(), 1);
+	const auto choose = [&box]() {
+		QueryView* pView = box.currentView();
+		for (int i = 0; i < pView->topLevelItemCount(); i++) {
+			if (!pView->topLevelItem(i)->isHidden()) {
+				pView->setCurrentItem(pView->topLevelItem(i));
+				break;
+			}
+		}
+		QTest::keyClick(pView, Qt::Key_Return);
+	};
+	choose();
+	QTRY_COMPARE(box.cursor(), QStringLiteral("src/util/log.c:7:1"));
+	QVERIFY(pDock->isVisible());
+
+	// A hidden window appears, and hides again after a selection
+	box.currentView()->slotShowAll();
+	box.action("view_toggle_query_dock")->trigger();
+	QVERIFY(!pDock->isVisible());
+	pEditor = box.editorFocus();
+	QVERIFY(pEditor != nullptr);
+	filter(QStringLiteral("util"));
+	QVERIFY(press(pEditor));
+	QVERIFY(pDock->isVisible());
+	QCOMPARE(shown(), 2);
+
+	// The filter of a visible window does not change that
+	filter(QStringLiteral("src/"));
+	QVERIFY(press(box.m_pWindow));
+	QVERIFY(pDock->isVisible());
+	QCOMPARE(shown(), 1);
+	choose();
+	QTRY_VERIFY(!pDock->isVisible());
 }
 
 /**
@@ -9460,7 +9638,7 @@ void TestApplication::closeProjectActions()
 		"class_parents", "class_children", "class_tree",
 		"file_open_file_from_list",
 		"go_prev_result", "go_next_result", "query_new", "query_refresh",
-		"query_toggle_locked", "query_close"};
+		"query_toggle_locked", "query_filter", "query_show_all", "query_close"};
 	Sandbox box;
 	QVERIFY(box.create());
 	QVERIFY(box.openWindow());

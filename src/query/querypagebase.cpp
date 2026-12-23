@@ -30,6 +30,7 @@
 #include <QTreeWidgetItemIterator>
 #include "query/querypagebase.h"
 #include "frontends/sessionfile.h"
+#include "query/filterbutton.h"
 #include "query/queryview.h"
 #include <algorithm>
 
@@ -113,6 +114,32 @@ void QueryPageBase::setView(QueryView* pView)
 	layout()->addWidget(pView);
 	qCDebug(lcQueryPage) << "page created:" << metaObject()->className();
 	applyPrefs();
+}
+
+/**
+ * Creates a button that filters the records of this page, for the page's tab.
+ * @return	The new button, without a parent
+ */
+FilterButton* QueryPageBase::createFilterButton()
+{
+	return new FilterButton(m_pView);
+}
+
+/**
+ * Lets the user filter the records of this page. All columns are searched, unless the
+ * user chooses another one.
+ */
+void QueryPageBase::filter()
+{
+	m_pView->slotFilter(QueryView::AllColumns);
+}
+
+/**
+ * Removes all filters of this page.
+ */
+void QueryPageBase::showAll()
+{
+	m_pView->slotShowAll();
 }
 
 /**
