@@ -332,9 +332,8 @@ KScope::KScope(QWidget* pParent) : KXmlGuiWindow(pParent)
 	connect(m_pQueryWidget, &QueryWidget::lineRequested, this,
 		&KScope::slotQueryShowEditor);
 	
-	// Display the symbol dialogue when the user opens a new query page
-	connect(m_pQueryWidget, &QueryWidget::newQuery, this,
-		&KScope::slotQueryReference);
+	// Display the symbol dialogue when the user requests a new query page
+	connect(m_pQueryWidget, &QueryWidget::newQuery, this, &KScope::slotNewQuery);
 
 	// Rebuild the project database after a certain time period has elapsed
 	// since the last save
@@ -734,6 +733,15 @@ void KScope::slotQueryReference()
 }
 
 /**
+ * Handles the "New" command of the query page menu.
+ * Prompts the user for a query, and runs it on a new page.
+ */
+void KScope::slotNewQuery()
+{
+	slotQuery(SymbolDlg::Reference, true, true);
+}
+
+/**
  * Handles the "Cscope->Definition..." menu command.
  * Prompts the user for a symbol name, and initiates a query to find the 
  * global definition of that symbol.
@@ -1090,8 +1098,9 @@ void KScope::slotFilesAdded(const QStringList& slFiles)
  * @param	nType	The numeric query type code
  * @param	bPrompt	true to always prompt for a symbol, false to try to
  * 					obtain the symbol automatically
+ * @param	bNewPage	true to show the results on a new page
  */
-void KScope::slotQuery(uint nType, bool bPrompt)
+void KScope::slotQuery(uint nType, bool bPrompt, bool bNewPage)
 {
 	QString sSymbol;
 	bool bCase = true;
@@ -1102,7 +1111,7 @@ void KScope::slotQuery(uint nType, bool bPrompt)
 
 	// Get the requested symbol and query type
 	if (getSymbol(nType, sSymbol, bCase, bPrompt))
-		runQuery(nType, sSymbol, bCase);
+		runQuery(nType, sSymbol, bCase, bNewPage);
 }
 
 /**
@@ -1110,8 +1119,9 @@ void KScope::slotQuery(uint nType, bool bPrompt)
  * @param	nType	The type chosen in the symbol dialogue (@see SymbolDlg)
  * @param	sSymbol	The symbol
  * @param	bCase	true for a case-sensitive query, false otherwise
+ * @param	bNewPage	true to show the results on a new page. The windows need none
  */
-void KScope::runQuery(uint nType, const QString& sSymbol, bool bCase)
+void KScope::runQuery(uint nType, const QString& sSymbol, bool bCase, bool bNewPage)
 {
 	CallTreeDlg* pCallTreeDlg;
 
@@ -1133,6 +1143,9 @@ void KScope::runQuery(uint nType, const QString& sSymbol, bool bCase)
 	else {
 		// Run the requested query
 		nType = SymbolDlg::getQueryType(nType);
+		qCDebug(lcApp) << "run query, type" << nType << "new page:" << bNewPage;
+		if (bNewPage)
+			m_pQueryWidget->addQueryPage();
 		m_pQueryWidget->initQuery(nType, sSymbol, bCase);
 		
 		// Ensure Query Window is visible

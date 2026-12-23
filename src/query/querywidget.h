@@ -101,7 +101,8 @@ signals:
 	void lineRequested(const QString& sPath, uint nLine);
 	
 	/**
-	 * Emitted when new query page is requested by user
+	 * Emitted when the user requests a query on a new page. The receiver calls
+	 * addQueryPage() when the query starts.
 	 */
 	void newQuery();
 	

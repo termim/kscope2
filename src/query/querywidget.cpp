@@ -372,11 +372,12 @@ void QueryWidget::addQueryPage()
 }
 
 /**
- * Creates a new query page, and emits signal about it.
+ * Asks for a query on a new page. The page is not created here, as the user may still
+ * cancel the query.
  */
 void QueryWidget::slotNewQueryPage()
 {
-	addQueryPage();
+	qCDebug(lcQueryWidget) << "query on a new page requested";
 	emit newQuery();
 }
 

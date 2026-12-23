@@ -295,7 +295,8 @@ private:
 	void buildClassData(const char* szReason);
 	bool cscopeReady(const char* szAction);
 	bool queryReady(uint nType);
-	void runQuery(uint nType, const QString& sSymbol, bool bCase);
+	void runQuery(uint nType, const QString& sSymbol, bool bCase,
+		bool bNewPage = false);
 	void configure(bool bShowFailures);
 	void showPendingToolMessages();
 	void checkFileList();
@@ -323,6 +324,7 @@ private slots:
 	void slotProjectCscopeOut();
 	bool slotCloseProject();
 	void slotQueryReference();
+	void slotNewQuery();
 	void slotQueryDefinition();
 	void slotQueryCalled();
 	void slotQueryCalling();
@@ -356,7 +358,7 @@ private slots:
 	// Other slots
 	void slotProjectFilesChanged();
 	void slotFilesAdded(const QStringList&);
-	void slotQuery(uint, bool);
+	void slotQuery(uint nType, bool bPrompt, bool bNewPage = false);
 	void slotDeleteEditor(EditorPage*);
 	void slotChangeEditor(EditorPage*, EditorPage*);
 	void slotShowEditor(const QString&, uint);

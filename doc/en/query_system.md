@@ -92,7 +92,10 @@ When a query has terminated, its output is displayed in the query window, at the
 
 By default, query results are displayed in the currently active page, overriding any prior contents. To keep a results page unchanged, the page needs to be "locked". Locked query pages are never overridden. The contents of these pages are also saved when the project is closed, and are restored when the project is reopened. If KScope2 ends unexpectedly, the pages come back as they were when the project was last closed. To lock a project, either click the **Lock/Unlock Query** toggle button to the right of the query window, or use the context menu (available by right-clicking the page's tab.) The same methods can also be used to unlock a query.
 
-New query pages can also be created explicitly, by using either the **New Query** button to the right of the query window, or the context menu available by right-clicking the tab area of the query window.
+To run a query on a new page, use either the **New Query** button to the right of the
+query window, or the context menu available by right-clicking the tab area of the query
+window. The new page appears when the query starts. If you cancel the dialogue, the pages
+stay as they are.
 
 Each entry in a query results page represents a symbol or text string that complies to the search criteria. The entry is composed of four sections:
 

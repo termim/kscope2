@@ -3310,17 +3310,28 @@ void TestApplication::queryPages()
 	QVERIFY(!pLock->isChecked());
 	QVERIFY(!qobject_cast<QueryPageBase*>(pTabs->widget(nLocked))->isLocked());
 
-	// New asks for a query
+	// New asks for a query. Cancel changes nothing
 	int nCount = pTabs->count();
+	bool bAsked = false;
 	onDialog<SymbolDlg>(&context, [&](SymbolDlg* pDlg) {
+		bAsked = true;
 		QCOMPARE(pDlg->m_pTypeCombo->currentText(),
 			QStringLiteral("References to"));
-		QCOMPARE(pTabs->count(), nCount + 1);
-		QCOMPARE(current(), QStringLiteral("Query"));
 		pDlg->m_pCancelButton->click();
 	});
 	box.action("query_new")->trigger();
+	QVERIFY(bAsked);
+	QCOMPARE(pTabs->count(), nCount);
+	QCOMPARE(current(), QStringLiteral("References to factorial"));
+
+	// The query gets a new page, though the current one is not locked
+	askQuery(&context, QStringLiteral("log_msg"));
+	box.action("query_new")->trigger();
+	QVERIFY(box.waitQuery());
 	QCOMPARE(pTabs->count(), nCount + 1);
+	QCOMPARE(current(), QStringLiteral("References to log_msg"));
+	QCOMPARE(box.currentView()->topLevelItemCount(), 8);
+	QVERIFY(box.findTab(QStringLiteral("References to factorial")) >= 0);
 
 	// The menu of a tab selects the tab
 	const int nTab = box.findTab(QStringLiteral("References to factorial"));
@@ -3341,7 +3352,8 @@ void TestApplication::queryPages()
 
 	// Closing: no question, then the question for a locked page
 	nCount = pTabs->count();
-	emit pTabs->tabCloseRequested(box.findTab(QStringLiteral("Query")));
+	emit pTabs->tabCloseRequested(box.findTab(
+		QStringLiteral("References to log_msg")));
 	QCOMPARE(pTabs->count(), nCount - 1);
 	pTabs->setCurrentIndex(box.findTab(
 		QStringLiteral("References to factorial")));
@@ -3355,6 +3367,17 @@ void TestApplication::queryPages()
 	box.action("query_close")->trigger();
 	QCOMPARE(pTabs->count(), nCount - 2);
 	QCOMPARE(box.findTab(QStringLiteral("References to factorial")), -1);
+
+	// A call tree has its own window and needs no page
+	nCount = pTabs->count();
+	onDialog<SymbolDlg>(&context, [](SymbolDlg* pDlg) {
+		pDlg->setType(SymbolDlg::CallTree);
+		pDlg->m_pSymbolHC->setCurrentText(QStringLiteral("run_app"));
+		pDlg->m_pOKButton->click();
+	});
+	box.action("query_new")->trigger();
+	QCOMPARE(box.callTrees().size(), 1);
+	QCOMPARE(pTabs->count(), nCount);
 }
 
 /**

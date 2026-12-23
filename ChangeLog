@@ -16,6 +16,8 @@
 * Fixed: An invalid regular expression hid all results. Now the dialogue shows the error,
   and the results stay
 * Fixed: "Refresh" and new errors of make ignored the filter
+* Fixed: "New" in the query window left an empty tab if its dialogue was cancelled, or if
+  a call graph or class hierarchy was chosen there
 
 2.0.0 (20-Dec-2026)
 
