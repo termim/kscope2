@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# check-install.sh - install a KScope build into a temporary prefix and compare the
+# check-install.sh - install a KScope build into a temporary directory and compare the
 # installed files with the packaging contract (docs/packaging.md).
 #
 # Usage:
@@ -12,7 +12,9 @@
 #   --list       only print the expected files, relative to the prefix and sorted; used
 #                by tools/ci/check-package.sh
 #
-# The configured CMAKE_INSTALL_PREFIX is never touched. Exit status: 0 if the files
+# The files go to <temporary directory>/usr with DESTDIR, which also works if the build
+# has absolute install directories below /usr, as the rpm macros of Fedora and ROSA set
+# them. The configured CMAKE_INSTALL_PREFIX is never touched. Exit status: 0 if the files
 # match, 1 if they differ (a unified diff is printed) or the install fails.
 
 set -euo pipefail
@@ -57,23 +59,34 @@ fi
 BUILD=$1
 BUILD_APP=$2
 
-PREFIX=$(mktemp -d)
-trap 'rm -rf "$PREFIX" "$PREFIX.log" "$PREFIX.expected" "$PREFIX.actual"' EXIT
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
+DEST=$TMP/root
+mkdir "$DEST"
 
-if ! cmake --install "$BUILD" --prefix "$PREFIX" > "$PREFIX.log" 2>&1; then
-	cat "$PREFIX.log"
+log "DESTDIR=$DEST cmake --install $BUILD --prefix /usr"
+if ! DESTDIR="$DEST" cmake --install "$BUILD" --prefix /usr > "$TMP/log" 2>&1; then
+	cat "$TMP/log"
 	log "cmake --install failed"
 	exit 1
 fi
 
-expected_files "$BUILD_APP" > "$PREFIX.expected"
+expected_files "$BUILD_APP" > "$TMP/expected"
 
-(cd "$PREFIX" && find . -type f -o -type l) | sed 's|^\./||' | LC_ALL=C sort \
-	> "$PREFIX.actual"
+# Links count as files
+(cd "$DEST" && find . ! -type d) | sed 's|^\./||' | LC_ALL=C sort > "$TMP/all"
+if grep -v '^usr/' "$TMP/all"; then
+	log "the files above are installed outside of the prefix"
+	exit 1
+fi
+sed 's|^usr/||' "$TMP/all" > "$TMP/actual"
+while IFS= read -r f; do
+	[ ! -L "$DEST/usr/$f" ] || log "link: $f -> $(readlink "$DEST/usr/$f")"
+done < "$TMP/actual"
 
 # Packages of the old program have paths such as bin/kscope, share/doc/kscope and
 # kscope.mo; a file with such a name would collide with them
-COLLISIONS=$(grep -E '(^|/)kscope(/|\.|$)' "$PREFIX.actual" || true)
+COLLISIONS=$(grep -E '(^|/)kscope(/|\.|$)' "$TMP/actual" || true)
 if [ -n "$COLLISIONS" ]; then
 	while IFS= read -r f; do
 		log "$f has the name of a file of the old kscope packages"
@@ -81,9 +94,9 @@ if [ -n "$COLLISIONS" ]; then
 	exit 1
 fi
 
-if ! diff -u --label expected --label installed "$PREFIX.expected" "$PREFIX.actual"; then
+if ! diff -u --label expected --label installed "$TMP/expected" "$TMP/actual"; then
 	log "installed files differ from the packaging contract"
 	exit 1
 fi
 
-log "$(wc -l < "$PREFIX.actual") files as expected"
+log "$(wc -l < "$TMP/actual") files as expected"

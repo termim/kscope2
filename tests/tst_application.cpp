@@ -2005,6 +2005,10 @@ void TestApplication::init()
  */
 void TestApplication::initTestCase()
 {
+	// If make starts the tests, the make of the tests would print "Entering directory"
+	for (const char* szVar : {"MAKELEVEL", "MAKEFLAGS", "MFLAGS"})
+		qunsetenv(szVar);
+
 	const QString sCscope = QStandardPaths::findExecutable(
 		QStringLiteral("cscope"));
 	const QString sCtags = QStandardPaths::findExecutable(
@@ -2348,7 +2352,7 @@ void TestApplication::queryDialog()
 		// Typing replaces the suggestion
 		QCOMPARE(pDlg->m_pSymbolHC->lineEdit()->selectedText(),
 			QStringLiteral("log_msg"));
-		QVERIFY(pDlg->m_pSymbolHC->hasFocus());
+		QTRY_VERIFY(pDlg->m_pSymbolHC->hasFocus());
 		QCOMPARE(pDlg->m_pSubStringCheck->text().remove('&'),
 			QStringLiteral("Search for a Sub-String"));
 		QCOMPARE(pDlg->m_pCaseCheck->text(), QStringLiteral("Case Insensitive"));
@@ -4407,8 +4411,9 @@ void TestApplication::editorShortcuts()
 
 	QWidget* pView = box.editors()->getCurrentPage()->getView()->focusProxy();
 	QVERIFY(pView != nullptr);
+	box.m_pWindow->activateWindow();
 	pView->setFocus();
-	QVERIFY(pView->hasFocus());
+	QTRY_VERIFY(pView->hasFocus());
 	QString sType;
 	onDialog<SymbolDlg>(&context, [&sType](SymbolDlg* pDlg) {
 		sType = pDlg->m_pTypeCombo->currentText();
@@ -6005,11 +6010,13 @@ void TestApplication::makeProject()
 	QCOMPARE(pDlg->getCommand(), QStringLiteral("make"));
 	QVERIFY(!pDlg->m_pStopButton->isEnabled());
 
-	// The focus starts in the directory field and Tab reaches the command
+	// The focus starts in the directory field and Tab reaches the command. No widget
+	// has the focus before the window is the active one
+	QTRY_VERIFY(pDlg->isActiveWindow());
 	QVERIFY(pDlg->m_pRootURL->isAncestorOf(pDlg->focusWidget()));
 	for (int i = 0; i < 2 && !pDlg->m_pCommandHistory->hasFocus(); i++)
 		QTest::keyClick(pDlg->focusWidget(), Qt::Key_Tab);
-	QVERIFY(pDlg->m_pCommandHistory->hasFocus());
+	QTRY_VERIFY(pDlg->m_pCommandHistory->hasFocus());
 
 	pDlg->m_pMakeButton->click();
 	QVERIFY(!pDlg->m_pMakeButton->isEnabled());
