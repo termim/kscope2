@@ -11,6 +11,12 @@
   magnifier on the tab "Output")
 * New: Ctrl+Shift+F filters the current query page. In the Make window, it filters the
   errors or finds text in the output, whichever tab is shown
+* New: A package for ROSA 13
+* New: The manual page kscope2(1)
+* Changed: The packages are built from the files in packaging/, which the distributions
+  can use, too, and no longer with CPack
+* Changed: The handbook is installed in share/kscope2/handbook. In the directory for
+  documents, the link "manual" leads there
 * Fixed: "Search In" in the filter dialogue had no effect: the filter always used the
   column that was clicked
 * Fixed: An invalid regular expression hid all results. Now the dialogue shows the error,

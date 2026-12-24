@@ -37,6 +37,7 @@ kscope2/
 │   ├── main.cpp          # Program entry
 │   └── kscope.qrc, kscopeui.rc, desktop entry, metainfo
 ├── doc/en/               # Markdown user handbook with screenshots
+├── doc/man/              # Manual page kscope2(1)
 ├── docs/                 # Developer documentation (one page per part)
 ├── tests/                # Qt Tests (tst_*.cpp) and check scripts (check-*), such
 │   │                     #   as check-names.py for the name of the program
@@ -47,7 +48,8 @@ kscope2/
 │   │                     #   desktop_i18n.py)
 │   ├── ci/               # Scripts of the CI: build, test, package, check the package
 │   └── release/          # release.py: checks the version, prints the release notes
-├── cmake/                # Packages with CPack (Packaging.cmake)
+├── packaging/            # Packaging files of the distributions: fedora/, opensuse/,
+│                         #   rosa/ (specs), debian/ (also for Ubuntu)
 ├── .github/workflows/    # CI and release on GitHub
 ├── po/                   # gettext catalogues (kscope2.pot, zh_CN, ru)
 ├── templates/            # File header templates (cpp, h) for new sources
@@ -108,7 +110,9 @@ kscope2/
 | src/app/loaderrordlg.h/.cpp        | Lists saved pages that cannot be loaded and deletes their files             |
 | src/project/imagefile.h/.cpp       | Tells whether a file is an image, is text or can be shown                   |
 | src/CMakeLists.txt                 | Module source lists, `kscope_core`, `kscope2`, install rules                |
-| cmake/Packaging.cmake              | deb and rpm packages: names, dependencies, release suffix                   |
+| packaging/*/kscope2.spec           | rpm packages for Fedora, openSUSE Leap and ROSA                             |
+| packaging/debian/                  | deb packages for Debian and Ubuntu                                          |
+| tools/ci/build.sh                  | Builds a package from `packaging/`, runs its tests and the linter           |
 | tools/ci/run-local.sh              | Runs the CI in Docker                                                       |
 | tests/CMakeLists.txt               | Registration of all tests                                                   |
 

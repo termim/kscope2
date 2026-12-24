@@ -14,6 +14,7 @@ KScope2 builds with CMake and KDE's Extra CMake Modules (ECM).
 | Python 3                                         | 3        |                                        | Tests only                              |
 | SVG plugin of Qt 6                               | as Qt    | 6.8 to 6.12                            | Running KScope2, tests                  |
 | cscope, ctags, dot, make, cc                     |          | see `tests/tooldata/fixtures/VERSIONS` | Running KScope2, tests                  |
+| groff or mandoc                                  |          |                                        | Test of the manual page only            |
 
 The [CI](packaging.md#continuous-integration) builds and tests KScope2 on these systems:
 
@@ -23,9 +24,11 @@ The [CI](packaging.md#continuous-integration) builds and tests KScope2 on these 
 | Ubuntu 26.04       | 6.10.2 | 6.24 | 4.2   | 15.2 |
 | Fedora 45          | 6.12.1 | 6.33 | 4.3   | 16.2 |
 | openSUSE Leap 16.0 | 6.9.1  | 6.16 | 3.31  | 15.3 |
+| ROSA 13            | 6.11.3 | 6.32 | 3.31  | 14.3 |
 
-`tools/ci/install-deps.sh` has the names of the required packages for each of them.
-`tools/ci/run-local.sh` builds and tests on all four with Docker.
+The files in `packaging/` name the required packages for each of them: `BuildRequires` in
+the specs, `Build-Depends` in `packaging/debian/control`. `tools/ci/run-local.sh` builds
+and tests on all five with Docker.
 
 ## Configure, build, test
 
@@ -49,8 +52,8 @@ With `-DKSCOPE_BUILD_APP=OFF` the executable can still be built with
 see the number of sources per module.
 
 `cmake --install build` installs the files listed in
-[Translations and packaging](packaging.md#installed-files). `cpack` makes a
-[package](packaging.md#packages).
+[Translations and packaging](packaging.md#installed-files). The
+[packages](packaging.md#packages) are built from the files in `packaging/`.
 
 ## How the build is organised
 
@@ -139,41 +142,42 @@ The tests are Qt Tests and scripts in `tests/`. Those that show widgets run on Q
 `offscreen` platform and need no display. They use temporary directories and leave
 `~/.config` alone.
 
-| Test             | Label       | What it checks                                                                              |
-|------------------|-------------|---------------------------------------------------------------------------------------------|
-| `tool-output`    | `tools`     | The installed cscope, ctags, dot and make give the output recorded in `tests/tooldata/`     |
-| `encoder`        | `unit`      | Quoted names in the input and output of dot                                                 |
-| `sessionfile`    | `unit`      | Names, reading, writing and deleting of saved query pages and call trees                    |
-| `frontends`      | `unit`      | Command lines and parsers of the [front-ends](front-ends.md#tests)                          |
-| `classquery`     | `unit`      | The [class data](front-ends.md#class-data): rules of names, queries, builds                 |
-| `project`        | `unit`      | [Project files](project.md#tests), also those written by KScope 1.6                         |
-| `dirscanner`     | `unit`      | The source tree scanner                                                                     |
-| `forms-format`   | `unit`      | The Designer forms are valid and their strings can be translated                            |
-| `formwidgets`    | `unit`      | `UrlRequester` and `HistoryCombo`                                                           |
-| `forms`          | `unit`      | The forms and the project, search, progress and Welcome dialogues                           |
-| `queryviews`     | `unit`      | Query views and pages, history, call trees, make errors                                     |
-| `querywidget`    | `unit`      | The query window: pages, captions, lock, closing, page menu                                 |
-| `lists`          | `unit`      | Search list, file list and tree, project files, tag list, symbol hints                      |
-| `callgraph`      | `unit`      | The graph view, its menus and the layout by dot                                             |
-| `calltree`       | `unit`      | The call tree window, saved call trees, graph preferences                                   |
-| `classtree`      | `unit`      | The class hierarchy window, saved class hierarchies                                         |
-| `editor`         | `unit`      | Editor pages and symbol completion on a real KTextEditor document                           |
-| `editortabs`     | `unit`      | Tabs, moving them, their menu, Window menu, bookmarks, closing, saving                      |
-| `theme`          | `unit`      | The colour theme of the editor and the colours made from it                                 |
-| `kscopeconfig`   | `unit`      | Settings, also those written by KScope 1.6                                                  |
-| `preferences`    | `unit`      | The preferences dialogue                                                                    |
-| `mainwindow`     | `unit`      | Menus, actions, shortcuts, window state, command line                                       |
-| `application`    | `unit`      | The whole program on the sample project, with the real tools                                |
-| `i18n`           | `unit`      | The Chinese catalogue is used by code, forms and menus; the Russian one is found            |
-| `i18n-catalog`   | `packaging` | The template is current, the catalogues compile, desktop entry and metainfo are current     |
-| `i18n-tools`     | `packaging` | Translation tools: `init`, `stats`, desktop entry and metainfo                              |
-| `desktop-file`   | `packaging` | `desktop-file-validate` accepts the desktop entry                                           |
-| `appstream`      | `packaging` | `appstreamcli` accepts the metainfo file                                                    |
-| `handbook-links` | `packaging` | Links, anchors and pictures of the handbook                                                 |
-| `readme-links`   | `packaging` | Links and screenshots of `README.md`                                                        |
-| `names`          | `packaging` | No old name of the program in the messages, the handbook, `README.md` and the desktop files |
-| `release`        | `packaging` | The release tool; the version and date are the same in all files                            |
-| `install-layout` | `packaging` | Exactly the expected files are installed                                                    |
+| Test             | Label       | What it checks                                                                                               |
+|------------------|-------------|--------------------------------------------------------------------------------------------------------------|
+| `tool-output`    | `tools`     | The installed cscope, ctags, dot and make give the output recorded in `tests/tooldata/`                      |
+| `encoder`        | `unit`      | Quoted names in the input and output of dot                                                                  |
+| `sessionfile`    | `unit`      | Names, reading, writing and deleting of saved query pages and call trees                                     |
+| `frontends`      | `unit`      | Command lines and parsers of the [front-ends](front-ends.md#tests)                                           |
+| `classquery`     | `unit`      | The [class data](front-ends.md#class-data): rules of names, queries, builds                                  |
+| `project`        | `unit`      | [Project files](project.md#tests), also those written by KScope 1.6                                          |
+| `dirscanner`     | `unit`      | The source tree scanner                                                                                      |
+| `forms-format`   | `unit`      | The Designer forms are valid and their strings can be translated                                             |
+| `formwidgets`    | `unit`      | `UrlRequester` and `HistoryCombo`                                                                            |
+| `forms`          | `unit`      | The forms and the project, search, progress and Welcome dialogues                                            |
+| `queryviews`     | `unit`      | Query views and pages, history, call trees, make errors                                                      |
+| `querywidget`    | `unit`      | The query window: pages, captions, lock, closing, page menu                                                  |
+| `lists`          | `unit`      | Search list, file list and tree, project files, tag list, symbol hints                                       |
+| `callgraph`      | `unit`      | The graph view, its menus and the layout by dot                                                              |
+| `calltree`       | `unit`      | The call tree window, saved call trees, graph preferences                                                    |
+| `classtree`      | `unit`      | The class hierarchy window, saved class hierarchies                                                          |
+| `editor`         | `unit`      | Editor pages and symbol completion on a real KTextEditor document                                            |
+| `editortabs`     | `unit`      | Tabs, moving them, their menu, Window menu, bookmarks, closing, saving                                       |
+| `theme`          | `unit`      | The colour theme of the editor and the colours made from it                                                  |
+| `kscopeconfig`   | `unit`      | Settings, also those written by KScope 1.6                                                                   |
+| `preferences`    | `unit`      | The preferences dialogue                                                                                     |
+| `mainwindow`     | `unit`      | Menus, actions, shortcuts, window state, command line                                                        |
+| `application`    | `unit`      | The whole program on the sample project, with the real tools                                                 |
+| `i18n`           | `unit`      | The Chinese catalogue is used by code, forms and menus; the Russian one is found                             |
+| `i18n-catalog`   | `packaging` | The template is current, the catalogues compile, desktop entry and metainfo are current                      |
+| `i18n-tools`     | `packaging` | Translation tools: `init`, `stats`, desktop entry and metainfo                                               |
+| `desktop-file`   | `packaging` | `desktop-file-validate` accepts the desktop entry                                                            |
+| `appstream`      | `packaging` | `appstreamcli` accepts the metainfo file                                                                     |
+| `handbook-links` | `packaging` | Links, anchors and pictures of the handbook                                                                  |
+| `readme-links`   | `packaging` | Links and screenshots of `README.md`                                                                         |
+| `names`          | `packaging` | No old name of the program in the messages, the handbook, the manual page, `README.md` and the desktop files |
+| `release`        | `packaging` | The release tool; the version is the same in all files, also in `packaging/`                                 |
+| `man-page`       | `packaging` | The manual page has no errors and the options of the program                                                 |
+| `install-layout` | `packaging` | Exactly the expected files are installed                                                                     |
 
 A test is reported as skipped when a tool that it needs is missing. Run a group with
 `ctest --test-dir build -L unit`, or one test with `-R '^editor$'`.

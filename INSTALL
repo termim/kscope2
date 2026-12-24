@@ -1,14 +1,17 @@
 Installing KScope2
 ==================
 
-Packages for Debian 13, Ubuntu 26.04, Fedora 45 and openSUSE Leap 16.0 are on the
-releases page, https://github.com/termim/kscope2/releases. Install one with the package
-manager of the distribution, which also installs the libraries that it needs:
+Packages for Debian 13, Ubuntu 26.04, Fedora 45, openSUSE Leap 16.0 and ROSA 13 are on
+the releases page, https://github.com/termim/kscope2/releases. Install one with the
+package manager of the distribution, which also installs the libraries that it needs. On
+ROSA, cscope is in the repository "contrib", which the first command adds:
 
     Debian, Ubuntu:  sudo apt install ./kscope2_*.deb
     Fedora:          sudo dnf install ./kscope2-*.rpm
     openSUSE:        sudo zypper install --recommends --allow-unsigned-rpm \
                          ./kscope2-*.rpm
+    ROSA:            sudo dnf install rosa-repos-contrib
+                     sudo dnf install ./kscope2-*.rpm
 
 To build it yourself, read on.
 

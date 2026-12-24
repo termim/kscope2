@@ -10,3 +10,4 @@ Results are easier to narrow down, and the output of make can be searched.
 - Ctrl+Shift+F filters the current query page, also from the editor.
 - The filter now uses the column that is chosen in its dialogue, and an invalid regular
   expression no longer hides all results.
+- There is a package for ROSA 13, and a manual page.

@@ -46,8 +46,8 @@ The file [ChangeLog](ChangeLog) has the full list.
 ## Packages
 
 The [releases page](https://github.com/termim/kscope2/releases) has packages for Debian
-13, Ubuntu 26.04, Fedora 45 and openSUSE Leap 16.0. Each is meant for the version of the
-distribution in its name.
+13, Ubuntu 26.04, Fedora 45, openSUSE Leap 16.0 and ROSA 13. Each is meant for the version
+of the distribution in its name. [INSTALL](INSTALL) has the commands.
 
 ## Build and install
 
