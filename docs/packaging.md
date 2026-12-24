@@ -163,9 +163,12 @@ the same files, but its checksum can differ from the one in `SHA256SUMS`.
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on GitHub for every push to a branch and every pull
-request. For each of the five systems, one job builds the package and runs its tests in
-the image of the distribution. A second job installs the package with its dependencies in
-a fresh image, checks it and removes it again. The steps are scripts in `tools/ci/`:
+request. Each of the five systems has one job. It checks out the sources on the runner of
+GitHub and mounts them into a container with the image of the distribution, which builds
+the package and runs its tests. A second, fresh container then installs the package with
+its dependencies, checks it and removes it again, without waiting for the other systems.
+If the image cannot be downloaded, the job tries again, up to five times. The steps are
+scripts in `tools/ci/`:
 
 | Script             | What it does                                                                              |
 |--------------------|-------------------------------------------------------------------------------------------|
