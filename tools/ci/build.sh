@@ -1,7 +1,9 @@
 #!/bin/bash
 #
-# build.sh - build and test KScope and make its package, with the packages of
-# install-deps.sh. Works on a copy of the source tree, so that the tree is not changed.
+# build.sh - build the package of KScope from the files in packaging/, with all tests, as
+# a distribution does: from a source archive and with the packages of install-deps.sh.
+# Works on a copy of the source tree, so that the tree is not changed; changes that are
+# not committed are included.
 #
 # Usage:
 #   tools/ci/build.sh <output-dir>
@@ -12,7 +14,8 @@
 # tests need files that they may not read or write.
 # KSCOPE_CI_JOBS limits the number of compilers that run at the same time.
 #
-# Exit status: 0 if the package is made and every test ran and passed, 1 otherwise.
+# Exit status: 0 if the package is made, every test ran and passed, and the linter of the
+# system reports no error; 1 otherwise.
 
 set -euo pipefail
 
@@ -26,6 +29,8 @@ ROOT=$(cd "$(dirname "$SELF")/../.." && pwd)
 KNOWN_SKIPS=()
 
 JOBS=${KSCOPE_CI_JOBS:-$(nproc)}
+VERSION=$(sed -n 's/^project(kscope2 VERSION \([0-9.]*\).*/\1/p' "$ROOT/CMakeLists.txt")
+[ -n "$VERSION" ] || die "no version in CMakeLists.txt"
 
 # Runs one step and logs its duration.
 # $1: name; the rest: the command
@@ -43,50 +48,163 @@ step() {
 	log "$name: done in $((SECONDS - start)) s"
 }
 
-# A skipped test counts as passed for CTest, so look for them in the results.
+# Runs a command and keeps its output in $OUTPUT.
+keep_output() {
+	"$@" 2>&1 | tee "$OUTPUT"
+}
+
+# Changes the first line of a file that matches, so that our own packages are older than
+# those of the distribution with the same version (docs/packaging.md). The files may have
+# any release number; debian/changelog can have older entries for the same version.
+# $1: file, $2: extended regular expression for the line, $3: sed command for it
+set_release() {
+	local line
+	line=$(grep -nE -m 1 "$2" "$1" | cut -d : -f 1) || die "$1: no line matches \"$2\""
+	sed -i -E "$line$3" "$1"
+	log "release: $(grep -nE -m 1 '^Release:|^kscope2 \(' "$1")"
+}
+
+# --- The packages ------------------------------------------------------------------------
+# Each sets PACKAGES to all the files that were made. $1: working directory
+
+build_rpm() {
+	local top=$1/rpm spec=$1/rpm/SPECS/kscope2.spec
+	mkdir -p "$top/SPECS" "$top/SOURCES"
+	cp "$ARCHIVE" "$top/SOURCES/"
+	cp "$ROOT/packaging/$PACKAGING"/* "$top/SOURCES/"
+	mv "$top/SOURCES/kscope2.spec" "$spec"
+	case "$OS_ID" in
+	fedora)
+		set_release "$spec" '^Release:[[:space:]]+[0-9]+%\{\?dist\}$' 's/[0-9]+%/0%/'
+		;;
+	opensuse-leap)
+		set_release "$spec" '^Release:[[:space:]]+0$' "s/0\$/bp${OS_VERSION//./}.0/"
+		;;
+	rosa)
+		set_release "$spec" '^Release:[[:space:]]+[0-9]+$' 's/[0-9]+$/0/'
+		;;
+	esac
+	# --noclean: newer versions of rpm would delete the build directory with the results
+	# of the tests
+	step package keep_output rpmbuild -bb --noclean --define "_topdir $top" \
+		--define "_smp_build_ncpus $JOBS" "$spec"
+	mapfile -t PACKAGES < <(find "$top/RPMS" -name '*.rpm' | sort)
+}
+
+build_deb() {
+	local suffix=$OS_ID$OS_VERSION
+	[ "$OS_ID" != debian ] || suffix=deb$OS_VERSION
+	tar -C "$1" -xf "$ARCHIVE"
+	cp -a "$1/kscope2-$VERSION/packaging/debian" "$1/kscope2-$VERSION/debian"
+	cd "$1/kscope2-$VERSION"
+	set_release debian/changelog "^kscope2 \\(${VERSION//./\\.}-[0-9]+\\) " \
+		"s/-([0-9]+)\\)/-\\1~$suffix)/"
+	step package keep_output env "DEB_BUILD_OPTIONS=parallel=$JOBS" \
+		dpkg-buildpackage -b -us -uc
+	cd "$1"
+	mapfile -t PACKAGES < <(find "$1" -maxdepth 1 -name '*.*deb' | sort)
+}
+
+# --- Checks of the result ----------------------------------------------------------------
+# A skipped test counts as passed for CTest, so look for them in the results. A test that
+# is no Qt Test tells it by its exit status, which only the output of CTest shows.
 check_skips() {
-	local log_file=build/Testing/Temporary/LastTest.log known found
-	[ -s "$log_file" ] || die "no results in $log_file"
-	found=$(grep -aE '^SKIP +:' "$log_file" || true)
+	local known found
+	[ -s "$TEST_LOG" ] || die "no results of the tests"
+	grep -aE '^100% tests passed' "$OUTPUT" || die "no summary of the tests in $OUTPUT"
+	found=$(
+		grep -aE '^SKIP +:' "$TEST_LOG" || true
+		grep -aE '\*\*\*(Skipped|Not Run)' "$OUTPUT" || true
+	)
 	for known in "${KNOWN_SKIPS[@]}"; do
 		found=$(grep -vE "$known" <<< "$found" || true)
 	done
-	# Tests that are no Qt Tests tell it by their exit status
-	found+=$(grep -aE '(Skipped|Not Run)' ctest.out || true)
 	if [ -n "$found" ]; then
 		echo "$found"
 		return 1
 	fi
 }
 
-# One test at a time: some depend on the time that a step takes.
-run_tests() {
-	ctest --test-dir build -LE tools --output-on-failure --timeout 300 2>&1 | tee ctest.out
+# Sets PACKAGE to the only package that is not one with debugging information.
+choose_package() {
+	local file
+	local -a chosen=()
+	for file in "${PACKAGES[@]}"; do
+		case "$(basename "$file")" in
+		*-debuginfo-* | *-debugsource-* | *-dbgsym_* | *.ddeb)
+			log "made, not used: $(basename "$file")"
+			;;
+		*)
+			log "made: $(basename "$file")"
+			chosen+=("$file")
+			;;
+		esac
+	done
+	[ "${#chosen[@]}" -eq 1 ] || die "expected one package, got ${#chosen[@]}"
+	PACKAGE=${chosen[0]}
 }
 
-make_package() {
-	(cd build && cpack)
+# Runs rpmlint or lintian on the package. Counts the errors, as rpmlint can end with
+# status 0 in spite of them.
+run_linter() {
+	local status=0 errors accepted='^$'
+	local -a linter
+	case "$PKG" in
+	apt)
+		linter=(lintian)
+		;;
+	zypper)
+		linter=(rpmlint -r "$ROOT/packaging/opensuse/kscope2-rpmlintrc")
+		# The changelog is in kscope2.changes, which only the Open Build Service adds to
+		# the package. A filter in kscope2-rpmlintrc would have no use there.
+		accepted=': E: no-changelogname-tag$'
+		;;
+	dnf)
+		linter=(rpmlint)
+		;;
+	esac
+	log "${linter[*]} $(basename "$PACKAGE")"
+	"${linter[@]}" "$PACKAGE" > "$LINT" 2>&1 || status=$?
+	cat "$LINT"
+	errors=$(grep -E '(^|: )E: ' "$LINT" | grep -vE "$accepted" || true)
+	log "linter: status $status, $(grep -cE '(^|: )W: ' "$LINT" || true) warnings," \
+		"$(grep -c . <<< "$errors" || true) errors that are not accepted"
+	[ "$status" -eq 0 ] && [ -z "$errors" ]
 }
 
-# The part for the normal user. $1: directory with the copy "src" of the sources
+# --- The part for the normal user ----------------------------------------------------------
+# $1: working directory, with the copy of the sources in kscope2-<version>
+save_logs() {
+	mkdir -p "$1/out/logs"
+	find "$1" -path "$1/out" -prune -o \( -name LastTest.log -o -name CMakeCache.txt \) \
+		-exec cp -f {} "$1/out/logs/" \;
+	cp -f "$OUTPUT" "$LINT" "$1/out/logs/" 2> /dev/null || true
+}
+
 build_in() {
-	cd "$1/src"
+	cd "$1"
 	umask 022
 	export LANG=en_US.UTF-8
 	unset LC_ALL LANGUAGE
-	mkdir -p "$1/out/logs"
-	trap 'cp -f build/CMakeCache.txt build/Testing/Temporary/LastTest.log "'"$1"'/out/logs/" \
-		2> /dev/null || true' EXIT
-	step configure cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
-		-DCMAKE_INSTALL_PREFIX=/usr
-	step build cmake --build build --parallel "$JOBS"
-	step tests run_tests
+	detect_system
+	OUTPUT=$1/package.out
+	LINT=$1/lint.out
+	ARCHIVE=$1/kscope2-$VERSION.tar.gz
+	PACKAGES=()
+	trap "save_logs '$1'" EXIT
+	step "source archive" tar -C "$1" -czf "$ARCHIVE" "kscope2-$VERSION"
+	mkdir "$1/work"
+	if [ "$PKG" = apt ]; then
+		build_deb "$1/work"
+	else
+		build_rpm "$1/work"
+	fi
+	TEST_LOG=$(find "$1/work" -name LastTest.log)
 	step "check for skipped tests" check_skips
-	step package make_package
-	cp build/kscope2[-_]*.deb build/kscope2[-_]*.rpm "$1/out/" 2> /dev/null || true
-	[ "$(find "$1/out" -maxdepth 1 -type f | wc -l)" -eq 1 ] || die "expected one package"
+	choose_package
+	step linter run_linter
+	cp "$PACKAGE" "$1/out/"
 	trap - EXIT
-	rm -r "$1/out/logs"
 }
 
 if [ "${1:-}" = "--in" ]; then
@@ -97,15 +215,15 @@ fi
 [ $# -eq 1 ] || die "usage: build.sh <output-dir>"
 mkdir -p "$1"
 OUT=$(readlink -f "$1")
-detect_system
 
 WORK=$(mktemp -d /var/tmp/kscope-build.XXXXXX)
 trap 'rm -rf "$WORK"' EXIT
-mkdir "$WORK/src" "$WORK/home" "$WORK/out"
+SOURCES=$WORK/kscope2-$VERSION
+mkdir "$SOURCES" "$WORK/home" "$WORK/out"
 # Without hidden files at the top, such as .git, and without builds
 tar -C "$ROOT" --exclude='./.*' --exclude=./build --exclude='./build-*' -cf - . |
-	tar -C "$WORK/src" -xf - --no-same-owner
-log "sources copied to $WORK/src"
+	tar -C "$SOURCES" -xf - --no-same-owner
+log "sources of version $VERSION copied to $SOURCES"
 
 status=0
 if [ "$(id -u)" -eq 0 ]; then
@@ -113,9 +231,9 @@ if [ "$(id -u)" -eq 0 ]; then
 	chown -R builder "$WORK"
 	log "continuing as the user builder"
 	runuser -u builder -- env HOME="$WORK/home" USER=builder LOGNAME=builder \
-		bash "$WORK/src/tools/ci/build.sh" --in "$WORK" || status=$?
+		bash "$SOURCES/tools/ci/build.sh" --in "$WORK" || status=$?
 else
-	HOME="$WORK/home" bash "$WORK/src/tools/ci/build.sh" --in "$WORK" || status=$?
+	HOME="$WORK/home" bash "$SOURCES/tools/ci/build.sh" --in "$WORK" || status=$?
 fi
 
 # The owner of the output directory also gets the files

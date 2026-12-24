@@ -10,6 +10,11 @@
 #        section of ChangeLog, NEWS and the newest <release> of the metainfo file. With a
 #        tag, v<n>.<n>.<n>, the version must also be that of the tag, and every file must
 #        have a date. Without a tag, a date may still be open, as in "2.1.0 (?)".
+#        Of the files in packaging/, it compares only the versions, as their dates are
+#        those of the packages: the "Version:" of the three specs, the first entry of the
+#        %changelog for Fedora, the line "- Update to version <version>" in the first entry
+#        of kscope2.changes, and the first line of debian/changelog, where UNRELEASED
+#        stands for an open date.
 # notes  prints the section of ChangeLog for this version as Markdown, with one line for
 #        each entry, as GitHub shows every line break.
 #
@@ -31,6 +36,11 @@ CMAKE = "CMakeLists.txt"
 CHANGELOG = "ChangeLog"
 NEWS = "NEWS"
 METAINFO = "src/io.github.termim.kscope2.metainfo.xml"
+FEDORA_SPEC = "packaging/fedora/kscope2.spec"
+OPENSUSE_SPEC = "packaging/opensuse/kscope2.spec"
+OPENSUSE_CHANGES = "packaging/opensuse/kscope2.changes"
+ROSA_SPEC = "packaging/rosa/kscope2.spec"
+DEBIAN_CHANGELOG = "packaging/debian/changelog"
 
 TAG = re.compile(r"v([0-9]+\.[0-9]+\.[0-9]+)")
 PROJECT = re.compile(r"^project\(kscope2 VERSION ([0-9.]+)", re.MULTILINE)
@@ -40,6 +50,11 @@ DATE = re.compile(r"([0-9]{1,2})-([A-Z][a-z]{2})-([0-9]{4})")
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov",
           "Dec")
 OPEN = "?"
+SPEC_VERSION = re.compile(r"^Version:[ \t]*([0-9.]+)[ \t]*$", re.MULTILINE)
+SPEC_CHANGE = re.compile(r"^%changelog\n+\* .* ([0-9.]+)-[^\s-]+$", re.MULTILINE)
+CHANGES_RULE = re.compile(r"^-{20,}\n", re.MULTILINE)
+CHANGES_VERSION = re.compile(r"^- Update to version ([0-9.]+)$", re.MULTILINE)
+DEBIAN_ENTRY = re.compile(r"kscope2 \(([0-9.]+)-[0-9]+\) (\S+); ")
 
 
 class ReleaseError(Exception):
@@ -115,6 +130,57 @@ def metainfo_version(root):
     return newest.get("version"), newest.get("date", OPEN)
 
 
+def spec_version(root, name):
+    """Return the "Version:" of a spec and no date text."""
+    match = SPEC_VERSION.search(read(root, name))
+    if not match:
+        raise ReleaseError('%s: no "Version: <version>"' % name)
+    return match.group(1), None
+
+
+def spec_change_version(root):
+    """Return the version of the first entry in the %changelog for Fedora."""
+    match = SPEC_CHANGE.search(read(root, FEDORA_SPEC))
+    if not match:
+        raise ReleaseError('%s: the %%changelog does not start with '
+                           '"* <date> <packager> - <version>-<release>"' % FEDORA_SPEC)
+    return match.group(1), None
+
+
+def changes_version(root):
+    """Return the version of the first entry in kscope2.changes."""
+    entries = CHANGES_RULE.split(read(root, OPENSUSE_CHANGES))
+    match = CHANGES_VERSION.search(entries[1]) if len(entries) > 1 else None
+    if not match:
+        raise ReleaseError('%s: no "- Update to version <version>" in the first entry'
+                           % OPENSUSE_CHANGES)
+    return match.group(1), None
+
+
+def debian_version(root):
+    """Return the version of debian/changelog; the date is open while UNRELEASED."""
+    match = DEBIAN_ENTRY.match(read(root, DEBIAN_CHANGELOG))
+    if not match:
+        raise ReleaseError('%s: the first line is not "kscope2 (<version>-<revision>) '
+                           '<distribution>; ..."' % DEBIAN_CHANGELOG)
+    return match.group(1), OPEN if match.group(2) == "UNRELEASED" else None
+
+
+# The files that name the version, and how it is read from them
+SOURCES = (
+    (CMAKE, cmake_version),
+    (CHANGELOG, changelog_version),
+    (NEWS, news_version),
+    (METAINFO, metainfo_version),
+    (FEDORA_SPEC, lambda root: spec_version(root, FEDORA_SPEC)),
+    (FEDORA_SPEC + " %changelog", spec_change_version),
+    (OPENSUSE_SPEC, lambda root: spec_version(root, OPENSUSE_SPEC)),
+    (OPENSUSE_CHANGES, changes_version),
+    (ROSA_SPEC, lambda root: spec_version(root, ROSA_SPEC)),
+    (DEBIAN_CHANGELOG, debian_version),
+)
+
+
 def check(root, tag):
     """Compare all files, with a tag if it is not None; return the list of problems."""
     problems, versions, dates = [], {}, {}
@@ -126,8 +192,7 @@ def check(root, tag):
         else:
             problems.append('tag "%s" is not v<n>.<n>.<n>' % tag)
 
-    for name, function in ((CMAKE, cmake_version), (CHANGELOG, changelog_version),
-                           (NEWS, news_version), (METAINFO, metainfo_version)):
+    for name, function in SOURCES:
         try:
             versions[name], text = function(root)
         except ReleaseError as error:

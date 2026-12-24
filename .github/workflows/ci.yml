@@ -36,6 +36,7 @@ jobs:
           - {name: ubuntu-26.04, image: "ubuntu:26.04"}
           - {name: fedora-45, image: "fedora:45"}
           - {name: opensuse-leap-16.0, image: "opensuse/leap:16.0"}
+          - {name: rosa-13, image: "rosalab/rosa13"}
     steps:
       - &install-git
         name: Install git
@@ -44,6 +45,10 @@ jobs:
           if command -v apt-get; then
             apt-get update
             apt-get install -y --no-install-recommends ca-certificates git
+          elif grep -qx ID=rosa /etc/os-release; then
+            # The signed repositories, as in tools/ci/common.sh
+            dnf -y --setopt=reposdir=/etc/yum.repos.d "--disablerepo=rosa13_main_*" \
+              "--disablerepo=*-i686-*" install git gzip tar
           elif command -v dnf; then
             dnf -y --setopt=fedora-cisco-openh264.enabled=0 install git-core gzip tar
           else

@@ -22,7 +22,13 @@ import unittest
 
 SOURCE = None
 METAINFO = os.path.join("src", "io.github.termim.kscope2.metainfo.xml")
-FILES = ("CMakeLists.txt", "ChangeLog", "NEWS", METAINFO)
+FEDORA_SPEC = os.path.join("packaging", "fedora", "kscope2.spec")
+OPENSUSE_SPEC = os.path.join("packaging", "opensuse", "kscope2.spec")
+OPENSUSE_CHANGES = os.path.join("packaging", "opensuse", "kscope2.changes")
+ROSA_SPEC = os.path.join("packaging", "rosa", "kscope2.spec")
+DEBIAN_CHANGELOG = os.path.join("packaging", "debian", "changelog")
+FILES = ("CMakeLists.txt", "ChangeLog", "NEWS", METAINFO, FEDORA_SPEC, OPENSUSE_SPEC,
+         OPENSUSE_CHANGES, ROSA_SPEC, DEBIAN_CHANGELOG)
 
 
 def release(*args, root=None):
@@ -54,11 +60,14 @@ class SourceTreeTest(unittest.TestCase):
 class ChangedTreeTest(unittest.TestCase):
     """Copies of the files, set to version 3.1.4 of 5 March 2027."""
 
+    # The line above each entry of kscope2.changes
+    RULE = "-" * 67 + "\n"
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = self.tmp.name
-        os.mkdir(os.path.join(self.root, "src"))
         for name in FILES:
+            os.makedirs(os.path.dirname(os.path.join(self.root, name)), exist_ok=True)
             shutil.copy(os.path.join(SOURCE, name), os.path.join(self.root, name))
         self.change("CMakeLists.txt", r"^project\(kscope2 VERSION [0-9.]+",
                     "project(kscope2 VERSION 3.1.4")
@@ -68,6 +77,14 @@ class ChangedTreeTest(unittest.TestCase):
         self.change("NEWS", r"\A.*\n", "KScope2 3.1.4 (5-Mar-2027)\n")
         self.change(METAINFO, r"<releases>",
                     '<releases><release version="3.1.4" date="2027-03-05"/>')
+        for name in (FEDORA_SPEC, OPENSUSE_SPEC, ROSA_SPEC):
+            self.change(name, r"^Version:.*$", "Version:\t3.1.4")
+        self.change(FEDORA_SPEC, r"^%changelog$",
+                    "%changelog\n* Fri Mar 05 2027 A-B C <a-b@example.org> - 3.1.4-1\n- New\n")
+        self.change(OPENSUSE_CHANGES, r"\A", self.RULE + "Fri Mar  5 10:00:00 UTC 2027 - A\n"
+                    "\n- Update to version 3.1.4\n  * New\n\n")
+        self.change(DEBIAN_CHANGELOG, r"\A", "kscope2 (3.1.4-1) unstable; urgency=medium\n"
+                    "\n  * New.\n\n -- A <a@example.org>  Fri, 05 Mar 2027 10:00:00 +0000\n\n")
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -108,16 +125,59 @@ class ChangedTreeTest(unittest.TestCase):
 
     def test_each_file_is_compared(self):
         changes = {"CMakeLists.txt": r"VERSION 3\.1\.4", "ChangeLog": r"\A3\.1\.4",
-                   "NEWS": r"\AKScope2 3\.1\.4", METAINFO: r'version="3\.1\.4"'}
+                   "NEWS": r"\AKScope2 3\.1\.4", METAINFO: r'version="3\.1\.4"',
+                   OPENSUSE_SPEC: r"^Version:\t3\.1\.4", ROSA_SPEC: r"^Version:\t3\.1\.4",
+                   OPENSUSE_CHANGES: r"^- Update to version 3\.1\.4",
+                   DEBIAN_CHANGELOG: r"\Akscope2 \(3\.1\.4"}
         for name, pattern in changes.items():
             with self.subTest(name=name):
-                self.change(name, pattern, pattern.replace("\\A", "").replace("\\", "")
-                            .replace("3.1.4", "3.1.5"))
+                text = re.sub(r"\\A|\^|\\(?!t)", "", pattern).replace("\\t", "\t")
+                self.change(name, pattern, text.replace("3.1.4", "3.1.5"))
                 self.check_fails([], "different versions", "3.1.5 in " + name.replace(
                     os.sep, "/"))
-                self.change(name, pattern.replace("4", "5"), pattern.replace("\\A", "")
-                            .replace("\\", ""))
+                self.change(name, pattern.replace("4", "5"), text)
                 self.check_passes()
+
+    def test_both_versions_of_the_fedora_spec(self):
+        self.change(FEDORA_SPEC, r"^Version:.*$", "Version: 3.1.5")
+        self.check_fails([], "3.1.5 in packaging/fedora/kscope2.spec",
+                         "3.1.4 in packaging/fedora/kscope2.spec %changelog")
+        self.change(FEDORA_SPEC, r"^Version:.*$", "Version: 3.1.4")
+        self.change(FEDORA_SPEC, r"3\.1\.4-1$", "3.1.5-1")
+        self.check_fails([], "3.1.4 in packaging/fedora/kscope2.spec",
+                         "3.1.5 in packaging/fedora/kscope2.spec %changelog")
+
+    def test_later_release_of_a_package(self):
+        self.change(FEDORA_SPEC, r"3\.1\.4-1$", "3.1.4-2")
+        self.change(DEBIAN_CHANGELOG, r"\Akscope2 \(3\.1\.4-1\)", "kscope2 (3.1.4-2)")
+        self.check_passes("v3.1.4")
+
+    def test_debian_revision_of_a_distribution(self):
+        # tools/ci/build.sh adds the suffix in its own copy, and accepts only a number
+        for revision in ("2~deb13", "1.1", "1ubuntu1"):
+            with self.subTest(revision=revision):
+                self.change(DEBIAN_CHANGELOG, r"\Akscope2 \(3\.1\.4-[^)]+\)",
+                            "kscope2 (3.1.4-%s)" % revision)
+                self.check_fails([], "packaging/debian/changelog: the first line is not")
+
+    def test_malformed_packaging_files(self):
+        self.change(ROSA_SPEC, r"^Version:.*$", "Version: %{version}")
+        self.change(FEDORA_SPEC, r"3\.1\.4-1$", "3.1.4")
+        self.change(OPENSUSE_CHANGES, r"^- Update to version 3\.1\.4$", "- Update")
+        self.change(DEBIAN_CHANGELOG, r"\A.*$", "kscope2 (3.1.4) unstable; urgency=medium")
+        self.check_fails(["v3.1.4"], 'packaging/rosa/kscope2.spec: no "Version:',
+                         "packaging/fedora/kscope2.spec: the %changelog does not start",
+                         "packaging/opensuse/kscope2.changes: no",
+                         "packaging/debian/changelog: the first line is not")
+
+    def test_missing_packaging_file(self):
+        os.remove(os.path.join(self.root, OPENSUSE_CHANGES))
+        self.check_fails([], "packaging/opensuse/kscope2.changes: ")
+
+    def test_unreleased_debian_package(self):
+        self.change(DEBIAN_CHANGELOG, r"\) unstable; ", ") UNRELEASED; ")
+        self.check_passes()
+        self.check_fails(["v3.1.4"], "packaging/debian/changelog: the date is still open")
 
     def test_open_date(self):
         self.change("ChangeLog", r"\A.*$", "3.1.4 (?)")
@@ -146,8 +206,12 @@ class ChangedTreeTest(unittest.TestCase):
     def test_all_problems_at_once(self):
         self.change("ChangeLog", r"\A.*$", "3.1.5 (?)")
         self.change("NEWS", r"\A.*$", "KScope2 3.1.4 (6-Mar-2027)")
+        self.change(ROSA_SPEC, r"^Version:.*$", "Version: 3.1.6")
+        self.change(DEBIAN_CHANGELOG, r"\) unstable; ", ") UNRELEASED; ")
         self.check_fails(["v3.1"], "is not v<n>.<n>.<n>", "ChangeLog: the date is still open",
-                         "different versions", "different dates")
+                         "packaging/debian/changelog: the date is still open",
+                         "different versions", "3.1.6 in packaging/rosa/kscope2.spec",
+                         "different dates")
 
     def test_notes(self):
         result = release("notes", "3.1.4", root=self.root)

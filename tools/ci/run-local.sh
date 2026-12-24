@@ -20,7 +20,8 @@ ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 . "$ROOT/tools/ci/common.sh"
 
 IMAGES=("$@")
-[ $# -gt 0 ] || IMAGES=(debian:13 ubuntu:26.04 fedora:45 opensuse/leap:16.0)
+[ $# -gt 0 ] || IMAGES=(debian:13 ubuntu:26.04 fedora:45 opensuse/leap:16.0
+	rosalab/rosa13)
 read -ra DOCKER_ARGS <<< "${KSCOPE_CI_DOCKER_ARGS:-}"
 command -v docker > /dev/null || die "docker is not installed"
 

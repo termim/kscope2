@@ -61,7 +61,3 @@ include(CTest)
 if(BUILD_TESTING)
     add_subdirectory(tests)
 endif()
-
-# --- Packages --------------------------------------------------------------------
-# deb or rpm, depending on the system; run "cpack" in the build directory.
-include(cmake/Packaging.cmake)

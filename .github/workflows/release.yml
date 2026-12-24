@@ -48,10 +48,15 @@ jobs:
           debs=(dist/*.deb)
           rpms=(dist/*.rpm)
           ls -l dist
-          if [ ${#debs[@]} -ne 2 ] || [ ${#rpms[@]} -ne 2 ]; then
-            echo "expected 2 deb and 2 rpm files, got ${#debs[@]} and ${#rpms[@]}" >&2
+          if [ ${#debs[@]} -ne 2 ] || [ ${#rpms[@]} -ne 3 ]; then
+            echo "expected 2 deb and 3 rpm files, got ${#debs[@]} and ${#rpms[@]}" >&2
             exit 1
           fi
+          # GitHub can rename files with special characters, and the names in SHA256SUMS
+          # would then be wrong. The version inside the package keeps its "~".
+          for deb in "${debs[@]}"; do
+            mv -v "$deb" "${deb//\~/.}"
+          done
           git archive --format=tar.gz --prefix="kscope2-$version/" \
             --output="dist/kscope2-$version.tar.gz" HEAD
           tools/release/release.py notes "$version" > notes.md

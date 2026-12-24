@@ -15,7 +15,8 @@ die() {
 	exit 1
 }
 
-# Sets OS_ID, OS_VERSION and PKG (apt, dnf or zypper); stops on an unknown system.
+# Sets OS_ID, OS_VERSION, PKG (apt, dnf or zypper) and PACKAGING, the directory in
+# packaging/ for this system; stops on an unknown system.
 detect_system() {
 	[ -r /etc/os-release ] || die "no /etc/os-release: unknown system"
 	OS_ID=$(. /etc/os-release && echo "${ID:-}")
@@ -23,20 +24,23 @@ detect_system() {
 	case "$OS_ID" in
 	debian | ubuntu)
 		PKG=apt
+		PACKAGING=debian
 		export DEBIAN_FRONTEND=noninteractive
 		;;
-	fedora)
+	fedora | rosa)
 		PKG=dnf
+		PACKAGING=$OS_ID
 		;;
 	opensuse-leap)
 		PKG=zypper
+		PACKAGING=opensuse
 		;;
 	*)
 		die "unknown system: ID=$OS_ID VERSION_ID=$OS_VERSION (known: debian, ubuntu," \
-			"fedora, opensuse-leap)"
+			"fedora, opensuse-leap, rosa)"
 		;;
 	esac
-	log "system $OS_ID $OS_VERSION, packages with $PKG"
+	log "system $OS_ID $OS_VERSION, packages with $PKG, files in packaging/$PACKAGING"
 }
 
 # Runs a command that only downloads: at most three attempts, each with a time limit.
@@ -54,13 +58,23 @@ download() {
 
 # Reads the package lists. The openh264 repositories are switched off: KScope does not
 # need them, and their servers are often slow or not reachable.
+# On ROSA, cscope is in the repository "contrib". The image has only the package files of
+# "main" enabled, in dnf.conf and without a check of the signatures; the signed
+# repositories in /etc/yum.repos.d replace them.
 update_package_lists() {
 	case "$PKG" in
 	apt)
 		download apt-get update -o Acquire::http::Timeout=30 -o APT::Update::Error-Mode=any
 		;;
 	dnf)
-		DNF=(dnf -y --setopt=timeout=30 --setopt=fedora-cisco-openh264.enabled=0)
+		DNF=(dnf -y --setopt=timeout=30)
+		if [ "$OS_ID" = rosa ]; then
+			DNF+=(--setopt=reposdir=/etc/yum.repos.d "--disablerepo=rosa13_main_*"
+				"--disablerepo=*-i686-*")
+			install_packages required rosa-repos-contrib
+		else
+			DNF+=(--setopt=fedora-cisco-openh264.enabled=0)
+		fi
 		download "${DNF[@]}" makecache
 		;;
 	zypper)
