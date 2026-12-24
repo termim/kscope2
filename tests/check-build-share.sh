@@ -19,5 +19,5 @@ if [ $# -ne 1 ]; then
 	exit 1
 fi
 
-cmp "$1/doc/kscope2/handbook/index.md" "$ROOT/doc/en/index.md"
+cmp "$1/kscope2/handbook/index.md" "$ROOT/doc/en/index.md"
 echo "[build-share] the handbook is in place"

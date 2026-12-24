@@ -1,0 +1,81 @@
+.\" Manual page of KScope2
+.\"
+.\" Copyright (c) 2026, Mikhail Terekhov (termim@gmail.com)
+.\" Under the 2-clause BSD licence, as the program (see the file LICENSE).
+.\"
+.\" The options are those of "kscope2 --help"; tests/check-man.sh compares them.
+.TH KSCOPE2 1 "December 2026" "KScope2" "User Commands"
+.SH NAME
+kscope2 \- source\-editing environment for large C projects
+.SH SYNOPSIS
+.B kscope2
+.RI [ options ]
+.RI [ path ...]
+.SH DESCRIPTION
+.B KScope2
+is a source\-browsing and editing environment for C and C\-style languages.
+It combines the KDE text editor component (Kate) with Cscope, Ctags and Graphviz.
+It shows references, definitions, callers and called functions, draws call graphs, and
+runs make with links to the errors.
+.PP
+Each
+.I path
+can be:
+.TP
+A project
+The directory of a project, or its file
+.IR cscope.proj .
+.TP
+A database of Cscope
+A file such as
+.IR cscope.out ,
+which is opened in a temporary project.
+.TP
+A source file
+Any other file is opened in the editor.
+.PP
+Arguments after a project or a database are ignored, and so are paths that do not exist.
+Without a path,
+.B kscope2
+opens the last project if this is set in the preferences.
+.PP
+The handbook is in the program, under Help > KScope2 Handbook.
+.SH OPTIONS
+.TP
+.BR \-h ", " \-\-help
+Print the options and exit.
+.TP
+.B \-\-help\-all
+Print the options, including those of Qt, and exit.
+.TP
+.BR \-v ", " \-\-version
+Print the version and exit.
+.TP
+.B \-\-author
+Print the authors and exit.
+.TP
+.B \-\-license
+Print the licence and exit.
+.TP
+.BI \-\-desktopfile " file name"
+The base file name of the desktop entry for this program.
+.SH FILES
+.TP
+.I ~/.config/kscope2rc
+The settings.
+.TP
+.I cscope.proj
+The settings of a project, in its project directory.
+This is often the directory
+.I .cscope
+in the source tree.
+The list of source files and the database of Cscope are in the same directory.
+.SH BUGS
+Report bugs at
+.UR https://github.com/termim/kscope2/issues
+.UE .
+.SH SEE ALSO
+.BR cscope (1),
+.BR ctags (1),
+.BR dot (1),
+.BR make (1)

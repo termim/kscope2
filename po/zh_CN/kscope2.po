@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kscope2 2.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/termim/kscope2/issues\n"
-"POT-Creation-Date: 2026-12-23 13:31-0500\n"
+"POT-Creation-Date: 2026-12-23 17:28-0500\n"
 "PO-Revision-Date: 2026-12-18 21:10-0500\n"
 "Last-Translator: Roy Qu <royqh1979@gmail.com>\n"
 "Language-Team: Simplified Chinese\n"
@@ -1715,7 +1715,7 @@ msgid ""
 "Editor with symbol lists, bookmarks, position history and auto-completion"
 msgstr "带有符号列表、书签、定位历史和自动补全的编辑器"
 
-#: src/app/handbookdlg.cpp:73 src/app/kscope.cpp:1779
+#: src/app/handbookdlg.cpp:73 src/app/kscope.cpp:1792
 #, kde-format
 msgid "KScope2 Handbook"
 msgstr "KScope2 手册"
@@ -1740,26 +1740,26 @@ msgstr "目录"
 msgid "Query Window"
 msgstr "查询窗口"
 
-#: src/app/kscope.cpp:441 src/app/kscope.cpp:2571
+#: src/app/kscope.cpp:440 src/app/kscope.cpp:2584
 #, kde-format
 msgid " Line: N/A Col: N/A "
 msgstr "行: N/A 列: N/A "
 
-#: src/app/kscope.cpp:538 src/app/kscope.cpp:578 src/app/kscope.cpp:624
-#: src/app/kscope.cpp:661 src/app/kscope.cpp:950 src/app/kscope.cpp:1170
-#: src/app/kscope.cpp:1273 src/app/kscope.cpp:1886 src/app/kscope.cpp:1929
-#: src/app/kscope.cpp:2232 src/app/kscope.cpp:2504 src/app/kscope.cpp:2537
-#: src/app/kscope.cpp:2554 src/app/kscope.cpp:2832 src/app/kscope.cpp:3254
-#: src/app/kscope.cpp:3262 src/app/kscope.cpp:3293 src/app/kscope.cpp:3322
-#: src/app/kscope.cpp:3328 src/app/kscope.cpp:3404 src/app/kscope.cpp:3483
-#: src/app/kscope.cpp:3518 src/calltree/graphwidget.cpp:437
+#: src/app/kscope.cpp:537 src/app/kscope.cpp:577 src/app/kscope.cpp:623
+#: src/app/kscope.cpp:660 src/app/kscope.cpp:958 src/app/kscope.cpp:1183
+#: src/app/kscope.cpp:1286 src/app/kscope.cpp:1899 src/app/kscope.cpp:1942
+#: src/app/kscope.cpp:2245 src/app/kscope.cpp:2517 src/app/kscope.cpp:2550
+#: src/app/kscope.cpp:2567 src/app/kscope.cpp:2845 src/app/kscope.cpp:3267
+#: src/app/kscope.cpp:3275 src/app/kscope.cpp:3306 src/app/kscope.cpp:3335
+#: src/app/kscope.cpp:3341 src/app/kscope.cpp:3417 src/app/kscope.cpp:3496
+#: src/app/kscope.cpp:3531 src/calltree/graphwidget.cpp:437
 #: src/calltree/graphwidget.cpp:1076 src/main.cpp:55
 #: src/project/newprojectdlg.cpp:223 src/project/newprojectdlg.cpp:228
 #, kde-format
 msgid "KScope2"
 msgstr "KScope2"
 
-#: src/app/kscope.cpp:539
+#: src/app/kscope.cpp:538
 #, kde-format
 msgid ""
 "The current project needs to be closed before a new one is created.\n"
@@ -1768,64 +1768,64 @@ msgstr ""
 "为了创建新工程，必须关闭当前工程。\n"
 "您要关闭当前工程吗？"
 
-#: src/app/kscope.cpp:624
+#: src/app/kscope.cpp:623
 #, kde-format
 msgid "The Add/Remove Files dialogue is not available for temporary projects."
 msgstr "在临时工程中不能使用添加/删除文件对话框。"
 
-#: src/app/kscope.cpp:661
+#: src/app/kscope.cpp:660
 #, kde-format
 msgid ""
 "The Project Properties dialogue is not available for temporary projects."
 msgstr "在临时工程中不能使用工程属性对话框。"
 
-#: src/app/kscope.cpp:718
+#: src/app/kscope.cpp:717
 #, kde-format
 msgid "Open Cscope.out"
 msgstr "打开 Cscope.out"
 
-#: src/app/kscope.cpp:950
+#: src/app/kscope.cpp:958
 #, kde-format
 msgid "Please wait while KScope2 builds the database"
 msgstr "KScope2正在建立数据库，请等待"
 
-#: src/app/kscope.cpp:1493
+#: src/app/kscope.cpp:1506
 #, kde-format
 msgid "Verifying Cscope installation..."
 msgstr "正在验证Cscope安装..."
 
-#: src/app/kscope.cpp:1780
+#: src/app/kscope.cpp:1793
 #, kde-format
 msgid ""
 "The KScope2 handbook is not installed.\n"
-"It is searched for as doc/kscope2/handbook/index.md in:\n"
+"It is searched for as kscope2/handbook/index.md in:\n"
 "%1"
 msgstr ""
 "KScope2 手册未安装。\n"
-"在以下位置查找 doc/kscope2/handbook/index.md：\n"
+"在以下位置查找 kscope2/handbook/index.md：\n"
 "%1"
 
-#: src/app/kscope.cpp:1815
+#: src/app/kscope.cpp:1828
 #, kde-format
 msgid "Verifying Cscope installation...Done"
 msgstr "正在验证Cscope安装...完成"
 
-#: src/app/kscope.cpp:1869
+#: src/app/kscope.cpp:1882
 #, kde-format
 msgid "Configure Cscope first: Settings > Configure KScope2 > Programmes."
 msgstr "请先配置 Cscope：设置 > 配置 KScope2 > 程序。"
 
-#: src/app/kscope.cpp:1875 src/app/kscope.cpp:1903
+#: src/app/kscope.cpp:1888 src/app/kscope.cpp:1916
 #, kde-format
 msgid "Configure Ctags first: Settings > Configure KScope2 > Programmes."
 msgstr "请先配置 Ctags：设置 > 配置 KScope2 > 程序。"
 
-#: src/app/kscope.cpp:1881
+#: src/app/kscope.cpp:1894
 #, kde-format
 msgid "Configure Dot first: Settings > Configure KScope2 > Programmes."
 msgstr "请先配置 Dot：设置 > 配置 KScope2 > 程序。"
 
-#: src/app/kscope.cpp:1908
+#: src/app/kscope.cpp:1921
 #, kde-format
 msgid ""
 "Queries about classes need Universal Ctags. Select it in Settings > "
@@ -1833,24 +1833,24 @@ msgid ""
 msgstr ""
 "有关类的查询需要 Universal Ctags。请在 设置 > 配置 KScope2 > 程序 中选择它。"
 
-#: src/app/kscope.cpp:1913
+#: src/app/kscope.cpp:1926
 #, kde-format
 msgid ""
 "This project has no class data yet. Build it with Cscope > Rebuild database."
 msgstr "此工程还没有类数据。请用 Cscope > 重建数据库 生成。"
 
-#: src/app/kscope.cpp:1918
+#: src/app/kscope.cpp:1931
 #, kde-format
 msgid "The class data of this project is being built. Try again in a moment."
 msgstr "正在生成此工程的类数据。请稍后再试。"
 
-#: src/app/kscope.cpp:1923
+#: src/app/kscope.cpp:1936
 #, kde-format
 msgid ""
 "There is no class data for a project that was opened from a cscope.out file."
 msgstr "从 cscope.out 文件打开的工程没有类数据。"
 
-#: src/app/kscope.cpp:2233
+#: src/app/kscope.cpp:2246
 #, kde-format
 msgid ""
 "Files cannot be opened: no text editor component is available.\n"
@@ -1859,47 +1859,47 @@ msgstr ""
 "无法打开文件：没有可用的文本编辑器组件。\n"
 "请检查 KTextEditor (Kate) 的安装。"
 
-#: src/app/kscope.cpp:2505
+#: src/app/kscope.cpp:2518
 #, kde-format
 msgid "The image cannot be shown: %1"
 msgstr "无法显示图像：%1"
 
-#: src/app/kscope.cpp:2538
+#: src/app/kscope.cpp:2551
 #, kde-format
 msgid "Cannot start the program %1."
 msgstr "无法启动程序 %1。"
 
-#: src/app/kscope.cpp:2555
+#: src/app/kscope.cpp:2568
 #, kde-format
 msgid "Cannot open the folder %1."
 msgstr "无法打开文件夹 %1。"
 
-#: src/app/kscope.cpp:2650
+#: src/app/kscope.cpp:2663
 #, kde-format
 msgid "Open Files"
 msgstr "打开文件"
 
-#: src/app/kscope.cpp:2711
+#: src/app/kscope.cpp:2724
 #, kde-format
 msgid "Rebuilding the cross reference database..."
 msgstr "正在重建交叉引用数据库..."
 
-#: src/app/kscope.cpp:2724
+#: src/app/kscope.cpp:2737
 #, kde-format
 msgid "Please wait while KScope2 builds the inverted index"
 msgstr "KScope2正在建立反向索引，请等待"
 
-#: src/app/kscope.cpp:2730
+#: src/app/kscope.cpp:2743
 #, kde-format
 msgid "Rebuilding inverted index..."
 msgstr "正在重建反向索引..."
 
-#: src/app/kscope.cpp:2749
+#: src/app/kscope.cpp:2762
 #, kde-format
 msgid "Rebuilding the cross reference database...Done!"
 msgstr "正在重建交叉引用数据库...完成！"
 
-#: src/app/kscope.cpp:2832
+#: src/app/kscope.cpp:2845
 #, kde-format
 msgid ""
 "The database could not be built.\n"
@@ -1911,51 +1911,51 @@ msgstr ""
 "在此工程中将无法使用交叉引用信息。\n"
 "请检查\"设置\"对话框中的Cscope参数设置是否正确。"
 
-#: src/app/kscope.cpp:2841
+#: src/app/kscope.cpp:2854
 #, kde-format
 msgid "Rebuilding the cross reference database...Failed"
 msgstr "正在重建交叉引用数据库...失败"
 
-#: src/app/kscope.cpp:3138
+#: src/app/kscope.cpp:3151
 #, kde-format
 msgid "Looking for missing and new files..."
 msgstr "正在查找缺失的文件和新文件..."
 
-#: src/app/kscope.cpp:3235 src/app/kscope.cpp:3503
+#: src/app/kscope.cpp:3248 src/app/kscope.cpp:3516
 #, kde-format
 msgid "The missing files exist again"
 msgstr "缺失的文件已重新出现"
 
-#: src/app/kscope.cpp:3243
+#: src/app/kscope.cpp:3256
 #, kde-format
 msgid "Would you like to remove the missing file from the project?"
 msgid_plural "Would you like to remove %1 missing files from the project?"
 msgstr[0] "您想要从工程中删除 %1 个缺失的文件吗？"
 
-#: src/app/kscope.cpp:3249
+#: src/app/kscope.cpp:3262
 #, kde-format
 msgid ""
 "None of the files of the project was found. Please check first that the disk "
 "with the files is available."
 msgstr "找不到工程中的任何文件。请先检查存放这些文件的磁盘是否可用。"
 
-#: src/app/kscope.cpp:3263 src/app/kscope.cpp:3294 src/app/kscope.cpp:3328
-#: src/app/kscope.cpp:3519
+#: src/app/kscope.cpp:3276 src/app/kscope.cpp:3307 src/app/kscope.cpp:3341
+#: src/app/kscope.cpp:3532
 #, kde-format
 msgid "Failed to write the file list."
 msgstr "写文件列表失败。"
 
-#: src/app/kscope.cpp:3323
+#: src/app/kscope.cpp:3336
 #, kde-format
 msgid "Whould you like to add this file to the active project?"
 msgstr "您想要把此文件加入当前工程吗？"
 
-#: src/app/kscope.cpp:3405
+#: src/app/kscope.cpp:3418
 #, kde-format
 msgid "Failed to read the file list."
 msgstr "读取文件列表失败。"
 
-#: src/app/kscope.cpp:3484
+#: src/app/kscope.cpp:3497
 #, kde-format
 msgid "No new or missing files"
 msgstr "没有新增或缺失的文件"
@@ -3378,12 +3378,12 @@ msgstr "复制成员(&C)"
 msgid "No results"
 msgstr "无结果"
 
-#: src/query/querywidget.cpp:623
+#: src/query/querywidget.cpp:624
 #, kde-format
 msgid "Close Query"
 msgstr "关闭查询"
 
-#: src/query/querywidget.cpp:624
+#: src/query/querywidget.cpp:625
 #, kde-format
 msgid ""
 "You about about to close a locked page.\n"

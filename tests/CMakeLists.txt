@@ -324,6 +324,14 @@ set_tests_properties(i18n-catalog i18n-tools desktop-file appstream handbook-lin
     readme-links names release
     PROPERTIES
     LABELS packaging SKIP_RETURN_CODE 2 TIMEOUT 120 ENVIRONMENT "${_test_env}")
+# Manual page: no messages of groff, and the options of the program if it is built.
+add_test(NAME man-page
+         COMMAND ${PROJECT_SOURCE_DIR}/tests/check-man.sh
+                 ${PROJECT_SOURCE_DIR}/doc/man/kscope2.1
+                 $<$<BOOL:${KSCOPE_BUILD_APP}>:$<TARGET_FILE:kscope2>>
+         COMMAND_EXPAND_LISTS)
+set_tests_properties(man-page PROPERTIES
+    LABELS packaging SKIP_RETURN_CODE 2 TIMEOUT 120 ENVIRONMENT "${_test_env}")
 # Install rules: exact list of installed files (packaging contract).
 add_test(NAME install-layout
          COMMAND ${PROJECT_SOURCE_DIR}/tests/check-install.sh

@@ -34,15 +34,17 @@ expected_files() {
 		fi
 		echo "share/applications/io.github.termim.kscope2.desktop"
 		for f in "$ROOT"/doc/en/*.md "$ROOT"/doc/en/*.png; do
-			echo "share/doc/kscope2/handbook/$(basename "$f")"
+			echo "share/kscope2/handbook/$(basename "$f")"
 		done
-		for f in AUTHORS LICENSE LICENSE.FDL; do
+		# "manual" is a link to the handbook
+		for f in AUTHORS LICENSE LICENSE.FDL manual; do
 			echo "share/doc/kscope2/$f"
 		done
 		echo "share/icons/hicolor/scalable/apps/kscope2.svg"
 		for po in "$ROOT"/po/*/kscope2.po; do
 			echo "share/locale/$(basename "$(dirname "$po")")/LC_MESSAGES/kscope2.mo"
 		done
+		echo "share/man/man1/kscope2.1"
 		echo "share/metainfo/io.github.termim.kscope2.metainfo.xml"
 	} | LC_ALL=C sort
 }

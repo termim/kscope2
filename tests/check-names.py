@@ -6,11 +6,11 @@
 #   tests/check-names.py <source-dir>
 #
 # Checks that
-# - the messages of po/kscope2.pot, the desktop entry, the metainfo, the handbook and
-#   README.md have "KScope" only where they mean the old program: before a version 1.x,
-#   in "older version of KScope", or in EXCEPTIONS;
+# - the messages of po/kscope2.pot, the desktop entry, the metainfo, the handbook, the
+#   manual page and README.md have "KScope" only where they mean the old program: before
+#   a version 1.x, in "older version of KScope", or in EXCEPTIONS;
 # - a translation in po/*/kscope2.po has "KScope" only if its message has it;
-# - the handbook and README.md do not name the old command "kscope";
+# - the handbook, the manual page and README.md do not name the old command "kscope";
 # - the desktop entry and the metainfo name the program, icon and catalogue "kscope2".
 # Problems are printed as "[names] <file>:<line>: <text>".
 #
@@ -26,6 +26,7 @@ import sys
 
 DESKTOP = os.path.join("src", "io.github.termim.kscope2.desktop")
 METAINFO = os.path.join("src", "io.github.termim.kscope2.metainfo.xml")
+MAN_PAGE = os.path.join("doc", "man", "kscope2.1")
 
 # Only ASCII characters are part of a word: Chinese text has no space before a name, and
 # \b would not find it.
@@ -36,6 +37,10 @@ OLD_VERSION = re.compile(r"\s+1\.[0-9]")
 OLD_PROGRAM = re.compile(r"older\s+version\s+of\s+$")
 # Other passages that mean the old program, with single spaces
 EXCEPTIONS = ()
+
+# A change of the font in a manual page, as in \fBkscope2\fR; its letter would otherwise
+# look like a part of the name
+ROFF_FONT = re.compile(r"\\f(?:\[[^]]*\]|\(..|.)")
 
 # What names the program in the desktop entry and the metainfo, as (file, pattern)
 TECHNICAL = (
@@ -114,6 +119,8 @@ class Checker:
         """Check a text file; with command, also for the old command."""
         text = read(self.root, name)
         lines = text.split("\n")
+        if name == MAN_PAGE:
+            text = ROFF_FONT.sub(lambda match: " " * len(match.group()), text)
         self.files += 1
         matches = old_names(text)
         if command:
@@ -170,7 +177,8 @@ def main(argv):
 
     for name in (DESKTOP, METAINFO):
         checker.check_text(name, False)
-    for name in files("README.md") + files(os.path.join("doc", "en", "*.md")):
+    for name in files("README.md") + files(os.path.join("doc", "en", "*.md")) + \
+            files(MAN_PAGE):
         checker.check_text(name, True)
     for name in files(os.path.join("po", "kscope2.pot")) + \
             files(os.path.join("po", "*", "kscope2.po")):

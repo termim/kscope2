@@ -150,8 +150,8 @@ target_link_libraries(kscope2 PRIVATE
 # A program started from the build directory finds the handbook of the source tree in
 # "share" next to it (src/frontends/datafiles.cpp).
 set(_share ${CMAKE_CURRENT_BINARY_DIR}/share)
-file(MAKE_DIRECTORY ${_share}/doc/kscope2)
-file(CREATE_LINK ${PROJECT_SOURCE_DIR}/doc/en ${_share}/doc/kscope2/handbook SYMBOLIC)
+file(MAKE_DIRECTORY ${_share}/kscope2)
+file(CREATE_LINK ${PROJECT_SOURCE_DIR}/doc/en ${_share}/kscope2/handbook SYMBOLIC)
 
 if(NOT KSCOPE_BUILD_APP)
     set_target_properties(kscope2 PROPERTIES EXCLUDE_FROM_ALL TRUE)

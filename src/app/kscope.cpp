@@ -1791,7 +1791,7 @@ bool KScope::showHandbook(QWidget* pParent)
 	if (sIndex.isEmpty()) {
 		QMessageBox::warning(pParent, i18n("KScope2 Handbook"),
 			i18n("The KScope2 handbook is not installed.\nIt is searched for as "
-				"doc/kscope2/handbook/index.md in:\n%1",
+				"kscope2/handbook/index.md in:\n%1",
 				DataFiles::directories().join(QLatin1Char('\n'))));
 		return false;
 	}

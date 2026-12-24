@@ -41,8 +41,16 @@ add_subdirectory(src)
 ki18n_install(po)
 
 # The handbook (Markdown + screenshots), shown by Help > KScope2 Handbook.
-install(DIRECTORY doc/en/ DESTINATION ${KDE_INSTALL_DATAROOTDIR}/doc/kscope2/handbook
+# It is not in share/doc, as the program needs it (Debian policy 12.3); a link leads there.
+install(DIRECTORY doc/en/ DESTINATION ${KDE_INSTALL_DATADIR}/kscope2/handbook
         FILES_MATCHING PATTERN "*.md" PATTERN "*.png")
+# The link is not named "handbook": the packages of 2.0.0 have a directory of that name,
+# and neither rpm nor dpkg replaces a directory by a link.
+file(CREATE_LINK ../../kscope2/handbook ${PROJECT_BINARY_DIR}/manual SYMBOLIC)
+install(FILES ${PROJECT_BINARY_DIR}/manual
+        DESTINATION ${KDE_INSTALL_DATAROOTDIR}/doc/kscope2)
+
+install(FILES doc/man/kscope2.1 DESTINATION ${KDE_INSTALL_MANDIR}/man1)
 
 # The licences of the program (BSD) and of the handbook (GNU FDL), and the authors.
 install(FILES LICENSE LICENSE.FDL AUTHORS

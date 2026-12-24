@@ -1185,7 +1185,7 @@ void TestMainWindow::openProjectDlg()
 void TestMainWindow::helpContentsOpensHandbook()
 {
 	const QString sHandbook = m_dirData.filePath(
-		QStringLiteral("doc/kscope2/handbook"));
+		QStringLiteral("kscope2/handbook"));
 	auto guard = qScopeGuard([&sHandbook]() {
 		QDir(sHandbook).removeRecursively();
 	});
@@ -1319,7 +1319,7 @@ void TestMainWindow::handbookFollowsPalette()
 void TestMainWindow::welcomeLinks()
 {
 	const QString sHandbook = m_dirData.filePath(
-		QStringLiteral("doc/kscope2/handbook"));
+		QStringLiteral("kscope2/handbook"));
 	auto guard = qScopeGuard([&sHandbook]() {
 		QDir(sHandbook).removeRecursively();
 	});
