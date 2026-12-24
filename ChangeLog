@@ -1,4 +1,4 @@
-2.1.0 (?)
+2.1.0 (23-Dec-2026)
 
 * New: Each tab of the query window and the tab "Errors and Warnings" of the Make window
   have a button with a funnel, which filters the list. While a filter is on, the funnel
