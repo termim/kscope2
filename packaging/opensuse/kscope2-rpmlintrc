@@ -1,0 +1,3 @@
+# The SVG plugin of Qt draws the pictures of the program. It is in the package of the
+# library; rpm finds the library, but not that the plugin is needed.
+addFilter("explicit-lib-dependency libQt6Svg6")

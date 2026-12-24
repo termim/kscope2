@@ -1,0 +1,37 @@
+Source: kscope2
+Section: devel
+Priority: optional
+Maintainer: Mikhail Terekhov <termim@gmail.com>
+Build-Depends: debhelper-compat (= 13),
+               cmake,
+               extra-cmake-modules,
+               gettext,
+               libkf6config-dev,
+               libkf6coreaddons-dev,
+               libkf6i18n-dev,
+               libkf6texteditor-dev,
+               libkf6xmlgui-dev,
+               ninja-build,
+               qt6-base-dev (>= 6.6),
+               qt6-svg-dev,
+               appstream <!nocheck>,
+               cscope <!nocheck>,
+               desktop-file-utils <!nocheck>,
+               fonts-dejavu-core <!nocheck>,
+               graphviz <!nocheck>,
+               groff-base <!nocheck>,
+               locales-all <!nocheck>,
+               python3 <!nocheck>,
+               qt6-svg-plugins <!nocheck>,
+               universal-ctags <!nocheck>
+Standards-Version: 4.7.2
+Rules-Requires-Root: no
+Homepage: https://github.com/termim/kscope2
+
+Package: kscope2
+Architecture: any
+Depends: cscope, qt6-svg-plugins, ${misc:Depends}, ${shlibs:Depends}
+Recommends: breeze-icon-theme, graphviz, make, universal-ctags | exuberant-ctags
+Description: source-editing environment for large C projects
+ KScope2 is a source-editing environment for C and C-style languages. It
+ combines the Kate editor component with Cscope, Ctags and Graphviz.

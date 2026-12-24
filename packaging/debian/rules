@@ -1,0 +1,24 @@
+#!/usr/bin/make -f
+include /usr/share/dpkg/architecture.mk
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+
+# For the tests: a builder may have no home directory. dh_clean removes debian/.debhelper
+TEST_HOME = $(CURDIR)/debian/.debhelper/test-home
+
+%:
+	dh $@ --buildsystem=cmake+ninja
+
+# One test at a time: some depend on the time that a step takes. The tests with the label
+# "tools" compare the output of exact versions of cscope, ctags and dot.
+override_dh_auto_test:
+ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+	mkdir -p $(TEST_HOME)
+	mkdir -p -m 700 $(TEST_HOME)/run
+	env HOME=$(TEST_HOME) XDG_RUNTIME_DIR=$(TEST_HOME)/run LANG=en_US.UTF-8 LC_ALL= \
+		ctest --test-dir obj-$(DEB_HOST_MULTIARCH) -LE tools \
+		--output-on-failure --no-tests=error --timeout 300
+endif
+
+# debian/copyright has the licences
+execute_after_dh_auto_install:
+	rm debian/kscope2/usr/share/doc/kscope2/LICENSE debian/kscope2/usr/share/doc/kscope2/LICENSE.FDL
