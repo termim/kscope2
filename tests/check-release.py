@@ -175,7 +175,8 @@ class ChangedTreeTest(unittest.TestCase):
         self.check_fails([], "packaging/opensuse/kscope2.changes: ")
 
     def test_unreleased_debian_package(self):
-        self.change(DEBIAN_CHANGELOG, r"\) unstable; ", ") UNRELEASED; ")
+        self.change(DEBIAN_CHANGELOG, r"\Akscope2 \(3\.1\.4-1\) unstable; ",
+                    "kscope2 (3.1.4-1) UNRELEASED; ")
         self.check_passes()
         self.check_fails(["v3.1.4"], "packaging/debian/changelog: the date is still open")
 
@@ -207,7 +208,8 @@ class ChangedTreeTest(unittest.TestCase):
         self.change("ChangeLog", r"\A.*$", "3.1.5 (?)")
         self.change("NEWS", r"\A.*$", "KScope2 3.1.4 (6-Mar-2027)")
         self.change(ROSA_SPEC, r"^Version:.*$", "Version: 3.1.6")
-        self.change(DEBIAN_CHANGELOG, r"\) unstable; ", ") UNRELEASED; ")
+        self.change(DEBIAN_CHANGELOG, r"\Akscope2 \(3\.1\.4-1\) unstable; ",
+                    "kscope2 (3.1.4-1) UNRELEASED; ")
         self.check_fails(["v3.1"], "is not v<n>.<n>.<n>", "ChangeLog: the date is still open",
                          "packaging/debian/changelog: the date is still open",
                          "different versions", "3.1.6 in packaging/rosa/kscope2.spec",
