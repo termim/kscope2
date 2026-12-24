@@ -59,14 +59,16 @@ jobs:
         run: tools/ci/install-deps.sh
       - name: Build, test and package
         run: tools/ci/build.sh build/ci
-      - uses: actions/upload-artifact@v7
+      - name: Upload the package
+        uses: actions/upload-artifact@v7
         with:
           name: package-${{ matrix.name }}
           path: |
             build/ci/*.deb
             build/ci/*.rpm
           if-no-files-found: error
-      - if: failure()
+      - name: Upload the logs
+        if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: logs-${{ matrix.name }}
