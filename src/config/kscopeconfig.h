@@ -106,6 +106,10 @@ public:
 	void setShowTagList(bool);
 	const SPLIT_SIZES& getEditorSizes() const;
 	void setEditorSizes(const SPLIT_SIZES&);
+	bool getShowMarkdownPreview() const;
+	void setShowMarkdownPreview(bool);
+	const SPLIT_SIZES& getMarkdownPreviewSizes() const;
+	void setMarkdownPreviewSizes(const SPLIT_SIZES&);
 	const QFont& getFont(FontElement) const;
 	QString getFontName(FontElement) const;
 	void setFont(FontElement, const QFont&);
@@ -183,6 +187,13 @@ private:
 			page. */
 		SPLIT_SIZES siEditor;
 		
+		/** Whether the preview of Markdown files should be visible. */
+		bool bShowMarkdownPreview;
+
+		/** The widths of the text and the preview of a Markdown file, empty
+			for equal widths. */
+		SPLIT_SIZES siMarkdownPreview;
+
 		/** Fonts for GUI elements. */
 		QFont fonts[LAST_FONT + 1];
 		

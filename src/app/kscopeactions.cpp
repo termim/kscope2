@@ -279,6 +279,13 @@ void KScopeActions::init()
 	connect(m_pToggleTagListAction, &QAction::triggered, m_pWindow->m_pEditTabs,
 		&EditorTabs::slotToggleTagList);
 
+	m_pTogglePreviewAction = addAction(i18n("Toggle Markdown Preview"),
+		i18n("Show or hide the preview of Markdown files"),
+		"document-preview", nullptr, "view_toggle_markdown_preview",
+		Group::None, true);
+	connect(m_pTogglePreviewAction, &QAction::triggered, m_pWindow->m_pEditTabs,
+		&EditorTabs::slotTogglePreview);
+
 	pAction = addAction(i18n("Close &All"),
 		i18n("Close all editor windows"),
 		"window-close", nullptr, "window_close_all", Group::None);
@@ -355,11 +362,13 @@ void KScopeActions::init()
 
 /**
  * Sets the state of toggle actions that reflect the window layout.
- * The dock toggles follow the docks, so only the tag list toggle is set.
+ * The dock toggles follow the docks, so only the toggles of the tag list and the
+ * Markdown preview are set.
  */
 void KScopeActions::initLayoutActions()
 {
 	m_pToggleTagListAction->setChecked(Config().getShowTagList());
+	m_pTogglePreviewAction->setChecked(Config().getShowMarkdownPreview());
 }
 
 /**

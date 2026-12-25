@@ -327,6 +327,8 @@ KScope::KScope(QWidget* pParent) : KXmlGuiWindow(pParent)
 	// editor classes do not write the configuration themselves)
 	connect(m_pEditTabs, &EditorTabs::tagListShownChanged, this,
 		[](bool bShown) { Config().setShowTagList(bShown); });
+	connect(m_pEditTabs, &EditorTabs::previewShownChanged, this,
+		[](bool bShown) { Config().setShowMarkdownPreview(bShown); });
 
 	// Display a file at a specific line when selected in a query list
 	connect(m_pQueryWidget, &QueryWidget::lineRequested, this,
@@ -2283,6 +2285,15 @@ EditorPage* KScope::createEditorPage()
 		});
 	connect(pPage, &EditorPage::layoutSizesChanged, this,
 		[](const QList<int>& listSizes) { Config().setEditorSizes(listSizes); });
+	connect(pPage, &EditorPage::previewSizesChanged, this,
+		[](const QList<int>& listSizes) {
+			Config().setMarkdownPreviewSizes(listSizes);
+		});
+
+	// Follow links in the preview. The preview must finish handling the click
+	// first, as another tab becomes the current one
+	connect(pPage, &EditorPage::linkRequested, this, &KScope::slotOpenLink,
+		Qt::QueuedConnection);
 	
 	// Handle file drops
 	connect(pPage, &EditorPage::filesDropped, this, &KScope::slotDropEvent);
@@ -2508,6 +2519,29 @@ void KScope::slotOpenFileOrImage(const QString& sPath)
 }
 
 /**
+ * Opens the target of a link in the preview of a Markdown file: a file in a tab,
+ * and a directory in the file browser of the desktop.
+ * @param	sPath	The full path of the file or directory
+ */
+void KScope::slotOpenLink(const QString& sPath)
+{
+	const QFileInfo fi(sPath);
+
+	qCDebug(lcApp) << "link requested:" << sPath;
+	if (fi.isDir()) {
+		openDirectory(fi.absoluteFilePath());
+	}
+	else if (fi.exists()) {
+		slotOpenFileOrImage(sPath);
+	}
+	else {
+		qCWarning(lcApp) << "the target of a link does not exist:" << sPath;
+		QMessageBox::warning(this, i18n("KScope2"),
+			i18n("The file %1 does not exist.", sPath));
+	}
+}
+
+/**
  * Shows an image, or a message if it cannot be read.
  * @param	sPath	The full path of the image
  */
@@ -2559,8 +2593,16 @@ void KScope::slotOpenImageProgram(const QString& sPath)
  */
 void KScope::slotOpenFolder(const QString& sPath)
 {
-	const QString sDir = QFileInfo(sPath).absolutePath();
+	openDirectory(QFileInfo(sPath).absolutePath());
+}
 
+/**
+ * Shows a directory in the file browser of the desktop, or a message if this
+ * fails.
+ * @param	sDir	The full path of the directory
+ */
+void KScope::openDirectory(const QString& sDir)
+{
 	qCDebug(lcApp) << "opening folder" << sDir;
 	if (!QDesktopServices::openUrl(QUrl::fromLocalFile(sDir))) {
 		qCWarning(lcApp) << "cannot open folder" << sDir;
@@ -2950,6 +2992,8 @@ void KScope::applyViewSettings()
 		Config().getAutoTagHl()});
 	EditorPage::setDefaultLayout(Config().getShowTagList(),
 		Config().getEditorSizes());
+	EditorPage::setDefaultPreview(Config().getShowMarkdownPreview(),
+		Config().getMarkdownPreviewSizes());
 	EditorManager::setWarnModifiedOnDisk(Config().getWarnModifiedOnDisk());
 }
 
@@ -3029,6 +3073,12 @@ void KScope::applyPref(const QList<BaseTool::Result>& listResults)
 	m_pFileList->applyPrefs();
 	m_pEditTabs->applyPrefs();
 	m_pEditMgr->applyPrefs();
+
+	// The defaults also reset the layout of the editor pages. The others follow
+	// when they become the current one
+	m_pActions->initLayoutActions();
+	if (EditorPage* pPage = m_pEditTabs->getCurrentPage())
+		pPage->applyDefaultLayout();
 
 	// Enable/disable the external editor menu item. It needs a current editor:
 	// an image may be shown

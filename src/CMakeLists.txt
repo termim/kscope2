@@ -39,7 +39,7 @@ set(kscope_calltree_SRCS
     graphwidget.cpp graphnode.cpp graphedge.cpp graphprefdlg.cpp)
 set(kscope_editor_SRCS
     editormanager.cpp editortabs.cpp editorpage.cpp ctagslist.cpp symbolcompletion.cpp
-    bookmarksdlg.cpp imagepage.cpp editortheme.cpp)
+    bookmarksdlg.cpp imagepage.cpp editortheme.cpp markdownpreview.cpp)
 set(kscope_make_SRCS
     makedlg.cpp findbar.cpp)
 

@@ -279,6 +279,7 @@ private:
 	EditorPage* addEditor(const QString&s);
 	EditorPage* createEditorPage();
 	bool showImage(const QString& sPath);
+	void openDirectory(const QString& sDir);
 	void activateMainWindow();
 	void startExtEditor(const QString& sPath, int nLine);
 	void dropEditorShortcuts(KXMLGUIClient*);
@@ -363,6 +364,7 @@ private slots:
 	void slotChangeEditor(EditorPage*, EditorPage*);
 	void slotShowEditor(const QString&, uint);
 	void slotOpenFileOrImage(const QString&);
+	void slotOpenLink(const QString&);
 	void slotImageShown(const QString&);
 	void slotShowImage(const QString&);
 	void slotOpenImageProgram(const QString&);

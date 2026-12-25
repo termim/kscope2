@@ -28,8 +28,10 @@
 
 #include <algorithm>
 #include <QAction>
+#include <QCoreApplication>
 #include <QDomDocument>
 #include <QDropEvent>
+#include <QElapsedTimer>
 #include <QFileInfo>
 #include <QHBoxLayout>
 #include <QMenu>
@@ -41,6 +43,7 @@
 #include <KTextEditor/Document>
 #include <KTextEditor/View>
 #include "editor/editorpage.h"
+#include "editor/markdownpreview.h"
 
 Q_LOGGING_CATEGORY(lcEditorPage, "kscope.editor.page", QtInfoMsg)
 
@@ -55,6 +58,19 @@ const int MIN_EDITOR_CHARS = 40;
 
 /** Smallest height of the editor with its status bar, in lines. */
 const int MIN_EDITOR_LINES = 8;
+
+/** Smallest width of the preview, in average characters. It is less than that of
+	the editor, so that the tag list keeps its width in more windows. */
+const int MIN_PREVIEW_CHARS = 20;
+
+/** Shortest time between the last change of the text and its preview, in ms. */
+const int PREVIEW_DELAY = 300;
+
+/** Longest time between the last change of the text and its preview, in ms. */
+const int MAX_PREVIEW_DELAY = 5000;
+
+/** The delay as a multiple of the time that the last rendering took. */
+const int PREVIEW_DELAY_FACTOR = 4;
 
 /**
  * Converts a display column (tabs expanded to tab stops) into a character
@@ -96,8 +112,7 @@ EditorPage::EditorPage(KTextEditor::Document* pDoc, QMenu* pMenu,
 	m_bWritable(true), /* new documents are writable by default */
 	m_bReadOnlyMode(defaultPrefs().bReadOnlyMode),
 	m_bModified(false),
-	m_nLine(0),
-	m_bSaveNewSizes(false)
+	m_nLine(0)
 {
 	QHBoxLayout* pLayout;
 
@@ -113,7 +128,8 @@ EditorPage::EditorPage(KTextEditor::Document* pDoc, QMenu* pMenu,
 	m_pSplit = new QSplitter(this);
 	pLayout->addWidget(m_pSplit);
 	m_pCtagsList = new CtagsList(m_pSplit);
-	m_pView = m_pDoc->createView(m_pSplit);
+	m_pViewSplit = new QSplitter(m_pSplit);
+	m_pView = m_pDoc->createView(m_pViewSplit);
 
 	// Create code-completion objects (will be deleted by QObject destructor).
 	// The view keeps a pointer to the model once a list was shown, so the
@@ -124,6 +140,7 @@ EditorPage::EditorPage(KTextEditor::Document* pDoc, QMenu* pMenu,
 	// Neither child may collapse when the divider is dragged, or because of
 	// stored sizes: only View > Toggle Tag List hides the tag list
 	m_pSplit->setChildrenCollapsible(false);
+	m_pViewSplit->setChildrenCollapsible(false);
 	m_pCtagsList->setMinimumWidth(fontMetrics().averageCharWidth() *
 		MIN_TAG_LIST_CHARS);
 	m_pView->setMinimumSize(minimumEditorSize(this));
@@ -133,6 +150,17 @@ EditorPage::EditorPage(KTextEditor::Document* pDoc, QMenu* pMenu,
 	// The tag list keeps its size when the page is resized
 	m_pSplit->setStretchFactor(0, 0);
 	m_pSplit->setStretchFactor(1, 1);
+
+	// Report the sizes chosen by the user: changes by the program, or by a new size
+	// of the window, do not emit these signals
+	connect(m_pSplit, &QSplitter::splitterMoved, this,
+		&EditorPage::slotTagListMoved);
+	connect(m_pViewSplit, &QSplitter::splitterMoved, this,
+		&EditorPage::slotPreviewMoved);
+	m_timerPreview.setSingleShot(true);
+	m_timerPreview.setInterval(PREVIEW_DELAY);
+	connect(&m_timerPreview, &QTimer::timeout, this,
+		&EditorPage::renderPreview);
 
 	// Report the tag list sort order chosen by the user
 	connect(m_pCtagsList, &CtagsList::sortOrderChanged, this,
@@ -151,11 +179,6 @@ EditorPage::EditorPage(KTextEditor::Document* pDoc, QMenu* pMenu,
 		&EditorPage::slotTextChanged);
 	connect(m_pDoc, &KTextEditor::Document::modifiedChanged, this,
 		&EditorPage::slotModifiedChanged);
-
-	// Store the sizes of the child windows when the tag list is resized
-	// (since it may imply a move of the splitter divider)
-	connect(m_pCtagsList, &CtagsList::resized, this,
-		&EditorPage::slotChildResized);
 
 	// Go to a symbol's line if it is selected in the tag list
 	connect(m_pCtagsList, &CtagsList::lineRequested, this,
@@ -257,6 +280,38 @@ bool EditorPage::isTagListShown()
 }
 
 /**
+ * Sets the preview of Markdown files used by applyDefaultLayout().
+ * @param	bShow		true to show the preview, false otherwise
+ * @param	listSizes	The sizes of the text and the preview, empty for equal
+ *						ones
+ */
+void EditorPage::setDefaultPreview(bool bShow, const QList<int>& listSizes)
+{
+	defaultShowPreview() = bShow;
+	defaultPreviewSizes() = listSizes;
+	qCDebug(lcEditorPage) << "default preview:" << bShow << "sizes"
+		<< listSizes;
+}
+
+/**
+ * Sets whether pages with Markdown files show their preview.
+ * @param	bShow	true to show the preview, false otherwise
+ */
+void EditorPage::setPreviewShown(bool bShow)
+{
+	defaultShowPreview() = bShow;
+	qCDebug(lcEditorPage) << "preview shown:" << bShow;
+}
+
+/**
+ * @return	true if pages with Markdown files show their preview, false otherwise
+ */
+bool EditorPage::isPreviewShown()
+{
+	return defaultShowPreview();
+}
+
+/**
  * Provides storage for the editor settings.
  * @return	A reference to the shared settings
  */
@@ -281,6 +336,26 @@ bool& EditorPage::defaultShowTagList()
  * @return	A reference to the shared sizes (default empty)
  */
 QList<int>& EditorPage::defaultSizes()
+{
+	static QList<int> listSizes;
+	return listSizes;
+}
+
+/**
+ * Provides storage for the visibility of the preview.
+ * @return	A reference to the shared flag (default false)
+ */
+bool& EditorPage::defaultShowPreview()
+{
+	static bool bShow = false;
+	return bShow;
+}
+
+/**
+ * Provides storage for the sizes of the text and the preview.
+ * @return	A reference to the shared sizes (default empty)
+ */
+QList<int>& EditorPage::defaultPreviewSizes()
 {
 	static QList<int> listSizes;
 	return listSizes;
@@ -455,7 +530,147 @@ void EditorPage::applyPrefs()
  */
 void EditorPage::applyDefaultLayout()
 {
+	// The widths first, so that the text is rendered only once
 	setLayout(defaultShowTagList(), defaultSizes());
+	applyPreviewSizes();
+	updatePreview();
+}
+
+/**
+ * @return	true if this page should show a preview: the user wants it, and the
+ *			document is a Markdown file
+ */
+bool EditorPage::wantsPreview() const
+{
+	return defaultShowPreview() && !m_pDoc->url().isEmpty() &&
+		m_pDoc->mimeType() == QLatin1String("text/markdown");
+}
+
+/**
+ * Creates the preview, still hidden, on the right of the text.
+ */
+void EditorPage::createPreview()
+{
+	// A visible splitter shows each new child at once, unless it was hidden
+	// before
+	m_pPreview = new MarkdownPreview;
+	m_pPreview->hide();
+	m_pViewSplit->addWidget(m_pPreview);
+	m_pPreview->setMinimumWidth(fontMetrics().averageCharWidth() *
+		MIN_PREVIEW_CHARS);
+	m_pViewSplit->setStretchFactor(0, 1);
+	m_pViewSplit->setStretchFactor(1, 1);
+	connect(m_pPreview, &MarkdownPreview::fileRequested, this,
+		&EditorPage::linkRequested);
+	qCDebug(lcEditorPage) << "preview created for" << getFilePath();
+}
+
+/**
+ * Shows or hides the preview, depending on the setting and the type of the
+ * file. The keyboard focus stays where it is, or goes from a hidden preview to the
+ * text.
+ */
+void EditorPage::updatePreview()
+{
+	const bool bShow = wantsPreview();
+	const bool bShown = m_pPreview != nullptr && !m_pPreview->isHidden();
+
+	if (bShow != bShown) {
+		if (m_pPreview == nullptr)
+			createPreview();
+
+		// A browser keeps the focus when it is hidden, if its text has links. Without
+		// links, the focus would go to the tag list
+		if (!bShow && m_pPreview->hasFocus())
+			m_pView->setFocus();
+
+		// Do the layout now, so that the text is rendered in the final width.
+		// The inner splitter asks the outer one for a new layout. A hidden page
+		// gets its layout later, when it is shown
+		m_pPreview->setVisible(bShow);
+		if (bShow)
+			applyPreviewSizes();
+		QCoreApplication::sendPostedEvents(m_pViewSplit, QEvent::LayoutRequest);
+		QCoreApplication::sendPostedEvents(m_pSplit, QEvent::LayoutRequest);
+
+		qCDebug(lcEditorPage) << "preview" << (bShow ? "shown" : "hidden")
+			<< "for" << getFilePath() << "type" << m_pDoc->mimeType()
+			<< "setting" << defaultShowPreview();
+	}
+
+	if (bShow && (m_bPreviewOutdated || m_pPreview->isOutdated()))
+		renderPreview();
+}
+
+/**
+ * Divides the width between the text and the preview.
+ */
+void EditorPage::applyPreviewSizes()
+{
+	if (m_pPreview == nullptr || m_pPreview->isHidden())
+		return;
+
+	// Two large values give equal widths. With small ones, each part would
+	// first get its minimum width, and these differ
+	if (defaultPreviewSizes().isEmpty())
+		m_pViewSplit->setSizes({10000, 10000});
+	else
+		m_pViewSplit->setSizes(defaultPreviewSizes());
+}
+
+/**
+ * Renders the current text in the preview. If the preview cannot be seen, this is
+ * left until it is shown.
+ */
+void EditorPage::renderPreview()
+{
+	m_timerPreview.stop();
+	if (m_pPreview == nullptr || !m_pPreview->isVisible()) {
+		m_bPreviewOutdated = true;
+		qCDebug(lcEditorPage) << "preview not visible, update skipped for"
+			<< getFilePath();
+		return;
+	}
+
+	m_bPreviewOutdated = false;
+	m_urlPreview = m_pDoc->url();
+
+	QElapsedTimer timer;
+	timer.start();
+	m_pPreview->showMarkdown(m_pDoc->text(), m_urlPreview);
+
+	// The user cannot type while a large text is rendered, so do it less often
+	const int nDelay = int(qBound(qint64(PREVIEW_DELAY),
+		timer.elapsed() * PREVIEW_DELAY_FACTOR, qint64(MAX_PREVIEW_DELAY)));
+	if (nDelay != m_timerPreview.interval()) {
+		qCDebug(lcEditorPage) << "preview delay" << nDelay << "ms for"
+			<< getFilePath();
+		m_timerPreview.setInterval(nDelay);
+	}
+}
+
+/**
+ * Renders the preview if the text, the colours or the width have changed while the
+ * page was not visible.
+ * @param	pEvent	The event
+ */
+void EditorPage::showEvent(QShowEvent* pEvent)
+{
+	QWidget::showEvent(pEvent);
+
+	// If the preview was switched off meanwhile, applyDefaultLayout() hides it next
+	if (m_pPreview == nullptr || m_pPreview->isHidden() || !wantsPreview())
+		return;
+
+	if (m_bPreviewOutdated || m_pPreview->isOutdated()) {
+		// The widths may have changed, too. applyDefaultLayout() would set them only
+		// after the text was rendered
+		qCDebug(lcEditorPage) << "outdated preview shown, sizes"
+			<< defaultPreviewSizes() << "for" << getFilePath();
+		setLayout(defaultShowTagList(), defaultSizes());
+		applyPreviewSizes();
+		renderPreview();
+	}
 }
 
 /**
@@ -701,25 +916,29 @@ void EditorPage::slotCompleteSymbol()
 }
 
 /**
- * Reports the sizes of the child widgets whenever they are changed.
- * This slot is connected to the resized() signal of the CtagsList child
- * widget.
+ * Reports the sizes of the tag list and the editor after the user has moved the
+ * divider between them. Other pages take them over in applyDefaultLayout().
  */
-void EditorPage::slotChildResized()
+void EditorPage::slotTagListMoved()
 {
-	// Only report sizes when allowed to
-	if (!m_bSaveNewSizes) {
-		m_bSaveNewSizes = true;
-		return;
-	}
-
-	// Get the current widths of the child widgets
 	const QList<int> listSizes = m_pSplit->sizes();
-	if (listSizes.count() == 2) {
-		defaultSizes() = listSizes;
-		qCDebug(lcEditorPage) << "layout sizes changed:" << listSizes;
-		emit layoutSizesChanged(listSizes);
-	}
+
+	defaultSizes() = listSizes;
+	qCDebug(lcEditorPage) << "layout sizes changed:" << listSizes;
+	emit layoutSizesChanged(listSizes);
+}
+
+/**
+ * Reports the sizes of the text and the preview after the user has moved the
+ * divider between them. Other pages take them over in applyDefaultLayout().
+ */
+void EditorPage::slotPreviewMoved()
+{
+	const QList<int> listSizes = m_pViewSplit->sizes();
+
+	defaultPreviewSizes() = listSizes;
+	qCDebug(lcEditorPage) << "preview sizes changed:" << listSizes;
+	emit previewSizesChanged(listSizes);
 }
 
 /**
@@ -729,10 +948,6 @@ void EditorPage::slotChildResized()
  */
 void EditorPage::setLayout(bool bShowTagList, const QList<int>& listSizes)
 {
-	// Make sure sizes are not reported during this process
-	m_bSaveNewSizes = false;
-
-	// Adjust the layout
 	m_pCtagsList->setVisible(bShowTagList);
 	if (bShowTagList)
 		m_pSplit->setSizes(listSizes);
@@ -832,6 +1047,12 @@ void EditorPage::slotFileOpened()
 	m_pCtagsList->clear();
 	m_ctags.run(sPath);
 
+	// Save As can change the type of the file, and the directory of relative
+	// images and links, without a change of the text
+	if (m_pDoc->url() != m_urlPreview)
+		m_bPreviewOutdated = true;
+	updatePreview();
+
 	// Check if this is a modified file that has just been saved
 	if (m_bModified)
 		emit fileSaved(sPath, m_bNewFile);
@@ -867,6 +1088,11 @@ void EditorPage::slotTextChanged()
 
 	// Start/restart the auto-completion timer
 	m_pCompletion->slotAutoComplete();
+
+	// Update the preview after a pause; a hidden one when it is shown
+	m_bPreviewOutdated = true;
+	if (m_pPreview != nullptr && m_pPreview->isVisible())
+		m_timerPreview.start();
 }
 
 /**

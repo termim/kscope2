@@ -710,6 +710,24 @@ void EditorTabs::slotToggleTagList()
 }
 
 /**
+ * Handles the "View->Toggle Markdown Preview" menu item.
+ * Shows/hides the preview for the current page, if it is a Markdown file, and
+ * sets the default value for all pages.
+ */
+void EditorTabs::slotTogglePreview()
+{
+	// Change the default value
+	const bool bShown = !EditorPage::isPreviewShown();
+	EditorPage::setPreviewShown(bShown);
+	qCDebug(lcEditorTabs) << "preview toggled:" << bShown;
+	emit previewShownChanged(bShown);
+
+	// Apply for the current page, if any
+	if (EditorPage* pPage = getCurrentPage())
+		pPage->applyDefaultLayout();
+}
+
+/**
  * Handles drags entering an empty tab widget, or the tab bar.
  * The event is accepted if the dragged object is a list of URLs.
  * @param	pEvent	The drag enter event object

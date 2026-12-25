@@ -101,6 +101,7 @@ public:
 public slots:
 	void slotRemovePage(QWidget*);
 	void slotToggleTagList();
+	void slotTogglePreview();
 	void slotSaveAll();
 	void slotGoLeft();
 	void slotGoRight();
@@ -131,6 +132,13 @@ signals:
 	 * @param	bShown	true if tag lists are now shown
 	 */
 	void tagListShownChanged(bool bShown);
+
+	/**
+	 * Emitted when View > Toggle Markdown Preview changes the default (KScope
+	 * stores it).
+	 * @param	bShown	true if Markdown files now show their preview
+	 */
+	void previewShownChanged(bool bShown);
 
 	/**
 	 * Emitted when Close All is chosen in the context menu of a tab. The main

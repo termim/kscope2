@@ -81,12 +81,6 @@ public slots:
 
 signals:
 	/**
-	 * Emitted when the size of the list is changed (usually as the result
-	 * of moving the separator between the list and the editor.)
-	 */
-	void resized();
-
-	/**
 	 * Emitted when the user selects a tag item from the list.
 	 * @param	nLine	The line number associated with the selected tag
 	 */
@@ -100,7 +94,6 @@ signals:
 	void sortOrderChanged(int nColumn, Qt::SortOrder order);
 
 protected:
-	void resizeEvent(QResizeEvent*) override;
 	void processItemSelected(QTreeWidgetItem*) override;
 
 private:

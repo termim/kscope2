@@ -81,7 +81,9 @@ KScopeConfig::ConfParams KScopeConfig::s_cpDef = {
 	"/usr/bin/ctags", // Ctags path
 	"/usr/bin/dot", // Dot path
 	true, // Show the tag list
-	SPLIT_SIZES(), // Tag list width
+	{ 200, 800 }, // Tag list and editor widths
+	false, // Show the preview of Markdown files
+	SPLIT_SIZES(), // Text and preview widths
 	{
 		QFont(), // Font definitions are overriden in load()
 		QFont(),
@@ -294,7 +296,11 @@ void KScopeConfig::load()
 	m_cp.bShowTagList = grp.readEntry("ShowTagList", s_cpDef.bShowTagList);
 	m_cp.siEditor = grp.readEntry("Editor", SPLIT_SIZES());
 	if (m_cp.siEditor.isEmpty())
-		m_cp.siEditor << 200 << 800;
+		m_cp.siEditor = s_cpDef.siEditor;
+	m_cp.bShowMarkdownPreview = grp.readEntry("ShowMarkdownPreview",
+		s_cpDef.bShowMarkdownPreview);
+	m_cp.siMarkdownPreview = grp.readEntry("MarkdownPreview",
+		s_cpDef.siMarkdownPreview);
 
 	// Read the recent projects list
 	grp = conf()->group(QStringLiteral("Projects"));
@@ -373,6 +379,8 @@ void KScopeConfig::store()
 	grp = conf()->group(QStringLiteral("Geometry"));
 	grp.writeEntry("ShowTagList", m_cp.bShowTagList);
 	grp.writeEntry("Editor", m_cp.siEditor);
+	grp.writeEntry("ShowMarkdownPreview", m_cp.bShowMarkdownPreview);
+	grp.writeEntry("MarkdownPreview", m_cp.siMarkdownPreview);
 
 	// Write the recent projects list
 	grp = conf()->group(QStringLiteral("Projects"));
@@ -607,6 +615,39 @@ const SPLIT_SIZES& KScopeConfig::getEditorSizes() const
 void KScopeConfig::setEditorSizes(const SPLIT_SIZES& siEditor)
 {
 	m_cp.siEditor = siEditor;
+}
+
+/**
+ * @return	true if Markdown files should show their preview, false otherwise
+ */
+bool KScopeConfig::getShowMarkdownPreview() const
+{
+	return m_cp.bShowMarkdownPreview;
+}
+
+/**
+ * @param	bShow	true to show the preview of Markdown files, false otherwise
+ */
+void KScopeConfig::setShowMarkdownPreview(bool bShow)
+{
+	m_cp.bShowMarkdownPreview = bShow;
+}
+
+/**
+ * @return	The widths of the text and the preview of a Markdown file, empty for
+ *			equal widths
+ */
+const SPLIT_SIZES& KScopeConfig::getMarkdownPreviewSizes() const
+{
+	return m_cp.siMarkdownPreview;
+}
+
+/**
+ * @param	siPreview	The widths of the text and the preview of a Markdown file
+ */
+void KScopeConfig::setMarkdownPreviewSizes(const SPLIT_SIZES& siPreview)
+{
+	m_cp.siMarkdownPreview = siPreview;
 }
 
 /**

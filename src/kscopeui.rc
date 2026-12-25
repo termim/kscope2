@@ -1,5 +1,5 @@
 <!DOCTYPE gui>
-<gui name="kscope2" version="6" translationDomain="kscope2">
+<gui name="kscope2" version="7" translationDomain="kscope2">
 <MenuBar>
 	<Menu name="file"><text>&amp;File</text>
 		<Merge/>
@@ -15,6 +15,7 @@
 		<Action name="view_toggle_filelist_dock"/>
 		<Action name="view_toggle_query_dock"/>
 		<Action name="view_toggle_tag_list"/>
+		<Action name="view_toggle_markdown_preview"/>
 		<Separator/>
 		<Merge/>
 	</Menu>

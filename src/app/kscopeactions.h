@@ -99,6 +99,9 @@ private:
 	/** The "Show/Hide Tag List" menu command. */
 	QAction* m_pToggleTagListAction = nullptr;
 	
+	/** The "Toggle Markdown Preview" menu command. */
+	QAction* m_pTogglePreviewAction = nullptr;
+
 	QAction* addAction(const QString& sText, const QString& sToolTip,
 		const char* szIcon, const char* szShortcut, const char* szName,
 		Group group, bool bToggle = false);

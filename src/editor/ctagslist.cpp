@@ -303,17 +303,6 @@ void CtagsList::slotDataReady(FrontendToken* pToken)
 }
 
 /**
- * Handles the "resize" event, which occurs when the size of the widget
- * changes.
- * @param	pEvent	The event data
- */
-void CtagsList::resizeEvent(QResizeEvent* pEvent)
-{
-	SearchList::resizeEvent(pEvent);
-	emit resized();
-}
-
-/**
  * Emits the lineRequested() signal when a list item is selected.
  * This function is called if either an item is double-clicked, or an item is
  * highlighted and the ENTER key is pressed.
