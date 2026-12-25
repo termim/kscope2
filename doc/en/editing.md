@@ -124,6 +124,30 @@ beside the editors, if its format is supported:
 
 The file list, query results and files dropped on the window always use the editor.
 
+### Markdown Files
+
+KScope2 can show a Markdown file (`.md`) as a formatted page beside its text. Choose
+**View → Toggle Markdown Preview** to switch the preview on or off:
+
+![A Markdown file with its preview](markdown_preview.png)
+
+- The setting applies to all Markdown files, and KScope2 remembers it. Other files never
+  have a preview, nor does a new file until it is saved as a Markdown file.
+- The preview follows your changes after a short pause, also before you save the file. The
+  pause is longer for very large files.
+- Drag the divider between the text and the preview to change their widths. KScope2 uses
+  the same widths for all Markdown files.
+- A click on a link to a section goes to its heading. Links to HTML anchors, such as
+  `<a name="build">`, do nothing. A link to a file opens the file in KScope2, and a link
+  to a folder shows the folder in the file browser. Web links open in the browser.
+- Wide images are made smaller to fit in the preview. In lists and quotations, which are
+  indented, they can still be a little too wide. A width or height in an `<img>` tag must
+  be a plain number; others, such as `50%`, are ignored.
+
+The preview does not show images from the network. HTML in the text is supported only in
+part: if an end tag such as `</p>` or `</div>` is missing, the text after it is not shown.
+The preview does not scroll together with the text.
+
 ### New Files
 
 To work on a new file, the user first needs to create it using the **File → New...** menu command. This opens an empty editor, that is not associated with a file name or path. Upon saving the work in this new editor, KScope2 will prompt the user for a file name and directory. Note that this does not add the file to the project. The user still needs to invoke the **Project Files** dialogue and add the new file to an open project.

@@ -62,8 +62,10 @@ tooltip is logged as a warning.
 - `query_toggle_locked` changes its tooltip on `toggled`: "Lock the current query page"
   while unchecked, "Unlock the current query page" while checked. `QueryWidget` sets the
   checked state when the current page changes, so the tooltip follows it.
-- `view_toggle_tag_list` reacts to `triggered`, not to `toggled`: its state is set from
-  the configuration at start-up, which must not toggle the tag list again.
+- `view_toggle_tag_list` and `view_toggle_markdown_preview` react to `triggered`, not to
+  `toggled`: `KScopeActions::initLayoutActions()` sets their state from the configuration
+  at start-up and after the preferences were applied, as Defaults resets both. This must
+  not toggle the tag list or the preview again.
 - `options_configure_editor` (Settings > Configure Editor) is shown only while the menus
   of no editor are merged, as each editor brings the same entry.
   `KScope::updateConfigureEditor()` decides it when the current editor changes. Both
@@ -92,7 +94,8 @@ All windows have the colours of the [editor theme](editor.md#colour-theme). `App
    again and updates the open views. It calls `EditorTheme::refresh()` between them: once
    the colours of the desktop are back, the automatic selection has another theme. The
    preferences are not applied, so the tools are not checked again. Of the editor pages
-   only the tag lists change (`EditorTabs::applyTagListPrefs()`).
+   only the tag lists change (`EditorTabs::applyTagListPrefs()`), and the Markdown
+   previews, which follow the palette themselves.
 
 - **Colour scheme.** The Breeze style draws menu bars and toolbars with the KDE colour
   scheme, not with the palette. `AppTheme` writes one to a temporary directory and names
@@ -102,9 +105,9 @@ All windows have the colours of the [editor theme](editor.md#colour-theme). `App
 - **Contrast.** `AppTheme` corrects fill colours and selected text until the contrast with
   the text is at least 4.5 (WCAG 2, level AA), as far as the theme allows it.
 - **Own colours.** A widget that sets colours itself must use its palette and follow
-  `QEvent::PaletteChange`, as `HandbookDlg` and `MakeDlg` do: a `QTextBrowser` gives links
-  their colour when the text is added. `MakeDlg` has two greens and two reds for the
-  result, for light and for dark backgrounds.
+  `QEvent::PaletteChange`, as `HandbookDlg`, `MarkdownPreview` and `MakeDlg` do: a
+  `QTextBrowser` gives links their colour when the text is added. `MakeDlg` has two greens
+  and two reds for the result, for light and for dark backgrounds.
 - **Progress bars** have the selection colour (`QPalette::Accent`), as editor themes have
   no colour for them.
 - **Icons** are drawn in the colours of the theme only with the KDE platform theme of Qt.

@@ -11,6 +11,7 @@ text editor (Kate) component with Cscope, Ctags and Graphviz:
   and other languages (needs Universal Ctags)
 - Projects with a database that is kept up to date while you edit
 - An editor with tag lists, bookmarks, a position history and symbol completion
+- A preview of Markdown files beside their text
 - Make output with links to the errors
 
 ![The KScope2 main window with the tag list, an editor, the file list and the query window](doc/en/main_window.png)

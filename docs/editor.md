@@ -9,6 +9,7 @@ KScope2 embeds KTextEditor, the editor component of Kate.
 | `EditorManager`    | Creates and deletes the documents                                               |
 | `EditorTheme`      | Reads the colour theme of the editor, for all windows                           |
 | `ImagePage`        | One image, read only, on a tab of its own                                       |
+| `MarkdownPreview`  | Shows a Markdown file as a formatted page beside its text                       |
 | `SymbolCompletion` | Completes symbols with a cscope query                                           |
 | `TabWidget`        | A `QTabWidget` with a button that lists the tabs; also used by the query window |
 
@@ -80,6 +81,58 @@ finished.
 - `EditorPage` must create the model **after** the view. The model is then deleted last;
   otherwise the view disconnects from an object that no longer exists and crashes.
 
+## Markdown preview
+
+`MarkdownPreview` (`src/editor/markdownpreview.h`) is a `QTextBrowser`. `EditorPage`
+creates it when it is first needed, and shows it if the setting is on and the MIME type of
+the document is `text/markdown`. A document without a file name has no preview.
+
+- **Splitters.** The text and the preview are in a splitter of their own, the second child
+  of the splitter with the tag list. That one must keep exactly two children, as
+  `Geometry/Editor` stores two sizes.
+- **Stored widths.** The preview, or a narrow window, can squeeze the tag list. Only
+  `QSplitter::splitterMoved`, which the user causes, therefore reports the widths of both
+  splitters. `updatePreview()` does the layout at once, so that the text is rendered in
+  its final width.
+- **Updates** come 300 ms after the last change of the text, or after four times the last
+  rendering time if this is longer, but at most 5 seconds: the user cannot type while the
+  text is rendered. If the preview is not visible, it is rendered when the page is shown.
+  Save As renders it at once, as the directory of relative images and links can change
+  without a change of the text.
+- **Rendering.** `setMarkdown()` moves the page to its beginning, so `renderText()` sets
+  the old scroll position again. The text is also rendered after a change of the palette,
+  as links get their colour then, and of the width or the pixel ratio of the screen, if
+  there are images. A hidden preview is only marked (`isOutdated()`), and `EditorPage`
+  renders it once when it is shown, also if the text has changed, too. `showEvent()` sets
+  the stored widths before that, as `applyDefaultLayout()` runs later. On one computer,
+  81 KB of text without images took about 100 ms, and 3 MB about 2 seconds.
+- **HTML.** The Markdown reader of Qt counts open tags, and drops the rest of the text if
+  one is not closed. `closeVoidTags()` closes those that have no end tag, such as `<br>`
+  and `<img>`, before the text is read. It also changes tags in code, and names in angle
+  brackets, as in `[text](<link>)`. `restoreCode()` and `restoreLinks()` correct them in
+  the document. A tag ends at an empty line at the latest: otherwise one that is still
+  being typed would take the `>` of a quotation below it. Other tags without their end tag
+  still hide the text after them.
+- **Images** are made smaller in `loadResource()`. The vertical scroll bar is always
+  shown, because the images would be too wide if it appeared later. The images keep the
+  pixels that a HiDPI screen can show. They are stored until the file, its time of change,
+  the width or the pixel ratio changes, or until the text does not have them any more
+  (`removeUnusedImages()`). `fitSizedImages()` reduces a width or height in an
+  `<img>` tag, which would replace the size of the image. It ignores sizes that are not
+  plain numbers, such as `100%`: Qt stores a negative value for them, and would draw the
+  image over the text. The indentation of lists and quotations is not taken into account.
+- **Files that are not read.** Only images in regular local files are read: a device or a
+  pipe could block the program or use up the memory. `loadResource()` must never return an
+  invalid value, or `QTextDocument` opens the file itself. It returns a small symbol for
+  other images, and empty data for other resources, such as a style sheet that is named in
+  the HTML of the text. An image that cannot be read is tried again only after a change of
+  the file. Images inside the text (`data:`) are decoded at each rendering.
+- **Links.** `anchorClicked()` gives the URL as written in the text, so it is resolved
+  with the URL of the file first. Qt gives headings no anchors: `gotoSection()` compares
+  the names that GitHub would make from the headings. `linkRequested()` reports files and
+  directories, and `KScope::slotOpenLink()` opens them. This connection is queued, as
+  another tab becomes the current one while the preview still handles the click.
+
 ## Colour theme
 
 `EditorTheme` (`src/editor/editortheme.h`) is the only class that asks KTextEditor for the
@@ -107,45 +160,49 @@ theme. `colors()` returns the `ThemeColors` that were read last. `AppTheme` make
 These classes do not read the configuration. `KScope::applyViewSettings()` passes the
 settings to static setters ([Settings flow](configuration.md#settings-flow)).
 
-| Setter                                           | Default                                                  |
-|--------------------------------------------------|----------------------------------------------------------|
-| `EditorPage::setDefaultPrefs(EditorPrefs)`       | Not read-only; the tag at the cursor is highlighted      |
-| `EditorPage::setDefaultLayout(bool, QList<int>)` | Tag list shown, no sizes                                 |
-| `EditorManager::setWarnModifiedOnDisk(bool)`     | `true`                                                   |
-| `EditorTabs::setIcons(EditorTabIcons)`           | No icons                                                 |
-| `TabWidget::setListIcon(QIcon)`                  | No icon; call it before the first `TabWidget` is created |
+| Setter                                            | Default                                                  |
+|---------------------------------------------------|----------------------------------------------------------|
+| `EditorPage::setDefaultPrefs(EditorPrefs)`        | Not read-only; the tag at the cursor is highlighted      |
+| `EditorPage::setDefaultLayout(bool, QList<int>)`  | Tag list shown, no sizes                                 |
+| `EditorPage::setDefaultPreview(bool, QList<int>)` | Preview off; no sizes, which gives equal widths          |
+| `EditorManager::setWarnModifiedOnDisk(bool)`      | `true`                                                   |
+| `EditorTabs::setIcons(EditorTabIcons)`            | No icons                                                 |
+| `TabWidget::setListIcon(QIcon)`                   | No icon; call it before the first `TabWidget` is created |
 
 `EditorPage::applyPrefs()` makes the document read-only or writable only if that setting
 has changed. Otherwise a file that the user has locked in the editor stays locked.
 
 Changes that the user makes are reported by signals, and `KScope` stores them:
 
-| Signal                                    | Emitted by   | Setting           |
-|-------------------------------------------|--------------|-------------------|
-| `tagSortOrderChanged(int, Qt::SortOrder)` | `EditorPage` | `CtagSortOrder`   |
-| `layoutSizesChanged(const QList<int>&)`   | `EditorPage` | `Geometry/Editor` |
-| `tagListShownChanged(bool)`               | `EditorTabs` | `ShowTagList`     |
+| Signal                                    | Emitted by   | Setting                    |
+|-------------------------------------------|--------------|----------------------------|
+| `tagSortOrderChanged(int, Qt::SortOrder)` | `EditorPage` | `CtagSortOrder`            |
+| `layoutSizesChanged(const QList<int>&)`   | `EditorPage` | `Geometry/Editor`          |
+| `tagListShownChanged(bool)`               | `EditorTabs` | `ShowTagList`              |
+| `previewSizesChanged(const QList<int>&)`  | `EditorPage` | `Geometry/MarkdownPreview` |
+| `previewShownChanged(bool)`               | `EditorTabs` | `ShowMarkdownPreview`      |
 
 ## Logging
 
-| Category                   | Messages                                                       |
-|----------------------------|----------------------------------------------------------------|
-| `kscope.editor.manager`    | Documents created and removed; no editor component             |
-| `kscope.editor.page`       | Open, save and close, bookmarks, layout, cursor, tab width     |
-| `kscope.editor.tabs`       | Pages, paths, tab menu, moves, closing, bookmarks, menus       |
-| `kscope.editor.completion` | Queries, filtering, insertion, automatic completion            |
-| `kscope.editor.image`      | Images loaded, files that cannot be read                       |
-| `kscope.editor.theme`      | Theme at start-up, new themes, skipped changes of the settings |
-| `kscope.app.tabwidget`     | List button, drags with Ctrl, scrolling to a moved tab         |
+| Category                   | Messages                                                                                     |
+|----------------------------|----------------------------------------------------------------------------------------------|
+| `kscope.editor.manager`    | Documents created and removed; no editor component                                           |
+| `kscope.editor.page`       | Open, save and close, bookmarks, layout, preview shown or hidden, cursor, tab width          |
+| `kscope.editor.tabs`       | Pages, paths, tab menu, moves, closing, bookmarks, menus                                     |
+| `kscope.editor.completion` | Queries, filtering, insertion, automatic completion                                          |
+| `kscope.editor.image`      | Images loaded, files that cannot be read                                                     |
+| `kscope.editor.preview`    | Renderings with their time, images, clicked links; images that cannot be read, ignored links |
+| `kscope.editor.theme`      | Theme at start-up, new themes, skipped changes of the settings                               |
+| `kscope.app.tabwidget`     | List button, drags with Ctrl, scrolling to a moved tab                                       |
 
 The text of documents is never logged.
 
 ## Tests
 
-| Test         | Source                     | Checks                                                                                                                                           |
-|--------------|----------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------|
-| `editor`     | `tests/tst_editor.cpp`     | Documents, positions, bookmarks, read-only mode, saving, tag list, context menu, completion, drops                                               |
-| `editortabs` | `tests/tst_editortabs.cpp` | Tab list, dragging, tab menu and its icons, scrolling to a moved tab, captions and icons, Window menu, closing, saving, bookmarks, drops, images |
+| Test         | Source                     | Checks                                                                                                                                                            |
+|--------------|----------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `editor`     | `tests/tst_editor.cpp`     | Documents, positions, bookmarks, read-only mode, saving, tag list, Markdown preview, context menu, completion, drops                                              |
+| `editortabs` | `tests/tst_editortabs.cpp` | Tab list, dragging, tab menu and its icons, scrolling to a moved tab, captions and icons, Window menu, closing, saving, bookmarks, drops, images, preview command |
 
 Both use real KTextEditor documents. The theme has a test of its own, `theme`
 ([main window](main-window.md#tests)). `tests/fixtures/fake-ctags.sh` stands in for ctags

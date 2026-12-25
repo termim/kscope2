@@ -105,6 +105,7 @@ kscope2/
 | src/editor/editorpage.h/.cpp       | One KTextEditor document + view with its tag list                           |
 | src/editor/editortheme.h/.cpp      | Reads the colour theme of KTextEditor, tells when it changes                |
 | src/editor/imagepage.h/.cpp        | One image, read only, in an editor tab                                      |
+| src/editor/markdownpreview.h/.cpp  | Preview of a Markdown file beside its text                                  |
 | src/app/handbookdlg.h/.cpp         | Handbook viewer for Help > KScope2 Handbook                                 |
 | src/app/imageviewerdlg.h/.cpp      | Asks which program should open images                                       |
 | src/app/loaderrordlg.h/.cpp        | Lists saved pages that cannot be loaded and deletes their files             |

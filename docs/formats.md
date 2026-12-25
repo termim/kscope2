@@ -148,6 +148,8 @@ describes how earlier settings are taken over, also those of KScope 1.6. Values 
 | `Programs`      | `CScope`, `CTags`, `Dot`                    | path     | empty               | The tools. Defaults in the preferences sets them to `/usr/bin/...`                      |
 | `Geometry`      | `ShowTagList`                               | bool     | `true`              | Show the tag list beside the editor                                                     |
 | `Geometry`      | `Editor`                                    | int list | `200,800`           | Widths of the tag list and the editor                                                   |
+| `Geometry`      | `ShowMarkdownPreview`                       | bool     | `false`             | Show the preview beside the text of Markdown files                                      |
+| `Geometry`      | `MarkdownPreview`                           | int list | empty               | Widths of the text and the preview; empty for equal widths                              |
 | `Projects`      | `Recent`                                    | list     | empty               | Recent project directories and `cscope.out` files, newest first                         |
 | `Colors`        |                                             |          |                     | Colours of KScope 1.6; not used and kept as they are                                    |
 | `Fonts`         | `FileList`, `TagList`, `QueryList`, `Graph` | font     | System font         | Written only if a font was changed                                                      |
