@@ -19,6 +19,7 @@
 #include <QAccessible>
 #include <QApplication>
 #include <QClipboard>
+#include <QContextMenuEvent>
 #include <QDir>
 #include <QDragEnterEvent>
 #include <QDropEvent>
@@ -34,11 +35,13 @@
 #include <QMouseEvent>
 #include <QPixmap>
 #include <QPointer>
+#include <QProxyStyle>
 #include <QRandomGenerator>
 #include <QRegularExpression>
 #include <QScopeGuard>
 #include <QSignalSpy>
 #include <QStandardPaths>
+#include <QStyle>
 #include <QTabBar>
 #include <QTemporaryDir>
 #include <QTimer>
@@ -107,6 +110,46 @@ QString tabOrder(const QTabWidget& tabs)
 }
 
 /**
+ * @param	tabs	The editor tabs
+ * @return	The buttons for the preview on all tabs, also hidden ones without a tab
+ */
+QList<QToolButton*> previewButtons(const EditorTabs& tabs)
+{
+	return tabs.tabBar()->findChildren<QToolButton*>(
+		QStringLiteral("preview_button"));
+}
+
+/**
+ * @param	tabs	The editor tabs
+ * @param	nTab	The index of a tab
+ * @return	The button for the preview at the side without the close button, nullptr if
+ *			there is none
+ */
+QToolButton* previewButton(const EditorTabs& tabs, int nTab)
+{
+	const QTabBar* pBar = tabs.tabBar();
+	const int nClose = pBar->style()->styleHint(
+		QStyle::SH_TabBar_CloseButtonPosition, nullptr, pBar);
+	const QWidget* pHolder = pBar->tabButton(nTab, nClose == QTabBar::LeftSide ?
+		QTabBar::RightSide : QTabBar::LeftSide);
+
+	return pHolder ? pHolder->findChild<QToolButton*>(
+		QStringLiteral("preview_button")) : nullptr;
+}
+
+/**
+ * @param	tabs	The editor tabs
+ * @param	nTab	The index of a tab with a button for the preview
+ * @return	The widget with the icon of the file, nullptr if there is none
+ */
+QWidget* fileIcon(const EditorTabs& tabs, int nTab)
+{
+	const QToolButton* pButton = previewButton(tabs, nTab);
+	return pButton ? pButton->parentWidget()->findChild<QWidget*>(
+		QStringLiteral("file_icon")) : nullptr;
+}
+
+/**
  * @param	pWidget	A widget
  * @return	The name that a screen reader gets for it
  */
@@ -116,6 +159,20 @@ QString spokenName(QWidget* pWidget)
 		pWidget);
 	return pInterface ? pInterface->text(QAccessible::Name) : QString();
 }
+
+/**
+ * A style with the close buttons at the left side of the tabs.
+ */
+class LeftCloseStyle : public QProxyStyle
+{
+public:
+	int styleHint(StyleHint hint, const QStyleOption* pOption, const QWidget* pWidget,
+		QStyleHintReturn* pReturn) const override
+	{
+		return hint == SH_TabBar_CloseButtonPosition ? int(QTabBar::LeftSide) :
+			QProxyStyle::styleHint(hint, pOption, pWidget, pReturn);
+	}
+};
 
 /**
  * Opens the context menu of a tab and closes it again.
@@ -221,6 +278,8 @@ const QColor clrList(Qt::red);
 const QColor clrRW(Qt::green);
 const QColor clrRO(Qt::blue);
 const QColor clrSave(Qt::yellow);
+const QColor clrShow(Qt::cyan);
+const QColor clrHide(Qt::magenta);
 
 } // namespace
 
@@ -259,6 +318,11 @@ private slots:
 	void closePageDeletesDocument();
 	void toggleTagList();
 	void togglePreview();
+	void previewButton();
+	void previewButtonOtherTab();
+	void previewButtonSaveAs();
+	void previewButtonIcon();
+	void previewButtonRight();
 	void dropUrls();
 	void imageTab();
 	void imageTabScaled();
@@ -274,6 +338,7 @@ private:
 	QString m_sBoxText;
 
 	QString copySample(const QString& sName);
+	QString writeMarkdown(const QString& sName);
 	bool showTabs(QTabWidget& tabs);
 	EditorPage* openPage(EditorTabs& tabs, EditorManager& mgr,
 		const QString& sPath);
@@ -301,6 +366,22 @@ QString TestEditorTabs::copySample(const QString& sName)
 	}
 	QFile::setPermissions(sPath, QFile::ReadOwner | QFile::WriteOwner);
 	return sPath;
+}
+
+/**
+ * Writes a Markdown file to a new directory.
+ * @param	sName	The file name
+ * @return	The full path, empty if the file cannot be written
+ */
+QString TestEditorTabs::writeMarkdown(const QString& sName)
+{
+	const QString sDir = m_tmp.path() + QStringLiteral("/copy%1").arg(++m_nCopies);
+	QDir().mkpath(sDir);
+	QFile file(sDir + QLatin1Char('/') + sName);
+	if (!file.open(QIODevice::WriteOnly) || file.write("# Title\n") <= 0)
+		return QString();
+
+	return file.fileName();
 }
 
 bool TestEditorTabs::showTabs(QTabWidget& tabs)
@@ -466,7 +547,7 @@ void TestEditorTabs::initTestCase()
 
 	TabWidget::setListIcon(colourIcon(clrList));
 	EditorTabs::setIcons({colourIcon(clrRW), colourIcon(clrRO),
-		colourIcon(clrSave)});
+		colourIcon(clrSave), colourIcon(clrShow), colourIcon(clrHide)});
 }
 
 void TestEditorTabs::init()
@@ -1574,6 +1655,249 @@ void TestEditorTabs::togglePreview()
 	QVERIFY(!EditorPage::isPreviewShown());
 	tabs.setCurrentWidget(pPage);
 	QVERIFY(!pPage->getPreview()->isVisible());
+}
+
+/**
+ * The tab of a Markdown file has a button that shows or hides the preview of all these
+ * files. Other tabs have none.
+ */
+void TestEditorTabs::previewButton()
+{
+	EditorManager mgr;
+	EditorTabs tabs;
+	connectDeleter(tabs, mgr);
+	QVERIFY(showTabs(tabs));
+	EditorPage* pFirst = openPage(tabs, mgr, writeMarkdown(QStringLiteral("a.md")));
+	QVERIFY(pFirst);
+	QVERIFY(openPage(tabs, mgr, copySample(QStringLiteral("main.c"))));
+	QVERIFY(addImage(tabs, QStringLiteral("button.png")));
+	EditorPage* pLast = openPage(tabs, mgr, writeMarkdown(QStringLiteral("b.md")));
+	QVERIFY(pLast);
+
+	const auto checkState = [&tabs](const QColor& colour, const QString& sToolTip) {
+		// The C file and the image never have a button
+		QCOMPARE(previewButtons(tabs).size(), 2);
+		QVERIFY(::previewButton(tabs, 1) == nullptr);
+		QVERIFY(::previewButton(tabs, 2) == nullptr);
+
+		for (int nTab : {0, 3}) {
+			QToolButton* pButton = ::previewButton(tabs, nTab);
+			QVERIFY(pButton && pButton->isVisible());
+			QCOMPARE(iconColour(pButton->icon()), colour);
+			QCOMPARE(pButton->toolTip(), sToolTip);
+			QCOMPARE(spokenName(pButton), sToolTip);
+
+			// Breeze paints a background behind direct children of the tab bar
+			QVERIFY(pButton->parentWidget() != tabs.tabBar());
+			QCOMPARE(pButton->focusPolicy(), Qt::NoFocus);
+		}
+	};
+	checkState(clrShow, QStringLiteral("Show the preview"));
+	if (QTest::currentTestFailed())
+		return;
+
+	// The button of the current tab
+	QTest::mouseClick(::previewButton(tabs, 3), Qt::LeftButton);
+	QVERIFY(EditorPage::isPreviewShown());
+	QVERIFY(pLast->getPreview() && pLast->getPreview()->isVisible());
+	checkState(clrHide, QStringLiteral("Hide the preview"));
+	if (QTest::currentTestFailed())
+		return;
+
+	// The menu changes the buttons, too, also while an image is shown
+	tabs.setCurrentIndex(2);
+	tabs.slotTogglePreview();
+	checkState(clrShow, QStringLiteral("Show the preview"));
+	if (QTest::currentTestFailed())
+		return;
+
+	// So do the preferences
+	EditorPage::setDefaultPreview(true, {});
+	tabs.applyPrefs();
+	checkState(clrHide, QStringLiteral("Hide the preview"));
+	if (QTest::currentTestFailed())
+		return;
+
+	// The button works on its page after the tab was moved
+	tabs.tabBar()->moveTab(0, 2);
+	QCOMPARE(tabs.indexOf(pFirst), 2);
+	QTest::mouseClick(::previewButton(tabs, 2), Qt::LeftButton);
+	QCOMPARE(tabs.currentWidget(), pFirst);
+	QVERIFY(!EditorPage::isPreviewShown());
+
+	// The tab bar deletes the button with its tab
+	QPointer<QToolButton> pButton(::previewButton(tabs, 2));
+	tabs.slotRemovePage(pFirst);
+	QTRY_VERIFY(pButton == nullptr);
+	QCOMPARE(previewButtons(tabs).size(), 1);
+}
+
+/**
+ * The button of another tab selects this tab first, and a right click on a button opens
+ * the menu of its tab.
+ */
+void TestEditorTabs::previewButtonOtherTab()
+{
+	EditorManager mgr;
+	EditorTabs tabs;
+	QVERIFY(showTabs(tabs));
+	EditorPage* pFirst = openPage(tabs, mgr, writeMarkdown(QStringLiteral("a.md")));
+	EditorPage* pSecond = openPage(tabs, mgr, writeMarkdown(QStringLiteral("b.md")));
+	QVERIFY(pFirst);
+	QVERIFY(pSecond);
+	tabs.slotTogglePreview();
+	QVERIFY(pSecond->getPreview() && pSecond->getPreview()->isVisible());
+	QVERIFY(pFirst->getPreview() == nullptr);
+	QSignalSpy spy(&tabs, &EditorTabs::previewShownChanged);
+
+	// A tab that is cut off would scroll away from the pointer if it was selected now
+	QTest::mousePress(::previewButton(tabs, 0), Qt::LeftButton);
+	QCOMPARE(tabs.currentWidget(), pSecond);
+	QCOMPARE(spy.size(), 0);
+	QTest::mouseRelease(::previewButton(tabs, 0), Qt::LeftButton);
+	QCOMPARE(tabs.currentWidget(), pFirst);
+	QCOMPARE(spy.size(), 1);
+	QCOMPARE(spy.at(0).at(0).toBool(), false);
+
+	// A preview that was never shown is not rendered only to hide it
+	QVERIFY(pFirst->getPreview() == nullptr);
+	QVERIFY(pFirst->getView()->hasFocus() ||
+		pFirst->getView()->isAncestorOf(QApplication::focusWidget()));
+
+	QTest::mouseClick(::previewButton(tabs, 1), Qt::LeftButton);
+	QCOMPARE(tabs.currentWidget(), pSecond);
+	QCOMPARE(spy.size(), 2);
+	QCOMPARE(spy.at(1).at(0).toBool(), true);
+	QVERIFY(pSecond->getPreview()->isVisible());
+
+	// The menu of the tab, not of the current one
+	QToolButton* pButton = ::previewButton(tabs, 0);
+	const QPoint pos = pButton->rect().center();
+	QContextMenuEvent event(QContextMenuEvent::Mouse, pos, pButton->mapToGlobal(pos));
+	QApplication::sendEvent(pButton, &event);
+	auto* pMenu = tabs.findChild<QMenu*>(QStringLiteral("tab_menu"));
+	QVERIFY(pMenu && pMenu->isVisible());
+	QVERIFY(!pMenu->findChild<QAction*>(QStringLiteral("tab_move_left"))->isEnabled());
+	QVERIFY(pMenu->findChild<QAction*>(QStringLiteral("tab_move_right"))->isEnabled());
+	pMenu->hide();
+	QCOMPARE(tabs.currentWidget(), pSecond);
+	QCOMPARE(spy.size(), 2);
+}
+
+/**
+ * Save As adds or removes the button, as the type of the file changes.
+ */
+void TestEditorTabs::previewButtonSaveAs()
+{
+	EditorManager mgr;
+	EditorTabs tabs;
+	QVERIFY(showTabs(tabs));
+	EditorPage* pPage = newPage(tabs, mgr);
+	QVERIFY(pPage);
+	pPage->setNewFile();
+	QCOMPARE(previewButtons(tabs).size(), 0);
+	pPage->getDocument()->setText(QStringLiteral("# Title\n"));
+	QCOMPARE(previewButtons(tabs).size(), 0);
+
+	const QString sDir = m_tmp.path() + QStringLiteral("/copy%1").arg(++m_nCopies);
+	QVERIFY(QDir().mkpath(sDir));
+	const auto saveAs = [&](const QString& sName) {
+		QSignalSpy spy(pPage, &EditorPage::fileOpened);
+		return pPage->getDocument()->saveAs(QUrl::fromLocalFile(
+			sDir + QLatin1Char('/') + sName)) && (spy.size() || spy.wait(5000));
+	};
+	QVERIFY(saveAs(QStringLiteral("a.md")));
+	QVERIFY(::previewButton(tabs, 0) != nullptr);
+	QCOMPARE(iconColour(::previewButton(tabs, 0)->icon()), clrShow);
+
+	// The same name again
+	QVERIFY(saveAs(QStringLiteral("a.md")));
+	QCOMPARE(previewButtons(tabs).size(), 1);
+
+	QTest::mouseClick(::previewButton(tabs, 0), Qt::LeftButton);
+	QVERIFY(pPage->getPreview() && pPage->getPreview()->isVisible());
+	QVERIFY(saveAs(QStringLiteral("a.txt")));
+	QVERIFY(::previewButton(tabs, 0) == nullptr);
+	QVERIFY(!pPage->getPreview()->isVisible());
+
+	// The tab bar only hides a button that is taken away
+	QTRY_COMPARE(previewButtons(tabs).size(), 0);
+
+	// The button shows the current setting
+	QVERIFY(saveAs(QStringLiteral("b.md")));
+	QVERIFY(::previewButton(tabs, 0) != nullptr);
+	QCOMPARE(iconColour(::previewButton(tabs, 0)->icon()), clrHide);
+	QVERIFY(pPage->getPreview()->isVisible());
+
+	// A new file has no button while the preview is on, either
+	EditorPage* pNew = newPage(tabs, mgr);
+	QVERIFY(pNew);
+	pNew->setNewFile();
+	tabs.applyPrefs();
+	QVERIFY(::previewButton(tabs, 1) == nullptr);
+	QCOMPARE(previewButtons(tabs).size(), 1);
+}
+
+/**
+ * On the tab of a Markdown file, the button is between the icon of the file and its name.
+ * The icon still follows the state of the file, and a click on it selects the tab.
+ */
+void TestEditorTabs::previewButtonIcon()
+{
+	EditorManager mgr;
+	EditorTabs tabs;
+	QVERIFY(showTabs(tabs));
+	EditorPage* pPage = openPage(tabs, mgr, writeMarkdown(QStringLiteral("a.md")));
+	QVERIFY(pPage);
+	QVERIFY(openPage(tabs, mgr, copySample(QStringLiteral("main.c"))));
+	QCOMPARE(iconColour(tabs.tabIcon(1)), clrRW);
+
+	// Only one icon, before the button
+	const QPointer<QWidget> pIcon(::fileIcon(tabs, 0));
+	QVERIFY(pIcon && pIcon->isVisible());
+	QVERIFY(tabs.tabIcon(0).isNull());
+	QCOMPARE(pIcon->size(), tabs.iconSize());
+	QVERIFY(pIcon->geometry().right() < ::previewButton(tabs, 0)->geometry().left());
+	QVERIFY(pIcon->parentWidget()->rect().contains(
+		::previewButton(tabs, 0)->geometry()));
+	QCOMPARE(iconColour(QIcon(pIcon->grab())), clrRW);
+
+	pPage->getDocument()->insertText({0, 0}, QStringLiteral("x"));
+	QCOMPARE(iconColour(QIcon(pIcon->grab())), clrSave);
+	QVERIFY(tabs.tabIcon(0).isNull());
+	pPage->save();
+	QTRY_COMPARE(iconColour(QIcon(pIcon->grab())), clrRW);
+
+	// The icon belongs to the tab
+	QCOMPARE(tabs.currentIndex(), 1);
+	QTest::mouseClick(tabs.window()->windowHandle(), Qt::LeftButton, Qt::NoModifier,
+		pIcon->mapTo(tabs.window(), pIcon->rect().center()));
+	QCOMPARE(tabs.currentIndex(), 0);
+
+	// Without the button, the tab bar draws the icon again
+	QVERIFY(pPage->getDocument()->saveAs(QUrl::fromLocalFile(
+		QFileInfo(pPage->getFilePath()).path() + QStringLiteral("/a.txt"))));
+	QTRY_VERIFY(::previewButton(tabs, 0) == nullptr);
+	QCOMPARE(iconColour(tabs.tabIcon(0)), clrRW);
+	QTRY_VERIFY(pIcon == nullptr);
+}
+
+/**
+ * If the style has the close buttons at the left side, the button for the preview is at
+ * the right side, and the tab bar draws the icon of the file.
+ */
+void TestEditorTabs::previewButtonRight()
+{
+	LeftCloseStyle style;
+	EditorManager mgr;
+	EditorTabs tabs;
+	tabs.tabBar()->setStyle(&style);
+	QVERIFY(showTabs(tabs));
+	QVERIFY(openPage(tabs, mgr, writeMarkdown(QStringLiteral("a.md"))));
+
+	QVERIFY(::previewButton(tabs, 0) != nullptr);
+	QVERIFY(::fileIcon(tabs, 0) == nullptr);
+	QCOMPARE(iconColour(tabs.tabIcon(0)), clrRW);
 }
 
 void TestEditorTabs::dropUrls()

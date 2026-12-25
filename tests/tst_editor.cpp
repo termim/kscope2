@@ -284,6 +284,7 @@ private slots:
 	void previewText();
 	void previewReload();
 	void previewDelay();
+	void previewFont();
 	void previewHiddenPage();
 	void previewRenderedOnce();
 	void previewWidthWhileHidden();
@@ -1918,6 +1919,85 @@ void TestEditor::previewDelay()
 	QCOMPARE(delays().size(), 2);
 	QVERIFY2(delays().at(1) >= 300 && delays().at(1) < delays().at(0),
 		qPrintable(QStringLiteral("%1 %2").arg(delays().at(0)).arg(delays().at(1))));
+}
+
+// The preview has the font of the text, also after zooming
+void TestEditor::previewFont()
+{
+	const QString sPath = newDir() + QStringLiteral("/a.md");
+	QVERIFY(writeFile(sPath, QStringLiteral("# Title\n\nText `code`\n\n") +
+		QStringLiteral("Line\n\n").repeated(200)));
+	EditorManager mgr;
+	EditorPage::setPreviewShown(true);
+	PagePtr pPage = newPage(mgr);
+	QVERIFY(pPage);
+	KTextEditor::View* pView = pPage->getView();
+	const auto viewFont = [pView]() {
+		return pView->configValue(QStringLiteral("font")).value<QFont>();
+	};
+
+	// Set before the preview is created
+	QFont font = viewFont();
+	font.setPointSize(17);
+	pView->setConfigValue(QStringLiteral("font"), font);
+	QVERIFY(openPath(*pPage, sPath));
+	MarkdownPreview* pPreview = pPage->getPreview();
+	QVERIFY(pPreview != nullptr);
+	const auto previewFont = [pPreview]() {
+		return pPreview->document()->defaultFont();
+	};
+	QCOMPARE(previewFont().pointSizeF(), 17.0);
+	QCOMPARE(previewFont().family(), font.family());
+
+	// Another family and size, at the same scroll position
+	const LogCapture log("kscope.editor.preview");
+	const auto rendered = [&log]() {
+		return log.messages(QStringLiteral("rendered")).size();
+	};
+	pPreview->verticalScrollBar()->setValue(100);
+	font.setFamily(QStringLiteral("Serif"));
+	font.setPointSize(11);
+	pView->setConfigValue(QStringLiteral("font"), font);
+	QTRY_COMPARE(previewFont().pointSizeF(), 11.0);
+	QCOMPARE(previewFont().family(), QStringLiteral("Serif"));
+	QCOMPARE(pPreview->verticalScrollBar()->value(), 100);
+	QVERIFY(pPreview->toPlainText().startsWith(QStringLiteral("Title\nText code")));
+	QCOMPARE(rendered(), 1);
+
+	// Several steps are rendered once
+	QAction* pZoom = pView->action(QStringLiteral("view_inc_font_sizes"));
+	QVERIFY(pZoom != nullptr);
+	for (int i = 0; i < 3; i++)
+		pZoom->trigger();
+	QVERIFY(viewFont().pointSizeF() > 11.0);
+	QTRY_COMPARE(previewFont().pointSizeF(), viewFont().pointSizeF());
+	QTest::qWait(500);
+	QCOMPARE(rendered(), 2);
+
+	// Other settings do not render the text
+	pView->setConfigValue(QStringLiteral("line-numbers"),
+		!pView->configValue(QStringLiteral("line-numbers")).toBool());
+	QTest::qWait(500);
+	QCOMPARE(rendered(), 2);
+
+	// A hidden page, then a hidden preview, are rendered when they are shown
+	pPage->hide();
+	font.setPointSize(20);
+	pView->setConfigValue(QStringLiteral("font"), font);
+	QTest::qWait(500);
+	QCOMPARE(rendered(), 2);
+	pPage->show();
+	QCOMPARE(previewFont().pointSizeF(), 20.0);
+	QCOMPARE(rendered(), 3);
+
+	EditorPage::setPreviewShown(false);
+	pPage->applyDefaultLayout();
+	font.setPointSize(9);
+	pView->setConfigValue(QStringLiteral("font"), font);
+	EditorPage::setPreviewShown(true);
+	pPage->applyDefaultLayout();
+	QCOMPARE(previewFont().pointSizeF(), 9.0);
+	QCOMPARE(rendered(), 4);
 }
 
 // A page in the background is rendered only when it is shown

@@ -482,6 +482,7 @@ void TestMainWindow::defaultShortcuts_data()
 		{"view_toggle_filelist_dock", "Ctrl+/"},
 		{"view_toggle_query_dock", "Ctrl+."},
 		{"view_toggle_tag_list", "Ctrl+'"},
+		{"view_toggle_markdown_preview", "Ctrl+,"},
 		{"window_go_left", "Alt+Shift+Left"},
 		{"window_go_right", "Alt+Shift+Right"}};
 	for (const auto& row : listRows) {
@@ -528,7 +529,7 @@ void TestMainWindow::noShortcuts()
 		"project_cscope_out", "project_add_rem_files", "project_properties",
 		"project_close", "window_close_all", "query_new", "query_refresh",
 		"query_toggle_locked", "query_show_all", "query_close", "help_welcome",
-		"options_configure_editor", "view_toggle_markdown_preview"}) {
+		"options_configure_editor"}) {
 		const QAction* pAction = w->actionCollection()->action(
 			QLatin1String(szName));
 		QVERIFY2(pAction != nullptr, szName);
@@ -1001,6 +1002,8 @@ void TestMainWindow::pixmapsLoaded()
 		{"query_filter", GET_ICON(Filter), 16},
 		{"query_filter_clear", GET_ICON(FilterClear), 16},
 		{"find", GET_ICON(Find), 16},
+		{"preview_show", GET_ICON(PreviewShow), 16},
+		{"preview_hide", GET_ICON(PreviewHide), 16},
 		{"bookmark", GET_ICON(Bookmarks), 16},
 		{"file_rw", GET_ICON(TabRW), 16},
 		{"file_ro", GET_ICON(TabRO), 16},

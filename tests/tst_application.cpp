@@ -1871,6 +1871,7 @@ private slots:
 	void previewLinks();
 	void previewFolderFailed();
 	void previewDefaults();
+	void previewButtonWindow();
 	void previewNarrowWindow();
 	void manualCompletion();
 	void automaticCompletion();
@@ -5523,6 +5524,81 @@ void TestApplication::previewDefaults()
 	pTagList->trigger();
 	QVERIFY(!pTagList->isChecked());
 	QVERIFY(!pPage->getTagList()->isVisible());
+}
+
+/**
+ * Ctrl+, and the button on the tab change the same setting as the menu entry, and its
+ * check mark follows.
+ */
+void TestApplication::previewButtonWindow()
+{
+	Sandbox box;
+	QObject context;
+	QString sText;
+	QVERIFY(box.create());
+	QVERIFY(writeText(box.path("notes.md"), "# Notes\n\n\n\n\n\n\n"));
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+
+	// The defaults replace the program paths
+	const ToolPath cscope(BaseTool::Cscope, Config().getCscopePath());
+	const ToolPath ctags(BaseTool::Ctags, Config().getCtagsPath());
+	const ToolPath dot(BaseTool::Dot, Config().getDotPath());
+
+	QVERIFY(box.openAt("notes.md", 1, 1));
+	EditorPage* pPage = box.editors()->getCurrentPage();
+	const QString sDocument = pPage->getDocument()->text();
+	const QAction* pAction = box.action("view_toggle_markdown_preview");
+	auto* pButton = box.editors()->tabBar()->findChild<QToolButton*>(
+		QStringLiteral("preview_button"));
+	QVERIFY(pButton && pButton->isVisible());
+	QVERIFY(!pButton->icon().isNull());
+	QCOMPARE(pButton->toolTip(), QStringLiteral("Show the preview"));
+
+	const auto pressKey = [&box]() {
+		box.m_pWindow->activateWindow();
+		QWidget* pView =
+			box.editors()->getCurrentPage()->getView()->focusProxy();
+		pView->setFocus();
+		QTRY_VERIFY(pView->hasFocus());
+		QTest::keyClick(pView, Qt::Key_Comma, Qt::ControlModifier);
+	};
+	const auto checkShown = [&](bool bShown) {
+		QCOMPARE(pPage->getPreview() && pPage->getPreview()->isVisible(), bShown);
+		QCOMPARE(pAction->isChecked(), bShown);
+		QCOMPARE(Config().getShowMarkdownPreview(), bShown);
+		QCOMPARE(pButton->toolTip(), bShown ? QStringLiteral("Hide the preview") :
+			QStringLiteral("Show the preview"));
+	};
+
+	pressKey();
+	checkShown(true);
+	if (QTest::currentTestFailed())
+		return;
+
+	QTest::mouseClick(pButton, Qt::LeftButton);
+	checkShown(false);
+	if (QTest::currentTestFailed())
+		return;
+
+	// Once is enough, as the menu entry knows the state
+	pressKey();
+	checkShown(true);
+	if (QTest::currentTestFailed())
+		return;
+
+	QCOMPARE(pPage->getDocument()->text(), sDocument);
+	QVERIFY(!pPage->isModified());
+
+	onDialog<PreferencesDlg>(&context, [&context, &sText](PreferencesDlg* pDlg) {
+		auto* pButtons = pDlg->findChild<QDialogButtonBox*>();
+		answerMessageBox(&context, QMessageBox::Yes, &sText);
+		pButtons->button(QDialogButtonBox::RestoreDefaults)->click();
+		pButtons->button(QDialogButtonBox::Cancel)->click();
+	});
+	box.action("options_configure")->trigger();
+	QVERIFY(!sText.isEmpty());
+	checkShown(false);
 }
 
 /**
