@@ -15,5 +15,6 @@ These pages describe how KScope2 is built and how its parts work. The user handb
 | [Editor](editor.md)                         | KTextEditor documents, tabs, completion, bookmarks                     |
 | [Configuration](configuration.md)           | `kscope2rc`, value rules, the preferences dialogue                     |
 | [Main window](main-window.md)               | Window, actions, saved state, start-up                                 |
-| [Translations and packaging](packaging.md)  | Catalogues, handbook, installed files, packages, CI, releases          |
+| [Translations and packaging](packaging.md)  | Catalogues, handbook, installed files, packages, CI                    |
 | [Translations](translations.md)             | Adding and updating languages                                          |
+| [Releases](releasing.md)                    | Release notes, making a release with `release.py`                      |

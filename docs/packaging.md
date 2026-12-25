@@ -192,8 +192,14 @@ request. Each of the five systems has one job. It checks out the sources on the 
 GitHub and mounts them into a container with the image of the distribution, which builds
 the package and runs its tests. A second, fresh container then installs the package with
 its dependencies, checks it and removes it again, without waiting for the other systems.
-If the image cannot be downloaded, the job tries again, up to five times. The steps are
-scripts in `tools/ci/`:
+If the image cannot be downloaded, the job tries again, up to five times. A newer push to
+the same branch cancels the run.
+
+GitHub keeps the packages of a run for 90 days. A release publishes those of the run for
+its commit on `main`, without building them again: see
+[What is published](releasing.md#what-is-published).
+
+The steps are scripts in `tools/ci/`:
 
 | Script             | What it does                                                                                                   |
 |--------------------|----------------------------------------------------------------------------------------------------------------|
@@ -221,53 +227,25 @@ To support another version of a distribution, change the image in `ci.yml`, in
 
 ## Making a release
 
-Pushing a version tag publishes the release at once, so do all other steps first:
-
-1. Set the version in `project()` in `CMakeLists.txt`.
-2. Write the version and the date into the first section of `ChangeLog`, the title of
-   `NEWS`, and a new `<release>` in `src/io.github.termim.kscope2.metainfo.xml`. While
-   the date is not known, `ChangeLog` and `NEWS` can have `(?)`.
-3. Set the version in the packaging files:
-   - `Version:` in the three specs, and a new first entry in the `%changelog` for Fedora
-   - `Release:` back to `1` in the specs for Fedora and ROSA, if it was higher
-   - `packaging/opensuse/kscope2.changes`: a new first entry with the line
-     `- Update to version <version>`
-   - `packaging/debian/changelog`: a new first entry. `UNRELEASED` stands for an open
-     date; write `unstable` instead for the release. The revision starts at `-1` again
-4. Run `tools/i18n/messages.sh extract merge`, as the catalogues name the version.
-5. Build and run all tests. `tools/release/release.py check v<version>` also checks that
-   no date is open.
-6. Commit, push the branch, and wait until the CI passes.
-7. Create the tag `v<version>`, such as `v2.0.0`, on this commit, and push the tag.
-
-`.github/workflows/release.yml` then checks the version in all files again, runs the CI,
-and publishes the release on GitHub: the sources as `kscope2-<version>.tar.gz`, the five
-packages and the three source rpms. Each of these files has a checksum file with the same
-name and `.sha256` at the end. The text of the release is the section of `ChangeLog`, as
-`tools/release/release.py notes <version>` prints it. If a step fails, nothing is
-published.
-
-To check a download, put its checksum file into the same directory:
-
-```sh
-sha256sum --check <file>.sha256
-```
+`tools/release/release.py create <version>` makes a release. [Releases](releasing.md)
+describes the steps, the files that change and what is published.
 
 ## Tests
 
-| Test             | What it checks                                                                                                                 |
-|------------------|--------------------------------------------------------------------------------------------------------------------------------|
-| `i18n-catalog`   | `tools/i18n/messages.sh check`: the template is current, every catalogue compiles                                              |
-| `i18n-tools`     | Translation tools: `init`, `stats`, desktop entry and metainfo                                                                 |
-| `i18n`           | The Chinese catalogue is used by code, forms and menus; the Russian one is found                                               |
-| `desktop-file`   | `desktop-file-validate` prints nothing                                                                                         |
-| `appstream`      | `appstreamcli validate --no-net` passes                                                                                        |
-| `handbook-links` | Links, anchors and pictures of the handbook                                                                                    |
-| `readme-links`   | Links and screenshots of `README.md`                                                                                           |
-| `names`          | `check-names.py`: no old name of the program in the messages, the handbook, the manual page, `README.md` and the desktop files |
-| `man-page`       | `check-man.sh`: groff formats the manual page without messages, and its options are those of the program                       |
-| `install-layout` | The installed files are those listed above                                                                                     |
-| `release`        | `release.py`; the version is the same in all files, and so is the date, except in `packaging/`                                 |
+| Test             | What it checks                                                                                                                                                |
+|------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `i18n-catalog`   | `tools/i18n/messages.sh check`: the template is current, every catalogue compiles                                                                             |
+| `i18n-tools`     | Translation tools: `init`, `stats`, desktop entry and metainfo                                                                                                |
+| `i18n`           | The Chinese catalogue is used by code, forms and menus; the Russian one is found                                                                              |
+| `desktop-file`   | `desktop-file-validate` prints nothing                                                                                                                        |
+| `appstream`      | `appstreamcli validate --no-net` passes                                                                                                                       |
+| `handbook-links` | Links, anchors and pictures of the handbook                                                                                                                   |
+| `readme-links`   | Links and screenshots of `README.md`                                                                                                                          |
+| `names`          | `check-names.py`: no old name of the program in the messages, the handbook, the manual page, `README.md` and the desktop files                                |
+| `man-page`       | `check-man.sh`: groff formats the manual page without messages, and its options are those of the program                                                      |
+| `install-layout` | The installed files are those listed above                                                                                                                    |
+| `release`        | `release.py check` and `notes`; the version is the same in all files, and so is the date, except in `packaging/`                                              |
+| `release-create` | `release.py create` and `ci-run`, in a temporary git repository with a fake `gh`. Skipped without git, which the packages do not need to build; the CI has it |
 
 All tests run with `LANGUAGE=en_US`, so that an installed catalogue does not translate the
 strings that they compare.
@@ -275,5 +253,6 @@ strings that they compare.
 ## See also
 
 - [Building and testing](building.md): build, options, version number
+- [Releases](releasing.md): release notes, making a release
 - [Main window](main-window.md): start-up and the Help menu
 - [Forms and dialogs](forms.md): strings of the forms

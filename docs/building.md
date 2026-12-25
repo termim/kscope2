@@ -131,10 +131,11 @@ need `/bin/sh`.
 
 ## Version number
 
-The version is set in one place, `project()` in `CMakeLists.txt`. After changing it, run
-`tools/i18n/messages.sh extract merge`, and write the version into `ChangeLog`, `NEWS` and
-the metainfo file. The tests `i18n-catalog`, `appstream` and `release` check these files.
-See [Making a release](packaging.md#making-a-release).
+The build takes the version from one place, `project()` in `CMakeLists.txt`. `ChangeLog`,
+`NEWS`, the metainfo file, the catalogues and the files in `packaging/` name it, too. Do
+not change it by hand: `tools/release/release.py create <version>` changes all of them
+when it makes a release. The tests `i18n-catalog`, `appstream` and `release` check these
+files. See [Making a release](releasing.md#making-a-release).
 
 ## Tests
 
@@ -175,7 +176,8 @@ The tests are Qt Tests and scripts in `tests/`. Those that show widgets run on Q
 | `handbook-links` | `packaging` | Links, anchors and pictures of the handbook                                                                  |
 | `readme-links`   | `packaging` | Links and screenshots of `README.md`                                                                         |
 | `names`          | `packaging` | No old name of the program in the messages, the handbook, the manual page, `README.md` and the desktop files |
-| `release`        | `packaging` | The release tool; the version is the same in all files, also in `packaging/`                                 |
+| `release`        | `packaging` | `release.py check` and `notes`; the version is the same in all files, also in `packaging/`                   |
+| `release-create` | `packaging` | `release.py create` and `ci-run`, in a temporary git repository with a fake `gh`; needs git                  |
 | `man-page`       | `packaging` | The manual page has no errors and the options of the program                                                 |
 | `install-layout` | `packaging` | Exactly the expected files are installed                                                                     |
 

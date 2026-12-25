@@ -47,7 +47,7 @@ kscope2/
 │   ├── i18n/             # Message extraction (messages.sh, extract_ui_rc.py,
 │   │                     #   desktop_i18n.py)
 │   ├── ci/               # Scripts of the CI: build, test, package, check the package
-│   └── release/          # release.py: checks the version, prints the release notes
+│   └── release/          # release.py: makes a release, checks it, prints its notes
 ├── packaging/            # Packaging files of the distributions: fedora/, opensuse/,
 │                         #   rosa/ (specs), debian/ (also for Ubuntu)
 ├── .github/workflows/    # CI and release on GitHub
@@ -115,30 +115,32 @@ kscope2/
 | packaging/debian/                  | deb packages for Debian and Ubuntu                                          |
 | tools/ci/build.sh                  | Builds a package from `packaging/`, runs its tests and the linter           |
 | tools/ci/run-local.sh              | Runs the CI in Docker                                                       |
+| tools/release/release.py           | Makes a release; checks its version, prints its notes, finds its CI run     |
 | tests/CMakeLists.txt               | Registration of all tests                                                   |
 
 ## Documentation
 
-| Document                   | Path                  | Description                                         |
-|----------------------------|-----------------------|-----------------------------------------------------|
-| README                     | README.md             | What KScope2 is, screenshots, build, homepage       |
-| INSTALL                    | INSTALL               | Configure, build, test and install commands         |
-| Index                      | docs/README.md        | Index of the developer documentation                |
-| Building and testing       | docs/building.md      | Build, options, dependencies, tests                 |
-| File formats and tools     | docs/formats.md       | Files, tool command lines and output                |
-| Tool front-ends            | docs/front-ends.md    | Checking, running and parsing the tools             |
-| Projects and scanning      | docs/project.md       | Project classes, source tree scanner                |
-| Forms and dialogs          | docs/forms.md         | Designer forms, dialog pattern, fields              |
-| Lists and query pages      | docs/item-views.md    | Query views, file and tag lists                     |
-| Call trees and graphs      | docs/call-graph.md    | Graph view, saved call trees                        |
-| Editor                     | docs/editor.md        | KTextEditor, tabs, completion, bookmarks            |
-| Configuration              | docs/configuration.md | Settings, their flow, preferences                   |
-| Main window                | docs/main-window.md   | Window, actions, saved state, start-up              |
-| Translations and packaging | docs/packaging.md     | Catalogues, installed files, packages, CI, releases |
-| Translations               | docs/translations.md  | Adding and updating languages                       |
-| ChangeLog                  | ChangeLog             | Release notes                                       |
-| TODO                       | TODO                  | Planned features list                               |
-| Handbook                   | doc/en/index.md       | Markdown user manual                                |
+| Document                   | Path                  | Description                                     |
+|----------------------------|-----------------------|-------------------------------------------------|
+| README                     | README.md             | What KScope2 is, screenshots, build, homepage   |
+| INSTALL                    | INSTALL               | Configure, build, test and install commands     |
+| Index                      | docs/README.md        | Index of the developer documentation            |
+| Building and testing       | docs/building.md      | Build, options, dependencies, tests             |
+| File formats and tools     | docs/formats.md       | Files, tool command lines and output            |
+| Tool front-ends            | docs/front-ends.md    | Checking, running and parsing the tools         |
+| Projects and scanning      | docs/project.md       | Project classes, source tree scanner            |
+| Forms and dialogs          | docs/forms.md         | Designer forms, dialog pattern, fields          |
+| Lists and query pages      | docs/item-views.md    | Query views, file and tag lists                 |
+| Call trees and graphs      | docs/call-graph.md    | Graph view, saved call trees                    |
+| Editor                     | docs/editor.md        | KTextEditor, tabs, completion, bookmarks        |
+| Configuration              | docs/configuration.md | Settings, their flow, preferences               |
+| Main window                | docs/main-window.md   | Window, actions, saved state, start-up          |
+| Translations and packaging | docs/packaging.md     | Catalogues, installed files, packages, CI       |
+| Translations               | docs/translations.md  | Adding and updating languages                   |
+| Releases                   | docs/releasing.md     | Release notes, making a release with release.py |
+| ChangeLog                  | ChangeLog             | Release notes                                   |
+| TODO                       | TODO                  | Planned features list                           |
+| Handbook                   | doc/en/index.md       | Markdown user manual                            |
 
 ## AI Context Files
 
