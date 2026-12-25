@@ -1,13 +1,11 @@
-KScope2 2.1.0 (23-Dec-2026)
-===========================
+KScope2 2.2.0 (?)
+=================
 
-Results are easier to narrow down, and the output of make can be searched.
+Markdown files can be read as formatted pages.
 
-- A button with a funnel on each tab of the query window, and on the errors in the Make
-  window, filters the list. The rows change while you type, and the filter can search all
-  columns. A click on the crossed funnel shows all rows again.
-- A find bar in the Make window finds text in the output (Ctrl+F).
-- Ctrl+Shift+F filters the current query page, also from the editor.
-- The filter now uses the column that is chosen in its dialogue, and an invalid regular
-  expression no longer hides all results.
-- There is a package for ROSA 13, and a manual page.
+- View > Toggle Markdown Preview shows a preview beside the text of Markdown files. It
+  follows your changes before they are saved, and shows images of local files.
+- Links in the preview open files in KScope2, folders in the file browser and web pages in
+  the browser.
+- Defaults in the preferences now bring back a hidden tag list at once, with its normal
+  width.

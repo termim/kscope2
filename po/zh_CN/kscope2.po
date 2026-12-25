@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kscope2 2.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/termim/kscope2/issues\n"
-"POT-Creation-Date: 2026-12-23 17:28-0500\n"
+"POT-Creation-Date: 2026-12-24 14:31-0500\n"
 "PO-Revision-Date: 2026-12-18 21:10-0500\n"
 "Last-Translator: Roy Qu <royqh1979@gmail.com>\n"
 "Language-Team: Simplified Chinese\n"
@@ -646,7 +646,7 @@ msgid "Alt+S"
 msgstr "Alt+S"
 
 #. i18n: file: src/make/makelayout.ui:133
-#: rc.cpp:198 src/app/kscopeactions.cpp:336 src/editor/editortabs.cpp:960
+#: rc.cpp:198 src/app/kscopeactions.cpp:343 src/editor/editortabs.cpp:978
 #, kde-format
 msgid "&Close"
 msgstr "关闭(&C)"
@@ -1543,87 +1543,87 @@ msgstr "编辑(&E)"
 msgid "&View"
 msgstr "查看(&V)"
 
-#. i18n: file: src/kscopeui.rc:21
+#. i18n: file: src/kscopeui.rc:22
 #: rc.cpp:528
 #, kde-format
 msgid "&Project"
 msgstr "工程(&P)"
 
-#. i18n: file: src/kscopeui.rc:33
+#. i18n: file: src/kscopeui.rc:34
 #: rc.cpp:530
 #, kde-format
 msgid "&Cscope"
 msgstr "&Cscope"
 
-#. i18n: file: src/kscopeui.rc:47
-#. i18n: file: src/kscopeui.rc:109
-#. i18n: file: src/kscopeui.rc:132
+#. i18n: file: src/kscopeui.rc:48
+#. i18n: file: src/kscopeui.rc:110
+#. i18n: file: src/kscopeui.rc:133
 #: rc.cpp:532 rc.cpp:548 rc.cpp:550
 #, kde-format
 msgid "C&lasses"
 msgstr "类(&L)"
 
-#. i18n: file: src/kscopeui.rc:55
+#. i18n: file: src/kscopeui.rc:56
 #: rc.cpp:534
 #, kde-format
 msgid "&Go"
 msgstr "跳转(&G)"
 
-#. i18n: file: src/kscopeui.rc:65
+#. i18n: file: src/kscopeui.rc:66
 #: rc.cpp:536
 #, kde-format
 msgid "&Bookmarks"
 msgstr "书签(&B)"
 
-#. i18n: file: src/kscopeui.rc:69
+#. i18n: file: src/kscopeui.rc:70
 #: rc.cpp:538
 #, kde-format
 msgid "&Window"
 msgstr "窗口(&W)"
 
-#. i18n: file: src/kscopeui.rc:75
+#. i18n: file: src/kscopeui.rc:76
 #: rc.cpp:540
 #, kde-format
 msgid "&Settings"
 msgstr "设置(&S)"
 
-#. i18n: file: src/kscopeui.rc:80
+#. i18n: file: src/kscopeui.rc:81
 #: rc.cpp:542
 #, kde-format
 msgid "&Help"
 msgstr "帮助(&H)"
 
-#. i18n: file: src/kscopeui.rc:85
+#. i18n: file: src/kscopeui.rc:86
 #: rc.cpp:544
 #, kde-format
 msgid "&Query"
 msgstr "查询(&Q)"
 
-#. i18n: file: src/kscopeui.rc:97
+#. i18n: file: src/kscopeui.rc:98
 #: rc.cpp:546
 #, kde-format
 msgid "Cscope"
 msgstr "Cscope"
 
-#. i18n: file: src/kscopeui.rc:146
+#. i18n: file: src/kscopeui.rc:147
 #: rc.cpp:552
 #, kde-format
 msgid "Project"
 msgstr "工程"
 
-#. i18n: file: src/kscopeui.rc:150
+#. i18n: file: src/kscopeui.rc:151
 #: rc.cpp:554
 #, kde-format
 msgid "Navigation"
 msgstr "导航"
 
-#. i18n: file: src/kscopeui.rc:156
+#. i18n: file: src/kscopeui.rc:157
 #: rc.cpp:556
 #, kde-format
 msgid "Query"
 msgstr "查询"
 
-#. i18n: file: src/kscopeui.rc:165
+#. i18n: file: src/kscopeui.rc:166
 #: rc.cpp:558
 #, kde-format
 msgid "Workspace"
@@ -1715,7 +1715,7 @@ msgid ""
 "Editor with symbol lists, bookmarks, position history and auto-completion"
 msgstr "带有符号列表、书签、定位历史和自动补全的编辑器"
 
-#: src/app/handbookdlg.cpp:73 src/app/kscope.cpp:1792
+#: src/app/handbookdlg.cpp:73 src/app/kscope.cpp:1794
 #, kde-format
 msgid "KScope2 Handbook"
 msgstr "KScope2 手册"
@@ -1740,26 +1740,27 @@ msgstr "目录"
 msgid "Query Window"
 msgstr "查询窗口"
 
-#: src/app/kscope.cpp:440 src/app/kscope.cpp:2584
+#: src/app/kscope.cpp:442 src/app/kscope.cpp:2626
 #, kde-format
 msgid " Line: N/A Col: N/A "
 msgstr "行: N/A 列: N/A "
 
-#: src/app/kscope.cpp:537 src/app/kscope.cpp:577 src/app/kscope.cpp:623
-#: src/app/kscope.cpp:660 src/app/kscope.cpp:958 src/app/kscope.cpp:1183
-#: src/app/kscope.cpp:1286 src/app/kscope.cpp:1899 src/app/kscope.cpp:1942
-#: src/app/kscope.cpp:2245 src/app/kscope.cpp:2517 src/app/kscope.cpp:2550
-#: src/app/kscope.cpp:2567 src/app/kscope.cpp:2845 src/app/kscope.cpp:3267
-#: src/app/kscope.cpp:3275 src/app/kscope.cpp:3306 src/app/kscope.cpp:3335
-#: src/app/kscope.cpp:3341 src/app/kscope.cpp:3417 src/app/kscope.cpp:3496
-#: src/app/kscope.cpp:3531 src/calltree/graphwidget.cpp:437
-#: src/calltree/graphwidget.cpp:1076 src/main.cpp:55
-#: src/project/newprojectdlg.cpp:223 src/project/newprojectdlg.cpp:228
+#: src/app/kscope.cpp:539 src/app/kscope.cpp:579 src/app/kscope.cpp:625
+#: src/app/kscope.cpp:662 src/app/kscope.cpp:960 src/app/kscope.cpp:1185
+#: src/app/kscope.cpp:1288 src/app/kscope.cpp:1901 src/app/kscope.cpp:1944
+#: src/app/kscope.cpp:2247 src/app/kscope.cpp:2539 src/app/kscope.cpp:2551
+#: src/app/kscope.cpp:2584 src/app/kscope.cpp:2609 src/app/kscope.cpp:2887
+#: src/app/kscope.cpp:3317 src/app/kscope.cpp:3325 src/app/kscope.cpp:3356
+#: src/app/kscope.cpp:3385 src/app/kscope.cpp:3391 src/app/kscope.cpp:3467
+#: src/app/kscope.cpp:3546 src/app/kscope.cpp:3581
+#: src/calltree/graphwidget.cpp:437 src/calltree/graphwidget.cpp:1076
+#: src/main.cpp:55 src/project/newprojectdlg.cpp:223
+#: src/project/newprojectdlg.cpp:228
 #, kde-format
 msgid "KScope2"
 msgstr "KScope2"
 
-#: src/app/kscope.cpp:538
+#: src/app/kscope.cpp:540
 #, kde-format
 msgid ""
 "The current project needs to be closed before a new one is created.\n"
@@ -1768,33 +1769,33 @@ msgstr ""
 "为了创建新工程，必须关闭当前工程。\n"
 "您要关闭当前工程吗？"
 
-#: src/app/kscope.cpp:623
+#: src/app/kscope.cpp:625
 #, kde-format
 msgid "The Add/Remove Files dialogue is not available for temporary projects."
 msgstr "在临时工程中不能使用添加/删除文件对话框。"
 
-#: src/app/kscope.cpp:660
+#: src/app/kscope.cpp:662
 #, kde-format
 msgid ""
 "The Project Properties dialogue is not available for temporary projects."
 msgstr "在临时工程中不能使用工程属性对话框。"
 
-#: src/app/kscope.cpp:717
+#: src/app/kscope.cpp:719
 #, kde-format
 msgid "Open Cscope.out"
 msgstr "打开 Cscope.out"
 
-#: src/app/kscope.cpp:958
+#: src/app/kscope.cpp:960
 #, kde-format
 msgid "Please wait while KScope2 builds the database"
 msgstr "KScope2正在建立数据库，请等待"
 
-#: src/app/kscope.cpp:1506
+#: src/app/kscope.cpp:1508
 #, kde-format
 msgid "Verifying Cscope installation..."
 msgstr "正在验证Cscope安装..."
 
-#: src/app/kscope.cpp:1793
+#: src/app/kscope.cpp:1795
 #, kde-format
 msgid ""
 "The KScope2 handbook is not installed.\n"
@@ -1805,27 +1806,27 @@ msgstr ""
 "在以下位置查找 kscope2/handbook/index.md：\n"
 "%1"
 
-#: src/app/kscope.cpp:1828
+#: src/app/kscope.cpp:1830
 #, kde-format
 msgid "Verifying Cscope installation...Done"
 msgstr "正在验证Cscope安装...完成"
 
-#: src/app/kscope.cpp:1882
+#: src/app/kscope.cpp:1884
 #, kde-format
 msgid "Configure Cscope first: Settings > Configure KScope2 > Programmes."
 msgstr "请先配置 Cscope：设置 > 配置 KScope2 > 程序。"
 
-#: src/app/kscope.cpp:1888 src/app/kscope.cpp:1916
+#: src/app/kscope.cpp:1890 src/app/kscope.cpp:1918
 #, kde-format
 msgid "Configure Ctags first: Settings > Configure KScope2 > Programmes."
 msgstr "请先配置 Ctags：设置 > 配置 KScope2 > 程序。"
 
-#: src/app/kscope.cpp:1894
+#: src/app/kscope.cpp:1896
 #, kde-format
 msgid "Configure Dot first: Settings > Configure KScope2 > Programmes."
 msgstr "请先配置 Dot：设置 > 配置 KScope2 > 程序。"
 
-#: src/app/kscope.cpp:1921
+#: src/app/kscope.cpp:1923
 #, kde-format
 msgid ""
 "Queries about classes need Universal Ctags. Select it in Settings > "
@@ -1833,24 +1834,24 @@ msgid ""
 msgstr ""
 "有关类的查询需要 Universal Ctags。请在 设置 > 配置 KScope2 > 程序 中选择它。"
 
-#: src/app/kscope.cpp:1926
+#: src/app/kscope.cpp:1928
 #, kde-format
 msgid ""
 "This project has no class data yet. Build it with Cscope > Rebuild database."
 msgstr "此工程还没有类数据。请用 Cscope > 重建数据库 生成。"
 
-#: src/app/kscope.cpp:1931
+#: src/app/kscope.cpp:1933
 #, kde-format
 msgid "The class data of this project is being built. Try again in a moment."
 msgstr "正在生成此工程的类数据。请稍后再试。"
 
-#: src/app/kscope.cpp:1936
+#: src/app/kscope.cpp:1938
 #, kde-format
 msgid ""
 "There is no class data for a project that was opened from a cscope.out file."
 msgstr "从 cscope.out 文件打开的工程没有类数据。"
 
-#: src/app/kscope.cpp:2246
+#: src/app/kscope.cpp:2248
 #, kde-format
 msgid ""
 "Files cannot be opened: no text editor component is available.\n"
@@ -1859,47 +1860,52 @@ msgstr ""
 "无法打开文件：没有可用的文本编辑器组件。\n"
 "请检查 KTextEditor (Kate) 的安装。"
 
-#: src/app/kscope.cpp:2518
+#: src/app/kscope.cpp:2540
+#, kde-format
+msgid "The file %1 does not exist."
+msgstr "文件 %1 不存在。"
+
+#: src/app/kscope.cpp:2552
 #, kde-format
 msgid "The image cannot be shown: %1"
 msgstr "无法显示图像：%1"
 
-#: src/app/kscope.cpp:2551
+#: src/app/kscope.cpp:2585
 #, kde-format
 msgid "Cannot start the program %1."
 msgstr "无法启动程序 %1。"
 
-#: src/app/kscope.cpp:2568
+#: src/app/kscope.cpp:2610
 #, kde-format
 msgid "Cannot open the folder %1."
 msgstr "无法打开文件夹 %1。"
 
-#: src/app/kscope.cpp:2663
+#: src/app/kscope.cpp:2705
 #, kde-format
 msgid "Open Files"
 msgstr "打开文件"
 
-#: src/app/kscope.cpp:2724
+#: src/app/kscope.cpp:2766
 #, kde-format
 msgid "Rebuilding the cross reference database..."
 msgstr "正在重建交叉引用数据库..."
 
-#: src/app/kscope.cpp:2737
+#: src/app/kscope.cpp:2779
 #, kde-format
 msgid "Please wait while KScope2 builds the inverted index"
 msgstr "KScope2正在建立反向索引，请等待"
 
-#: src/app/kscope.cpp:2743
+#: src/app/kscope.cpp:2785
 #, kde-format
 msgid "Rebuilding inverted index..."
 msgstr "正在重建反向索引..."
 
-#: src/app/kscope.cpp:2762
+#: src/app/kscope.cpp:2804
 #, kde-format
 msgid "Rebuilding the cross reference database...Done!"
 msgstr "正在重建交叉引用数据库...完成！"
 
-#: src/app/kscope.cpp:2845
+#: src/app/kscope.cpp:2887
 #, kde-format
 msgid ""
 "The database could not be built.\n"
@@ -1911,51 +1917,51 @@ msgstr ""
 "在此工程中将无法使用交叉引用信息。\n"
 "请检查\"设置\"对话框中的Cscope参数设置是否正确。"
 
-#: src/app/kscope.cpp:2854
+#: src/app/kscope.cpp:2896
 #, kde-format
 msgid "Rebuilding the cross reference database...Failed"
 msgstr "正在重建交叉引用数据库...失败"
 
-#: src/app/kscope.cpp:3151
+#: src/app/kscope.cpp:3201
 #, kde-format
 msgid "Looking for missing and new files..."
 msgstr "正在查找缺失的文件和新文件..."
 
-#: src/app/kscope.cpp:3248 src/app/kscope.cpp:3516
+#: src/app/kscope.cpp:3298 src/app/kscope.cpp:3566
 #, kde-format
 msgid "The missing files exist again"
 msgstr "缺失的文件已重新出现"
 
-#: src/app/kscope.cpp:3256
+#: src/app/kscope.cpp:3306
 #, kde-format
 msgid "Would you like to remove the missing file from the project?"
 msgid_plural "Would you like to remove %1 missing files from the project?"
 msgstr[0] "您想要从工程中删除 %1 个缺失的文件吗？"
 
-#: src/app/kscope.cpp:3262
+#: src/app/kscope.cpp:3312
 #, kde-format
 msgid ""
 "None of the files of the project was found. Please check first that the disk "
 "with the files is available."
 msgstr "找不到工程中的任何文件。请先检查存放这些文件的磁盘是否可用。"
 
-#: src/app/kscope.cpp:3276 src/app/kscope.cpp:3307 src/app/kscope.cpp:3341
-#: src/app/kscope.cpp:3532
+#: src/app/kscope.cpp:3326 src/app/kscope.cpp:3357 src/app/kscope.cpp:3391
+#: src/app/kscope.cpp:3582
 #, kde-format
 msgid "Failed to write the file list."
 msgstr "写文件列表失败。"
 
-#: src/app/kscope.cpp:3336
+#: src/app/kscope.cpp:3386
 #, kde-format
 msgid "Whould you like to add this file to the active project?"
 msgstr "您想要把此文件加入当前工程吗？"
 
-#: src/app/kscope.cpp:3418
+#: src/app/kscope.cpp:3468
 #, kde-format
 msgid "Failed to read the file list."
 msgstr "读取文件列表失败。"
 
-#: src/app/kscope.cpp:3497
+#: src/app/kscope.cpp:3547
 #, kde-format
 msgid "No new or missing files"
 msgstr "没有新增或缺失的文件"
@@ -1980,7 +1986,7 @@ msgstr "转到文件列表"
 msgid "Move the focus to the file list of the project"
 msgstr "将焦点移到工程的文件列表"
 
-#: src/app/kscopeactions.cpp:99 src/editor/editortabs.cpp:990
+#: src/app/kscopeactions.cpp:99 src/editor/editortabs.cpp:1008
 #, kde-format
 msgid "Save Al&l"
 msgstr "全部保存(&L)"
@@ -2330,124 +2336,134 @@ msgstr "切换标签列表"
 msgid "Show or hide the tag lists of the editors"
 msgstr "显示或隐藏编辑器的标签列表"
 
-#: src/app/kscopeactions.cpp:282 src/editor/editortabs.cpp:975
+#: src/app/kscopeactions.cpp:282
+#, kde-format
+msgid "Toggle Markdown Preview"
+msgstr "切换 Markdown 预览"
+
+#: src/app/kscopeactions.cpp:283
+#, kde-format
+msgid "Show or hide the preview of Markdown files"
+msgstr "显示或隐藏 Markdown 文件的预览"
+
+#: src/app/kscopeactions.cpp:289 src/editor/editortabs.cpp:993
 #, kde-format
 msgid "Close &All"
 msgstr "全部关闭(&A)"
 
-#: src/app/kscopeactions.cpp:283
+#: src/app/kscopeactions.cpp:290
 #, kde-format
 msgid "Close all editor windows"
 msgstr "关闭所有编辑器窗口"
 
-#: src/app/kscopeactions.cpp:287
+#: src/app/kscopeactions.cpp:294
 #, kde-format
 msgid "Go &Left"
 msgstr "转到左边(&L)"
 
-#: src/app/kscopeactions.cpp:288
+#: src/app/kscopeactions.cpp:295
 #, kde-format
 msgid "Go to the editor tab on the left"
 msgstr "转到左侧的编辑器标签页"
 
-#: src/app/kscopeactions.cpp:293
+#: src/app/kscopeactions.cpp:300
 #, kde-format
 msgid "Go &Right"
 msgstr "转到右边(&R)"
 
-#: src/app/kscopeactions.cpp:294
+#: src/app/kscopeactions.cpp:301
 #, kde-format
 msgid "Go to the editor tab on the right"
 msgstr "转到右侧的编辑器标签页"
 
-#: src/app/kscopeactions.cpp:299
+#: src/app/kscopeactions.cpp:306
 #, kde-format
 msgid "Show &Welcome Message..."
 msgstr "显示欢迎信息(&W)..."
 
-#: src/app/kscopeactions.cpp:300
+#: src/app/kscopeactions.cpp:307
 #, kde-format
 msgid "Show the welcome message of the first start"
 msgstr "显示首次启动时的欢迎信息"
 
-#: src/app/kscopeactions.cpp:304
+#: src/app/kscopeactions.cpp:311
 #, kde-format
 msgid "&New"
 msgstr "新建(&N)"
 
-#: src/app/kscopeactions.cpp:305
+#: src/app/kscopeactions.cpp:312
 #, kde-format
 msgid "Start a new query on a new page"
 msgstr "在新页面中开始新的查询"
 
-#: src/app/kscopeactions.cpp:310
+#: src/app/kscopeactions.cpp:317
 #, kde-format
 msgid "&Refresh"
 msgstr "刷新(&R)"
 
-#: src/app/kscopeactions.cpp:311
+#: src/app/kscopeactions.cpp:318
 #, kde-format
 msgid "Run the query of the current page again"
 msgstr "再次运行当前页面的查询"
 
-#: src/app/kscopeactions.cpp:316
+#: src/app/kscopeactions.cpp:323
 #, kde-format
 msgid "&Lock/Unlock"
 msgstr "锁定/解锁(&L)"
 
-#: src/app/kscopeactions.cpp:317 src/app/kscopeactions.cpp:417
+#: src/app/kscopeactions.cpp:324 src/app/kscopeactions.cpp:426
 #, kde-format
 msgid "Lock the current query page"
 msgstr "锁定当前查询页面"
 
-#: src/app/kscopeactions.cpp:324 src/make/makedlg.cpp:222
+#: src/app/kscopeactions.cpp:331 src/make/makedlg.cpp:222
 #: src/query/queryresultsmenu.cpp:56
 #, kde-format
 msgid "&Filter..."
 msgstr "过滤(&F)..."
 
-#: src/app/kscopeactions.cpp:325
+#: src/app/kscopeactions.cpp:332
 #, kde-format
 msgid "Show only some results of the current query page"
 msgstr "只显示当前查询页面的部分结果"
 
-#: src/app/kscopeactions.cpp:330 src/make/makedlg.cpp:223
+#: src/app/kscopeactions.cpp:337 src/make/makedlg.cpp:223
 #: src/query/queryresultsmenu.cpp:58
 #, kde-format
 msgid "&Show All"
 msgstr "显示全部(&S)"
 
-#: src/app/kscopeactions.cpp:331
+#: src/app/kscopeactions.cpp:338
 #, kde-format
 msgid "Remove the filters of the current query page"
 msgstr "移除当前查询页面的过滤"
 
-#: src/app/kscopeactions.cpp:337
+#: src/app/kscopeactions.cpp:344
 #, kde-format
 msgid "Close the current query page"
 msgstr "关闭当前查询页面"
 
-#: src/app/kscopeactions.cpp:344
+#: src/app/kscopeactions.cpp:351
 #, kde-format
 msgid "Toggle File List"
 msgstr "切换文件列表"
 
-#: src/app/kscopeactions.cpp:345
+#: src/app/kscopeactions.cpp:352
 #, kde-format
 msgid "Show or hide the file list of the project"
 msgstr "显示或隐藏工程的文件列表"
 
-#: src/app/kscopeactions.cpp:348
+#: src/app/kscopeactions.cpp:355
 #, kde-format
 msgid "Toggle Query Window"
 msgstr "切换查询窗口"
 
-#: src/app/kscopeactions.cpp:349
+#: src/app/kscopeactions.cpp:356
 #, kde-format
 msgid "Show or hide the query window"
 msgstr "显示或隐藏查询窗口"
 
-#: src/app/kscopeactions.cpp:416
+#: src/app/kscopeactions.cpp:425
 #, kde-format
 msgid "Unlock the current query page"
 msgstr "解锁当前查询页面"
@@ -2706,52 +2722,52 @@ msgstr "无标题"
 msgid "New unsaved file"
 msgstr "新未保存的文件"
 
-#: src/editor/editortabs.cpp:949
+#: src/editor/editortabs.cpp:967
 #, kde-format
 msgid "&Move Left"
 msgstr "左移(&M)"
 
-#: src/editor/editortabs.cpp:951
+#: src/editor/editortabs.cpp:969
 #, kde-format
 msgid "Move &Right"
 msgstr "右移(&R)"
 
-#: src/editor/editortabs.cpp:953
+#: src/editor/editortabs.cpp:971
 #, kde-format
 msgid "Move &First"
 msgstr "移到最前(&F)"
 
-#: src/editor/editortabs.cpp:955
+#: src/editor/editortabs.cpp:973
 #, kde-format
 msgid "Move Las&t"
 msgstr "移到最后(&T)"
 
-#: src/editor/editortabs.cpp:962
+#: src/editor/editortabs.cpp:980
 #, kde-format
 msgid "Close &Others"
 msgstr "关闭其他(&O)"
 
-#: src/editor/editortabs.cpp:967
+#: src/editor/editortabs.cpp:985
 #, kde-format
 msgid "Close L&eft"
 msgstr "关闭左边(&E)"
 
-#: src/editor/editortabs.cpp:971
+#: src/editor/editortabs.cpp:989
 #, kde-format
 msgid "Close Ri&ght"
 msgstr "关闭右边(&G)"
 
-#: src/editor/editortabs.cpp:980
+#: src/editor/editortabs.cpp:998
 #, kde-format
 msgid "&Save"
 msgstr "保存(&S)"
 
-#: src/editor/editortabs.cpp:985
+#: src/editor/editortabs.cpp:1003
 #, kde-format
 msgid "Sa&ve As..."
 msgstr "另存为(&V)..."
 
-#: src/editor/editortabs.cpp:995
+#: src/editor/editortabs.cpp:1013
 #, kde-format
 msgid "Copy &Path"
 msgstr "复制路径(&P)"

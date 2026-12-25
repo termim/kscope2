@@ -52,6 +52,12 @@
     <display_length compare="ge">768</display_length>
   </requires>
   <releases>
+    <release version="2.2.0" date="2026-12-24">
+      <description>
+        <p>Markdown files can have a preview beside the text, with images and
+        links.</p>
+      </description>
+    </release>
     <release version="2.1.0" date="2026-12-23">
       <description>
         <p>Query results and the errors of make can be filtered from their tabs,
