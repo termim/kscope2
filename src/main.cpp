@@ -54,7 +54,8 @@ int main(int argc, char *argv[])
 	// Create the "About" data
 	KAboutData about(QStringLiteral("kscope2"), i18n("KScope2"),
 		QStringLiteral(VERSION),
-		i18n("KScope2\nA source-editing environment for KDE, based on Cscope"),
+		i18n("KScope2 is a source-editing environment for C and C-style languages. "
+			"It combines the Kate editor component with Cscope, Ctags and Graphviz."),
 		KAboutLicense::BSD_2_Clause,
 		i18n("(c) 2003-2007, Elad Lahav") + QLatin1Char('\n') +
 			i18n("(c) 2026, Mikhail Terekhov"),

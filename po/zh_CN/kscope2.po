@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kscope2 2.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/termim/kscope2/issues\n"
-"POT-Creation-Date: 2026-12-24 22:04-0500\n"
+"POT-Creation-Date: 2026-12-25 11:45-0500\n"
 "PO-Revision-Date: 2026-12-18 21:10-0500\n"
 "Last-Translator: Roy Qu <royqh1979@gmail.com>\n"
 "Language-Team: Simplified Chinese\n"
@@ -2916,75 +2916,75 @@ msgstr "无错误"
 #: src/main.cpp:57
 #, kde-format
 msgid ""
-"KScope2\n"
-"A source-editing environment for KDE, based on Cscope"
+"KScope2 is a source-editing environment for C and C-style languages. It "
+"combines the Kate editor component with Cscope, Ctags and Graphviz."
 msgstr ""
-"KScope2\n"
-"基于 Cscope 的 KDE 源代码编辑环境"
+"KScope2 是一个面向 C 及类 C 语言的源代码编辑环境。它将 Kate 编辑器组件与 "
+"Cscope、Ctags 和 Graphviz 结合在一起。"
 
-#: src/main.cpp:59
+#: src/main.cpp:60
 #, kde-format
 msgid "(c) 2003-2007, Elad Lahav"
 msgstr "(c) 2003-2007, Elad Lahav"
 
-#: src/main.cpp:60
+#: src/main.cpp:61
 #, kde-format
 msgid "(c) 2026, Mikhail Terekhov"
 msgstr "(c) 2026, Mikhail Terekhov"
 
-#: src/main.cpp:63
+#: src/main.cpp:64
 #, kde-format
 msgid "Elad Lahav"
 msgstr "Elad Lahav"
 
-#: src/main.cpp:63
+#: src/main.cpp:64
 #, kde-format
 msgid "Original version for KDE 3"
 msgstr "KDE 3 的原始版本"
 
-#: src/main.cpp:65
+#: src/main.cpp:66
 #, kde-format
 msgid "Mikhail Terekhov"
 msgstr "Mikhail Terekhov"
 
-#: src/main.cpp:65
+#: src/main.cpp:66
 #, kde-format
 msgid "Version for Qt 6"
 msgstr "Qt 6 版本"
 
-#: src/main.cpp:67
+#: src/main.cpp:68
 #, kde-format
 msgid "Albert Yosher"
 msgstr "Albert Yosher"
 
-#: src/main.cpp:68
+#: src/main.cpp:69
 #, kde-format
 msgid "Code completion, patches and bug fixes"
 msgstr "代码补全、补丁和错误修复"
 
-#: src/main.cpp:70
+#: src/main.cpp:71
 #, kde-format
 msgid "Gabor Fekete"
 msgstr "Gabor Fekete"
 
-#: src/main.cpp:70
+#: src/main.cpp:71
 #, kde-format
 msgid "Bug fixes and patches"
 msgstr "错误修复和补丁"
 
-#: src/main.cpp:72
+#: src/main.cpp:73
 #, kde-format
 msgctxt "NAME OF TRANSLATORS"
 msgid "Your names"
 msgstr "Roy Qu"
 
-#: src/main.cpp:73
+#: src/main.cpp:74
 #, kde-format
 msgctxt "EMAIL OF TRANSLATORS"
 msgid "Your emails"
 msgstr "royqh1979@gmail.com"
 
-#: src/main.cpp:86
+#: src/main.cpp:87
 #, kde-format
 msgid ""
 "A cscope.out file to open in a temporary project, or a KScope2 project (a "

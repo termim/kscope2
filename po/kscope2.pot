@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kscope2 2.2.0\n"
 "Report-Msgid-Bugs-To: https://github.com/termim/kscope2/issues\n"
-"POT-Creation-Date: 2026-12-24 22:04-0500\n"
+"POT-Creation-Date: 2026-12-25 11:45-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2851,73 +2851,73 @@ msgstr ""
 #: src/main.cpp:57
 #, kde-format
 msgid ""
-"KScope2\n"
-"A source-editing environment for KDE, based on Cscope"
-msgstr ""
-
-#: src/main.cpp:59
-#, kde-format
-msgid "(c) 2003-2007, Elad Lahav"
+"KScope2 is a source-editing environment for C and C-style languages. It "
+"combines the Kate editor component with Cscope, Ctags and Graphviz."
 msgstr ""
 
 #: src/main.cpp:60
 #, kde-format
+msgid "(c) 2003-2007, Elad Lahav"
+msgstr ""
+
+#: src/main.cpp:61
+#, kde-format
 msgid "(c) 2026, Mikhail Terekhov"
 msgstr ""
 
-#: src/main.cpp:63
+#: src/main.cpp:64
 #, kde-format
 msgid "Elad Lahav"
 msgstr ""
 
-#: src/main.cpp:63
+#: src/main.cpp:64
 #, kde-format
 msgid "Original version for KDE 3"
 msgstr ""
 
-#: src/main.cpp:65
+#: src/main.cpp:66
 #, kde-format
 msgid "Mikhail Terekhov"
 msgstr ""
 
-#: src/main.cpp:65
+#: src/main.cpp:66
 #, kde-format
 msgid "Version for Qt 6"
 msgstr ""
 
-#: src/main.cpp:67
+#: src/main.cpp:68
 #, kde-format
 msgid "Albert Yosher"
 msgstr ""
 
-#: src/main.cpp:68
+#: src/main.cpp:69
 #, kde-format
 msgid "Code completion, patches and bug fixes"
 msgstr ""
 
-#: src/main.cpp:70
+#: src/main.cpp:71
 #, kde-format
 msgid "Gabor Fekete"
 msgstr ""
 
-#: src/main.cpp:70
+#: src/main.cpp:71
 #, kde-format
 msgid "Bug fixes and patches"
 msgstr ""
 
-#: src/main.cpp:72
+#: src/main.cpp:73
 #, kde-format
 msgctxt "NAME OF TRANSLATORS"
 msgid "Your names"
 msgstr ""
 
-#: src/main.cpp:73
+#: src/main.cpp:74
 #, kde-format
 msgctxt "EMAIL OF TRANSLATORS"
 msgid "Your emails"
 msgstr ""
 
-#: src/main.cpp:86
+#: src/main.cpp:87
 #, kde-format
 msgid ""
 "A cscope.out file to open in a temporary project, or a KScope2 project (a "

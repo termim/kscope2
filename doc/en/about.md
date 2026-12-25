@@ -1,6 +1,6 @@
 # About KScope2
 
-KScope2 is a KDE-based source-editing environment for C and C-style languages. Primarily, it is a front-end to the veteran [Cscope](http://cscope.sourceforge.net), a source-code browser originally developed at Bell Labs. Cscope works by parsing a set of source files, creating a cross-reference database, and allowing the user to query this database. KScope2 extends the feature-set of Cscope with a contemporary user interface, editor integration, project management capabilities, multiple query result windows, call trees and graphs, and more.
+KScope2 is a source-editing environment for C and C-style languages. Primarily, it is a front-end to the veteran [Cscope](http://cscope.sourceforge.net), a source-code browser originally developed at Bell Labs. Cscope works by parsing a set of source files, creating a cross-reference database, and allowing the user to query this database. KScope2 extends the feature-set of Cscope with a contemporary user interface, editor integration, project management capabilities, multiple query result windows, call trees and graphs, and more.
 
 KScope2 implements (almost) all of Cscope's query types. Among these are:
 

@@ -8,7 +8,8 @@ Copyright 2003-2007 Elad Lahav
 
 Copyright 2026 Mikhail Terekhov
 
-KScope2 is a source-editing environment for KDE, based on Cscope.
+KScope2 is a source-editing environment for C and C-style languages. It combines the Kate
+editor component with Cscope, Ctags and Graphviz.
 
 This documentation is licensed under the terms of the GNU Free Documentation License,
 Version 1.1 or any later version published by the Free Software Foundation; with no
