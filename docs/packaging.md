@@ -112,6 +112,9 @@ have other versions of the libraries, and the package may then not install.
   own copy, so that a package of the same version from the distribution itself is newer
   than ours. The names of the downloads on GitHub have `.` instead of `~`, as GitHub can
   rename files with special characters.
+- **Source rpms.** A release has one for each rpm system, named like the package with
+  `src` instead of `x86_64`. It has the spec with the changed release, and the sources.
+  See [Building from a source rpm](#building-from-a-source-rpm).
 - **Dependencies.** The files declare all that is needed to build and test, and the CI
   installs only that. The libraries that the program needs are found by
   `dpkg-shlibdeps` and `rpmbuild`. cscope and the SVG plugin of Qt are required. The
@@ -144,6 +147,27 @@ Remove a test package `kscope` 2.0.0, from before the program was named KScope2,
 you install `kscope2`: both have the same desktop entry and metainfo file. Such a package
 was never released, so `kscope2` does not declare that it replaces one.
 
+### Building from a source rpm
+
+Install the build dependencies first:
+
+| System        | Command                                                                                                |
+|---------------|--------------------------------------------------------------------------------------------------------|
+| Fedora        | `sudo dnf builddep <file>.src.rpm`                                                                     |
+| ROSA          | The same, after `sudo dnf install rosa-repos-contrib "dnf-command(builddep)"`                          |
+| openSUSE Leap | `sudo zypper install` with the names that `rpm -qp --requires <file>.src.rpm` prints, except `rpmlib(` |
+
+Then build the package as a normal user. It also runs the tests:
+
+```sh
+rpmbuild --rebuild <file>.src.rpm
+```
+
+- The source archive in it has the same name as that of the release, but another checksum:
+  `build.sh` packs the sources itself, without the hidden files at the top.
+- `kscope2.changes` and `kscope2-rpmlintrc` for openSUSE are not in the source rpm, as the
+  spec does not name them. They are in `packaging/opensuse/`.
+
 ### Sending the files to a distribution
 
 The repository of each distribution gets a copy. Change the files here first, so that the
@@ -158,7 +182,8 @@ CI tests them, and then copy them:
 
 The specs take the sources from `kscope2-<version>.tar.gz` of the release on GitHub.
 `packaging/debian/watch` finds the archive that GitHub makes from the tag instead. It has
-the same files, but its checksum can differ from the one in `SHA256SUMS`.
+the same files, but its checksum can differ from the one in
+`kscope2-<version>.tar.gz.sha256`.
 
 ## Continuous integration
 
@@ -170,13 +195,13 @@ its dependencies, checks it and removes it again, without waiting for the other 
 If the image cannot be downloaded, the job tries again, up to five times. The steps are
 scripts in `tools/ci/`:
 
-| Script             | What it does                                                                              |
-|--------------------|-------------------------------------------------------------------------------------------|
-| `install-deps.sh`  | Installs the tools for packaging and the build dependencies declared in `packaging/`      |
-| `build.sh`         | Builds the package from a source archive and runs the linter; a skipped test is a failure |
-| `check-package.sh` | Installs a package, checks it, starts the program, removes the package                    |
-| `run-local.sh`     | Runs all of this in Docker, for the images given or all five                              |
-| `common.sh`        | Functions of the other scripts: the system, downloads with a time limit                   |
+| Script             | What it does                                                                                                   |
+|--------------------|----------------------------------------------------------------------------------------------------------------|
+| `install-deps.sh`  | Installs the tools for packaging and the build dependencies declared in `packaging/`                           |
+| `build.sh`         | Builds the package, and the source rpm, from a source archive and runs the linter; a skipped test is a failure |
+| `check-package.sh` | Installs a package, checks it, starts the program, removes the package                                         |
+| `run-local.sh`     | Runs all of this in Docker, for the images given or all five                                                   |
+| `common.sh`        | Functions of the other scripts: the system, downloads with a time limit                                        |
 
 Run `tools/ci/run-local.sh` before a push to find failures early. The results are in
 `build/ci/<image>/`. `KSCOPE_CI_JOBS` limits the number of compilers, and
@@ -217,9 +242,16 @@ Pushing a version tag publishes the release at once, so do all other steps first
 
 `.github/workflows/release.yml` then checks the version in all files again, runs the CI,
 and publishes the release on GitHub: the sources as `kscope2-<version>.tar.gz`, the five
-packages, and `SHA256SUMS`. The text of the release is the section of `ChangeLog`, as
+packages and the three source rpms. Each of these files has a checksum file with the same
+name and `.sha256` at the end. The text of the release is the section of `ChangeLog`, as
 `tools/release/release.py notes <version>` prints it. If a step fails, nothing is
 published.
+
+To check a download, put its checksum file into the same directory:
+
+```sh
+sha256sum --check <file>.sha256
+```
 
 ## Tests
 

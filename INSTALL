@@ -7,11 +7,11 @@ package manager of the distribution, which also installs the libraries that it n
 ROSA, cscope is in the repository "contrib", which the first command adds:
 
     Debian, Ubuntu:  sudo apt install ./kscope2_*.deb
-    Fedora:          sudo dnf install ./kscope2-*.rpm
+    Fedora:          sudo dnf install ./kscope2-*.x86_64.rpm
     openSUSE:        sudo zypper install --recommends --allow-unsigned-rpm \
-                         ./kscope2-*.rpm
+                         ./kscope2-*.x86_64.rpm
     ROSA:            sudo dnf install rosa-repos-contrib
-                     sudo dnf install ./kscope2-*.rpm
+                     sudo dnf install ./kscope2-*.x86_64.rpm
 
 To build it yourself, read on.
 

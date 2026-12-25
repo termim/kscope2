@@ -46,14 +46,16 @@ jobs:
           version=${GITHUB_REF_NAME#v}
           shopt -s nullglob
           debs=(dist/*.deb)
-          rpms=(dist/*.rpm)
+          rpms=(dist/*.x86_64.rpm)
+          sources=(dist/*.src.rpm)
           ls -l dist
-          if [ ${#debs[@]} -ne 2 ] || [ ${#rpms[@]} -ne 3 ]; then
-            echo "expected 2 deb and 3 rpm files, got ${#debs[@]} and ${#rpms[@]}" >&2
+          if [ ${#debs[@]} -ne 2 ] || [ ${#rpms[@]} -ne 3 ] || [ ${#sources[@]} -ne 3 ]; then
+            echo "expected 2 deb, 3 binary rpm and 3 source rpm files, got ${#debs[@]}," \
+              "${#rpms[@]} and ${#sources[@]}" >&2
             exit 1
           fi
-          # GitHub can rename files with special characters, and the names in SHA256SUMS
-          # would then be wrong. The version inside the package keeps its "~".
+          # GitHub can rename files with special characters, and the names in the checksum
+          # files would then be wrong. The version inside the package keeps its "~".
           for deb in "${debs[@]}"; do
             mv -v "$deb" "${deb//\~/.}"
           done
@@ -61,9 +63,12 @@ jobs:
             --output="dist/kscope2-$version.tar.gz" HEAD
           tools/release/release.py notes "$version" > notes.md
           cd dist
-          sha256sum -- * > ../SHA256SUMS
-          mv ../SHA256SUMS .
-          cat SHA256SUMS
+          # The list is made before the loop starts, so it has no checksum files
+          for file in *; do
+            sha256sum -- "$file" > "$file.sha256"
+          done
+          sha256sum --check -- *.sha256
+          ls -l
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
