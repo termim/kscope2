@@ -39,6 +39,9 @@ XDlg::XDlg(QWidget* pParent) : QDialog(pParent)
   compiler checks them.
 - Forms contain only Qt classes, `HistoryCombo` and `UrlRequester`. Every widget has a
   unique name. The test `forms-format` checks both.
+- A button that shows only an icon or "..." has an `accessibleName`, usually the text of
+  its tooltip. Without it, a screen reader reads the hidden text or nothing. The test
+  `forms` checks these buttons.
 - `SymbolDlg` calls `setupUi()` in its member initialiser list, because its
   `CscopeProgress` member needs a widget of the form when it is constructed.
 - The view buttons of the call tree and class hierarchy windows belong to a

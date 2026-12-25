@@ -80,6 +80,9 @@
    </item>
    <item>
     <widget class="QToolButton" name="m_pCloseButton">
+     <property name="accessibleName">
+      <string>Close the find bar</string>
+     </property>
      <property name="toolTip">
       <string>Close the find bar</string>
      </property>

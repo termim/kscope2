@@ -57,6 +57,8 @@ TabWidget::TabWidget(QWidget* pParent) : QTabWidget(pParent)
 	m_pButton->setObjectName("tab_list_button");
 	m_pButton->setIcon(listIcon());
 	m_pButton->setToolTip(i18n("Shows a list of all open tabs"));
+	// Without a text, a screen reader has no other name for the button
+	m_pButton->setAccessibleName(m_pButton->toolTip());
 	m_pButton->adjustSize();
 	setCornerWidget(m_pButton, Qt::TopRightCorner);
 

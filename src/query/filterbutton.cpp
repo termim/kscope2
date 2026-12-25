@@ -132,6 +132,18 @@ void FilterButton::addToTab(QTabWidget* pTabs, int nIndex, QToolButton* pButton)
 }
 
 /**
+ * Tells what a button without a text does. A screen reader reads a tool tip only as the
+ * description of a button, so the text is also set as its name.
+ * @param	pButton	The button
+ * @param	sText	The text
+ */
+void FilterButton::setHelp(QToolButton* pButton, const QString& sText)
+{
+	pButton->setToolTip(sText);
+	pButton->setAccessibleName(sText);
+}
+
+/**
  * Shows what a click does.
  * @param	bFiltered	true if the view has a filter, false otherwise
  */
@@ -139,7 +151,7 @@ void FilterButton::showState(bool bFiltered)
 {
 	qCDebug(lcFilterButton) << "filtered:" << bFiltered;
 	setIcon(bFiltered ? icons().iconClear : icons().iconFilter);
-	setToolTip(bFiltered ? i18n("Remove the filter") : i18n("Filter the results"));
+	setHelp(this, bFiltered ? i18n("Remove the filter") : i18n("Filter the results"));
 }
 
 /**

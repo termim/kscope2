@@ -8,6 +8,10 @@
   List was wrong
 * Fixed: The width of the tag list was stored when a narrow window made it smaller. Now
   only dragging the divider changes it
+* Fixed: Screen readers had no useful name for buttons that show only an icon or "...":
+  the filter and find buttons on the tabs, the list of tabs, the button that chooses a
+  file, the toolbar of the call tree window, the font of the call graph, and the close
+  button of the find bar
 
 2.1.0 (23-Dec-2026)
 

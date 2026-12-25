@@ -186,7 +186,7 @@ void MakeDlg::addTabButtons()
 
 	QToolButton* pFind = new QToolButton();
 	pFind->setIcon(findIcon());
-	pFind->setToolTip(i18n("Find text in the output"));
+	FilterButton::setHelp(pFind, i18n("Find text in the output"));
 	FilterButton::addToTab(tabWidget2, tabWidget2->indexOf(m_pOutputPage), pFind);
 	connect(pFind, &QToolButton::clicked, this, &MakeDlg::openFindBar);
 

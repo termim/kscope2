@@ -14,6 +14,7 @@
  */
 
 #include <cstdio>
+#include <QAccessible>
 #include <QApplication>
 #include <QClipboard>
 #include <QDir>
@@ -1986,6 +1987,8 @@ void TestQueryViews::findBarOpens()
 	}
 	QVERIFY(pButton);
 	QCOMPARE(pButton->toolTip(), QString("Find text in the output"));
+	QCOMPARE(QAccessible::queryAccessibleInterface(pButton)->text(QAccessible::Name),
+		pButton->toolTip());
 	QCOMPARE(pButton->focusPolicy(), Qt::NoFocus);
 	addOutput(dlg, {"first line", "Second line", "third"});
 	dlg.show();

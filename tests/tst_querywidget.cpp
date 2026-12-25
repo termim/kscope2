@@ -14,6 +14,7 @@
  */
 
 #include <QAbstractButton>
+#include <QAccessible>
 #include <QAction>
 #include <QApplication>
 #include <QContextMenuEvent>
@@ -173,6 +174,17 @@ bool writeFile(const QString& sPath, const QByteArray& ba)
 	QFile file(sPath);
 
 	return file.open(QIODevice::WriteOnly) && file.write(ba) == ba.size();
+}
+
+/**
+ * @param	pWidget	A widget
+ * @return	The name that a screen reader gets for it
+ */
+QString spokenName(QWidget* pWidget)
+{
+	const QAccessibleInterface* pInterface = QAccessible::queryAccessibleInterface(
+		pWidget);
+	return pInterface ? pInterface->text(QAccessible::Name) : QString();
 }
 
 /**
@@ -874,7 +886,8 @@ void TestQueryWidget::filterStates()
 	const auto state = [&](bool bFiltered, int nShown) {
 		return sameIcon(pButton->icon(), bFiltered ? m_iconClear : m_iconFilter) &&
 			pButton->toolTip() == QLatin1String(bFiltered ? "Remove the filter" :
-			"Filter the results") && shownRecords(widget, 1) == nShown;
+			"Filter the results") && spokenName(pButton) == pButton->toolTip() &&
+			shownRecords(widget, 1) == nShown;
 	};
 	const auto open = [&](const std::function<void()>& fn, const QString& sText,
 		bool bOK = true) {

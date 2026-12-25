@@ -9,6 +9,7 @@
 
 #include <pwd.h>
 #include <QAbstractItemView>
+#include <QAccessible>
 #include <QCompleter>
 #include <QDialog>
 #include <QDir>
@@ -18,6 +19,7 @@
 #include <QVBoxLayout>
 #include <QSignalSpy>
 #include <QTemporaryDir>
+#include <QToolButton>
 #include <QtTest>
 #include <KLocalizedString>
 
@@ -217,6 +219,10 @@ void TestFormWidgets::urlRequesterApi()
 {
 	UrlRequester req;
 	QCOMPARE(req.mode(), UrlRequester::File);
+
+	// A screen reader does not call the button only "..."
+	QCOMPARE(QAccessible::queryAccessibleInterface(req.button())->text(QAccessible::Name),
+		QStringLiteral("Open file dialog"));
 
 	QSignalSpy spyText(&req, &UrlRequester::textChanged);
 	req.setUrl("~/a");

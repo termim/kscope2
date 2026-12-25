@@ -13,6 +13,7 @@
 #include <functional>
 #include <memory>
 #include <QAbstractItemView>
+#include <QAccessible>
 #include <QApplication>
 #include <QCompleter>
 #include <QDir>
@@ -33,6 +34,8 @@
 #include "app/loaderrordlg.h"
 #include "app/urlrequester.h"
 #include "app/welcomedlg.h"
+#include "calltree/calltreedlg.h"
+#include "calltree/graphprefdlg.h"
 #include "frontends/classquery.h"
 #include "frontends/cscopetool.h"
 #include "make/findbar.h"
@@ -163,6 +166,7 @@ private slots:
 	void searchResultsHistory();
 	void findBarWidgets();
 	void makeShortcutLetters();
+	void buttonNames();
 	void scanProgress();
 	void cscopeMsg();
 	void missingFiles();
@@ -955,6 +959,36 @@ void TestForms::makeShortcutLetters()
 
 	QCOMPARE(slKeys, (QStringList{"Alt+C", "Alt+F", "Alt+M", "Alt+N", "Alt+P",
 		"Alt+S", "Alt+T", "Alt+X"}));
+}
+
+/**
+ * Buttons that show only an icon or "..." have a name for screen readers.
+ */
+void TestForms::buttonNames()
+{
+	CallTreeDlg dlgTree;
+	GraphPrefDlg dlgPref(10);
+	FindBar bar;
+	const QList<std::pair<QWidget*, QString>> listNames = {
+		{dlgTree.m_pGraphButton, "Call Graph"},
+		{dlgTree.m_pCalledButton, "Called Functions Tree"},
+		{dlgTree.m_pCallingButton, "Calling Functions Tree"},
+		{dlgTree.m_pSaveButton, "Save As..."},
+		{dlgTree.m_pZoomInButton, "Zoom In"},
+		{dlgTree.m_pZoomOutButton, "Zoom Out"},
+		{dlgTree.m_pRotateButton, "Rotate"},
+		{dlgTree.m_pPrefButton, "Preferences"},
+		{dlgPref.m_pFontButton, "Choose the font"},
+		{bar.m_pCloseButton, "Close the find bar"}};
+
+	for (const auto& [pWidget, sName] : listNames) {
+		QAccessibleInterface* pAccessible =
+			QAccessible::queryAccessibleInterface(pWidget);
+		QVERIFY(pAccessible != nullptr);
+		QVERIFY2(pAccessible->text(QAccessible::Name) == sName,
+			qPrintable(pWidget->objectName() + ": " +
+				pAccessible->text(QAccessible::Name)));
+	}
 }
 
 void TestForms::scanProgress()

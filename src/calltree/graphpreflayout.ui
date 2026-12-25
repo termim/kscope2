@@ -83,6 +83,9 @@
      </item>
      <item>
       <widget class="QPushButton" name="m_pFontButton">
+       <property name="accessibleName">
+        <string>Choose the font</string>
+       </property>
        <property name="text">
         <string>...</string>
        </property>

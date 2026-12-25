@@ -52,6 +52,7 @@ public:
 
 	static void setIcons(const QIcon& iconFilter, const QIcon& iconClear);
 	static void addToTab(QTabWidget* pTabs, int nIndex, QToolButton* pButton);
+	static void setHelp(QToolButton* pButton, const QString& sText);
 
 signals:
 	/**

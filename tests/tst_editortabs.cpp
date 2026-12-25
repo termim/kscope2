@@ -16,6 +16,7 @@
 
 #include <memory>
 #include <QAbstractItemView>
+#include <QAccessible>
 #include <QApplication>
 #include <QClipboard>
 #include <QDir>
@@ -103,6 +104,17 @@ QString tabOrder(const QTabWidget& tabs)
 		sOrder += tabs.tabText(i);
 
 	return sOrder;
+}
+
+/**
+ * @param	pWidget	A widget
+ * @return	The name that a screen reader gets for it
+ */
+QString spokenName(QWidget* pWidget)
+{
+	const QAccessibleInterface* pInterface = QAccessible::queryAccessibleInterface(
+		pWidget);
+	return pInterface ? pInterface->text(QAccessible::Name) : QString();
 }
 
 /**
@@ -485,6 +497,7 @@ void TestEditorTabs::tabListMenu()
 	QVERIFY(pButton);
 	QCOMPARE(iconColour(pButton->icon()), clrList);
 	QCOMPARE(pButton->toolTip(), i18n("Shows a list of all open tabs"));
+	QCOMPARE(spokenName(pButton), QStringLiteral("Shows a list of all open tabs"));
 
 	QTest::mouseClick(pButton, Qt::LeftButton);
 	auto* pMenu = tw.findChild<QMenu*>(QStringLiteral("tab_list_menu"));

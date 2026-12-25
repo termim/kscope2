@@ -60,6 +60,8 @@ UrlRequester::UrlRequester(QWidget* pParent) : QWidget(pParent),
 	m_pButton->setIcon(QIcon::fromTheme(QStringLiteral("document-open")));
 	m_pButton->setText(QStringLiteral("..."));
 	m_pButton->setToolTip(i18n("Open file dialog"));
+	// A screen reader would call it "..."
+	m_pButton->setAccessibleName(m_pButton->toolTip());
 	pLayout->addWidget(m_pButton);
 
 	// Without a focus policy QWidget::setTabOrder() ignores this widget, and
