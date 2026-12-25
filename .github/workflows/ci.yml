@@ -61,7 +61,7 @@ jobs:
           docker run --rm --pull=never -e GITHUB_ACTIONS \
             -v "$PWD:/src:ro" -v "$PWD/build/ci:/out" "$IMAGE" \
             bash -c '/src/tools/ci/install-deps.sh && /src/tools/ci/build.sh /out'
-      - name: Upload the package
+      - name: Upload the package and its source rpm
         uses: actions/upload-artifact@v7
         with:
           name: package-${{ matrix.name }}
@@ -72,10 +72,11 @@ jobs:
       - name: Install, check and remove the package
         timeout-minutes: 30
         run: |
-          # A fresh container, without the build packages
+          # A fresh container, without the build packages. The pattern matches amd64.deb
+          # and x86_64.rpm, but not the source rpm
           docker run --rm --pull=never \
             -v "$PWD:/src:ro" -v "$PWD/build/ci:/out:ro" "$IMAGE" \
-            bash -c '/src/tools/ci/check-package.sh /out/kscope2[-_]*.*'
+            bash -c '/src/tools/ci/check-package.sh /out/kscope2[-_]*64.[dr]*'
       - name: Upload the logs
         if: failure()
         uses: actions/upload-artifact@v7

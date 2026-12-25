@@ -8,14 +8,15 @@
 # Usage:
 #   tools/ci/build.sh <output-dir>
 #
-#   <output-dir>  gets the deb or rpm; if a step fails, also the directory "logs"
+#   <output-dir>  gets the deb, or the rpm and its source rpm; if a step fails, also the
+#                 directory "logs"
 #
 # Started as root, it creates the user "builder" and continues as that user, as some
 # tests need files that they may not read or write.
 # KSCOPE_CI_JOBS limits the number of compilers that run at the same time.
 #
-# Exit status: 0 if the package is made, every test ran and passed, and the linter of the
-# system reports no error; 1 otherwise.
+# Exit status: 0 if the package is made, every test ran and passed, the source rpm is
+# complete, and the linter of the system reports no error; 1 otherwise.
 
 set -euo pipefail
 
@@ -65,10 +66,12 @@ set_release() {
 }
 
 # --- The packages ------------------------------------------------------------------------
-# Each sets PACKAGES to all the files that were made. $1: working directory
+# Each sets PACKAGES to all the binary packages that were made, and build_rpm also sets
+# SOURCE_PACKAGE to the source rpm. $1: working directory
 
 build_rpm() {
-	local top=$1/rpm spec=$1/rpm/SPECS/kscope2.spec
+	local top=$1/rpm spec=$1/rpm/SPECS/kscope2.spec name
+	local -a sources
 	mkdir -p "$top/SPECS" "$top/SOURCES"
 	cp "$ARCHIVE" "$top/SOURCES/"
 	cp "$ROOT/packaging/$PACKAGING"/* "$top/SOURCES/"
@@ -86,9 +89,20 @@ build_rpm() {
 	esac
 	# --noclean: newer versions of rpm would delete the build directory with the results
 	# of the tests
-	step package keep_output rpmbuild -bb --noclean --define "_topdir $top" \
+	step package keep_output rpmbuild -ba --noclean --define "_topdir $top" \
 		--define "_smp_build_ncpus $JOBS" "$spec"
 	mapfile -t PACKAGES < <(find "$top/RPMS" -name '*.rpm' | sort)
+	mapfile -t sources < <(find "$top/SRPMS" -name '*.src.rpm' | sort)
+	[ "${#sources[@]}" -eq 1 ] || die "expected one source rpm, got ${#sources[@]}"
+	SOURCE_PACKAGE=${sources[0]}
+	if [ "$OS_ID" = rosa ]; then
+		# rpmbuild adds the tag of ROSA only to the names of the binary packages, but the
+		# name of a download must tell its system
+		name=${SOURCE_PACKAGE%.src.rpm}-rosa$OS_VERSION.src.rpm
+		log "renamed: $(basename "$SOURCE_PACKAGE") to $(basename "$name")"
+		mv "$SOURCE_PACKAGE" "$name"
+		SOURCE_PACKAGE=$name
+	fi
 }
 
 build_deb() {
@@ -144,11 +158,27 @@ choose_package() {
 	PACKAGE=${chosen[0]}
 }
 
+# Checks the name of the source rpm, and that it has the spec and the sources, only.
+check_source_package() {
+	local expected actual
+	expected=$(basename "$PACKAGE" ".$(uname -m).rpm").src.rpm
+	actual=$(basename "$SOURCE_PACKAGE")
+	[ "$actual" = "$expected" ] || die "source rpm: expected \"$expected\", got \"$actual\""
+	expected="kscope2-$VERSION.tar.gz kscope2.spec"
+	actual=$(rpm -qpl "$SOURCE_PACKAGE" | LC_ALL=C sort | paste -sd ' ')
+	[ "$actual" = "$expected" ] ||
+		die "files in the source rpm: expected \"$expected\", got \"$actual\""
+	log "source rpm: $(basename "$SOURCE_PACKAGE") with $actual"
+}
+
 # Runs rpmlint or lintian on the package. Counts the errors, as rpmlint can end with
 # status 0 in spite of them.
 run_linter() {
 	local status=0 errors accepted='^$'
-	local -a linter
+	local -a linter files=("$PACKAGE")
+	# In one call with the package: alone, the source rpm does not use the filter in
+	# kscope2-rpmlintrc, which is an error
+	[ -z "$SOURCE_PACKAGE" ] || files+=("$SOURCE_PACKAGE")
 	case "$PKG" in
 	apt)
 		linter=(lintian)
@@ -163,8 +193,8 @@ run_linter() {
 		linter=(rpmlint)
 		;;
 	esac
-	log "${linter[*]} $(basename "$PACKAGE")"
-	"${linter[@]}" "$PACKAGE" > "$LINT" 2>&1 || status=$?
+	log "${linter[*]} ${files[*]##*/}"
+	"${linter[@]}" "${files[@]}" > "$LINT" 2>&1 || status=$?
 	cat "$LINT"
 	errors=$(grep -E '(^|: )E: ' "$LINT" | grep -vE "$accepted" || true)
 	log "linter: status $status, $(grep -cE '(^|: )W: ' "$LINT" || true) warnings," \
@@ -191,6 +221,7 @@ build_in() {
 	LINT=$1/lint.out
 	ARCHIVE=$1/kscope2-$VERSION.tar.gz
 	PACKAGES=()
+	SOURCE_PACKAGE=
 	trap "save_logs '$1'" EXIT
 	step "source archive" tar -C "$1" -czf "$ARCHIVE" "kscope2-$VERSION"
 	mkdir "$1/work"
@@ -202,8 +233,10 @@ build_in() {
 	TEST_LOG=$(find "$1/work" -name LastTest.log)
 	step "check for skipped tests" check_skips
 	choose_package
+	[ -z "$SOURCE_PACKAGE" ] || step "source package" check_source_package
 	step linter run_linter
 	cp "$PACKAGE" "$1/out/"
+	[ -z "$SOURCE_PACKAGE" ] || cp "$SOURCE_PACKAGE" "$1/out/"
 	trap - EXIT
 }
 

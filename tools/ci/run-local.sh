@@ -7,7 +7,7 @@
 #   tools/ci/run-local.sh [image...]      by default all the images of the workflow
 #
 # The source tree is mounted read-only. The results are in build/ci/<image>/: the package,
-# build.log, package.log and, after a failure, logs/.
+# for an rpm also the source rpm, build.log, package.log and, after a failure, logs/.
 #   KSCOPE_CI_JOBS         compilers that run at the same time (default: all processors)
 #   KSCOPE_CI_DOCKER_ARGS  further arguments of "docker run", such as "--memory 3g"
 #
@@ -45,9 +45,10 @@ for image in "${IMAGES[@]}"; do
 		'/src/tools/ci/install-deps.sh && /src/tools/ci/build.sh /out'; then
 		result="build FAILED"
 	else
+		# The pattern matches amd64.deb and x86_64.rpm, but not the source rpm
 		log "$image: checking the package, see $out/package.log"
 		if ! in_container "$image" "$out" "$out/package.log" \
-			'/src/tools/ci/check-package.sh /out/kscope2[-_]*.*'; then
+			'/src/tools/ci/check-package.sh /out/kscope2[-_]*64.[dr]*'; then
 			result="package check FAILED"
 		fi
 	fi
