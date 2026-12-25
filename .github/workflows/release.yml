@@ -1,6 +1,7 @@
 # Publishes a release when a version tag such as v2.0.0 is pushed: checks the version in
-# all files, runs the CI, and creates the release with the sources and all packages.
-# See docs/packaging.md.
+# all files, and creates the release with the sources and the packages that the CI has
+# built and tested for the push of the same commit to main. It builds nothing itself, and
+# stops if there is no such run. See docs/releasing.md.
 name: Release
 
 on:
@@ -23,27 +24,37 @@ jobs:
       - uses: actions/checkout@v7
       - run: tools/release/release.py check "$GITHUB_REF_NAME"
 
-  ci:
-    needs: version
-    uses: ./.github/workflows/ci.yml
-
   release:
     name: Publish the release
-    needs: ci
+    needs: version
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: write
+      # To find the CI run and download its packages
+      actions: read
     steps:
       - uses: actions/checkout@v7
+      - name: Find the CI run of this commit
+        id: ci
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # First into a variable: in echo "id=$(...)", bash ignores a failure
+          id=$(tools/release/release.py ci-run "$(git rev-parse HEAD)")
+          echo "id=$id" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v8
         with:
+          run-id: ${{ steps.ci.outputs.id }}
+          github-token: ${{ github.token }}
           pattern: package-*
           merge-multiple: true
           path: dist
       - name: Collect the files
         run: |
           version=${GITHUB_REF_NAME#v}
+          # Missing if there was nothing to download
+          mkdir -p dist
           shopt -s nullglob
           debs=(dist/*.deb)
           rpms=(dist/*.x86_64.rpm)
@@ -51,7 +62,8 @@ jobs:
           ls -l dist
           if [ ${#debs[@]} -ne 2 ] || [ ${#rpms[@]} -ne 3 ] || [ ${#sources[@]} -ne 3 ]; then
             echo "expected 2 deb, 3 binary rpm and 3 source rpm files, got ${#debs[@]}," \
-              "${#rpms[@]} and ${#sources[@]}" >&2
+              "${#rpms[@]} and ${#sources[@]}. GitHub keeps the packages of a CI run for" \
+              "90 days" >&2
             exit 1
           fi
           # GitHub can rename files with special characters, and the names in the checksum
