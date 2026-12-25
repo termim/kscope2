@@ -320,8 +320,13 @@ add_test(NAME i18n-tools
 add_test(NAME release
          COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tests/check-release.py
                  ${PROJECT_SOURCE_DIR})
+# release.py create and ci-run, in a temporary git repository with a fake gh. Exit 2 = no
+# git, as in builds of the packages outside the CI -> reported as skipped.
+add_test(NAME release-create
+         COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tests/check-release-create.py
+                 ${PROJECT_SOURCE_DIR})
 set_tests_properties(i18n-catalog i18n-tools desktop-file appstream handbook-links
-    readme-links names release
+    readme-links names release release-create
     PROPERTIES
     LABELS packaging SKIP_RETURN_CODE 2 TIMEOUT 120 ENVIRONMENT "${_test_env}")
 # Manual page: no messages of groff, and the options of the program if it is built.

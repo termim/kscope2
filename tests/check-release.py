@@ -116,7 +116,7 @@ class ChangedTreeTest(unittest.TestCase):
         self.check_passes("v3.1.4")
 
     def test_invalid_tags(self):
-        for tag in ("v3.1", "3.1.4", "v3.1.4-rc1", "v3.1.4\n", "v3.1.4.0", ""):
+        for tag in ("v3.1", "3.1.4", "v3.1.4-rc1", "v3.1.4\n", "v3.1.4.0", "v3.01.4", ""):
             with self.subTest(tag=tag):
                 self.check_fails([tag], "is not v<n>.<n>.<n>")
 
