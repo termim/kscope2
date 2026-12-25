@@ -53,10 +53,11 @@ Other file operations such as **Save** and **Print** are not integral KScope2 ac
   Shows or hides the tag lists attached to the editor windows. Dragging the divider
   between a tag list and its editor changes their widths, but does not hide them.
 
-- **View → Toggle Markdown Preview**
+- **View → Toggle Markdown Preview** (Ctrl+,)
 
   Shows or hides the preview beside the text of
-  [Markdown files](editing.md#markdown-files).
+  [Markdown files](editing.md#markdown-files). The eye on the tab of a Markdown file does
+  the same.
 
 While an editor is open, this menu also has the commands of the editor. One of them is
 **View → Editor Color Theme**, which changes the colours of the current editor only.

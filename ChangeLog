@@ -1,8 +1,9 @@
 2.2.0 (?)
 
 * New: Markdown files can have a preview beside the text (View > Toggle Markdown
-  Preview). It shows images of local files, follows changes that are not saved yet, and
-  opens links to files in KScope2
+  Preview, Ctrl+, or the eye on the tab of the file). It shows images of local files,
+  follows changes that are not saved yet, uses the font of the editor, and opens links
+  to files in KScope2
 * Fixed: After Defaults in the preferences, a hidden tag list came back only after a
   change of the tab and as narrow as possible, and the check mark of View > Toggle Tag
   List was wrong

@@ -54,8 +54,11 @@ Dialogues with such lists are `QueryViewDlg`, `SymbolDlg`, `BookmarksDlg`, `Make
   tool buttons that are direct children of a tab bar. A button on a tab does not select
   the tab, so its owner does that on `aboutToAct()`. It must not do so on `pressed()`: a
   tab that is cut off would scroll away from the pointer, and the click would be lost.
-  Set the tool tips of these buttons with `setHelp()`: it also sets the accessible name,
-  as a screen reader finds no name for a button without a text.
+  The find button of the Make window and the
+  [preview button](editor.md#markdown-preview) of the editor tabs use `addToTab()`, too.
+  The editor tabs also pass a widget to show before the button. Set the tool tips of these
+  buttons with `setHelp()`: it also sets the accessible name, as a screen reader finds no
+  name for a button without a text.
 - **Icons of the file list.** The first column shows the same icons as the file tree:
   `FileView` gives the list the icon provider of the tree's `QFileSystemModel`. The list
   does not take the icons from the tree itself, which reads only opened directories. An

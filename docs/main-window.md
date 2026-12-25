@@ -66,6 +66,10 @@ tooltip is logged as a warning.
   `toggled`: `KScopeActions::initLayoutActions()` sets their state from the configuration
   at start-up and after the preferences were applied, as Defaults resets both. This must
   not toggle the tag list or the preview again.
+- `view_toggle_markdown_preview` (Ctrl+,) also follows the button on the editor tabs:
+  `KScope` calls `KScopeActions::setPreviewShown()` on
+  `EditorTabs::previewShownChanged()`. Its icon is the eye of this button, a picture of
+  KScope2 and not of the icon theme.
 - `options_configure_editor` (Settings > Configure Editor) is shown only while the menus
   of no editor are merged, as each editor brings the same entry.
   `KScope::updateConfigureEditor()` decides it when the current editor changes. Both

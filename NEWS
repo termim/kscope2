@@ -3,8 +3,9 @@ KScope2 2.2.0 (?)
 
 Markdown files can be read as formatted pages.
 
-- View > Toggle Markdown Preview shows a preview beside the text of Markdown files. It
-  follows your changes before they are saved, and shows images of local files.
+- View > Toggle Markdown Preview, Ctrl+, or the eye on the tab shows a preview beside the
+  text of Markdown files. It follows your changes before they are saved, uses the font of
+  the editor, and shows images of local files.
 - Links in the preview open files in KScope2, folders in the file browser and web pages in
   the browser.
 - Defaults in the preferences now bring back a hidden tag list at once, with its normal

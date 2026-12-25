@@ -126,15 +126,21 @@ The file list, query results and files dropped on the window always use the edit
 
 ### Markdown Files
 
-KScope2 can show a Markdown file (`.md`) as a formatted page beside its text. Choose
-**View → Toggle Markdown Preview** to switch the preview on or off:
+KScope2 can show a Markdown file (`.md`) as a formatted page beside its text. To switch
+the preview on or off, click the eye on the tab of the file, press `Ctrl+,` or choose
+**View → Toggle Markdown Preview**:
 
 ![A Markdown file with its preview](markdown_preview.png)
 
+- The eye is between the icon and the name of the file. A click on it shows the preview.
+  While the preview is shown, the eye has a red cross, and a click hides the preview. A
+  click on the eye of another tab also selects this tab.
 - The setting applies to all Markdown files, and KScope2 remembers it. Other files never
-  have a preview, nor does a new file until it is saved as a Markdown file.
+  have a preview or an eye, nor does a new file until it is saved as a Markdown file.
 - The preview follows your changes after a short pause, also before you save the file. The
   pause is longer for very large files.
+- The preview uses the font of the editor. If you change this font in the settings of the
+  editor, or zoom the text, the preview changes, too. Headings stay larger than the text.
 - Drag the divider between the text and the preview to change their widths. KScope2 uses
   the same widths for all Markdown files.
 - A click on a link to a section goes to its heading. Links to HTML anchors, such as
