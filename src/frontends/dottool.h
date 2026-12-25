@@ -46,6 +46,7 @@ public:
 	DotTool();
 	~DotTool();
 
+	using BaseTool::run;
 	bool run(const QString&, double dDpiX, double dDpiY);
 	
 	static void setProgramPath(const QString&);

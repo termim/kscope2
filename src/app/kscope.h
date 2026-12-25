@@ -63,6 +63,9 @@ class HandbookDlg;
 class AppTheme;
 class EditorTheme;
 
+// moc needs the class itself for the slots with an EditorPage
+Q_MOC_INCLUDE("editor/editorpage.h")
+
 /**
  * Defines the main window of KScope.
  * The main window has both UI and functional tasks. As a window, it is

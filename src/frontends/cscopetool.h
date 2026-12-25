@@ -170,6 +170,7 @@ private:
 	/** The cscope executable (set by the application from its configuration). */
 	static QString s_sProgramPath;
 	
+	using BaseTool::run;
 	bool run(const QStringList&);
 };
 

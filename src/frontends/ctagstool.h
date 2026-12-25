@@ -56,6 +56,7 @@ public:
 	CtagsTool();
 	~CtagsTool();
 
+	using BaseTool::run;
 	bool run(const QString&);
 	
 	static void setExtraArgs(const QString&);

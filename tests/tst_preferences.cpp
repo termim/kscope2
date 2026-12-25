@@ -624,7 +624,7 @@ void TestPreferences::defaultsApplied()
 	QCOMPARE(dialogButton(dlg, QDialogButtonBox::Apply)->isEnabled(),
 		!bToolsOk);
 	const QString sRed = redText(pFrontend->m_pScriptText);
-	for (const QString& sName : {"Cscope", "Ctags", "Dot"})
+	for (const QString& sName : QStringList{"Cscope", "Ctags", "Dot"})
 		QVERIFY2(sRed.contains(sName) == slFailed.contains(sName), qPrintable(sRed));
 }
 
