@@ -1,3 +1,11 @@
+Unreleased
+
+* New: A release has the source rpms for Fedora, openSUSE Leap and ROSA, too
+* Changed: Each file of a release has a checksum file of its own, with .sha256 at the end
+  of its name. The file SHA256SUMS is gone
+* Changed: The About dialogue, --help and the handbook describe the program with the same
+  words as the packages, and no longer call it an environment for KDE
+
 2.2.0 (24-Dec-2026)
 
 * New: Markdown files can have a preview beside the text (View > Toggle Markdown

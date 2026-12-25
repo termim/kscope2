@@ -189,6 +189,57 @@ class ChangedTreeTest(unittest.TestCase):
         self.check_fails(["v3.1.4"], "ChangeLog: the date is still open",
                          "NEWS: the date is still open")
 
+    def unreleased(self, name, entries="* New: Three\n\n"):
+        """Put a section "Unreleased" at the start of ChangeLog or NEWS."""
+        if name == "ChangeLog":
+            self.change(name, r"\A", "Unreleased\n\n" + entries)
+        else:
+            self.change(name, r"\A.*\n", "KScope2 Unreleased\n")
+
+    def test_unreleased_changelog(self):
+        self.unreleased("ChangeLog")
+        result = release("check", root=self.root)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("ChangeLog: Unreleased, then version 3.1.4, date 5-Mar-2027",
+                      result.stderr)
+        self.assertIn("NEWS: version 3.1.4", result.stderr)
+        self.check_fails(["v3.1.4"],
+                         'ChangeLog: the section "Unreleased" has no version yet')
+
+    def test_unreleased_news(self):
+        self.unreleased("NEWS")
+        result = release("check", root=self.root)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("[release] NEWS: Unreleased\n", result.stderr)
+        self.check_fails(["v3.1.4"], 'NEWS: the section "Unreleased" has no version yet')
+
+    def test_unreleased_in_both(self):
+        self.unreleased("ChangeLog")
+        self.unreleased("NEWS")
+        self.check_passes()
+        self.check_fails(["v3.1.4"],
+                         'ChangeLog: the section "Unreleased" has no version yet',
+                         'NEWS: the section "Unreleased" has no version yet')
+
+    def test_unreleased_without_entries(self):
+        self.unreleased("ChangeLog", "")
+        self.check_passes()
+        self.check_fails(["v3.1.4"],
+                         'ChangeLog: the section "Unreleased" has no version yet')
+
+    def test_unreleased_does_not_hide_differences(self):
+        self.unreleased("ChangeLog")
+        self.change("ChangeLog", r"^3\.1\.4 ", "3.1.5 ")
+        self.check_fails([], "different versions", "3.1.5 in ChangeLog")
+
+    def test_notes_below_unreleased(self):
+        self.unreleased("ChangeLog")
+        result = release("notes", "3.1.4", root=self.root)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout,
+                         "* New: One \\<b> and \\*.c and more\n* Fixed: Two\n")
+        self.assertEqual(release("notes", "Unreleased", root=self.root).returncode, 1)
+
     def test_missing_date(self):
         self.change("NEWS", r"\A.*$", "KScope2 3.1.4")
         self.check_fails([], "NEWS: the first line is not")

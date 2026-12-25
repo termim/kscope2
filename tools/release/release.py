@@ -9,7 +9,10 @@
 # check  compares the version and date in CMakeLists.txt (version only), the first
 #        section of ChangeLog, NEWS and the newest <release> of the metainfo file. With a
 #        tag, v<n>.<n>.<n>, the version must also be that of the tag, and every file must
-#        have a date. Without a tag, a date may still be open, as in "2.1.0 (?)".
+#        have a date. Without a tag, a date may still be open, as in "2.1.0 (?)", and the
+#        changes since the last release may be under "Unreleased": in ChangeLog, the first
+#        section with a version is then compared; NEWS with the title "KScope2 Unreleased"
+#        is not. With a tag, "Unreleased" is an error.
 #        Of the files in packaging/, it compares only the versions, as their dates are
 #        those of the packages: the "Version:" of the three specs, the first entry of the
 #        %changelog for Fedora, the line "- Update to version <version>" in the first entry
@@ -46,6 +49,8 @@ TAG = re.compile(r"v([0-9]+\.[0-9]+\.[0-9]+)")
 PROJECT = re.compile(r"^project\(kscope2 VERSION ([0-9.]+)", re.MULTILINE)
 SECTION = re.compile(r"^([0-9]+(?:\.[0-9]+)+) \((.*)\)$")
 NEWS_TITLE = re.compile(r"^KScope2 ([0-9.]+) \((.*)\)$")
+UNRELEASED = "Unreleased"
+NEWS_UNRELEASED = "KScope2 " + UNRELEASED
 DATE = re.compile(r"([0-9]{1,2})-([A-Z][a-z]{2})-([0-9]{4})")
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov",
           "Dec")
@@ -112,8 +117,10 @@ def changelog_version(root):
 
 
 def news_version(root):
-    """Return the version and date text of the title."""
+    """Return the version and date text of the title; no version if it is unreleased."""
     lines = read(root, NEWS).splitlines()
+    if lines and lines[0] == NEWS_UNRELEASED:
+        return None, None
     match = NEWS_TITLE.match(lines[0]) if lines else None
     if not match:
         raise ReleaseError('%s: the first line is not "KScope2 <version> (<date>)"' % NEWS)
@@ -166,6 +173,12 @@ def debian_version(root):
     return match.group(1), OPEN if match.group(2) == "UNRELEASED" else None
 
 
+def has_unreleased(root, name):
+    """Tell whether a file has the heading for changes without a version."""
+    heading = {CHANGELOG: UNRELEASED, NEWS: NEWS_UNRELEASED}.get(name)
+    return heading is not None and heading in read(root, name).splitlines()
+
+
 # The files that name the version, and how it is read from them
 SOURCES = (
     (CMAKE, cmake_version),
@@ -194,12 +207,19 @@ def check(root, tag):
 
     for name, function in SOURCES:
         try:
-            versions[name], text = function(root)
+            version, text = function(root)
+            unreleased = has_unreleased(root, name)
         except ReleaseError as error:
             problems.append(str(error))
             continue
-        log("%s: version %s%s" % (name, versions[name],
-                                  "" if text is None else ", date %s" % text))
+        if unreleased and tag is not None:
+            problems.append('%s: the section "%s" has no version yet' % (name, UNRELEASED))
+        if version is None:
+            log("%s: %s" % (name, UNRELEASED))
+            continue
+        versions[name] = version
+        log("%s: %sversion %s%s" % (name, UNRELEASED + ", then " if unreleased else "",
+                                    version, "" if text is None else ", date %s" % text))
         if text is None:
             continue
         try:
@@ -225,10 +245,10 @@ def notes(root, version):
     entries, found = [], False
     for line in read(root, CHANGELOG).splitlines():
         match = SECTION.match(line)
-        if match:
+        if match or line == UNRELEASED:
             if found:
                 break
-            found = match.group(1) == version
+            found = match is not None and match.group(1) == version
         elif found and line.startswith("* "):
             entries.append(line[2:].strip())
         elif found and line.strip():
