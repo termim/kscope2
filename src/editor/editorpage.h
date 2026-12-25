@@ -145,6 +145,7 @@ public:
 	static void setDefaultPreview(bool bShow, const QList<int>& listSizes);
 	static void setPreviewShown(bool bShow);
 	static bool isPreviewShown();
+	bool isMarkdown() const;
 	static QSize minimumEditorSize(const QWidget* pWidget);
 
 public slots:
@@ -317,6 +318,7 @@ private slots:
 	void slotPreviewMoved();
 	void slotFileOpened();
 	void slotTextChanged();
+	void slotViewConfigChanged();
 	void slotModifiedChanged();
 	void slotAboutToSave();
 	void slotCanceled(const QString&);

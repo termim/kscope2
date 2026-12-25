@@ -52,6 +52,7 @@ public:
 	
 	void init();
 	void initLayoutActions();
+	void setPreviewShown(bool bShown);
 	void showConfigureEditor(bool bShow);
 	void enableExtEditor(bool);
 	

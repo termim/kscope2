@@ -190,7 +190,8 @@ KScope::KScope(QWidget* pParent) : KXmlGuiWindow(pParent)
 
 	// Icons for the editor tabs
 	TabWidget::setListIcon(GET_ICON(TabList));
-	EditorTabs::setIcons({GET_ICON(TabRW), GET_ICON(TabRO), GET_ICON(TabSave)});
+	EditorTabs::setIcons({GET_ICON(TabRW), GET_ICON(TabRO), GET_ICON(TabSave),
+		GET_ICON(PreviewShow), GET_ICON(PreviewHide)});
 	QueryWidget::setTabIcons(GET_ICON(TabUnlocked), GET_ICON(TabLocked));
 	FilterButton::setIcons(GET_ICON(Filter), GET_ICON(FilterClear));
 	MakeDlg::setFindIcon(GET_ICON(Find));
@@ -328,7 +329,10 @@ KScope::KScope(QWidget* pParent) : KXmlGuiWindow(pParent)
 	connect(m_pEditTabs, &EditorTabs::tagListShownChanged, this,
 		[](bool bShown) { Config().setShowTagList(bShown); });
 	connect(m_pEditTabs, &EditorTabs::previewShownChanged, this,
-		[](bool bShown) { Config().setShowMarkdownPreview(bShown); });
+		[this](bool bShown) {
+			Config().setShowMarkdownPreview(bShown);
+			m_pActions->setPreviewShown(bShown);
+		});
 
 	// Display a file at a specific line when selected in a query list
 	connect(m_pQueryWidget, &QueryWidget::lineRequested, this,

@@ -29,6 +29,7 @@
 #define MARKDOWNPREVIEW_H
 
 #include <QDateTime>
+#include <QFont>
 #include <QHash>
 #include <QImage>
 #include <QPoint>
@@ -52,6 +53,7 @@ public:
 	explicit MarkdownPreview(QWidget* pParent = nullptr);
 
 	void showMarkdown(const QString& sText, const QUrl& urlFile);
+	bool setTextFont(const QFont& font);
 	QVariant loadResource(int nType, const QUrl& url) override;
 
 	/**
@@ -94,6 +96,12 @@ private:
 
 	/** The URL of the file that is shown. */
 	QUrl m_urlFile;
+
+	/** The font of the text. */
+	QFont m_fontText;
+
+	/** Whether the font must be set before the next rendering. */
+	bool m_bNewFont = false;
 
 	/** The images of the text, by path. */
 	QHash<QString, ScaledImage> m_dictImages;

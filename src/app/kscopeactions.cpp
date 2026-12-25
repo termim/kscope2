@@ -281,8 +281,8 @@ void KScopeActions::init()
 
 	m_pTogglePreviewAction = addAction(i18n("Toggle Markdown Preview"),
 		i18n("Show or hide the preview of Markdown files"),
-		"document-preview", nullptr, "view_toggle_markdown_preview",
-		Group::None, true);
+		nullptr, "Ctrl+,", "view_toggle_markdown_preview", Group::None, true);
+	m_pTogglePreviewAction->setIcon(GET_ICON(PreviewShow));
 	connect(m_pTogglePreviewAction, &QAction::triggered, m_pWindow->m_pEditTabs,
 		&EditorTabs::slotTogglePreview);
 
@@ -368,7 +368,19 @@ void KScopeActions::init()
 void KScopeActions::initLayoutActions()
 {
 	m_pToggleTagListAction->setChecked(Config().getShowTagList());
-	m_pTogglePreviewAction->setChecked(Config().getShowMarkdownPreview());
+	setPreviewShown(Config().getShowMarkdownPreview());
+}
+
+/**
+ * Sets the check mark of "Toggle Markdown Preview", after a button on an editor tab has
+ * changed the setting, too.
+ * @param	bShown	true if Markdown files show their preview
+ */
+void KScopeActions::setPreviewShown(bool bShown)
+{
+	// The action reacts to triggered(), which setChecked() does not emit
+	m_pTogglePreviewAction->setChecked(bShown);
+	qCDebug(lcActions) << "preview shown:" << bShown;
 }
 
 /**

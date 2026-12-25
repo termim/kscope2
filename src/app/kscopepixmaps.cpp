@@ -393,6 +393,12 @@ QIcon KScopePixmaps::getIcon(LoadPixName name) const
 	
 	case Find:
 		return load(QStringLiteral("find"), SMALL_SIZE);
+
+	case PreviewShow:
+		return load(QStringLiteral("preview_show"), SMALL_SIZE);
+
+	case PreviewHide:
+		return load(QStringLiteral("preview_hide"), SMALL_SIZE);
 	}
 
 	return QIcon();

@@ -43,7 +43,9 @@ class QMenu;
 class QDropEvent;
 class QDragEnterEvent;
 class QDragMoveEvent;
+class QToolButton;
 class QueryView;
+class TabIcon;
 
 // The signal filesDropped(QDropEvent*) needs the complete type in the moc code, or
 // QDropEvent* is an unknown meta type there (QSignalSpy, queued connections).
@@ -62,6 +64,12 @@ struct EditorTabIcons
 
 	/** A modified file (file_save). */
 	QIcon save;
+
+	/** The button that shows the preview of Markdown files (preview_show). */
+	QIcon previewShow;
+
+	/** The button that hides the preview of Markdown files (preview_hide). */
+	QIcon previewHide;
 };
 
 typedef QMap<QString, EditorPage*> EditorMap;
@@ -134,8 +142,8 @@ signals:
 	void tagListShownChanged(bool bShown);
 
 	/**
-	 * Emitted when View > Toggle Markdown Preview changes the default (KScope
-	 * stores it).
+	 * Emitted when View > Toggle Markdown Preview or the button on a tab changes
+	 * the default (KScope stores it).
 	 * @param	bShown	true if Markdown files now show their preview
 	 */
 	void previewShownChanged(bool bShown);
@@ -218,6 +226,13 @@ private:
 	void createTabMenu();
 	void moveMenuTab(int nTo);
 	void closeTabs(const QList<QWidget*>& listTabs);
+	QToolButton* previewButton(int nIndex) const;
+	void updatePreviewButton(int nIndex);
+	void removePreviewButton(int nIndex, QToolButton* pButton);
+	void updatePreviewButtons();
+	TabIcon* fileIcon(int nIndex) const;
+	void setFileIcon(int nIndex, const QIcon& icon);
+	void togglePreview(EditorPage* pPage);
 
 private slots:
 	void slotCurrentChanged(int);

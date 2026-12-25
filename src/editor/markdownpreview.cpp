@@ -298,6 +298,26 @@ void MarkdownPreview::showMarkdown(const QString& sText, const QUrl& urlFile)
 }
 
 /**
+ * Changes the font of the text. Code keeps its fixed-width family, and headings stay
+ * larger than the text.
+ * The font is used from the next rendering on, as the margins also depend on it. The
+ * owner calls showMarkdown() when it is time for that, see isOutdated().
+ * @param	font	The new font
+ * @return	true if the font is another one than before, false otherwise
+ */
+bool MarkdownPreview::setTextFont(const QFont& font)
+{
+	if (font == m_fontText)
+		return false;
+
+	qCDebug(lcPreview) << "font changed from" << m_fontText << "to" << font;
+	m_fontText = font;
+	m_bNewFont = true;
+	m_bOutdated = true;
+	return true;
+}
+
+/**
  * Finds the data of an image.
  * @param	nType	The type of the resource (QTextDocument::ResourceType)
  * @param	url		The URL of the resource
@@ -608,6 +628,13 @@ void MarkdownPreview::renderText(const QPoint& posScroll)
 	m_bHasImages = false;
 	m_bOutdated = false;
 	m_nRenderedWidth = maxImageWidth();
+
+	if (m_bNewFont) {
+		// Without the old text, which would get a new layout for nothing
+		m_bNewFont = false;
+		clear();
+		setFont(m_fontText);
+	}
 
 	document()->setBaseUrl(m_urlFile);
 	const QString sText = closeVoidTags(m_sText);

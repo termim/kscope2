@@ -96,21 +96,34 @@ void FilterButton::setIcons(const QIcon& iconFilter, const QIcon& iconClear)
 }
 
 /**
+ * @param	pTabs	The tab widget
+ * @return	The side of the tabs without the close button, which depends on the style
+ */
+QTabBar::ButtonPosition FilterButton::tabSide(const QTabWidget* pTabs)
+{
+	const QTabBar* pTabBar = pTabs->tabBar();
+	const int nCloseSide = pTabBar->style()->styleHint(
+		QStyle::SH_TabBar_CloseButtonPosition, nullptr, pTabBar);
+
+	return nCloseSide == QTabBar::LeftSide ? QTabBar::RightSide : QTabBar::LeftSide;
+}
+
+/**
  * Puts a button on a tab, at the side without the close button.
  * The button is made flat and small, and never takes the focus. The tab bar owns it, and
  * deletes it with the tab.
  * @param	pTabs	The tab widget
  * @param	nIndex	The index of the tab
  * @param	pButton	The button
+ * @param	pBefore	A widget of a fixed size to show before the button, nullptr if there
+ *					is none
  */
-void FilterButton::addToTab(QTabWidget* pTabs, int nIndex, QToolButton* pButton)
+void FilterButton::addToTab(QTabWidget* pTabs, int nIndex, QToolButton* pButton,
+	QWidget* pBefore)
 {
-	QTabBar* pTabBar = pTabs->tabBar();
+	const auto side = tabSide(pTabs);
 	const int nIconSize = pButton->style()->pixelMetric(QStyle::PM_SmallIconSize,
 		nullptr, pButton);
-	const auto closeSide = static_cast<QTabBar::ButtonPosition>(
-		pTabBar->style()->styleHint(QStyle::SH_TabBar_CloseButtonPosition, nullptr,
-		pTabBar));
 
 	pButton->setAutoRaise(true);
 	pButton->setFocusPolicy(Qt::NoFocus);
@@ -123,12 +136,13 @@ void FilterButton::addToTab(QTabWidget* pTabs, int nIndex, QToolButton* pButton)
 	QWidget* pHolder = new QWidget();
 	QHBoxLayout* pLayout = new QHBoxLayout(pHolder);
 	pLayout->setContentsMargins(0, 0, 0, 0);
+	pLayout->setSpacing(BUTTON_MARGIN);
+	if (pBefore != nullptr)
+		pLayout->addWidget(pBefore);
 	pLayout->addWidget(pButton);
-	pHolder->setFixedSize(pButton->size());
-	pTabBar->setTabButton(nIndex, closeSide == QTabBar::LeftSide ?
-		QTabBar::RightSide : QTabBar::LeftSide, pHolder);
-	qCDebug(lcFilterButton) << "button on tab" << nIndex << "close button side"
-		<< closeSide;
+	pHolder->setFixedSize(pLayout->sizeHint());
+	pTabs->tabBar()->setTabButton(nIndex, side, pHolder);
+	qCDebug(lcFilterButton) << "button on tab" << nIndex << "side" << side;
 }
 
 /**

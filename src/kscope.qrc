@@ -12,6 +12,8 @@
     <file alias="file_rw.svg">images/file_rw.svg</file>
     <file alias="file_save.svg">images/file_save.svg</file>
     <file alias="find.svg">images/find.svg</file>
+    <file alias="preview_hide.svg">images/preview_hide.svg</file>
+    <file alias="preview_show.svg">images/preview_show.svg</file>
     <file alias="query_filter.svg">images/query_filter.svg</file>
     <file alias="query_filter_clear.svg">images/query_filter_clear.svg</file>
     <file alias="query_locked.svg">images/query_locked.svg</file>

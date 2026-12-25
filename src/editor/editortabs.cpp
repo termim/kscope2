@@ -38,16 +38,61 @@
 #include <QMenu>
 #include <QMessageBox>
 #include <QMimeData>
+#include <QPainter>
 #include <QTabBar>
+#include <QToolButton>
 #include <QUrl>
 #include <KLocalizedString>
 #include <KTextEditor/Document>
 #include "editor/editortabs.h"
 #include "editor/ctagslist.h"
 #include "editor/imagepage.h"
+#include "query/filterbutton.h"
 #include "query/queryview.h"
 
 Q_LOGGING_CATEGORY(lcEditorTabs, "kscope.editor.tabs", QtInfoMsg)
+
+namespace
+{
+/** The object name of the button that shows or hides the preview. */
+const QLatin1String PREVIEW_BUTTON("preview_button");
+}
+
+/**
+ * The icon of the file on a tab with a button for the preview.
+ * QTabBar always draws its own icon after the button, so the icon is shown by this widget
+ * instead, before the button. Mouse events go to the tab.
+ */
+class TabIcon : public QWidget
+{
+public:
+	TabIcon(const QIcon& icon, const QSize& size) : m_icon(icon)
+	{
+		setObjectName(QStringLiteral("file_icon"));
+		setAttribute(Qt::WA_TransparentForMouseEvents);
+		setFixedSize(size);
+	}
+
+	const QIcon& icon() const { return m_icon; }
+
+	void setIcon(const QIcon& icon)
+	{
+		m_icon = icon;
+		update();
+	}
+
+protected:
+	void paintEvent(QPaintEvent*) override
+	{
+		// Not kept as a pixmap, as the theme and the scale of the screen may change
+		QPainter painter(this);
+		m_icon.paint(&painter, rect());
+	}
+
+private:
+	/** The icon to draw. */
+	QIcon m_icon;
+};
 
 /**
  * Class constructor.
@@ -115,7 +160,8 @@ void EditorTabs::setIcons(const EditorTabIcons& icons)
 {
 	EditorTabs::icons() = icons;
 	qCDebug(lcEditorTabs) << "icons set: rw" << !icons.rw.isNull()
-		<< "ro" << !icons.ro.isNull() << "save" << !icons.save.isNull();
+		<< "ro" << !icons.ro.isNull() << "save" << !icons.save.isNull()
+		<< "preview" << !icons.previewShow.isNull() << !icons.previewHide.isNull();
 }
 
 /**
@@ -495,7 +541,10 @@ void EditorTabs::slotAttachFile(EditorPage* pEditPage,
 	const int nIndex = indexOf(pEditPage);
 
 	// Set the appropriate tab icon, according to the file permissions
-	setTabIcon(nIndex, pEditPage->isWritable() ? icons().rw : icons().ro);
+	setFileIcon(nIndex, pEditPage->isWritable() ? icons().rw : icons().ro);
+
+	// The type of the file may be another one, also under the same name
+	updatePreviewButton(nIndex);
 
 	// Do nothing if the file name has not changed
 	if (m_mapEdit.value(sFilePath) == pEditPage)
@@ -542,7 +591,7 @@ void EditorTabs::slotNewFile(EditorPage* pEditPage)
 	// Set the tab caption to mark a new file
 	m_nNewFiles++;
 	sCaption = i18n("Untitled ") + QString::number(m_nNewFiles);
-	setTabIcon(nIndex, icons().rw);
+	setFileIcon(nIndex, icons().rw);
 	setTabText(nIndex, sCaption);
 	setTabToolTip(nIndex, i18n("New unsaved file"));
 	qCDebug(lcEditorTabs) << "new file tab:" << sCaption;
@@ -563,8 +612,11 @@ void EditorTabs::applyPrefs()
 
 		pPage->applyPrefs();
 		if (!pPage->isModified())
-			setTabIcon(i, pPage->isWritable() ? icons().rw : icons().ro);
+			setFileIcon(i, pPage->isWritable() ? icons().rw : icons().ro);
 	}
+
+	// The preferences may have changed whether previews are shown
+	updatePreviewButtons();
 }
 
 /**
@@ -716,15 +768,156 @@ void EditorTabs::slotToggleTagList()
  */
 void EditorTabs::slotTogglePreview()
 {
-	// Change the default value
+	togglePreview(getCurrentPage());
+}
+
+/**
+ * Shows or hides the previews of all Markdown files.
+ * The other pages follow when they become the current one.
+ * @param	pPage	The page to select, nullptr to change only the default value
+ */
+void EditorTabs::togglePreview(EditorPage* pPage)
+{
+	// Change the default value first. If the page was selected before, hiding could
+	// render a preview only to hide it
 	const bool bShown = !EditorPage::isPreviewShown();
 	EditorPage::setPreviewShown(bShown);
-	qCDebug(lcEditorTabs) << "preview toggled:" << bShown;
+	qCDebug(lcEditorTabs) << "preview toggled:" << bShown << "for"
+		<< (pPage ? pPage->getFilePath() : QString());
 	emit previewShownChanged(bShown);
+	updatePreviewButtons();
 
-	// Apply for the current page, if any
-	if (EditorPage* pPage = getCurrentPage())
+	if (pPage == nullptr)
+		return;
+
+	// A page gets the new layout when it is selected
+	if (pPage == getCurrentPage())
 		pPage->applyDefaultLayout();
+	else
+		setCurrentWidget(pPage);
+}
+
+/**
+ * Finds the button that shows or hides the preview.
+ * @param	nIndex	The index of a tab
+ * @return	The button, nullptr if the tab has none
+ */
+QToolButton* EditorTabs::previewButton(int nIndex) const
+{
+	// The style decides at which side the close button is
+	for (const auto side : {QTabBar::LeftSide, QTabBar::RightSide}) {
+		const QWidget* pHolder = tabBar()->tabButton(nIndex, side);
+		if (pHolder == nullptr)
+			continue;
+
+		if (auto* pButton = pHolder->findChild<QToolButton*>(PREVIEW_BUTTON))
+			return pButton;
+	}
+
+	return nullptr;
+}
+
+/**
+ * Adds or removes the button for the preview, depending on the type of the file, and
+ * shows what a click does.
+ * @param	nIndex	The index of a tab
+ */
+void EditorTabs::updatePreviewButton(int nIndex)
+{
+	EditorPage* pPage = pageAt(nIndex);
+	QToolButton* pButton = previewButton(nIndex);
+
+	if (pPage == nullptr || !pPage->isMarkdown()) {
+		if (pButton != nullptr)
+			removePreviewButton(nIndex, pButton);
+		return;
+	}
+
+	if (pButton == nullptr) {
+		pButton = new QToolButton();
+		pButton->setObjectName(PREVIEW_BUTTON);
+
+		// Show the button between the icon of the file and its name. At the right side of
+		// a tab, it comes after both anyway
+		TabIcon* pIcon = nullptr;
+		if (FilterButton::tabSide(this) == QTabBar::LeftSide)
+			pIcon = new TabIcon(tabIcon(nIndex), iconSize());
+		FilterButton::addToTab(this, nIndex, pButton, pIcon);
+		if (pIcon != nullptr)
+			setTabIcon(nIndex, QIcon());
+
+		// The tab may be moved, so its index is not kept
+		connect(pButton, &QToolButton::clicked, pPage,
+			[this, pPage]() { togglePreview(pPage); });
+		qCDebug(lcEditorTabs) << "preview button added to tab" << nIndex
+			<< pPage->getFilePath();
+	}
+
+	const bool bShown = EditorPage::isPreviewShown();
+	pButton->setIcon(bShown ? icons().previewHide : icons().previewShow);
+	FilterButton::setHelp(pButton, bShown ? i18n("Hide the preview") :
+		i18n("Show the preview"));
+}
+
+/**
+ * Removes the button for the preview from a tab.
+ * @param	nIndex	The index of the tab
+ * @param	pButton	The button of this tab
+ */
+void EditorTabs::removePreviewButton(int nIndex, QToolButton* pButton)
+{
+	QWidget* pHolder = pButton->parentWidget();
+	const TabIcon* pIcon = fileIcon(nIndex);
+	const auto side = tabBar()->tabButton(nIndex, QTabBar::LeftSide) == pHolder ?
+		QTabBar::LeftSide : QTabBar::RightSide;
+
+	// The tab bar only hides a widget that is replaced
+	tabBar()->setTabButton(nIndex, side, nullptr);
+	if (pIcon != nullptr)
+		setTabIcon(nIndex, pIcon->icon());
+	pHolder->deleteLater();
+	qCDebug(lcEditorTabs) << "preview button removed from tab" << nIndex
+		<< tabToolTip(nIndex);
+}
+
+/**
+ * Updates the buttons for the preview on all tabs.
+ */
+void EditorTabs::updatePreviewButtons()
+{
+	for (int i = 0; i < count(); i++)
+		updatePreviewButton(i);
+}
+
+/**
+ * @param	nIndex	The index of a tab
+ * @return	The widget that shows the icon of the file, nullptr if the tab bar draws it
+ */
+TabIcon* EditorTabs::fileIcon(int nIndex) const
+{
+	const QToolButton* pButton = previewButton(nIndex);
+	if (pButton == nullptr)
+		return nullptr;
+
+	for (QObject* pChild : pButton->parentWidget()->children()) {
+		if (auto* pIcon = dynamic_cast<TabIcon*>(pChild))
+			return pIcon;
+	}
+
+	return nullptr;
+}
+
+/**
+ * Changes the icon of the file on a tab. Use this instead of setTabIcon().
+ * @param	nIndex	The index of the tab
+ * @param	icon	The new icon
+ */
+void EditorTabs::setFileIcon(int nIndex, const QIcon& icon)
+{
+	if (TabIcon* pIcon = fileIcon(nIndex))
+		pIcon->setIcon(icon);
+	else
+		setTabIcon(nIndex, icon);
 }
 
 /**
@@ -797,7 +990,7 @@ void EditorTabs::slotInitiateDrag(QWidget* pWidget)
  */
 void EditorTabs::slotFileModified(EditorPage* pEditPage, bool bModified)
 {
-	setTabIcon(indexOf(pEditPage), bModified ? icons().save : icons().rw);
+	setFileIcon(indexOf(pEditPage), bModified ? icons().save : icons().rw);
 }
 
 /**

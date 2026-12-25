@@ -33,6 +33,7 @@
 #include <QDropEvent>
 #include <QElapsedTimer>
 #include <QFileInfo>
+#include <QFont>
 #include <QHBoxLayout>
 #include <QMenu>
 #include <QMetaMethod>
@@ -62,6 +63,9 @@ const int MIN_EDITOR_LINES = 8;
 /** Smallest width of the preview, in average characters. It is less than that of
 	the editor, so that the tag list keeps its width in more windows. */
 const int MIN_PREVIEW_CHARS = 20;
+
+/** The name of the font in the configuration of a KTextEditor view. */
+const QLatin1String VIEW_FONT("font");
 
 /** Shortest time between the last change of the text and its preview, in ms. */
 const int PREVIEW_DELAY = 300;
@@ -191,6 +195,10 @@ EditorPage::EditorPage(KTextEditor::Document* pDoc, QMenu* pMenu,
 	// Monitor Ctags' operation
 	connect(&m_ctags, &Frontend::finished, m_pCtagsList,
 		&CtagsList::slotCtagsFinished);
+
+	// Keep the font of the preview equal to that of the text
+	connect(m_pView, &KTextEditor::View::configChanged, this,
+		&EditorPage::slotViewConfigChanged);
 
 	// Emit a signal whenever the cursor's position changes
 	connect(m_pView, &KTextEditor::View::cursorPositionChanged, this,
@@ -537,13 +545,22 @@ void EditorPage::applyDefaultLayout()
 }
 
 /**
+ * @return	true if the document is a Markdown file, false for other files and for a
+ *			new file without a name
+ */
+bool EditorPage::isMarkdown() const
+{
+	return !m_pDoc->url().isEmpty() &&
+		m_pDoc->mimeType() == QLatin1String("text/markdown");
+}
+
+/**
  * @return	true if this page should show a preview: the user wants it, and the
  *			document is a Markdown file
  */
 bool EditorPage::wantsPreview() const
 {
-	return defaultShowPreview() && !m_pDoc->url().isEmpty() &&
-		m_pDoc->mimeType() == QLatin1String("text/markdown");
+	return defaultShowPreview() && isMarkdown();
 }
 
 /**
@@ -555,6 +572,7 @@ void EditorPage::createPreview()
 	// before
 	m_pPreview = new MarkdownPreview;
 	m_pPreview->hide();
+	m_pPreview->setTextFont(m_pView->configValue(VIEW_FONT).value<QFont>());
 	m_pViewSplit->addWidget(m_pPreview);
 	m_pPreview->setMinimumWidth(fontMetrics().averageCharWidth() *
 		MIN_PREVIEW_CHARS);
@@ -650,8 +668,8 @@ void EditorPage::renderPreview()
 }
 
 /**
- * Renders the preview if the text, the colours or the width have changed while the
- * page was not visible.
+ * Renders the preview if the text, the font, the colours or the width have changed while
+ * the page was not visible.
  * @param	pEvent	The event
  */
 void EditorPage::showEvent(QShowEvent* pEvent)
@@ -1092,6 +1110,22 @@ void EditorPage::slotTextChanged()
 	// Update the preview after a pause; a hidden one when it is shown
 	m_bPreviewOutdated = true;
 	if (m_pPreview != nullptr && m_pPreview->isVisible())
+		m_timerPreview.start();
+}
+
+/**
+ * Gives the preview the font of the text, after a pause: each step of the mouse wheel
+ * changes the size of the font. A hidden preview is rendered when it is shown.
+ * This slot is connected to the configChanged() signal of the view, which the settings of
+ * the editor and zooming emit.
+ */
+void EditorPage::slotViewConfigChanged()
+{
+	if (m_pPreview == nullptr)
+		return;
+
+	const QFont font = m_pView->configValue(VIEW_FONT).value<QFont>();
+	if (m_pPreview->setTextFont(font) && m_pPreview->isVisible())
 		m_timerPreview.start();
 }
 

@@ -30,6 +30,7 @@
 
 #include <QIcon>
 #include <QPointer>
+#include <QTabBar>
 #include <QToolButton>
 
 class QTabWidget;
@@ -51,7 +52,9 @@ public:
 	explicit FilterButton(QueryView* pView, QWidget* pParent = nullptr);
 
 	static void setIcons(const QIcon& iconFilter, const QIcon& iconClear);
-	static void addToTab(QTabWidget* pTabs, int nIndex, QToolButton* pButton);
+	static QTabBar::ButtonPosition tabSide(const QTabWidget* pTabs);
+	static void addToTab(QTabWidget* pTabs, int nIndex, QToolButton* pButton,
+		QWidget* pBefore = nullptr);
 	static void setHelp(QToolButton* pButton, const QString& sText);
 
 signals:
