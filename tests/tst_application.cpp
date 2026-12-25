@@ -38,6 +38,7 @@
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QMimeData>
+#include <QMouseEvent>
 #include <QPlainTextEdit>
 #include <QPointer>
 #include <QProcess>
@@ -47,6 +48,7 @@
 #include <QSemaphore>
 #include <QScrollBar>
 #include <QSignalSpy>
+#include <QSplitter>
 #include <QStandardPaths>
 #include <QStatusBar>
 #include <QStyledItemDelegate>
@@ -99,6 +101,7 @@
 #include "editor/editorpage.h"
 #include "editor/editortabs.h"
 #include "editor/imagepage.h"
+#include "editor/markdownpreview.h"
 #include "frontends/basetool.h"
 #include "frontends/classindex.h"
 #include "frontends/classquery.h"
@@ -399,6 +402,19 @@ bool createFile(const QString& sPath)
 
 	return QDir().mkpath(QFileInfo(sPath).absolutePath()) &&
 		file.open(QIODevice::WriteOnly);
+}
+
+/**
+ * Writes a text file.
+ * @param	sPath	The path of the file
+ * @param	szText	The text
+ * @return	true if successful
+ */
+bool writeText(const QString& sPath, const char* szText)
+{
+	QFile file(sPath);
+
+	return file.open(QIODevice::WriteOnly) && file.write(szText) > 0;
 }
 
 /**
@@ -1851,6 +1867,11 @@ private slots:
 	void updateDirectoryNoList();
 	void tagLists();
 	void tagListSettings();
+	void previewSettings();
+	void previewLinks();
+	void previewFolderFailed();
+	void previewDefaults();
+	void previewNarrowWindow();
 	void manualCompletion();
 	void automaticCompletion();
 	void globalBookmarks();
@@ -1966,6 +1987,9 @@ void TestApplication::init()
 	Config().setGraphOrientation(QStringLiteral("TB"));
 	Config().setCtagSortOrder(KScopeConfig::NameAsc);
 	Config().setShowTagList(true);
+	Config().setEditorSizes({200, 800});
+	Config().setShowMarkdownPreview(false);
+	Config().setMarkdownPreviewSizes({});
 	Config().setReadOnlyMode(false);
 	Config().setWarnModifiedOnDisk(true);
 	Config().setExtEditor(QStringLiteral("kate --line %L %F"));
@@ -5302,6 +5326,232 @@ void TestApplication::tagListSettings()
 	box.action("view_toggle_tag_list")->trigger();
 	QVERIFY(tags()->isVisible());
 	QTRY_COMPARE(tagTexts(tags()), slMain);
+}
+
+/**
+ * View > Toggle Markdown Preview applies to all Markdown files, and is remembered
+ * with the width of the preview.
+ */
+void TestApplication::previewSettings()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(writeText(box.path("notes.md"), "# Notes\n\n\n\n\n\n\n"));
+	QVERIFY(writeText(box.path("other.md"), "# Other\n\n\n\n\n\n\n"));
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	const auto preview = [&box]() {
+		return box.editors()->getCurrentPage()->getPreview();
+	};
+
+	QVERIFY(box.openAt("notes.md", 1, 1));
+	QVERIFY(!box.action("view_toggle_markdown_preview")->isChecked());
+	QVERIFY(preview() == nullptr);
+	box.action("view_toggle_markdown_preview")->trigger();
+	QVERIFY(preview() && preview()->isVisible());
+	QCOMPARE(preview()->toPlainText(), QStringLiteral("Notes"));
+	QVERIFY(Config().getShowMarkdownPreview());
+	QVERIFY(Config().getMarkdownPreviewSizes().isEmpty());
+
+	// The other tabs follow
+	QVERIFY(box.openAt("src/main.c", 1, 1));
+	QVERIFY(preview() == nullptr);
+	QVERIFY(box.openAt("other.md", 1, 1));
+	QVERIFY(preview() && preview()->isVisible());
+
+	// Another width
+	auto* pSplit = qobject_cast<QSplitter*>(preview()->parentWidget());
+	QVERIFY(pSplit);
+	QWidget* pHandle = pSplit->handle(1);
+	const QPoint pos = pHandle->rect().center();
+	QTest::mousePress(pHandle, Qt::LeftButton, Qt::NoModifier, pos);
+	QMouseEvent event(QEvent::MouseMove, pos - QPoint(50, 0),
+		pHandle->mapToGlobal(pos - QPoint(50, 0)), Qt::NoButton, Qt::LeftButton,
+		Qt::NoModifier);
+	QApplication::sendEvent(pHandle, &event);
+	QTest::mouseRelease(pHandle, Qt::LeftButton, Qt::NoModifier, pos);
+	const QList<int> listSizes = pSplit->sizes();
+	QCOMPARE(Config().getMarkdownPreviewSizes(), listSizes);
+	QVERIFY(listSizes.at(1) > listSizes.at(0));
+
+	// A new window, as after a restart
+	QVERIFY(box.closeProject());
+	Config().store();
+	Config().load();
+	QVERIFY(box.openWindow());
+	QVERIFY(box.action("view_toggle_markdown_preview")->isChecked());
+	QVERIFY(box.openProject());
+	QVERIFY(box.openAt("notes.md", 1, 1));
+	QVERIFY(preview() && preview()->isVisible());
+	QTRY_VERIFY(qAbs(qobject_cast<QSplitter*>(preview()->parentWidget())
+		->sizes().at(1) - listSizes.at(1)) <= 2);
+	box.action("view_toggle_markdown_preview")->trigger();
+	QVERIFY(!preview()->isVisible());
+	QVERIFY(!Config().getShowMarkdownPreview());
+}
+
+/**
+ * Links in the preview open files in tabs and folders in the file browser of the
+ * desktop. There is a message only if the target does not exist.
+ */
+void TestApplication::previewLinks()
+{
+	Sandbox box;
+	QObject context;
+	UrlReceiver receiver;
+	QString sText;
+	QVERIFY(box.create());
+	QVERIFY(saveImage(box.path("logo.png")));
+	QVERIFY(writeText(box.path("notes.md"), "[main](src/main.c)\n\n\n\n\n\n\n"));
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	box.action("view_toggle_markdown_preview")->trigger();
+	QVERIFY(box.openAt("notes.md", 1, 1));
+	EditorPage* pPage = box.editors()->getCurrentPage();
+	const auto click = [&box, pPage](const char* szUrl) {
+		box.editors()->setCurrentWidget(pPage);
+		emit pPage->getPreview()->anchorClicked(QUrl(QLatin1String(szUrl)));
+	};
+
+	click("src/main.c");
+	QCOMPARE(box.editors()->currentWidget(), pPage);
+	QTRY_COMPARE(box.tabText(), QStringLiteral("main.c"));
+	click("logo.png");
+	QTRY_VERIFY(qobject_cast<ImagePage*>(box.editors()->currentWidget()));
+	QCOMPARE(box.editors()->count(), 3);
+
+	QDesktopServices::setUrlHandler(QStringLiteral("file"), &receiver,
+		"openUrl");
+	const auto guard = qScopeGuard([]() {
+		QDesktopServices::unsetUrlHandler(QStringLiteral("file"));
+	});
+	for (const char* szUrl : {"src/util", "src/util/"}) {
+		receiver.m_listUrls.clear();
+		click(szUrl);
+		QTRY_COMPARE(receiver.m_listUrls.size(), 1);
+		QCOMPARE(QDir::cleanPath(receiver.m_listUrls.constFirst().toLocalFile()),
+			box.path("src/util"));
+	}
+
+	answerMessageBox(&context, QMessageBox::Ok, &sText);
+	click("missing.md");
+	QTRY_VERIFY(!sText.isEmpty());
+	QVERIFY2(sText.contains(box.path("missing.md")), qPrintable(sText));
+	QCOMPARE(box.editors()->count(), 3);
+}
+
+/**
+ * A folder that cannot be opened from a link in the preview gives a message.
+ */
+void TestApplication::previewFolderFailed()
+{
+	Sandbox box;
+	QObject context;
+	UrlReceiver receiver;
+	QString sText;
+	QVERIFY(box.create());
+	QVERIFY(writeText(box.path("notes.md"), "[util](src/util)\n\n\n\n\n\n\n"));
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	box.action("view_toggle_markdown_preview")->trigger();
+	QVERIFY(box.openAt("notes.md", 1, 1));
+	EditorPage* pPage = box.editors()->getCurrentPage();
+
+	// QDesktopServices::openUrl() fails without this slot, and starts no file browser
+	QDesktopServices::setUrlHandler(QStringLiteral("file"), &receiver,
+		"noSuchSlot");
+	const auto guard = qScopeGuard([]() {
+		QDesktopServices::unsetUrlHandler(QStringLiteral("file"));
+	});
+
+	answerMessageBox(&context, QMessageBox::Ok, &sText);
+	emit pPage->getPreview()->anchorClicked(QUrl(QStringLiteral("src/util")));
+	QTRY_VERIFY(!sText.isEmpty());
+	QCOMPARE(sText, QStringLiteral("Cannot open the folder %1.").arg(
+		box.path("src/util")));
+	QCOMPARE(box.editors()->currentWidget(), pPage);
+	QCOMPARE(box.editors()->count(), 1);
+}
+
+/**
+ * Defaults in the preferences hide the preview and bring back the tag list. The
+ * check marks of both commands agree.
+ */
+void TestApplication::previewDefaults()
+{
+	Sandbox box;
+	QObject context;
+	QString sText;
+	QVERIFY(box.create());
+	QVERIFY(writeText(box.path("notes.md"), "# Notes\n\n\n\n\n\n\n"));
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+
+	// The defaults replace the program paths
+	const ToolPath cscope(BaseTool::Cscope, Config().getCscopePath());
+	const ToolPath ctags(BaseTool::Ctags, Config().getCtagsPath());
+	const ToolPath dot(BaseTool::Dot, Config().getDotPath());
+
+	QVERIFY(box.openAt("notes.md", 1, 1));
+	QAction* pPreview = box.action("view_toggle_markdown_preview");
+	QAction* pTagList = box.action("view_toggle_tag_list");
+	EditorPage* pPage = box.editors()->getCurrentPage();
+	pPreview->trigger();
+	pTagList->trigger();
+	QVERIFY(pPage->getPreview() && pPage->getPreview()->isVisible());
+	QVERIFY(!pPage->getTagList()->isVisible());
+
+	onDialog<PreferencesDlg>(&context, [&context, &sText](PreferencesDlg* pDlg) {
+		auto* pButtons = pDlg->findChild<QDialogButtonBox*>();
+		answerMessageBox(&context, QMessageBox::Yes, &sText);
+		pButtons->button(QDialogButtonBox::RestoreDefaults)->click();
+		pButtons->button(QDialogButtonBox::Cancel)->click();
+	});
+	box.action("options_configure")->trigger();
+	QVERIFY(!sText.isEmpty());
+
+	QVERIFY(!pPage->getPreview()->isVisible());
+	QVERIFY(!pPreview->isChecked());
+	QVERIFY(pTagList->isChecked());
+	QVERIFY(pPage->getTagList()->isVisible());
+	QTRY_VERIFY2(qAbs(pPage->getTagList()->width() - 200) <= 5,
+		qPrintable(QString::number(pPage->getTagList()->width())));
+
+	pPreview->trigger();
+	QVERIFY(pPreview->isChecked());
+	QVERIFY(pPage->getPreview()->isVisible());
+	pTagList->trigger();
+	QVERIFY(!pTagList->isChecked());
+	QVERIFY(!pPage->getTagList()->isVisible());
+}
+
+/**
+ * In a narrow window, the preview takes room from the tag list, but its stored width
+ * stays.
+ */
+void TestApplication::previewNarrowWindow()
+{
+	Sandbox box;
+	QVERIFY(box.create());
+	QVERIFY(writeText(box.path("notes.md"), "# Notes\n\n\n\n\n\n\n"));
+	QVERIFY(box.openWindow());
+	QVERIFY(box.openProject());
+	QVERIFY(box.openAt("src/main.c", 1, 1));
+	box.m_pWindow->resize(box.m_pWindow->minimumSizeHint().width(), 900);
+	QTest::qWait(100);
+	Config().setEditorSizes({200, 800});
+	EditorPage::setDefaultLayout(true, {200, 800});
+
+	box.action("view_toggle_markdown_preview")->trigger();
+	QVERIFY(box.openAt("notes.md", 1, 1));
+	QVERIFY(box.editors()->getCurrentPage()->getPreview()->isVisible());
+	QTest::qWait(100);
+	const int nTagList = box.editors()->getCurrentPage()->getTagList()->width();
+	QVERIFY2(nTagList < 200, qPrintable(QString::number(nTagList)));
+	QCOMPARE(Config().getEditorSizes(), QList<int>({200, 800}));
+	box.action("view_toggle_markdown_preview")->trigger();
+	QTest::qWait(100);
+	QCOMPARE(Config().getEditorSizes(), QList<int>({200, 800}));
 }
 
 /**

@@ -87,6 +87,7 @@ private slots:
 	void portRoundTrip();
 	void defaultsOnEmptyFile();
 	void loadDefault();
+	void markdownPreview();
 	void colorsKept();
 	void recentProjects();
 	void fontsWrittenOnlyWhenChanged();
@@ -269,6 +270,8 @@ void TestKScopeConfig::defaultsOnEmptyFile()
 		QVERIFY(conf.getDotPath().isEmpty());
 		QVERIFY(conf.getShowTagList());
 		QCOMPARE(conf.getEditorSizes(), SPLIT_SIZES({ 200, 800 }));
+		QVERIFY(!conf.getShowMarkdownPreview());
+		QVERIFY(conf.getMarkdownPreviewSizes().isEmpty());
 		QVERIFY(conf.getRecentProjects().isEmpty());
 		QCOMPARE(conf.getCtagSortOrder(), KScopeConfig::NameAsc);
 		QVERIFY(!conf.getReadOnlyMode());
@@ -351,6 +354,35 @@ void TestKScopeConfig::loadDefault()
 	QCOMPARE(conf.getGraphOrientation(), QStringLiteral("TB"));
 	QCOMPARE(conf.getRecentProjects(),
 		QStringList({ QStringLiteral("/home/user/proj") }));
+}
+
+/**
+ * The preview of Markdown files is stored, and the defaults switch it off. They
+ * also set the widths of the tag list and the editor.
+ */
+void TestKScopeConfig::markdownPreview()
+{
+	QTemporaryDir dir;
+	const QString sFile = dir.filePath(QStringLiteral("kscoperc"));
+
+	KScopeConfig conf;
+	conf.setFilePath(sFile);
+	conf.load();
+	conf.setShowMarkdownPreview(true);
+	conf.setMarkdownPreviewSizes({ 500, 300 });
+	conf.setEditorSizes({ 150, 700 });
+	conf.store();
+
+	KScopeConfig confRead;
+	confRead.setFilePath(sFile);
+	confRead.load();
+	QCOMPARE(confRead.getShowMarkdownPreview(), true);
+	QCOMPARE(confRead.getMarkdownPreviewSizes(), SPLIT_SIZES({ 500, 300 }));
+	QCOMPARE(confRead.getEditorSizes(), SPLIT_SIZES({ 150, 700 }));
+	confRead.loadDefault();
+	QCOMPARE(confRead.getShowMarkdownPreview(), false);
+	QVERIFY(confRead.getMarkdownPreviewSizes().isEmpty());
+	QCOMPARE(confRead.getEditorSizes(), SPLIT_SIZES({ 200, 800 }));
 }
 
 void TestKScopeConfig::recentProjects()

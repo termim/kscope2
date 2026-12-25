@@ -54,6 +54,7 @@
 #include "editor/editorpage.h"
 #include "editor/editortabs.h"
 #include "editor/imagepage.h"
+#include "editor/markdownpreview.h"
 #include "frontends/ctagstool.h"
 #include "query/queryview.h"
 
@@ -245,6 +246,7 @@ private slots:
 	void closeRequested();
 	void closePageDeletesDocument();
 	void toggleTagList();
+	void togglePreview();
 	void dropUrls();
 	void imageTab();
 	void imageTabScaled();
@@ -459,6 +461,7 @@ void TestEditorTabs::init()
 {
 	EditorPage::setDefaultPrefs(EditorPrefs());
 	EditorPage::setDefaultLayout(true, {});
+	EditorPage::setDefaultPreview(false, {});
 	EditorManager::setWarnModifiedOnDisk(true);
 }
 
@@ -1521,6 +1524,43 @@ void TestEditorTabs::toggleTagList()
 	QCOMPARE(spy.at(1).at(0).toBool(), true);
 	QVERIFY(EditorPage::isTagListShown());
 	QVERIFY(pPage->getTagList()->isVisible());
+}
+
+/**
+ * The preview of Markdown files is switched for all pages, also while an image is
+ * the current tab.
+ */
+void TestEditorTabs::togglePreview()
+{
+	const QString sPath = m_tmp.filePath(QStringLiteral("preview.md"));
+	QFile file(sPath);
+	QVERIFY(file.open(QIODevice::WriteOnly));
+	QVERIFY(file.write("# Title\n") > 0);
+	file.close();
+
+	EditorManager mgr;
+	EditorTabs tabs;
+	QVERIFY(showTabs(tabs));
+	EditorPage* pPage = openPage(tabs, mgr, sPath);
+	QVERIFY(pPage);
+	QVERIFY(pPage->getPreview() == nullptr);
+
+	QSignalSpy spy(&tabs, &EditorTabs::previewShownChanged);
+	tabs.slotTogglePreview();
+	QCOMPARE(spy.count(), 1);
+	QCOMPARE(spy.at(0).at(0).toBool(), true);
+	QVERIFY(EditorPage::isPreviewShown());
+	QVERIFY(pPage->getPreview() && pPage->getPreview()->isVisible());
+	QCOMPARE(pPage->getPreview()->toPlainText(), QStringLiteral("Title"));
+
+	// The page follows when it becomes the current one
+	QVERIFY(addImage(tabs, QStringLiteral("preview.png")));
+	tabs.slotTogglePreview();
+	QCOMPARE(spy.count(), 2);
+	QCOMPARE(spy.at(1).at(0).toBool(), false);
+	QVERIFY(!EditorPage::isPreviewShown());
+	tabs.setCurrentWidget(pPage);
+	QVERIFY(!pPage->getPreview()->isVisible());
 }
 
 void TestEditorTabs::dropUrls()

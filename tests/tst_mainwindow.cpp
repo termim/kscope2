@@ -426,7 +426,7 @@ void TestMainWindow::rcActionsResolve()
 }
 
 /**
- * All 55 actions exist under their names.
+ * All 56 actions exist under their names.
  */
 void TestMainWindow::actionsCreated()
 {
@@ -444,12 +444,13 @@ void TestMainWindow::actionsCreated()
 		"cscope_call_tree", "class_members", "class_owner", "class_parents",
 		"class_children", "class_tree", "cscope_rebuild", "go_prev_result",
 		"go_next_result", "go_prev_pos", "go_next_pos", "go_history",
-		"go_bookmarks", "view_toggle_tag_list", "view_toggle_filelist_dock",
+		"go_bookmarks", "view_toggle_tag_list",
+		"view_toggle_markdown_preview", "view_toggle_filelist_dock",
 		"view_toggle_query_dock", "window_close_all", "window_go_left",
 		"window_go_right", "help_welcome", "query_new", "query_refresh",
 		"query_toggle_locked", "query_filter", "query_show_all", "query_close"};
 
-	QCOMPARE(slNames.size(), 55);
+	QCOMPARE(slNames.size(), 56);
 	for (const QString& sName : slNames)
 		QVERIFY2(w->actionCollection()->action(sName) != nullptr, qPrintable(sName));
 
@@ -527,7 +528,7 @@ void TestMainWindow::noShortcuts()
 		"project_cscope_out", "project_add_rem_files", "project_properties",
 		"project_close", "window_close_all", "query_new", "query_refresh",
 		"query_toggle_locked", "query_show_all", "query_close", "help_welcome",
-		"options_configure_editor"}) {
+		"options_configure_editor", "view_toggle_markdown_preview"}) {
 		const QAction* pAction = w->actionCollection()->action(
 			QLatin1String(szName));
 		QVERIFY2(pAction != nullptr, szName);
@@ -586,6 +587,8 @@ void TestMainWindow::toolTips_data()
 		{"go_history", "Show the position history in the query window"},
 		{"go_bookmarks", "Show the bookmarks of all open files"},
 		{"view_toggle_tag_list", "Show or hide the tag lists of the editors"},
+		{"view_toggle_markdown_preview",
+			"Show or hide the preview of Markdown files"},
 		{"view_toggle_filelist_dock", "Show or hide the file list of the project"},
 		{"view_toggle_query_dock", "Show or hide the query window"},
 		{"window_close_all", "Close all editor windows"},
@@ -597,7 +600,7 @@ void TestMainWindow::toolTips_data()
 		{"query_filter", "Show only some results of the current query page"},
 		{"query_show_all", "Remove the filters of the current query page"},
 		{"query_close", "Close the current query page"}};
-	QCOMPARE(listRows.size(), 48);
+	QCOMPARE(listRows.size(), 49);
 	for (const auto& row : listRows) {
 		QTest::newRow(row.first) << QString::fromLatin1(row.first)
 			<< QString::fromLatin1(row.second);
@@ -620,7 +623,7 @@ void TestMainWindow::toolTips()
 }
 
 /**
- * The tooltips of all 49 KScope actions are set explicitly and say what the
+ * The tooltips of all 50 KScope actions are set explicitly and say what the
  * action does: not Qt's default from the text, no mnemonic, no final full stop
  * and no shortcut (KXmlGui adds it). The standard actions keep KF6's tooltips.
  */
@@ -638,7 +641,8 @@ void TestMainWindow::toolTipsDescriptive()
 		"cscope_call_tree", "class_members", "class_owner", "class_parents",
 		"class_children", "class_tree", "cscope_rebuild", "go_prev_result",
 		"go_next_result", "go_prev_pos", "go_next_pos", "go_history",
-		"go_bookmarks", "view_toggle_tag_list", "view_toggle_filelist_dock",
+		"go_bookmarks", "view_toggle_tag_list",
+		"view_toggle_markdown_preview", "view_toggle_filelist_dock",
 		"view_toggle_query_dock", "window_close_all", "window_go_left",
 		"window_go_right", "help_welcome", "query_new", "query_refresh",
 		"query_toggle_locked", "query_filter", "query_show_all", "query_close"};
@@ -653,7 +657,7 @@ void TestMainWindow::toolTipsDescriptive()
 		return sPlain;
 	};
 
-	QCOMPARE(slNames.size(), 49);
+	QCOMPARE(slNames.size(), 50);
 	for (const QString& sName : slNames) {
 		const QAction* pAction = w->actionCollection()->action(sName);
 		const QByteArray baName = sName.toLatin1();
