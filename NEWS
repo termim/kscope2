@@ -1,12 +1,10 @@
-KScope2 2.2.0 (24-Dec-2026)
-===========================
+KScope2 Unreleased
+==================
 
-Markdown files can be read as formatted pages.
+Releases now include source packages, and a checksum for each file.
 
-- View > Toggle Markdown Preview, Ctrl+, or the eye on the tab shows a preview beside the
-  text of Markdown files. It follows your changes before they are saved, uses the font of
-  the editor, and shows images of local files.
-- Links in the preview open files in KScope2, folders in the file browser and web pages in
-  the browser.
-- Defaults in the preferences now bring back a hidden tag list at once, with its normal
-  width.
+- There are source rpms for Fedora, openSUSE Leap and ROSA.
+- Each file of a release has its own checksum file, with .sha256 at the end of its name.
+  They replace the file SHA256SUMS.
+- The About dialogue, --help and the handbook describe KScope2 as an environment for C and
+  C-style languages, no longer as one for KDE.
