@@ -1,5 +1,5 @@
 Name:           kscope2
-Version:        2.2.0
+Version:        2.2.1
 Release:        1%{?dist}
 Summary:        Source-editing environment for large C projects
 
@@ -81,6 +81,9 @@ ctest --test-dir %{__cmake_builddir} -LE tools --output-on-failure --no-tests=er
 %{_datadir}/doc/%{name}/manual
 
 %changelog
+* Fri Dec 25 2026 Mikhail Terekhov <termim@gmail.com> - 2.2.1-1
+- Update to version 2.2.1
+
 * Thu Dec 24 2026 Mikhail Terekhov <termim@gmail.com> - 2.2.0-1
 - Update to version 2.2.0
 

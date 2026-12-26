@@ -1,5 +1,5 @@
 Name:           kscope2
-Version:        2.2.0
+Version:        2.2.1
 Release:        0
 Summary:        Source-editing environment for large C projects
 License:        BSD-2-Clause AND GFDL-1.1-no-invariants-or-later
